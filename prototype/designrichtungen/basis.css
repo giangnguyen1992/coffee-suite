@@ -1,0 +1,28 @@
+/* PROTOTYP. Nur Bühne und Steuerleiste, alles Sichtbare gehört den Varianten.
+   Bühne = Tablet quer, 1280 × 800. Lesbarkeit aus 1 bis 2 m: Hauptwerte ab 60 px,
+   Wichtiges ab 32 px, Beschriftung ab 22 px. Touch-Ziele ab 96 px. */
+:root { color-scheme: light dark; }
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+body { background: var(--grund); }
+.buehne { position: absolute; inset: 0 auto auto 0; width: 1280px; height: 800px; transform-origin: 0 0; background: var(--grund); color: var(--tinte); }
+.buehne :is(h1, h2, p, dl, dd, dt, ul) { margin: 0; padding: 0; font-weight: inherit; }
+.buehne button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.buehne button:focus-visible { outline: 5px solid var(--fokus); outline-offset: 5px; }
+.buehne svg { display: block; overflow: visible; }
+[hidden] { display: none !important; }
+.z { display: inline-block; width: var(--ziffer, .62em); text-align: center; font-weight: inherit; }
+.icon { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 2; flex: none; }
+.gitter, .boden, .g-linie, .f-linie, .jetzt, .ziel, .soll-linie { fill: none; }
+
+.leiste { position: fixed; left: 50%; bottom: 8px; translate: -50%; display: flex; align-items: center; gap: 4px; padding: 5px 8px; border-radius: 99px; background: #000; color: #fff; font: 600 14px/1 system-ui, sans-serif; box-shadow: 0 4px 18px #0006; white-space: nowrap; max-width: 98vw; overflow-x: auto; }
+.leiste button { font: inherit; color: inherit; background: none; border: 0; border-radius: 99px; padding: 0 12px; height: 40px; cursor: pointer; flex: none; }
+.leiste button:hover { background: #333; }
+.leiste button[aria-pressed=true] { background: #fff; color: #000; }
+.leiste button:focus-visible { outline: 3px solid #6cf; }
+.leiste i { width: 1px; height: 22px; background: #555; margin: 0 4px; flex: none; }
+.leiste strong { min-width: 8em; text-align: center; }
+
+:root[data-ruhig] .buehne *, :root[data-ruhig] .buehne *::before, :root[data-ruhig] .buehne *::after { animation: none !important; transition: none !important; }

@@ -1,0 +1,90 @@
+/* Gemütliches Café: Wand und Tresen, jede Person hat ihre Tasse im Regal. */
+body[data-variante=cafe] {
+  --grund: light-dark(#f6d98f, #35101a);
+  --tinte: light-dark(#4d1420, #f6d98f);
+  --tresen: light-dark(#6a1b2a, #1f080e);
+  --auf-tresen: #fbe7b4;
+  --stahl: light-dark(#4d1420, #a8787a);
+  --brett: light-dark(#8c2c33, #6a1b2a);
+  --milch: light-dark(#fffaf0, #fbeed6);
+  --kaffee: light-dark(#5a2a17, #a85a34);
+  --crema: #d3904a;
+  --blau: light-dark(#1d6a78, #7fc4c8);
+  --blau-fest: #2a7f8c;
+  --leise: light-dark(#4d142033, #f6d98f30);
+  --fokus: light-dark(#1d6a78, #7fc4c8);
+}
+.cafe { font: 500 28px/1.25 'Hanken Grotesk', 'Avenir Next', sans-serif; --ziffer: .6em; }
+.cafe :is(h1, h2), .cafe .gross { font-family: 'Young Serif', Georgia, serif; line-height: 1.05; font-variant-numeric: lining-nums; }
+.cafe .zahlen dd { font-variant-numeric: lining-nums; }
+.cafe .icon { stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; fill: color-mix(in srgb, currentColor 22%, transparent); }
+.cafe h1 { position: absolute; left: 56px; top: 36px; font-size: 60px; }
+.cafe .bohne { position: absolute; right: 56px; top: 46px; display: flex; align-items: center; gap: 12px; font-size: 28px; }
+
+.cafe .regal { position: absolute; left: 0; right: 0; top: 112px; height: 312px; display: flex; padding: 0 56px; gap: 28px; }
+.cafe .regal::before { content: ''; position: absolute; inset: 232px 0 auto; height: 80px; background: var(--brett); box-shadow: 0 12px 0 var(--leise); }
+.cafe .regal button { position: relative; flex: 1; display: grid; grid-template-rows: 232px 80px; justify-items: center; align-items: end; }
+.cafe .regal .tasse { width: 230px; transform-origin: 50% 100%; transition: transform .35s cubic-bezier(.3, 1.6, .5, 1); }
+.cafe .regal span { align-self: center; color: var(--auf-tresen); font: 40px/1 'Young Serif', Georgia, serif; padding: 10px 22px 12px; border-radius: 12px; }
+.cafe .regal [aria-pressed=true] span { background: var(--auf-tresen); color: #4d1420; }
+.cafe .regal [aria-pressed=true] .tasse { transform: scale(1.1) rotate(-3deg); }
+.cafe .regal button:active .tasse { transform: scale(.97); }
+.cafe .regal .leer .tasse { opacity: .75; }
+.cafe .regal .nein { animation: c-nein .4s; }
+@keyframes c-nein { 25% { transform: translateX(-8px) } 75% { transform: translateX(8px) } }
+
+.cafe .tresen { position: absolute; inset: 476px 0 0; background: var(--tresen); color: var(--auf-tresen); }
+.cafe .tresen::before { content: ''; position: absolute; inset: 0 0 auto; height: 10px; background: var(--crema); }
+.cafe .getraenke { position: absolute; left: 56px; top: 44px; width: 620px; display: grid; gap: 14px; grid-template-columns: repeat(3, 1fr); }
+.cafe .getraenke button { height: 236px; display: grid; justify-items: center; align-content: end; gap: 18px; padding-bottom: 20px; border-radius: 22px; font-size: 31px; font-weight: 700; background: #fbe7b41c; transition: background .2s, color .2s, opacity .3s; }
+.cafe .getraenke svg { height: 128px; }
+.cafe .getraenke button:disabled { opacity: .45; cursor: default; }
+.cafe .getraenke [aria-pressed=true] { background: var(--auf-tresen); color: #4d1420; }
+.cafe .stand { position: absolute; left: 732px; right: 56px; top: 44px; height: 236px; }
+.cafe .stand h2 { font-size: 54px; }
+.cafe .stand p { margin-top: 14px; font-size: 30px; }
+.cafe .stand .werte { display: flex; gap: 32px; margin-top: 18px; font-size: 34px; font-weight: 700; }
+.cafe .stand .werte span { display: flex; gap: 10px; align-items: center; }
+.cafe .weiter { margin-top: 22px; height: 96px; padding: 0 36px !important; border-radius: 48px; background: var(--blau-fest) !important; color: #fff !important; font-size: 34px !important; font-weight: 700 !important; }
+.cafe .tropf { display: flex; gap: 16px; margin-top: 34px; }
+.cafe .tropf i { width: 22px; height: 22px; border-radius: 50%; background: var(--crema); animation: c-tropf .7s infinite alternate ease-in-out; }
+.cafe .tropf i:nth-child(2) { animation-delay: .2s } .cafe .tropf i:nth-child(3) { animation-delay: .4s }
+@keyframes c-tropf { to { transform: translateY(-14px) } }
+
+.cafe .dampf path { fill: none; stroke: var(--milch); stroke-width: 9; stroke-linecap: round; opacity: 0; animation: c-dampf 3.2s infinite ease-in-out; }
+.cafe .dampf path:nth-child(2) { animation-delay: -1s } .cafe .dampf path:nth-child(3) { animation-delay: -2.1s }
+@keyframes c-dampf { 0% { opacity: 0; transform: translateY(20px) } 45% { opacity: .85 } 100% { opacity: 0; transform: translateY(-34px) } }
+.cafe .regal .dampf { display: none; }
+.cafe[data-status=aktiv] .regal [aria-pressed=true] .dampf { display: block; }
+:root[data-ruhig] .cafe .dampf path { opacity: .6; }
+
+.cafe.shot .tresen { inset: 612px 0 0; }
+.cafe .szene { position: absolute; left: 0; top: 0; }
+.cafe .strahl { fill: var(--kaffee); transform-origin: 0 0; }
+.cafe .fuellung { fill: var(--kaffee); } .cafe .schaum { fill: var(--crema); }
+.cafe .glas { fill: light-dark(#ffffff66, #ffffff1a); stroke: var(--tinte); stroke-width: 7; stroke-linejoin: round; }
+.cafe .henkel { fill: none; stroke: var(--tinte); stroke-width: 7; }
+.cafe .marke-ziel { stroke: var(--blau); stroke-width: 6; }
+.cafe .marke-text { fill: var(--blau); font: 700 32px 'Hanken Grotesk', sans-serif; }
+.cafe .zahlen { position: absolute; left: 56px; right: 56px; top: 10px; height: 178px; display: flex; align-items: center; }
+.cafe .zahlen .gross { font-family: 'Hanken Grotesk', sans-serif; font-weight: 800; font-size: 140px; width: 560px; white-space: nowrap; }
+.cafe .zahlen .gross small { font-size: 60px; }
+.cafe .zahlen div { width: 240px; } .cafe .zahlen div b { font-weight: 700; }
+.cafe .zahlen dt { font-size: 26px; display: flex; gap: 10px; align-items: center; } .cafe .zahlen dd { font: 800 60px/1.1 'Hanken Grotesk', sans-serif; white-space: nowrap; } .cafe .zahlen dd small { font-size: 32px; }
+.cafe .weg { height: 96px; padding: 0 30px !important; border-radius: 48px; background: var(--blau-fest) !important; color: #fff !important; font-size: 32px !important; font-weight: 700 !important; }
+.cafe .wer { position: absolute; left: 624px; top: 30px; font-size: 40px; }
+.cafe .kurven { position: absolute; left: 624px; top: 72px; width: 600px; height: 520px; }
+.cafe .kurven .gitter { stroke: var(--leise); stroke-width: 2; stroke-dasharray: 2 8; stroke-linecap: round; }
+.cafe .kurven .boden { stroke: var(--tinte); stroke-width: 3; stroke-linecap: round; }
+.cafe .kurven text { font: 700 24px 'Hanken Grotesk', sans-serif; fill: var(--tinte); }
+.cafe .g-flaeche { fill: var(--kaffee); opacity: .9; } .cafe .g-linie { stroke: var(--crema); stroke-width: 7; stroke-linecap: round; }
+.cafe .f-flaeche { fill: var(--blau); opacity: .28; } .cafe .f-linie { stroke: var(--blau); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.cafe .g-punkt { fill: var(--crema); stroke: var(--tinte); stroke-width: 3; } .cafe .f-punkt { fill: var(--blau); }
+.cafe .ziel { stroke: var(--blau); stroke-width: 5; } .cafe .kurven .t-ziel { fill: var(--blau); }
+.cafe .soll-linie { stroke: var(--tinte); stroke-width: 4; stroke-dasharray: 12 10; stroke-linecap: round; } .cafe .schraffur { stroke: var(--tinte); stroke-width: 3; opacity: .35; }
+.cafe .jetzt { stroke: var(--tinte); stroke-width: 2; opacity: .5; }
+.cafe .kurven .marke { font-weight: 500; }
+/* Farbflächen über die Bühne hinaus, falls das Fenster breiter ist als das Tablet */
+.cafe .tresen { border-image: linear-gradient(var(--tresen), var(--tresen)) fill 0 / 0 / 0 900px 300px; }
+.cafe .tresen::before { border-image: linear-gradient(var(--crema), var(--crema)) fill 0 / 0 / 0 900px; }
+.cafe .regal::before { border-image: linear-gradient(var(--brett), var(--brett)) fill 0 / 0 / 0 900px; box-shadow: none; }

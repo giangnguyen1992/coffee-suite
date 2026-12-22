@@ -1,0 +1,71 @@
+/* Technisches Messgerät: Frontplatte, Drehschalter, LCD, eine rote Nadel. */
+body[data-variante=messgeraet] {
+  --grund: light-dark(#dfe2e0, #1a1d1f);
+  --tinte: light-dark(#14181a, #e8ebe9);
+  --taste: light-dark(#f3f5f3, #2a2f32);
+  --kante: light-dark(#a9afac, #474e52);
+  --lcd: light-dark(#c2cfb0, #0c120d);
+  --lcd-tinte: light-dark(#11190f, #cfe6bf);
+  --lcd-leise: light-dark(#11190f22, #cfe6bf22);
+  --nadel: light-dark(#d9201a, #ff5247);
+  --fluss: light-dark(#0b5fae, #6fb7ff);
+  --fokus: light-dark(#0b5fae, #6fb7ff);
+}
+.messgeraet { font: 400 26px/1.2 'B612', 'DIN Alternate', sans-serif; --ziffer: .62em; }
+.messgeraet .icon { stroke-width: 1.7; stroke-linecap: square; stroke-linejoin: miter; }
+.messgeraet .lcd { position: absolute; left: 40px; right: 40px; top: 36px; background: var(--lcd); color: var(--lcd-tinte); border-radius: 10px; box-shadow: inset 0 0 0 3px var(--kante), inset 0 8px 14px #0003; padding: 26px 36px; }
+.messgeraet.start .lcd { height: 312px; }
+.messgeraet .kopf { display: flex; justify-content: space-between; align-items: baseline; height: 66px; }
+.messgeraet .kopf h1 { font-size: 50px; font-weight: 700; letter-spacing: -.01em; }
+.messgeraet .kopf p { font-size: 28px; }
+.messgeraet .werte { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 0; margin-top: 14px; }
+.messgeraet .werte div { border-left: 3px solid var(--lcd-leise); padding-left: 22px; }
+.messgeraet .werte div:first-child { border: 0; padding: 0; }
+.messgeraet dt { font-size: 24px; display: flex; gap: 10px; align-items: center; }
+.messgeraet .werte dd { font: 700 78px/1.2 'B612', sans-serif; white-space: nowrap; }
+.messgeraet dd small { font: 400 28px 'B612', sans-serif; letter-spacing: 0; }
+.messgeraet .segmente { display: grid; grid-template-columns: repeat(40, 1fr); gap: 5px; height: 26px; margin-top: 16px; }
+.messgeraet .segmente i { background: var(--lcd-tinte); opacity: .12; }
+.messgeraet[data-status=laedt] .segmente i { animation: m-seg 1ms forwards; animation-delay: calc(var(--i) * 34ms); }
+.messgeraet[data-status=aktiv] .segmente i { opacity: 1; }
+@keyframes m-seg { to { opacity: 1 } }
+
+.messgeraet .feld { position: absolute; top: 384px; bottom: 40px; }
+.messgeraet .feld > h2 { font-size: 26px; font-weight: 700; border-bottom: 3px solid var(--tinte); padding-bottom: 8px; }
+.messgeraet .personen { left: 40px; width: 540px; } .messgeraet .schalter { left: 628px; width: 420px; } .messgeraet .los { left: 1096px; right: 40px; }
+.messgeraet .tasten { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 20px; }
+.messgeraet .tasten button { height: 146px; border-radius: 8px; background: var(--taste); box-shadow: inset 0 0 0 2px var(--kante), 0 6px 0 var(--kante); font-size: 36px; font-weight: 700; text-align: left; padding: 0 26px; display: grid; align-content: space-between; padding-block: 22px 26px; transition: transform .08s, box-shadow .08s; }
+.messgeraet .tasten button::before { content: ''; width: 56px; height: 12px; background: var(--kante); }
+.messgeraet .tasten [aria-pressed=true], .messgeraet .tasten button:active { transform: translateY(5px); box-shadow: inset 0 0 0 4px var(--tinte), 0 1px 0 var(--kante); }
+.messgeraet .tasten [aria-pressed=true]::before { background: var(--nadel); }
+.messgeraet .tasten .gast { font-weight: 400; }
+.messgeraet .drehen { position: relative; height: 312px; margin-top: 16px; }
+.messgeraet .knopf { position: absolute; left: 0; top: 46px; width: 220px; height: 220px; border-radius: 50%; background: var(--tinte); box-shadow: 0 0 0 8px var(--grund), 0 0 0 11px var(--kante), 0 14px 18px #0005; transition: transform .35s cubic-bezier(.5, 1.7, .5, 1); transform: rotate(-62deg); }
+.messgeraet .knopf::before { content: ''; position: absolute; inset: 34px; border-radius: 50%; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--grund) 40%, transparent); }
+.messgeraet .knopf::after { content: ''; position: absolute; left: 124px; top: 104px; width: 92px; height: 12px; background: var(--nadel); }
+.messgeraet[data-getraenk=flat] .knopf { transform: rotate(-34deg); } .messgeraet[data-getraenk=capp] .knopf { transform: rotate(0deg); } .messgeraet[data-getraenk=esp] .knopf { transform: rotate(34deg); }
+.messgeraet .drehen button { position: absolute; left: 232px; right: -8px; height: 98px; text-align: left; font-size: 32px; white-space: nowrap; transition: opacity .2s; }
+.messgeraet .drehen button:nth-of-type(1) { top: 4px } .messgeraet .drehen button:nth-of-type(2) { top: 107px } .messgeraet .drehen button:nth-of-type(3) { top: 210px }
+.messgeraet .drehen button:disabled { opacity: .45; cursor: default; } .messgeraet .drehen [aria-pressed=true] { font-weight: 700; }
+.messgeraet .los button { width: 126px; height: 126px; margin: 29px 0 0 9px; border-radius: 50%; background: var(--nadel); color: light-dark(#fff, #1a0503); font-size: 30px; font-weight: 700; box-shadow: 0 0 0 6px var(--grund), 0 0 0 9px var(--kante), 0 10px 12px #0005; }
+.messgeraet .los p { margin-top: 26px; font-size: 24px; }
+.messgeraet .los button:disabled { background: var(--taste); color: var(--kante); }
+
+.messgeraet.shot .lcd { height: 208px; display: grid; grid-template-columns: 560px 300px 1fr; padding: 22px 36px; }
+.messgeraet.shot .lcd > div + div { border-left: 3px solid var(--lcd-leise); padding-left: 26px; }
+.messgeraet.shot .lcd dd { font: 700 92px/1.2 'B612', sans-serif; white-space: nowrap; }
+.messgeraet.shot .lcd .haupt dd { font-size: 142px; line-height: 1; margin-top: 4px; }
+.messgeraet .skala { position: absolute; left: 40px; top: 262px; width: 1200px; height: 124px; }
+.messgeraet .skala path { stroke: var(--tinte); stroke-width: 3; } .messgeraet .skala text { fill: var(--tinte); font: 700 26px 'B612', sans-serif; text-anchor: middle; }
+.messgeraet .skala .nadel { stroke: none; fill: var(--nadel); } .messgeraet .skala .zielmarke { fill: var(--tinte); stroke: none; } .messgeraet .skala .weg-bis { fill: var(--nadel); opacity: .22; }
+.messgeraet .kurven { position: absolute; left: 40px; top: 396px; width: 1200px; height: 384px; }
+.messgeraet .kurven .gitter { stroke: var(--kante); stroke-width: 1.5; opacity: .7; } .messgeraet .kurven .boden { stroke: var(--tinte); stroke-width: 2; }
+.messgeraet .kurven text { font: 400 22px 'B612', sans-serif; fill: var(--tinte); } .messgeraet .kurven .titel { font-weight: 700; } .messgeraet .kurven .marke { font-weight: 400; }
+.messgeraet .g-linie { stroke: var(--nadel); stroke-width: 5; } .messgeraet .g-flaeche, .messgeraet .f-flaeche { fill: none; }
+.messgeraet .f-linie { stroke: var(--fluss); stroke-width: 5; stroke-linejoin: round; }
+.messgeraet .kurven .t-g { fill: var(--nadel); } .messgeraet .kurven .t-f { fill: var(--fluss); }
+.messgeraet .g-punkt { fill: var(--nadel); } .messgeraet .f-punkt { fill: var(--fluss); }
+.messgeraet .ziel { stroke: var(--tinte); stroke-width: 3; }
+.messgeraet .soll-linie { stroke: var(--tinte); stroke-width: 3; stroke-dasharray: 10 7; } .messgeraet .schraffur { stroke: var(--tinte); stroke-width: 2; opacity: .3; }
+.messgeraet .jetzt { stroke: var(--tinte); stroke-width: 2; }
+.messgeraet .weg { width: 100%; height: 120px; border-radius: 8px; background: var(--nadel) !important; color: light-dark(#fff, #1a0503) !important; font-size: 32px !important; font-weight: 700 !important; margin-top: 20px; }

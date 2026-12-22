@@ -1,0 +1,72 @@
+/* Verspielt: jede Person ist eine Figur, beim Shot läuft der ganze Bildschirm voll. */
+body[data-variante=verspielt] {
+  --grund: light-dark(#ffb1cc, #1a1f73);
+  --tinte: light-dark(#1c2796, #ffc4d9);
+  --boden: light-dark(#ff5f3c, #2c35a8);
+  --band: light-dark(#1c2796, #ffc4d9);
+  --auf-band: light-dark(#fff6ea, #1a1f73);
+  --milch: #fff6ea;
+  --rot: #ff5230; --gelb: #ffd53d; --himmel: #7ed3f2; --nacht: #1c2796;
+  --kaffee: light-dark(#6d2f1c, #8d4326);
+  --tafel: light-dark(#fff6ea, #10144f);
+  --fluss: light-dark(#0f7fae, #7ed3f2);
+  --gewicht: light-dark(#d93a17, #ff7a5c);
+  --fokus: light-dark(#1c2796, #ffd53d);
+}
+.verspielt { font: 600 30px/1.2 'Fredoka', 'Arial Rounded MT Bold', sans-serif; --ziffer: .6em; }
+.verspielt .icon { stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.verspielt h1 { position: absolute; left: 48px; top: 30px; font-size: 66px; font-weight: 700; line-height: 1; }
+.verspielt .bohne { position: absolute; right: 48px; top: 40px; display: flex; gap: 12px; align-items: center; }
+.verspielt .bande { position: absolute; inset: 110px 0 auto; height: 330px; display: flex; padding: 0 40px; }
+.verspielt .bande::before { content: ''; position: absolute; inset: 246px -900px -390px; background: var(--boden); }
+.verspielt .bande button { position: relative; flex: 1; display: grid; grid-template-rows: 262px 68px; justify-items: center; align-items: end; }
+.verspielt .bande svg { height: 236px; transform-origin: 50% 100%; transition: transform .4s cubic-bezier(.3, 2, .5, 1); }
+.verspielt .bande span { align-self: center; font-size: 42px; font-weight: 700; padding: 3px 24px 5px; border-radius: 99px; color: light-dark(#1c2796, #fff6ea); }
+.verspielt .bande [aria-pressed=true] span { background: var(--gelb); color: var(--nacht); }
+.verspielt .bande [aria-pressed=true] svg { transform: scale(1.12); animation: v-hops .55s cubic-bezier(.3, .6, .4, 1); }
+.verspielt[data-status=laedt] .bande [aria-pressed=true] svg { animation: v-hops .47s 3 cubic-bezier(.3, .6, .4, 1); }
+@keyframes v-hops { 0%, 100% { transform: scale(1.12) } 15% { transform: scale(1.24, .96) } 50% { transform: translateY(-46px) scale(1.06, 1.18) } 85% { transform: scale(1.2, 1) } }
+.verspielt .bande:has([aria-pressed=true]) button[aria-pressed=false] svg { transform: scale(.88); }
+.verspielt .nein svg { animation: v-nein .4s; } @keyframes v-nein { 25% { transform: rotate(-8deg) } 75% { transform: rotate(8deg) } }
+.verspielt .lid { transform-box: fill-box; transform-origin: 50% 0; transform: scaleY(0); animation: v-zwinker 4.6s infinite; } .verspielt button:nth-child(2) .lid { animation-delay: 1.3s } .verspielt button:nth-child(3) .lid { animation-delay: 2.6s }
+@keyframes v-zwinker { 0%, 94%, 100% { transform: scaleY(0) } 97% { transform: scaleY(1) } }
+
+.verspielt .getraenke { position: absolute; left: 48px; right: 48px; top: 462px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+.verspielt .getraenke button { height: 128px; border-radius: 64px; font-size: 44px; font-weight: 700; color: var(--nacht); box-shadow: 0 10px 0 #0003; transition: transform .15s, box-shadow .15s, opacity .3s; }
+.verspielt .getraenke button:nth-child(1) { background: var(--himmel) } .verspielt .getraenke button:nth-child(2) { background: var(--milch) } .verspielt .getraenke button:nth-child(3) { background: var(--gelb) }
+.verspielt .getraenke button:disabled { opacity: .5; cursor: default; }
+.verspielt .getraenke button:active, .verspielt .getraenke [aria-pressed=true] { transform: translateY(8px); box-shadow: 0 2px 0 #0003, inset 0 0 0 8px var(--nacht); }
+.verspielt .stand { position: absolute; inset: 630px -900px -300px; background: var(--band); color: var(--auf-band); padding: 0 948px; border-radius: 50px 50px 0 0; }
+.verspielt .stand > div { height: 170px; display: flex; align-items: center; justify-content: space-between; gap: 30px; }
+.verspielt .stand h2 { font-size: 56px; font-weight: 700; line-height: 1; } .verspielt .stand p { font-size: 34px; margin-top: 10px; }
+.verspielt .weiter { height: 108px; padding: 0 44px !important; border-radius: 54px; background: var(--rot) !important; color: #1b0a06 !important; font-size: 40px !important; font-weight: 700 !important; flex: none; }
+
+.verspielt .see { position: absolute; inset: 0; } .verspielt .see .welle { position: absolute; left: -960px; top: 0; width: 3840px; height: 1100px; animation: v-welle 2.6s linear infinite; }
+.verspielt .see svg { width: 3840px; height: 1100px; } .verspielt .see path { fill: var(--kaffee); }
+@keyframes v-welle { to { transform: translateX(-640px) } }
+.verspielt .texte { position: absolute; inset: 0; color: var(--tinte); } .verspielt .texte.nass { color: var(--milch); }
+.verspielt .texte > * { position: absolute; left: 48px; white-space: nowrap; }
+.verspielt .texte .g-z { top: 306px; font-size: 210px; font-weight: 700; line-height: 1; } .verspielt .texte .g-z small { font-size: 80px; }
+.verspielt .texte .neben { top: 560px; font-size: 64px; font-weight: 700; } .verspielt .texte .neben span + span { margin-left: 44px; } .verspielt .neben small { font-size: 36px; }
+.verspielt .texte .oben { top: 36px; font-size: 52px; font-weight: 700; }
+.verspielt .zielseil { position: absolute; left: -900px; top: 186px; width: 1560px; border-top: 8px dashed var(--tinte); }
+.verspielt .zielseil b { position: absolute; left: 948px; top: -72px; font-size: 40px; } 
+.verspielt .schwimmer { position: absolute; left: 498px; top: 0; width: 150px; } .verspielt .schwimmer svg { width: 150px; }
+.verspielt .schwimmer > div { animation: v-schaukel 2.2s infinite ease-in-out alternate; transform-origin: 50% 80%; }
+@keyframes v-schaukel { from { transform: rotate(-7deg) translateY(4px) } to { transform: rotate(7deg) translateY(-6px) } }
+.verspielt.fertig .schwimmer > div { animation: v-jubel .6s 4 cubic-bezier(.3, .6, .4, 1); }
+@keyframes v-jubel { 0%, 100% { transform: none } 50% { transform: translateY(-54px) rotate(10deg) } }
+.verspielt .tafel { position: absolute; left: 690px; right: 40px; top: 40px; height: 570px; border-radius: 48px; background: var(--tafel); padding: 14px 34px 22px; }
+.verspielt .kurven { width: 482px; height: 534px; }
+.verspielt .kurven .gitter { stroke: none; } .verspielt .kurven .boden { stroke: var(--tinte); stroke-width: 6; stroke-linecap: round; opacity: .22; }
+.verspielt .kurven text { font: 600 25px 'Fredoka', sans-serif; fill: var(--tinte); }
+.verspielt .g-linie { stroke: var(--gewicht); stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; } .verspielt .f-linie { stroke: var(--fluss); stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; }
+.verspielt .g-flaeche { fill: none; } .verspielt .f-flaeche { fill: none; }
+.verspielt .g-punkt { fill: var(--gewicht); r: 14px; } .verspielt .f-punkt { fill: var(--fluss); r: 14px; }
+.verspielt .ziel { stroke: var(--tinte); stroke-width: 6; stroke-dasharray: 2 14; stroke-linecap: round; }
+.verspielt .soll-linie { stroke: var(--tinte); stroke-width: 6; stroke-dasharray: 2 13; stroke-linecap: round; } .verspielt .schraffur { stroke: var(--tinte); stroke-width: 4; opacity: .22; }
+.verspielt .jetzt { stroke: none; } .verspielt .kurven .marke { font-weight: 500; }
+.verspielt .weg { position: absolute; right: 40px; bottom: 40px; height: 120px; padding: 0 60px !important; border-radius: 60px; background: var(--gelb) !important; color: var(--nacht) !important; font-size: 46px !important; font-weight: 700 !important; }
+.verspielt .konfetti { position: absolute; left: 570px; top: 190px; display: none; } .verspielt.fertig .konfetti { display: block; } :root[data-ruhig] .verspielt .konfetti { display: none; }
+.verspielt .konfetti i { position: absolute; width: 26px; height: 38px; border-radius: 50%; background: var(--f); animation: v-wurf 1.7s forwards cubic-bezier(.2, .7, .5, 1); }
+@keyframes v-wurf { 0% { transform: none } 55% { opacity: 1 } 100% { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 0 } }

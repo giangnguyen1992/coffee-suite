@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<!-- PROTOTYP, WEGWERFEN. Drei Stile für dieselben zwei Screens (Start, laufender Shot),
+     umschaltbar über ?variant=cafe|messgeraet|verspielt. Ticket: Drei Designrichtungen (#2).
+     Am Mac: open index.html. Am Tablet: python3 -m http.server 4173, dann http://<IP des Macs>:4173
+     Tasten: ← → wechselt die Richtung, h blendet die Leiste aus. -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Drei Designrichtungen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Hanken+Grotesk:wght@400..800&family=B612:wght@400;700&family=Fredoka:wght@400..700&display=swap">
+<link rel="stylesheet" href="basis.css">
+<link rel="stylesheet" href="cafe.css">
+<link rel="stylesheet" href="messgeraet.css">
+<link rel="stylesheet" href="verspielt.css">
+</head>
+<body>
+<main id="buehne" class="buehne"></main>
+<nav id="leiste" class="leiste" aria-label="Prototyp-Steuerung">
+  <button data-tun="zurueck" aria-label="Vorherige Richtung">←</button>
+  <strong id="name"></strong>
+  <button data-tun="vor" aria-label="Nächste Richtung">→</button>
+  <i></i>
+  <button data-tun="start">Start</button>
+  <button data-tun="shot">Shot</button>
+  <i></i>
+  <button data-tun="nochmal">Shot von vorn</button>
+  <button data-tun="tempo"></button>
+  <i></i>
+  <button data-tun="thema"></button>
+  <button data-tun="bewegung"></button>
+</nav>
+<script src="simulation.js"></script>
+<script src="gemeinsam.js"></script>
+<script src="cafe.js"></script>
+<script src="messgeraet.js"></script>
+<script src="verspielt.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
