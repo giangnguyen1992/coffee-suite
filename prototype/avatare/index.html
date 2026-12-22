@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<!-- PROTOTYP, WEGWERFEN. Drei Wege zum Avatar im Stil „Verspielt“, umschaltbar über ?variant=bande|winkfold|baukasten.
+     Jede Variante zeigt drei Screens: Start, Neuer Gast, Stimmungen. Ticket: Avatare der Personen (#29).
+     Am Mac: open index.html. Am Tablet: python3 -m http.server 4173, dann http://<IP des Macs>:4173
+     Tasten: ← → wechselt die Variante, h blendet die Leiste aus. -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Avatare der Personen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400..700&display=swap">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<main id="buehne" class="buehne"></main>
+<nav id="leiste" class="leiste" aria-label="Prototyp-Steuerung">
+  <button data-tun="zurueck" aria-label="Vorherige Variante">←</button>
+  <strong id="name"></strong>
+  <button data-tun="vor" aria-label="Nächste Variante">→</button>
+  <i></i>
+  <button data-screen="start">Start</button>
+  <button data-screen="gast">Neuer Gast</button>
+  <button data-screen="stimmung">Stimmungen</button>
+  <i></i>
+  <button data-tun="thema"></button>
+  <button data-tun="bewegung"></button>
+</nav>
+<script src="winkfold.js"></script>
+<script src="koerper.js"></script>
+<script src="varianten.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
