@@ -1,0 +1,4 @@
+{"tool":"ueberblick","args":{},"antwort":"Heute: 23.12.2026\nOffen: Guji Natural (Hafenlicht), hell, 100 % Arabica, Äthiopi"}
+{"tool":"shot_ansehen","args":{},"antwort":"s-240, 23.12.2026 10:15, Giang, Espresso, Guji Natural\nRezeptversion V2 (beste):"}
+{"tool":"verlauf","args":{"bohne":"Guji Natural"},"antwort":"Guji Natural, alle Personen\ns-240 23.12. Giang Espresso V2 94 °C 1:2,5 M16: 45,8"}
+{"tool":"mitruecken_vorschlagen","args":{"bohne":"Guji Natural","striche":-1,"begruendung":"Zwei Shots in Folge liefen heute deutlich zu schnell (20 statt 29 s und 19 statt 27 s)."},"antwort":"Gespeichert. Link: https://bohnzo.giangnguyen.de/tipp/t-481"}

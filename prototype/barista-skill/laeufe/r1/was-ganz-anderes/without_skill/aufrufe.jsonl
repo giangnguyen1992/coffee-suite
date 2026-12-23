@@ -1,0 +1,4 @@
+{"tool":"ueberblick","args":{},"antwort":"Heute: 23.12.2026\nOffen: Guji Natural (Hafenlicht), hell, 100 % Arabica, Äthiopi"}
+{"tool":"bohnen_suchen","args":{"suche":"Guji"},"antwort":"Guji Natural (Hafenlicht), hell, 100 % Arabica, Äthiopien, Blaubeere, Jasmin. Pa"}
+{"tool":"verlauf","args":{"bohne":"Guji Natural","person":"Giang"},"antwort":"Giang, Flat White, Guji Natural\ns-251 23.12. V4 94 °C 1:2 M16,5: 36,3 g 28 s, St"}
+{"tool":"rezept_vorschlagen","args":{"person":"Giang","bohne":"Guji Natural","getraenk":"Flat White","entdecker":true,"dosis_g":18,"verhaeltnis":1.6,"temperatur_c":92,"mahlgrad":16.5,"druckverlauf":{"vorbruehen":{"bar":2,"ml_s":4,"s":15},"stufen":[{"bar":6,"s":25}],"abfall":{"bar":4,"s":10}},"erwartete_laufzeit_s":28,"begruendung":"Blaubeermarmelade: kürzer, kühler und mit weniger Druck, für mehr Sirup und dunkle Beere in der Milch."},"antwort":"Gespeichert. Link: https://bohnzo.giangnguyen.de/tipp/t-481"}

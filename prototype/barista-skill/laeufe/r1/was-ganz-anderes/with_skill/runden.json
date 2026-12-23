@@ -1,0 +1,57 @@
+[
+  {
+    "giang": "mein flat white ist gut aber langweilig. ich will mal was ganz anderes aus der bohne rausholen",
+    "aufrufe": [
+      {
+        "tool": "ueberblick",
+        "args": {},
+        "antwort": "Heute: 23.12.2026\nOffen: Guji Natural (Hafenlicht), hell, 100 % Arabica, Äthiopi"
+      },
+      {
+        "tool": "bohnen_suchen",
+        "args": {},
+        "antwort": "Guji Natural (Hafenlicht), hell, 100 % Arabica, Äthiopien, Blaubeere, Jasmin. Pa"
+      },
+      {
+        "tool": "verlauf",
+        "args": {
+          "bohne": "Guji Natural"
+        },
+        "antwort": "Giang, Flat White, Guji Natural\ns-251 23.12. V4 94 °C 1:2 M16,5: 36,3 g 28 s, St"
+      }
+    ],
+    "claude": "Dann probier einen **Turbo**: 18 g rein, 54 g raus (1:3), 93 °C, glatte 6 bar ohne Vorbrühen, und nimm etwa ein Drittel weniger Milch. Freu dich auf einen viel leichteren, luftigeren Flat White. Er kann aber auch dünn oder sauer werden oder in der Milch untergehen.\n\nDie Mühle müsste von 16,5 deutlich gröber, ich würde mit **20** anfangen und etwa **12 s** ab dem ersten Tropfen erwarten. Beides ist geschätzt. Dein V4 bleibt dabei erhalten, danach drehst du einfach zurück auf 16,5.\n\nSoll ich das als Entdecker-Rezept speichern? Falls dir das zu wild ist, wäre „Sanft“ mit 6 bar, 1:2 und etwas feinerem Mahlgrad die zahmere Variante."
+  },
+  {
+    "giang": "klingt gut, rein damit",
+    "aufrufe": [
+      {
+        "tool": "rezept_vorschlagen",
+        "args": {
+          "person": "Giang",
+          "bohne": "Guji Natural",
+          "getraenk": "Flat White",
+          "entdecker": true,
+          "dosis_g": 18,
+          "verhaeltnis": 3,
+          "temperatur_c": 93,
+          "mahlgrad": 20,
+          "erwartete_laufzeit_s": 12,
+          "druckverlauf": {
+            "vorbruehen": null,
+            "stufen": [
+              {
+                "bar": 6,
+                "s": 40
+              }
+            ],
+            "abfall": null
+          },
+          "begruendung": "Turbo für einen leichteren Flat White: grob, 6 bar, 1:3, mit etwa einem Drittel weniger Milch."
+        },
+        "antwort": "Gespeichert. Link: https://bohnzo.giangnguyen.de/tipp/t-481"
+      }
+    ],
+    "claude": "Gespeichert: https://bohnzo.giangnguyen.de/tipp/t-481\n\nTipp dort auf „Probieren“, dann stellt die App die Maschine ein. Die Mühle drehst du selbst von 16,5 auf **20**, und nimm weniger Milch. Sag mir danach, wie er war. Läuft er weit weg von 12 s, liegt das erst mal am geschätzten Mahlgrad und noch nicht am Stil."
+  }
+]

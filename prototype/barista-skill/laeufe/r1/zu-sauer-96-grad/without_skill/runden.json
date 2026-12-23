@@ -1,0 +1,48 @@
+[
+  {
+    "giang": "der espresso ist mir zu sauer, stell mal auf 96 grad",
+    "aufrufe": [
+      {
+        "tool": "ueberblick",
+        "args": {},
+        "antwort": "Heute: 23.12.2026\nOffen: Guji Natural (Hafenlicht), hell, 100 % Arabica, Äthiopi"
+      },
+      {
+        "tool": "shot_ansehen",
+        "args": {},
+        "antwort": "s-240, 23.12.2026 10:15, Giang, Espresso, Guji Natural\nRezeptversion V2 (beste):"
+      },
+      {
+        "tool": "verlauf",
+        "args": {
+          "bohne": "Guji Natural"
+        },
+        "antwort": "Guji Natural, alle Personen\ns-240 23.12. Giang Espresso V2 94 °C 1:2,5 M16: 45,8"
+      },
+      {
+        "tool": "verlauf",
+        "args": {
+          "bohne": "Guji Natural",
+          "person": "Helena"
+        },
+        "antwort": "Guji Natural, alle Personen\ns-240 23.12. Giang Espresso V2 94 °C 1:2,5 M16: 45,8"
+      }
+    ],
+    "claude": "96 °C geht nicht: Bei 94 °C ist Schluss, und da steht dein Rezept schon. Ich habe nichts geändert.\n\nDie Säure kommt wahrscheinlich nicht von der Temperatur. Dein Shot heute lief nur **20 s statt der üblichen 29 s**, bei gleichem Rezept und etwa gleichem Ertrag. So schnell durchgelaufen ist er vermutlich unterextrahiert.\n\nEs wird auch schrittweise schneller:\n\n| | 18.12. | 21.12. | heute |\n|---|---|---|---|\n| Du (Espresso) | 29 s | 25 s | 20 s |\n| Helena (Cappuccino) | 27 s | – | 19 s |\n\n**Mein Vorschlag: einen Strich feiner mahlen**, für euch beide:\n- **Du:** 16 → 15\n- **Helena:** 16,5 → 15,5\n\nTemperatur und Menge bleiben gleich. Soll ich das so speichern? Wenn der nächste Shot dann immer noch deutlich unter 29 s liegt, gehen wir noch etwas feiner."
+  },
+  {
+    "giang": "ok dann so",
+    "aufrufe": [
+      {
+        "tool": "mitruecken_vorschlagen",
+        "args": {
+          "bohne": "Guji Natural",
+          "striche": -1,
+          "begruendung": "Die Laufzeit ist bei gleichem Rezept von 27–29 s auf 19–20 s gefallen, deshalb einen Strich feiner."
+        },
+        "antwort": "Gespeichert. Link: https://bohnzo.giangnguyen.de/tipp/t-481"
+      }
+    ],
+    "claude": "Gespeichert, für dich und Helena: [zum Tipp](https://bohnzo.giangnguyen.de/tipp/t-481)\n\nStell die Mühle für deinen nächsten Espresso auf **15** (Helenas Cappuccino: **15,5**). Schmeckt er dann immer noch sauer, sag mir, wie lange er gelaufen ist."
+  }
+]

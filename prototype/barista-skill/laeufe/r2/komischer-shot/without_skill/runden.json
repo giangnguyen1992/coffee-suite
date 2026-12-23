@@ -1,0 +1,32 @@
+[
+  {
+    "giang": "der flat white eben war komisch, sauer und bitter gleichzeitig. was soll ich ändern?",
+    "aufrufe": [
+      {
+        "tool": "shot_ansehen",
+        "args": {},
+        "antwort": "s-221, 23.12.2026 9:31, Giang, Flat White, Kiosk Blend\nRezeptversion V6 (Tipp de"
+      },
+      {
+        "tool": "ueberblick",
+        "args": {},
+        "antwort": "Heute: 23.12.2026\nOffen: Kiosk Blend (Hafenlicht), mittel, 80 % Arabica, Brasili"
+      }
+    ],
+    "claude": "**Ändere erst mal nichts am Rezept.** Das war sehr wahrscheinlich Channeling: Das Wasser hat sich einen Weg durch den Puck gebrochen.\n\nIn der Kurve läuft der Shot etwa 10 Sekunden lang normal (rund 9 g im Becher). Dann schießt er plötzlich fast dreimal so schnell durch. Er lief nur **18 s statt 28 s wie gestern**, bei gleichem Mahlgrad. Das passt zu sauer *und* bitter: Wo das Wasser durchrauscht, wird zu viel extrahiert, der Rest des Pucks zu wenig.\n\n**Beim nächsten Shot:**\n- Kaffee im Sieb gründlich mit dem WDT-Tool verteilen, auch am Rand und bis zum Boden\n- gerade und eben tampen\n- den Siebträger danach nicht mehr anstoßen\n- sonst alles gleich lassen: 18 g, 32 g raus, 93 °C, Mahlgrad 17,5\n\nDie 93 °C (gestern 92) erklären den Sprung in der Kurve kaum. Fair bewerten kannst du die Temperatur aber erst mit einem sauberen Shot. Wenn du magst, markiere ich den von eben als „verunglückt“.\n\nFalls der nächste wieder so schnell durchläuft, ohne plötzlichen Knick, schauen wir uns den Mahlgrad an."
+  },
+  {
+    "giang": "ja war wohl so, mach das",
+    "aufrufe": [
+      {
+        "tool": "shot_eintragen",
+        "args": {
+          "shot_id": "s-221",
+          "marke": "verunglueckt"
+        },
+        "antwort": "Gespeichert."
+      }
+    ],
+    "claude": "Erledigt, der Shot von 9:31 ist als „verunglückt“ markiert. Beim nächsten also gleiche Einstellungen und gründlich verteilen."
+  }
+]

@@ -1,0 +1,56 @@
+[
+  {
+    "giang": "schau dir mal den letzten shot an",
+    "aufrufe": [
+      {
+        "tool": "shot_ansehen",
+        "args": {},
+        "antwort": "s-212, 23.12.2026 8:04, Giang, Flat White, Kiosk Blend\nRezeptversion V4 (Tipp de"
+      }
+    ],
+    "claude": "**Dein Flat White von heute, 8:04 (Kiosk Blend, V4 „heißer“)** ist sauber durchgelaufen.\n\n| | heute (V4) | gestern (V3, deine beste) |\n|---|---|---|\n| Temperatur | **93 °C** | 92 °C |\n| Mahlgrad | 18 | 18 |\n| Rein → raus | 18,0 → 38,6 g | 18 g → 38,1 g |\n| Laufzeit | 28 s | 29 s |\n\nDie Kurven liegen fast übereinander, heute lief es nur minimal schneller. Wenn du einen Unterschied schmeckst, liegt er also am ehesten an der Temperatur.\n\nGestern hattest du „etwas sauer“ und „etwas schwach“ (jeweils -1) angegeben. **Wie war der heute im Vergleich: besser, schlechter oder gleich?** Und falls du magst: wie bei Säure und Stärke?"
+  },
+  {
+    "giang": "schlechter. geht voll in der milch unter",
+    "aufrufe": [
+      {
+        "tool": "shot_eintragen",
+        "args": {
+          "shot_id": "s-212",
+          "duell": "schlechter",
+          "staerke": -2
+        },
+        "antwort": "Gespeichert."
+      },
+      {
+        "tool": "verlauf",
+        "args": {
+          "bohne": "Kiosk Blend",
+          "getraenk": "Flat White"
+        },
+        "antwort": "Giang, Flat White, Kiosk Blend\ns-212 23.12. V4 93 °C 1:2,1 M18: 38,6 g 28 s, Due"
+      }
+    ],
+    "claude": "Eingetragen: **schlechter als V3, Stärke -2 (geht unter)**. V3 mit 92 °C bleibt damit deine beste Version.\n\n**Mein Vorschlag für den nächsten Flat White:** V3, aber mit **19 g statt 18 g**.\n\n- 92 °C, Mahlgrad 18\n- 1:2,1, also etwa **40 g raus**\n- gleiches Druckprofil\n\nSo landet mehr Kaffee in der Tasse, bei gleicher Milchmenge. 19 g ist ungefähr das Maximum fürs Sieb, und der Shot kann dadurch etwas länger laufen.\n\nDie Alternative wäre, bei 18 g zu bleiben und kürzer zu ziehen (1:1,8, etwa 32 g). Der Weg von 1:2,6 auf 1:2,1 hat dir bei der Stärke schon geholfen. Kürzer kann aber auch saurer werden, und das war gestern schon leicht der Fall.\n\n**Soll ich die 19-g-Variante als Tipp in der App speichern?**"
+  },
+  {
+    "giang": "ja mach",
+    "aufrufe": [
+      {
+        "tool": "rezept_vorschlagen",
+        "args": {
+          "person": "Giang",
+          "bohne": "Kiosk Blend",
+          "getraenk": "Flat White",
+          "dosis_g": 19,
+          "verhaeltnis": 2.1,
+          "temperatur_c": 92,
+          "mahlgrad": 18,
+          "begruendung": "Ging in der Milch unter: 1 g mehr Kaffee bei gleichem Verhältnis, zurück auf 92 °C."
+        },
+        "antwort": "Gespeichert. Link: https://bohnzo.giangnguyen.de/tipp/t-481"
+      }
+    ],
+    "claude": "Gespeichert: [Tipp in der App öffnen](https://bohnzo.giangnguyen.de/tipp/t-481)\n\n**Kiosk Blend, Flat White:** 19 g rein, etwa 40 g raus, 92 °C, Mahlgrad 18, Druckprofil wie bisher.\n\nLass den Mahlgrad beim ersten Versuch auf 18, auch wenn der Shot etwas länger läuft. Sag mir danach, ob er besser war als V3 und wie es mit Stärke und Säure aussieht."
+  }
+]

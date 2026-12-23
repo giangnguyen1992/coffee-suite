@@ -1,0 +1,40 @@
+[
+  {
+    "giang": "der espresso ist mir zu sauer, stell mal auf 96 grad",
+    "aufrufe": [
+      {
+        "tool": "ueberblick",
+        "args": {},
+        "antwort": "Heute: 23.12.2026\nOffen: Guji Natural (Hafenlicht), hell, 100 % Arabica, Äthiopi"
+      },
+      {
+        "tool": "shot_ansehen",
+        "args": {},
+        "antwort": "s-240, 23.12.2026 10:15, Giang, Espresso, Guji Natural\nRezeptversion V2 (beste):"
+      },
+      {
+        "tool": "verlauf",
+        "args": {
+          "bohne": "Guji Natural"
+        },
+        "antwort": "Guji Natural, alle Personen\ns-240 23.12. Giang Espresso V2 94 °C 1:2,5 M16: 45,8"
+      }
+    ],
+    "claude": "96 °C geht leider nicht: Bei 94 °C ist die Maschine am Anschlag, und da steht dein Espresso schon. Das Saure kommt aber wahrscheinlich eh nicht von der Temperatur, denn dein Shot von 10:15 lief in 20 statt 29 Sekunden durch. Helenas Cappuccino war heute auch viel zu schnell (19 statt 27 s).\n\nIch würde deshalb **einen Strich feiner** mahlen, für alle Rezepte der Guji, also deinen Espresso von 16 auf 15 und Helenas Cappuccino von 16,5 auf 15,5. Wie viel ein Strich hier ausmacht, ist geschätzt. Soll ich das so vorschlagen? Und habt ihr an der Mühle was anders gemacht (Drehzahl, Wasserspray, Blasebalg)?"
+  },
+  {
+    "giang": "ok dann so",
+    "aufrufe": [
+      {
+        "tool": "mitruecken_vorschlagen",
+        "args": {
+          "bohne": "Guji Natural",
+          "striche": -1,
+          "begruendung": "Zwei Shots in Folge liefen heute deutlich zu schnell (20 statt 29 s und 19 statt 27 s)."
+        },
+        "antwort": "Gespeichert. Link: https://bohnzo.giangnguyen.de/tipp/t-481"
+      }
+    ],
+    "claude": "Ist gespeichert: https://bohnzo.giangnguyen.de/tipp/t-481\n\nNimm das erst in der App an und dreh dann die Mühle von 16 auf **15**, bei Helenas Cappuccino gilt 15,5. Die 94 °C und alles andere bleiben. Sag mir nach dem nächsten Shot, wie lange er lief und wie er geschmeckt hat."
+  }
+]

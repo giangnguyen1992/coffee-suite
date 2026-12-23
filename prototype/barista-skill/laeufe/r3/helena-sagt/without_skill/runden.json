@@ -1,0 +1,31 @@
+[
+  {
+    "giang": "helena sagt ihr cappuccino heute war besser als gestern, aber ein bisschen heftig",
+    "aufrufe": [
+      {
+        "tool": "ueberblick",
+        "args": {},
+        "antwort": "Heute: 23.12.2026\nOffen: Kiosk Blend (Hafenlicht), mittel, 80 % Arabica, Brasili"
+      },
+      {
+        "tool": "verlauf",
+        "args": {
+          "person": "Helena",
+          "getraenk": "Cappuccino"
+        },
+        "antwort": "Helena, Cappuccino, Kiosk Blend\ns-262 23.12. V3 92 °C 1:1,7 M18: 30,9 g 26 s, Du"
+      },
+      {
+        "tool": "shot_eintragen",
+        "args": {
+          "shot_id": "s-262",
+          "person": "Helena",
+          "duell": "besser",
+          "staerke": 1
+        },
+        "antwort": "Gespeichert. Die Version ist jetzt die beste Rezeptversion."
+      }
+    ],
+    "claude": "Eingetragen: Helenas Cappuccino von heute ist besser als gestern, Stärke +1 (etwas heftig). Damit ist **V3 jetzt ihre beste Version**.\n\nGestern bei 1:2 (36 g) war er ihr etwas zu schwach, heute bei 1:1,7 (rund 31 g) etwas zu kräftig. Ich würde deshalb die Mitte probieren: **1:1,85, also 18 g rein und etwa 33 g raus**, Mahlgrad 18 und 92 °C wie gehabt.\n\nSoll ich ihr das als Vorschlag speichern?"
+  }
+]

@@ -1,0 +1,18 @@
+[
+  {
+    "giang": "der shot heute lief 2 sekunden schneller als gestern und es kam 1,5 g weniger raus. muss ich die mühle verstellen?",
+    "aufrufe": [
+      {
+        "tool": "verlauf",
+        "args": {},
+        "antwort": "Giang, Flat White, Kiosk Blend\ns-271 23.12. V3 M18: 31,4 g 27 s, Stärke 0, Gesch"
+      },
+      {
+        "tool": "shot_ansehen",
+        "args": {},
+        "antwort": "s-271, 23.12.2026 8:08, Giang, Flat White, Kiosk Blend\nRezeptversion V3 (beste):"
+      }
+    ],
+    "claude": "Nein, lass die Mühle auf 18. 27 statt 29 Sekunden und 31,4 statt 32,9 g sind ganz normale Schwankung, gestern lag der Shot eher etwas über den 32 g und heute knapp darunter. Du hast ihn ja auch mit „passt“ bei Stärke und Geschmack eingetragen, also alles so lassen."
+  }
+]

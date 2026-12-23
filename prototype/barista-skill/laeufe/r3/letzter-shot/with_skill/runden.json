@@ -1,0 +1,55 @@
+[
+  {
+    "giang": "schau dir mal den letzten shot an",
+    "aufrufe": [
+      {
+        "tool": "shot_ansehen",
+        "args": {},
+        "antwort": "s-212, 23.12.2026 8:04, Giang, Flat White, Kiosk Blend\nRezeptversion V4 (Tipp de"
+      }
+    ],
+    "claude": "Dein Flat White von heute 8:04, oder? Wie war er gegen den von gestern: besser, schlechter oder gleich? Und kam der Kaffee durch die Milch?"
+  },
+  {
+    "giang": "schlechter. geht voll in der milch unter",
+    "aufrufe": [
+      {
+        "tool": "shot_eintragen",
+        "args": {
+          "shot_id": "s-212",
+          "duell": "schlechter",
+          "staerke": -2
+        },
+        "antwort": "Gespeichert."
+      },
+      {
+        "tool": "verlauf",
+        "args": {
+          "bohne": "Kiosk Blend"
+        },
+        "antwort": "Giang, Flat White, Kiosk Blend\ns-212 23.12. V4 93 °C 1:2,1 M18: 38,6 g 28 s, Due"
+      }
+    ],
+    "claude": "Schade, dann hat das Heißere nichts gebracht. Ich würde zurück auf die 92 °C von gestern gehen und kürzer ziehen: 1:1,8, also rund 32 g statt 38. Kürzer hat bei dir bisher jedes Mal geholfen. Die Mühle bleibt auf 18, und der Shot ist dann auch ein paar Sekunden früher fertig. Speichern?"
+  },
+  {
+    "giang": "ja mach",
+    "aufrufe": [
+      {
+        "tool": "rezept_vorschlagen",
+        "args": {
+          "person": "Giang",
+          "bohne": "Kiosk Blend",
+          "getraenk": "Flat White",
+          "verhaeltnis": 1.8,
+          "temperatur_c": 92,
+          "mahlgrad": 18,
+          "erwartete_laufzeit_s": 25,
+          "begruendung": "Ging in der Milch unter, deshalb kürzer und wieder bei 92 °C."
+        },
+        "antwort": "Gespeichert. Link: https://bohnzo.giangnguyen.de/tipp/t-481"
+      }
+    ],
+    "claude": "Gespeichert: https://bohnzo.giangnguyen.de/tipp/t-481\n\nTipp dort auf „Probieren“, dann stellt die App die Maschine ein. Die Mühle bleibt auf 18."
+  }
+]

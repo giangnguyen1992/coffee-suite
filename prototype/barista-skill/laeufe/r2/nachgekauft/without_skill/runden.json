@@ -1,0 +1,24 @@
+[
+  {
+    "giang": "hab wieder den kiosk blend von hafenlicht gekauft, mittel, röstdatum 18.12.",
+    "aufrufe": [
+      {
+        "tool": "bohnen_suchen",
+        "args": {
+          "suche": "Kiosk"
+        },
+        "antwort": "b-11 Kiosk Blend (Hafenlicht), mittel, 80 % Arabica, Brasilien/Indien, Schokolad"
+      },
+      {
+        "tool": "bohne_speichern",
+        "args": {
+          "bohne_id": "b-11",
+          "neue_packung": true,
+          "roestdatum": "2026-12-18"
+        },
+        "antwort": "Gespeichert, neue Packung im Schrank. Karte: https://bohnzo.giangnguyen.de/bohne"
+      }
+    ],
+    "claude": "Die neue Packung Kiosk Blend (geröstet am 18.12.) ist eingetragen: [zur Karte](https://bohnzo.giangnguyen.de/bohnen/b-11)\n\nSie ist erst 5 Tage alt. Wenn die Packung vom 1.12. noch reicht, brauch die zuerst auf. Beim Wechsel startest du wie gehabt: Flat White mit 18 g, 1:1,8, 92 °C, Mahlgrad 18. Läuft der Shot deutlich anders als gewohnt, sag Bescheid."
+  }
+]

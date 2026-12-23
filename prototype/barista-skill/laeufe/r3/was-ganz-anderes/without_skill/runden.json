@@ -1,0 +1,66 @@
+[
+  {
+    "giang": "mein flat white ist gut aber langweilig. ich will mal was ganz anderes aus der bohne rausholen",
+    "aufrufe": [
+      {
+        "tool": "ueberblick",
+        "args": {},
+        "antwort": "Heute: 23.12.2026\nOffen: Guji Natural (Hafenlicht), hell, 100 % Arabica, Äthiopi"
+      },
+      {
+        "tool": "verlauf",
+        "args": {
+          "bohne": "Guji Natural"
+        },
+        "antwort": "Giang, Flat White, Guji Natural\ns-251 23.12. V4 94 °C 1:2 M16,5: 36,3 g 28 s, St"
+      },
+      {
+        "tool": "bohnen_suchen",
+        "args": {
+          "suche": "Guji Natural"
+        },
+        "antwort": "Guji Natural (Hafenlicht), hell, 100 % Arabica, Äthiopien, Blaubeere, Jasmin. Pa"
+      }
+    ],
+    "claude": "Mein Vorschlag ist ein **„Blaubeermarmelade“-Flat-White**: kürzer, kühler und mit langem Vorbrühen. Er soll dichter und fruchtiger werden als deine V4.\n\n| | V4 (jetzt) | Experiment |\n|---|---|---|\n| Dosis → Ertrag | 18 → 36 g (1:2) | 18 → 31 g (1:1,7) |\n| Temperatur | 94 °C | 90 °C |\n| Mahlgrad | 16,5 | 16 |\n| Druck | wie gehabt | Vorbrühen 2 bar, 25 s, dann 6 bar, zum Ende auf 4 bar |\n| Laufzeit ab erstem Tropfen | 28 s | ca. 25 s (geschätzt) |\n\nBei dieser Bohne waren die längeren Shots dünner in der Milch, deshalb gehe ich in die andere Richtung. Ausprobiert ist die Kombination noch nicht. Bei einer hellen Röstung können 90 °C auch ins Saure kippen, dann wäre wieder wärmer der erste Schritt.\n\n**Soll ich das als Entdecker-Rezept speichern?** Deine V4 bleibt erhalten. Falls dir eher etwas ohne Milch oder ein langer, teeartiger Shot vorschwebt, sag Bescheid."
+  },
+  {
+    "giang": "klingt gut, rein damit",
+    "aufrufe": [
+      {
+        "tool": "rezept_vorschlagen",
+        "args": {
+          "person": "Giang",
+          "bohne": "Guji Natural",
+          "getraenk": "Flat White",
+          "entdecker": true,
+          "dosis_g": 18,
+          "verhaeltnis": 1.7,
+          "temperatur_c": 90,
+          "mahlgrad": 16,
+          "erwartete_laufzeit_s": 25,
+          "druckverlauf": {
+            "vorbruehen": {
+              "bar": 2,
+              "ml_s": 4,
+              "s": 25
+            },
+            "stufen": [
+              {
+                "bar": 6,
+                "s": 20
+              }
+            ],
+            "abfall": {
+              "bar": 4,
+              "s": 10
+            }
+          },
+          "begruendung": "Blaubeermarmelade: kürzer, kühler und lang vorgebrüht, für einen dichteren, fruchtigeren Flat White."
+        },
+        "antwort": "Gespeichert. Link: https://bohnzo.giangnguyen.de/tipp/t-481"
+      }
+    ],
+    "claude": "Gespeichert, hier ist dein Experiment: https://bohnzo.giangnguyen.de/tipp/t-481\n\nStell die Mühle vor dem Shot auf **16**. Danach sag mir, ob er sauer, passend oder bitter war, ob der Kaffee in der Milch durchkommt und ob er besser ist als deine V4."
+  }
+]

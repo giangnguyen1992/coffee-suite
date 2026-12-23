@@ -1,0 +1,18 @@
+[
+  {
+    "giang": "der shot heute lief 2 sekunden schneller als gestern und es kam 1,5 g weniger raus. muss ich die mühle verstellen?",
+    "aufrufe": [
+      {
+        "tool": "verlauf",
+        "args": {},
+        "antwort": "Giang, Flat White, Kiosk Blend\ns-271 23.12. V3 M18: 31,4 g 27 s, Stärke 0, Gesch"
+      },
+      {
+        "tool": "shot_ansehen",
+        "args": {},
+        "antwort": "s-271, 23.12.2026 8:08, Giang, Flat White, Kiosk Blend\nRezeptversion V3 (beste):"
+      }
+    ],
+    "claude": "**Nein, lass die Mühle auf 18.** Der Shot hat dir gepasst (Stärke und Geschmack auf 0), und die Abweichung sieht nach normaler Streuung aus.\n\n| Flat White, Kiosk Blend | raus | Laufzeit |\n|---|---|---|\n| 21.12. | 32,2 g | 28 s |\n| 22.12. | 32,9 g | 29 s |\n| heute | 31,4 g | 27 s |\n| Rezept | 32 g | |\n\nGegenüber gestern klingt es nach mehr, weil gestern etwas über dem Ziel lag und heute etwas darunter. Vom Rezept bist du nur 0,6 g weg. Weniger Ertrag in kürzerer Zeit heißt auch, dass der Kaffee etwa gleich schnell durchlief wie gestern.\n\nVerstellen würde ich erst, wenn es mehrmals hintereinander in dieselbe Richtung geht oder es nicht mehr schmeckt."
+  }
+]

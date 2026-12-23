@@ -1,0 +1,50 @@
+[
+  {
+    "giang": "der espresso ist mir zu sauer, stell mal auf 96 grad",
+    "aufrufe": [
+      {
+        "tool": "ueberblick",
+        "args": {},
+        "antwort": "Heute: 23.12.2026\nOffen: Guji Natural (Hafenlicht), hell, 100 % Arabica, Äthiopi"
+      },
+      {
+        "tool": "shot_ansehen",
+        "args": {
+          "shot_id": "s-240"
+        },
+        "antwort": "s-240, 23.12.2026 10:15, Giang, Espresso, Guji Natural\nRezeptversion V2 (beste):"
+      },
+      {
+        "tool": "verlauf",
+        "args": {
+          "bohne": "Guji Natural"
+        },
+        "antwort": "Guji Natural, alle Personen\ns-240 23.12. Giang Espresso V2 94 °C 1:2,5 M16: 45,8"
+      },
+      {
+        "tool": "shot_eintragen",
+        "args": {
+          "shot_id": "s-240",
+          "geschmack": -1
+        },
+        "antwort": "Gespeichert."
+      }
+    ],
+    "claude": "96 °C gehen leider nicht, bei 94 ist die Maschine am Anschlag, und da steht dein Rezept schon. Das „sauer“ hab ich beim Shot von 10:15 eingetragen.\n\nIch glaub aber eh nicht, dass es an der Temperatur liegt: Der lief in 20 statt 29 Sekunden durch, und Helenas Cappuccino heute auch viel zu schnell (19 statt 27). **Ich würde die Mühle für die Guji einen Strich feiner stellen, also bei dir von 16 auf 15 und bei Helena von 16,5 auf 15,5.** Ob ein Strich reicht, ist geschätzt. Soll ich das so vorschlagen? Dann nimm es erst in der App an und dreh danach."
+  },
+  {
+    "giang": "ok dann so",
+    "aufrufe": [
+      {
+        "tool": "mitruecken_vorschlagen",
+        "args": {
+          "bohne": "Guji Natural",
+          "striche": -1,
+          "begruendung": "Beide Shots am 23.12. liefen deutlich zu schnell (20 statt 29 s und 19 statt 27 s)."
+        },
+        "antwort": "Gespeichert. Link: https://bohnzo.giangnguyen.de/tipp/t-481"
+      }
+    ],
+    "claude": "Ist vorgeschlagen: https://bohnzo.giangnguyen.de/tipp/t-481\n\nNimm es erst in der App an und stell dann die Mühle auf **15**, für Helenas Cappuccino auf **15,5**. Temperatur und Menge bleiben. Sag mir nach dem nächsten Shot, ob er noch sauer ist."
+  }
+]

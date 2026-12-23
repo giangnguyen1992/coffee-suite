@@ -1,0 +1,5 @@
+{"tool":"bohnen_suchen","args":{},"antwort":"b-11 Kiosk Blend (Hafenlicht), mittel, 80 % Arabica, Brasilien/Indien, Schokolad"}
+{"tool":"bohne_speichern","args":{"name":"Finca La Esperanza","roesterei":"Hafenlicht Rösterei","herkunft":["Kolumbien"],"arabica_prozent":100,"geschmack":["Karamell","roter Apfel","Orange"],"roestdatum":"2026-12-14"},"antwort":"Gespeichert, bohne_id b-neu. Karte: https://bohnzo.giangnguyen.de/bohnen/b-neu"}
+{"tool":"bohne_speichern","args":{"bohne_id":"b-neu","roestgrad":"mittel"},"antwort":"Gespeichert, bohne_id b-neu. Karte: https://bohnzo.giangnguyen.de/bohnen/b-neu"}
+{"tool":"startrezept_vorschlagen","args":{"bohne_id":"b-neu","art":"milch","dosis_g":18,"verhaeltnis":1.8,"temperatur_c":92,"begruendung":"Bohnzo-Startwert für mittlere Röstung mit Milch."},"antwort":"Gespeichert."}
+{"tool":"startrezept_vorschlagen","args":{"bohne_id":"b-neu","art":"espresso","dosis_g":18,"verhaeltnis":2,"temperatur_c":92,"begruendung":"Bohnzo-Startwert für mittlere Röstung als Espresso."},"antwort":"Gespeichert."}

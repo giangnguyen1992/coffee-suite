@@ -1,0 +1,75 @@
+[
+  {
+    "giang": "neue bohne! auf der tüte steht: Hafenlicht Rösterei, \"Finca La Esperanza\", Huila Kolumbien, washed, 100% arabica, notes: caramel, red apple, orange. geröstet am 14.12.2026. foto mach ich später",
+    "aufrufe": [
+      {
+        "tool": "bohnen_suchen",
+        "args": {},
+        "antwort": "b-11 Kiosk Blend (Hafenlicht), mittel, 80 % Arabica, Brasilien/Indien, Schokolad"
+      },
+      {
+        "tool": "bohne_speichern",
+        "args": {
+          "name": "Finca La Esperanza",
+          "roesterei": "Hafenlicht Rösterei",
+          "herkunft": [
+            "Kolumbien"
+          ],
+          "arabica_prozent": 100,
+          "geschmack": [
+            "Karamell",
+            "roter Apfel",
+            "Orange"
+          ],
+          "roestdatum": "2026-12-14"
+        },
+        "antwort": "Gespeichert, bohne_id b-neu. Karte: https://bohnzo.giangnguyen.de/bohnen/b-neu"
+      }
+    ],
+    "claude": "Angelegt: **Finca La Esperanza** von Hafenlicht, geröstet am 14.12. ([Karte](https://bohnzo.giangnguyen.de/bohnen/b-neu)). Für „washed“ gibt es kein Feld, und den Röstgrad habe ich offengelassen.\n\nAls Start würde ich dein Rezept vom Huila Supremo (Kornblume) nehmen: auch Kolumbien, mit Karamell und Apfel, mittel geröstet.\n\n| | Dosis | Verhältnis | Ertrag | Temperatur |\n|---|---|---|---|---|\n| Milch | 18 g | 1:1,7 | ca. 31 g | 93 °C |\n| Espresso | 18 g | 1:2,1 | ca. 38 g | 93 °C |\n\nBeim Mahlgrad würde ich mit **17** anfangen und nach dem ersten Shot nachstellen.\n\n**Steht auf der Tüte ein Röstgrad, und soll ich die beiden Rezepte so speichern?** Falls sie hell geröstet ist, würde ich eher mit 94 °C starten, Milch 1:2 und Espresso 1:2,5."
+  },
+  {
+    "giang": "ist mittel geröstet",
+    "aufrufe": [
+      {
+        "tool": "bohne_speichern",
+        "args": {
+          "bohne_id": "b-neu",
+          "roestgrad": "mittel"
+        },
+        "antwort": "Gespeichert, bohne_id b-neu. Karte: https://bohnzo.giangnguyen.de/bohnen/b-neu"
+      }
+    ],
+    "claude": "Mittel ist eingetragen, damit passen die Werte von oben:\n\n- **Milch:** 18 g rein, ca. 31 g raus, 93 °C\n- **Espresso:** 18 g rein, ca. 38 g raus, 93 °C\n\n**Soll ich beide als Startrezepte speichern?**"
+  },
+  {
+    "giang": "ja beide",
+    "aufrufe": [
+      {
+        "tool": "startrezept_vorschlagen",
+        "args": {
+          "bohne_id": "b-neu",
+          "art": "milch",
+          "dosis_g": 18,
+          "verhaeltnis": 1.7,
+          "temperatur_c": 93,
+          "begruendung": "Übernommen von deinem besten Flat-White-Rezept für den Huila Supremo (Kornblume), ebenfalls Kolumbien und mittel geröstet."
+        },
+        "antwort": "Gespeichert."
+      },
+      {
+        "tool": "startrezept_vorschlagen",
+        "args": {
+          "bohne_id": "b-neu",
+          "art": "espresso",
+          "dosis_g": 18,
+          "verhaeltnis": 2.1,
+          "temperatur_c": 93,
+          "begruendung": "Übernommen von deinem besten Espresso-Rezept für den Huila Supremo (Kornblume), ebenfalls Kolumbien und mittel geröstet."
+        },
+        "antwort": "Gespeichert."
+      }
+    ],
+    "claude": "Beide Startrezepte sind gespeichert:\n\n- **Milch:** 18 g, 1:1,7 (ca. 31 g), 93 °C\n- **Espresso:** 18 g, 1:2,1 (ca. 38 g), 93 °C\n\nStell die Mühle für den ersten Shot auf etwa **17**. Sag mir danach, wie er geschmeckt hat, dann justieren wir. Das Foto kannst du nachreichen, wann du magst."
+  }
+]

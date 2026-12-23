@@ -1,0 +1,56 @@
+[
+  {
+    "giang": "schau dir mal den letzten shot an",
+    "aufrufe": [
+      {
+        "tool": "shot_ansehen",
+        "args": {},
+        "antwort": "s-212, 23.12.2026 8:04, Giang, Flat White, Kiosk Blend\nRezeptversion V4 (Tipp de"
+      }
+    ],
+    "claude": "**Der Shot von heute, 8:04 (Kiosk Blend, Flat White), lief sauber.** Er war der Test des App-Tipps „heißer“ (V4).\n\n| | heute (V4) | gestern (V3, deine beste) |\n|---|---|---|\n| Temperatur | **93 °C** | 92 °C |\n| Mahlgrad | 18 | 18 |\n| Rein → raus | 18,0 → 38,6 g | 18 → 38,1 g |\n| Laufzeit | 28 s | 29 s |\n\nDie Kurven liegen fast übereinander, heute lief es nur minimal schneller. Geändert war im Rezept nur die Temperatur, ein Geschmacksunterschied dürfte also am ehesten daher kommen.\n\nGestern hattest du Geschmack -1 (etwas sauer) und Stärke -1 (etwas schwach in der Milch). **Wie war er heute im Vergleich: besser, schlechter oder gleich?** Wenn du magst, sag mir auch, wie es mit sauer/bitter und der Stärke war, dann trage ich alles ein."
+  },
+  {
+    "giang": "schlechter. geht voll in der milch unter",
+    "aufrufe": [
+      {
+        "tool": "shot_eintragen",
+        "args": {
+          "shot_id": "s-212",
+          "duell": "schlechter",
+          "staerke": -2
+        },
+        "antwort": "Gespeichert."
+      },
+      {
+        "tool": "verlauf",
+        "args": {
+          "bohne": "Kiosk Blend",
+          "getraenk": "Flat White"
+        },
+        "antwort": "Giang, Flat White, Kiosk Blend\ns-212 23.12. V4 93 °C 1:2,1 M18: 38,6 g 28 s, Due"
+      }
+    ],
+    "claude": "Eingetragen: **schlechter als gestern, Stärke -2** (geht unter). Zu sauer/bitter habe ich nichts gesetzt.\n\nDie 93 °C haben also nicht geholfen, ich würde zurück auf 92 °C gehen. Bei der Stärke hat bisher vor allem weniger Ertrag etwas gebracht: Von 1:2,6 (-2) auf 1:2,1 ging es auf -1.\n\n**Mein Vorschlag für den nächsten Shot:**\n- 18 g rein, **34 g raus** (1:1,9 statt 1:2,1)\n- **92 °C**, Mahlgrad 18, Druckverlauf wie gehabt\n\nDamit wird er kräftiger. Er kann aber auch etwas saurer werden, achte also darauf. Falls das passiert, wäre mehr Dosis (19 g) der nächste Hebel.\n\nSoll ich das als Vorschlag in der App speichern?"
+  },
+  {
+    "giang": "ja mach",
+    "aufrufe": [
+      {
+        "tool": "rezept_vorschlagen",
+        "args": {
+          "person": "Giang",
+          "bohne": "Kiosk Blend",
+          "getraenk": "Flat White",
+          "verhaeltnis": 1.9,
+          "temperatur_c": 92,
+          "mahlgrad": 18,
+          "dosis_g": 18,
+          "begruendung": "Kürzeres Verhältnis, weil der Shot in der Milch unterging; zurück auf 92 °C, da 93 °C schlechter war."
+        },
+        "antwort": "Gespeichert. Link: https://bohnzo.giangnguyen.de/tipp/t-481"
+      }
+    ],
+    "claude": "Gespeichert: [Vorschlag ansehen](https://bohnzo.giangnguyen.de/tipp/t-481)\n\n**Flat White, Kiosk Blend:** 18 g rein, ca. 34 g raus, 92 °C, Mahlgrad 18.\n\nSag nach dem Shot einfach, ob er besser oder schlechter als deine beste Version war und ob er sauer geschmeckt hat."
+  }
+]

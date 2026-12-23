@@ -1,0 +1,56 @@
+[
+  {
+    "giang": "schau dir mal den letzten shot an",
+    "aufrufe": [
+      {
+        "tool": "shot_ansehen",
+        "args": {},
+        "antwort": "s-212, 23.12.2026 8:04, Giang, Flat White, Kiosk Blend\nRezeptversion V4 (Tipp de"
+      }
+    ],
+    "claude": "**Dein Flat White von heute, 8:04 (Kiosk Blend) lief sauber.**\n\n| | heute (V4, Tipp „heißer“) | gestern (V3, deine beste) |\n|---|---|---|\n| Temperatur | 93 °C | 92 °C |\n| Mahlgrad | 18 | 18 |\n| Rein → raus | 18,0 → 38,6 g | 18 → 38,1 g |\n| Laufzeit | 28 s | 29 s |\n\nDie Kurven liegen fast übereinander, heute lief es am Ende nur minimal schneller. Ein Geschmacksunterschied dürfte also am ehesten von dem einen Grad kommen.\n\nGestern hattest du ihn als etwas sauer und etwas zu schwach bewertet. **Wie war er heute, besser, schlechter oder gleich?** Wenn du magst, sag auch kurz was zu sauer/bitter und zur Stärke, dann trage ich es ein."
+  },
+  {
+    "giang": "schlechter. geht voll in der milch unter",
+    "aufrufe": [
+      {
+        "tool": "shot_eintragen",
+        "args": {
+          "shot_id": "s-212",
+          "duell": "schlechter",
+          "staerke": -2
+        },
+        "antwort": "Gespeichert."
+      },
+      {
+        "tool": "verlauf",
+        "args": {
+          "bohne": "Kiosk Blend",
+          "getraenk": "Flat White"
+        },
+        "antwort": "Giang, Flat White, Kiosk Blend\ns-212 23.12. V4 93 °C 1:2,1 M18: 38,6 g 28 s, Due"
+      }
+    ],
+    "claude": "Eingetragen: **schlechter als gestern, Stärke -2 (geht unter).** Zum Geschmack habe ich nichts gesetzt.\n\nIch würde zurück auf die 92 °C gehen und **mehr Kaffee ins Sieb** geben:\n\n- **19 g statt 18 g**, Verhältnis bleibt 1:2,1, also ca. 40 g raus\n- 92 °C, Mahlgrad 18, Druckverlauf wie gehabt\n\nSo landet mehr Kaffee in der Milch. Bisher hat vor allem das kürzere Verhältnis geholfen (von 1:2,6 auf 1:2,1), die Dosis hast du laut Rezeptversionen noch nicht als Hebel genutzt. Mit 19 g kann der Shot etwas langsamer laufen, und viel mehr passt nicht ins Sieb.\n\n**Soll ich das als Vorschlag in der App speichern?**"
+  },
+  {
+    "giang": "ja mach",
+    "aufrufe": [
+      {
+        "tool": "rezept_vorschlagen",
+        "args": {
+          "person": "Giang",
+          "bohne": "Kiosk Blend",
+          "getraenk": "Flat White",
+          "dosis_g": 19,
+          "verhaeltnis": 2.1,
+          "temperatur_c": 92,
+          "mahlgrad": 18,
+          "begruendung": "Mit 93 °C ging er in der Milch unter, deshalb zurück auf 92 °C und mit 19 g mehr Kaffee in die Tasse."
+        },
+        "antwort": "Gespeichert. Link: https://bohnzo.giangnguyen.de/tipp/t-481"
+      }
+    ],
+    "claude": "Gespeichert: **19 g → ca. 40 g, 92 °C, Mahlgrad 18**, Druckverlauf unverändert.\n\nhttps://bohnzo.giangnguyen.de/tipp/t-481\n\nSag nach dem Shot, ob er besser oder schlechter als deine beste Version (V3) war und ob er noch in der Milch untergeht."
+  }
+]

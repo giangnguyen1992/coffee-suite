@@ -1,0 +1,73 @@
+[
+  {
+    "giang": "mein flat white ist gut aber langweilig. ich will mal was ganz anderes aus der bohne rausholen",
+    "aufrufe": [
+      {
+        "tool": "ueberblick",
+        "args": {},
+        "antwort": "Heute: 23.12.2026\nOffen: Guji Natural (Hafenlicht), hell, 100 % Arabica, Äthiopi"
+      },
+      {
+        "tool": "bohnen_suchen",
+        "args": {
+          "suche": "Guji"
+        },
+        "antwort": "Guji Natural (Hafenlicht), hell, 100 % Arabica, Äthiopien, Blaubeere, Jasmin. Pa"
+      },
+      {
+        "tool": "verlauf",
+        "args": {
+          "bohne": "Guji Natural"
+        },
+        "antwort": "Giang, Flat White, Guji Natural\ns-251 23.12. V4 94 °C 1:2 M16,5: 36,3 g 28 s, St"
+      },
+      {
+        "tool": "shot_ansehen",
+        "args": {
+          "shot_id": "s-251"
+        },
+        "antwort": "s-251, 23.12.2026 8:02, Giang, Flat White, Guji Natural\nRezeptversion V4 (beste)"
+      }
+    ],
+    "claude": "Dein V4 ist sauber eingestellt (Stärke und Geschmack auf 0). Zum Ausbrechen würde ich **„Blaubeersirup“** probieren: kürzer, dichter und mit weniger Druck.\n\n| | V4 jetzt | Experiment |\n|---|---|---|\n| Dosis → Ertrag | 18 → 36 g (1:2) | 18 → **27 g (1:1,5)** |\n| Vorbrühen | 5 s, 3 bar, 4,5 ml/s | **25 s, 2 bar, 2 ml/s** |\n| Druck | 20 s bei 9 bar | **20 s bei 6 bar** |\n| Abfall am Ende | 5 s auf 3 bar | **8 s auf 3 bar** |\n| Temperatur | 94 °C | 94 °C |\n| Mahlgrad | 16,5 | 16,5 |\n\n**Die Idee:** Das lange, sanfte Vorbrühen soll mehr Frucht lösen, und der kürzere Shot sich besser gegen die Milch durchsetzen. Ich erwarte etwas Dickeres, Marmeladigeres, aber das ist ungetestet. Wird es sauer oder spitz, war es zu wenig Extraktion.\n\n**Beim Brühen:** Stopp bei 27 g. Ich schätze etwa 25 s ab dem ersten Tropfen. Nimm die gleiche Milchmenge wie sonst, damit du fair vergleichen kannst.\n\nSoll ich das im Entdecker-Modus für deinen Flat White speichern? V4 bleibt dabei deine beste Version."
+  },
+  {
+    "giang": "klingt gut, rein damit",
+    "aufrufe": [
+      {
+        "tool": "rezept_vorschlagen",
+        "args": {
+          "person": "Giang",
+          "bohne": "Guji Natural",
+          "getraenk": "Flat White",
+          "entdecker": true,
+          "dosis_g": 18,
+          "verhaeltnis": 1.5,
+          "temperatur_c": 94,
+          "mahlgrad": 16.5,
+          "druckverlauf": {
+            "vorbruehen": {
+              "bar": 2,
+              "ml_s": 2,
+              "s": 25
+            },
+            "stufen": [
+              {
+                "bar": 6,
+                "s": 20
+              }
+            ],
+            "abfall": {
+              "bar": 3,
+              "s": 8
+            }
+          },
+          "erwartete_laufzeit_s": 25,
+          "begruendung": "Blaubeersirup: langes, sanftes Vorbrühen, weniger Druck und kürzerer Ertrag für mehr Frucht und Körper in der Milch."
+        },
+        "antwort": "Gespeichert. Link: https://bohnzo.giangnguyen.de/tipp/t-481"
+      }
+    ],
+    "claude": "Gespeichert: [„Blaubeersirup“ für deinen Flat White](https://bohnzo.giangnguyen.de/tipp/t-481). V4 bleibt deine beste Version.\n\nBei 27 g stoppen. Sag mir danach, wie er war, vor allem ob sauer oder bitter und ob er gegen die Milch ankommt."
+  }
+]

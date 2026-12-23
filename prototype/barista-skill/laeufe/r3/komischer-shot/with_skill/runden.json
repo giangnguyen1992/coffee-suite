@@ -1,0 +1,34 @@
+[
+  {
+    "giang": "der flat white eben war komisch, sauer und bitter gleichzeitig. was soll ich ändern?",
+    "aufrufe": [
+      {
+        "tool": "shot_ansehen",
+        "args": {},
+        "antwort": "s-221, 23.12.2026 9:31, Giang, Flat White, Kiosk Blend\nRezeptversion V6 (Tipp de"
+      },
+      {
+        "tool": "verlauf",
+        "args": {
+          "bohne": "Kiosk Blend"
+        },
+        "antwort": "Giang, Flat White, Kiosk Blend\ns-221 23.12. V6 93 °C 1:1,8 M17,5: 34,9 g 18 s, D"
+      }
+    ],
+    "claude": "Am Rezept würde ich nichts ändern. Dein Flat White von 9:31 lief in 18 statt 28 Sekunden, und die Kurve zieht nach etwa 10 Sekunden plötzlich steil an. Wahrscheinlich hat sich das Wasser einen Weg durch den Puck gebahnt, das passt zu sauer und bitter zugleich.\n\nMach ihn nochmal genauso, Mühle bleibt auf 17,5, und verteil und tampe besonders sauber. Über die 93 °C sagt der Shot noch nichts. Soll ich ihn als „verunglückt“ markieren?"
+  },
+  {
+    "giang": "ja war wohl so, mach das",
+    "aufrufe": [
+      {
+        "tool": "shot_eintragen",
+        "args": {
+          "shot_id": "s-221",
+          "marke": "verunglueckt"
+        },
+        "antwort": "Gespeichert."
+      }
+    ],
+    "claude": "Ist als verunglückt markiert. Beim nächsten einfach dasselbe Rezept bei Mühle 17,5, und sag mir dann, wie er war."
+  }
+]
