@@ -36,6 +36,18 @@ _Avoid_: Sorte, Kaffee
 Eine einzelne gekaufte Tüte einer **Bohne**, mit eigenem Röstdatum und eigenem Mahlgrad, der für alle **Personen** gilt.
 _Avoid_: Tüte, Charge, Beutel
 
+**Mahlgrad**:
+Die Zahl, auf die die Mühle für eine **Packung** gestellt ist, gemeinsam für alle **Personen**. Höher ist gröber; eine nur vorgeschlagene Zahl ist noch kein Mahlgrad.
+_Avoid_: Mahlstufe, Mahleinstellung
+
+**Eingemahlen**:
+Eine **Packung**, deren **Mahlgrad** passt, weil ein **Shot** in der richtigen Zeit durchlief oder eine **Person** ihn mit „Passt so“ bestätigt hat.
+_Avoid_: eingestellt, kalibriert
+
+**Laufzeit**:
+Die Zeit eines **Shots** vom ersten Tropfen bis zum Ende. Die Sekunden am Display der Maschine sind länger, weil sie ab dem Knopfdruck zählen.
+_Avoid_: Shot-Zeit, Bezugszeit
+
 **Offene Bohne**:
 Eine **Bohne**, von der gerade eine **Packung** offen ist. Sie gilt für alle **Personen**; normalerweise ist es genau eine, selten zwei.
 _Avoid_: aktive Bohne, aktuelle Bohne
