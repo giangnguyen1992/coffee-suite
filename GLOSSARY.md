@@ -29,15 +29,19 @@ Eine Kaffeesorte einer Rösterei, die im Bohnenkatalog als eine Karte steht. Sie
 _Avoid_: Sorte, Kaffee
 
 **Packung**:
-Eine einzelne gekaufte Tüte einer **Bohne**, mit eigenem Röstdatum und eigenem Mahlgrad, der für alle **Personen** gilt.
+Eine einzelne gekaufte Tüte einer **Bohne**, mit eigenem Röstdatum, die neu **eingemahlen** werden muss.
 _Avoid_: Tüte, Charge, Beutel
 
 **Mahlgrad**:
-Die Zahl, auf die die Mühle für eine **Packung** gestellt ist, gemeinsam für alle **Personen**. Höher ist gröber; eine nur vorgeschlagene Zahl ist noch kein Mahlgrad.
+Die Zahl, auf die die Mühle für ein **Rezept** gestellt wird. Höher ist gröber; eine nur vorgeschlagene Zahl ist noch kein Mahlgrad.
 _Avoid_: Mahlstufe, Mahleinstellung
 
+**Mitrücken**:
+Die **Mahlgrade** aller **Rezepte** einer **Bohne** ändern sich um gleich viele Striche, weil die Bohne altert oder eine neue **Packung** offen ist.
+_Avoid_: synchronisieren, gemeinsamer Mahlgrad
+
 **Eingemahlen**:
-Eine **Packung**, deren **Mahlgrad** passt, weil ein **Shot** in der richtigen Zeit durchlief oder eine **Person** ihn mit „Passt so“ bestätigt hat.
+Eine **Packung**, deren **Mahlgrade** passen, weil ein **Shot** in der richtigen Zeit durchlief oder eine **Person** das mit „Passt so“ bestätigt hat.
 _Avoid_: eingestellt, kalibriert
 
 **Laufzeit**:
@@ -59,3 +63,7 @@ _Avoid_: Bewertung mit Sternen, Vergleich ohne Zusatz
 **Vergleichs-Shot**:
 Der jüngste gültige **Shot** mit der **besten Rezeptversion**, gegen den ein neuer Shot im **Duell** antritt.
 _Avoid_: Referenz, letzter Shot, bester Shot
+
+**Entdecker-Modus**:
+Eine **Person** trinkt auf eigenen Wunsch eine **Rezeptversion**, die bewusst stark von der **besten Rezeptversion** abweicht.
+_Avoid_: Experiment, Modus ohne Zusatz
