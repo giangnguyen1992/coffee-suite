@@ -1,4 +1,5 @@
-// PROTOTYP zu Ticket #32. Drei Weltkarten hinter dem Bohnenkatalog, umschaltbar über ?welt=reise|globus|album:
+// PROTOTYP zu Ticket #32. Entschieden: Weltreise und Sammelalbum bleiben beide, als Reiter neben dem Regal. Der Globus ist verworfen und nur noch über ← → erreichbar.
+// Umschaltbar über ?welt=reise|globus|album:
 // A Weltreise (flache Karte, hineinfliegen), B Globus (drehen, die Figuren laufen oben), C Sammelalbum (Länder als Sticker).
 const RANG = { offen: 0, schrank: 1, leer: 2 };
 const beiLand = (k) => BOHNEN.filter((b) => (k === '??' ? !b.laender.length : b.laender.includes(k))).sort((a, b) => RANG[a.zustand] - RANG[b.zustand]);
@@ -11,7 +12,7 @@ const ort = (k) => (k === '??' ? WELT.see : WELT.laender[k]);
 const tuetchen = (b) => tuete({ ...b, foto: null, id: `${b.id}-w` }, b.zustand === 'leer' ? 'schlaeft' : 'wartet');
 const boje = '<svg class="boje" viewBox="0 0 120 40" aria-hidden="true"><ellipse cx="60" cy="20" rx="56" ry="17" fill="#fff6ea"/><path d="M14 10Q22 4 34 5V35Q20 34 12 29ZM86 5Q98 6 106 10V30Q98 34 86 35Z" fill="#ff5230"/><path d="M4 30q14 -9 28 0t28 0t28 0t28 0" fill="none" stroke="#7ed3f2" stroke-width="7" stroke-linecap="round"/></svg>';
 
-const umschalter = (z) => `<div class="umschalter" role="group" aria-label="Ansicht"><button data-tun="geh:katalog" aria-pressed="${z.screen === 'katalog'}">Regal</button><button data-tun="geh:welt" aria-pressed="${z.screen === 'welt'}">Weltkarte</button></div>`;
+const umschalter = (z) => `<div class="umschalter" role="group" aria-label="Ansicht"><button data-tun="geh:katalog" aria-pressed="${z.screen === 'katalog'}">Regal</button><button data-tun="reiterwelt:reise" aria-pressed="${z.screen === 'welt' && z.welt !== 'album'}">Weltkarte</button><button data-tun="reiterwelt:album" aria-pressed="${z.screen === 'welt' && z.welt === 'album'}">Album</button></div>`;
 const stand = () => `<p class="stand rechts"><b>${entdeckt().length}</b> von ${Object.keys(WELT.laender).length} Ländern</p>`;
 const mischung = (b, k) => (b.laender.length > 1 ? `<p class="misch"><span>Auch in</span>${b.laender.filter((x) => x !== k).map((x) => `<button data-tun="land:${x}">${landname(x)}</button>`).join('')}</p>` : '');
 function fundInhalt(z) {

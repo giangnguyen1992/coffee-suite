@@ -3,7 +3,7 @@ const { chromium } = await import(process.argv[2]), basis = new URL('index.html'
 const pruefe = async (w, g, vp) => {
   const n = `${w}/${g}`, p = await b.newPage({ viewport: vp, hasTouch: g === 'handy' }), sag = (t, ok) => console.log(ok ? '  ok ' : 'FEHLER', n, t); p.setDefaultTimeout(5000); p.on('pageerror', (e) => sag(e.message, false));
   try {
-    await p.goto(`${basis}?zu=Bohnenkatalog&welt=${w}&theme=light`); await p.click('.umschalter button:last-child'); await p.waitForTimeout(w === 'globus' ? 1900 : 700);
+    await p.goto(`${basis}?zu=Bohnenkatalog&welt=${w}&theme=light`); await p.click(`.umschalter button:nth-child(${w === 'album' ? 3 : 2})`); if (w === 'globus') await p.keyboard.press('ArrowRight'); await p.waitForTimeout(w === 'globus' ? 1900 : 700);
     const land = () => p.evaluate(() => [...document.querySelectorAll('.fund h2')].find((e) => e.checkVisibility())?.firstChild.textContent ?? null), zu = () => p.click('.fund [data-tun="land:"]');
     // Tippen auf die sichtbare Mitte jeder Tüte, die ganz im Bild ist: Kommt wirklich dieses Land?
     if (w !== 'album') {
