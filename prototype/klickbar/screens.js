@@ -19,8 +19,8 @@ const SCREENS = {
   bereit(z) {
     const p = person(z.person), g = getraenk(z.getraenk), r = rezept(p.id, g.id), v = dran(r), neu = r.probieren;
     return `<header class="kopf">${zurueck()}</header>
-    <section class="bereit"><div class="held ${z.pech ? 'unglueck' : ''}">${z.pech ? klecks(4) + klecks(9) : ''}${fig(p.figur, z.pech ? 'pech' : 'wartet')}<div class="tasse">${gefaess(g.id)}</div></div>
-      <div class="ansage"><h1 tabindex="-1">${z.pech ? 'Kann passieren. Nochmal!' : `${p.name[0]} ${g.name} ist aktiv`}</h1>
+    <section class="bereit"><div class="held ${z.pech ? 'unglueck' : ''}">${z.pech ? klecks(4) + klecks(9) : ''}${fig(p.figur, z.status === 'laedt' ? 'laeuft' : z.pech ? 'pech' : 'wartet')}<div class="tasse">${gefaess(g.id)}</div></div>
+      <div class="ansage"><h1 tabindex="-1">${z.status === 'laedt' ? 'Hüpft auf die Maschine …' : z.pech ? 'Kann passieren. Nochmal!' : `${p.name[0]} ${g.name} ist aktiv`}</h1>
         ${neu ? `<p class="neuheit">Neu zum Probieren: ${v.was}</p>` : ''}
         <dl class="riesig"><div><dt>Mahlgrad</dt><dd>${zahl(offeneBohne()?.mahl ?? 14.5)}</dd></div><div><dt>Kaffee rein</dt><dd>${zahl(v.dosis, 0)}<small> g</small></dd></div></dl>
         <p class="rest">${zahl(v.ertrag, 0)} g in die Tasse bei ${v.temp} °C. Das macht die Maschine von allein.</p></div></section>

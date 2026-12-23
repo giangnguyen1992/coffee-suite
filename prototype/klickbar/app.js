@@ -1,15 +1,32 @@
 // PROTOTYP. Zustand nur im Speicher, Neuladen setzt alles zurück.
 {
   const $ = (s) => document.querySelector(s), buehne = $('#buehne'), dialog = $('#dialog'), leiste = $('#leiste'), u = new URLSearchParams(location.search), wurzel = document.documentElement;
-  const ARTEN = ['voll', 'berg', 'tafel'], FARBEN = ['himbeer', 'karamell', 'pistazie'], FNAME = { himbeer: 'Himbeer', karamell: 'Karamell', pistazie: 'Pistazie' };
+  const ARTEN = ['berg', 'tafel', 'voll'], FARBEN = ['himbeer', 'karamell', 'pistazie'], FNAME = { himbeer: 'Himbeer', karamell: 'Karamell', pistazie: 'Pistazie' };
   const nimm = (k, l) => (l.includes(u.get(k)) ? u.get(k) : l[0]);
   const z = { screen: 'start', art: nimm('shot', ARTEN), farbe: nimm('farbe', FARBEN), thema: u.get('theme') ?? 'auto', tempo: +(u.get('tempo') ?? 1), ruhig: u.has('ruhig') || matchMedia('(prefers-reduced-motion: reduce)').matches };
   let c = null, timer = 0, ruheT = 0; // c = laufender Shot
 
+  // Ändert nur, was sich wirklich geändert hat. Sonst starten bei jedem Tipp alle Animationen neu.
+  function gleiche(alt, neu) {
+    const a = [...alt.childNodes], n = [...neu.childNodes];
+    n.forEach((k, i) => {
+      const x = a[i];
+      if (!x) return alt.append(k);
+      if (x.nodeType !== k.nodeType || x.nodeName !== k.nodeName || x.dataset?.tun !== k.dataset?.tun) return x.replaceWith(k);
+      if (x.nodeType === 3) { if (x.data !== k.data) x.data = k.data; return; }
+      if (x.nodeName === 'svg') { if (x.classList.contains('graph') || x.getAttribute('class') !== k.getAttribute('class') || x.innerHTML !== k.innerHTML) x.replaceWith(k); return; }
+      for (const { name } of [...x.attributes]) if (!k.hasAttribute(name) && name !== 'style') x.removeAttribute(name);
+      for (const { name, value } of k.attributes) if (x.getAttribute(name) !== value) x.setAttribute(name, value);
+      gleiche(x, k);
+    });
+    a.slice(n.length).forEach((x) => x.remove());
+  }
+  let zuletzt = '';
   function male() {
     SCREENS.danach = null; buehne.dataset.screen = z.screen; buehne.dataset.status = z.status ?? '';
     if (z.screen === 'shot') { c.gemalt = c.n = 0; buehne.innerHTML = (c.ansicht = z.schmal ? SHOT.handy : SHOT[z.art]).html(c) + (c.fertig ? fertigTafel(c) : ''); zeige(); }
-    else buehne.innerHTML = SCREENS[z.screen](z);
+    else if (zuletzt === z.screen) { const t = document.createElement('template'); t.innerHTML = SCREENS[z.screen](z); gleiche(buehne, t.content); } else buehne.innerHTML = SCREENS[z.screen](z);
+    zuletzt = z.screen;
     SCREENS.danach?.(buehne);
     for (const s of buehne.querySelectorAll('.spur .graph[data-shot]')) { const x = SHOTS.find((q) => q.id === +s.dataset.shot); const r = rezept(x.p, x.g, x.bohne), g = graph({ w: 760, h: 420, vgl: x.v === r.beste ? null : kurve(vergleich(x.p, x.g)), ziel: version(r, x.v).ertrag, schrift: 22, teile: [4, 2.4, 2] }); g.zeig(kurve(x), 99, s, false); }
     zeigeLeiste();
@@ -24,8 +41,8 @@
   function frag(d, mehr = {}) { Object.assign(z, mehr); dialog.innerHTML = DIALOGE[d](z); if (!dialog.open) dialog.showModal(); }
 
   function lade() { // So lange dauert der Wechsel an der echten Maschine, laut Giang unter 3 s
-    clearTimeout(timer); Object.assign(z, { screen: 'start', status: 'laedt' }); person(z.person).letztes = z.getraenk; male();
-    timer = setTimeout(() => geh('bereit', { status: null, dran: z.person }), z.ruhig ? 700 : 1900);
+    clearTimeout(timer); geh(z.screen === 'start' ? 'start' : 'bereit', { status: 'laedt', pech: false });
+    timer = setTimeout(() => { person(z.person).letztes = z.getraenk; geh('bereit', { status: null, dran: z.person }); }, z.ruhig ? 700 : 1900);
   }
   function starte(t = 0, art) {
     const p = z.person ?? 'giang', g = z.getraenk ?? 'flat', r = rezept(p, g), v = dran(r), a = vergleich(p, g), id = SHOTS.length * 3 + 21;
