@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <!-- PROTOTYP, WEGWERFEN. Der ganze Weg im Stil „Verspielt“ zum Durchklicken, Ticket #22. Gewählt: Kaffeeberg und Himbeer.
-     Drei Shot-Ansichten über ?shot=berg|tafel|voll, drei Farbwelten über ?farbe=himbeer|karamell|pistazie.
+     Ticket #31: dieselbe App mit weniger Tippen. Der Zähler in der schwarzen Leiste beginnt am Start neu.
      Am Mac: open index.html. Am Tablet und Handy: python3 -m http.server 4173, dann http://<IP des Macs>:4173
-     Tasten: ← → wechselt die Shot-Ansicht, f die Farben, h blendet die schwarze Leiste aus. -->
+     Taste h blendet die schwarze Leiste aus. -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -20,8 +20,8 @@
 <dialog id="dialog"></dialog>
 <nav id="leiste" aria-label="Prototyp-Steuerung">
   <button data-tun="p-waage" class="waage">▶ Waage: Shot beginnt</button>
-  <button data-tun="p-zurueck" aria-label="Vorherige Shot-Ansicht">←</button><strong id="p-name"></strong><button data-tun="p-vor" aria-label="Nächste Shot-Ansicht">→</button>
-  <i></i><button data-tun="p-farbe"></button><button data-tun="p-thema"></button><button data-tun="p-tempo"></button><button data-tun="p-ruhig"></button>
+  <strong id="p-tipps"></strong>
+  <i></i><button data-tun="p-thema"></button><button data-tun="p-tempo"></button><button data-tun="p-ruhig"></button>
   <i></i><select id="p-sprung" aria-label="Springe zu"></select>
 </nav>
 <script src="koerper.js"></script>
