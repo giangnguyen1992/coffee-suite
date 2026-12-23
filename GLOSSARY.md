@@ -80,6 +80,10 @@ _Avoid_: Bewertung mit Sternen, Vergleich ohne Zusatz
 Der jüngste gültige **Shot** mit der **besten Rezeptversion**, gegen den ein neuer Shot im **Duell** antritt.
 _Avoid_: Referenz, letzter Shot, bester Shot
 
+**Tipp**:
+Die nächste Änderung an einem **Rezept**, vorgeschlagen von der App nach festen Regeln oder von Claude. Ein Vorschlag im **Entdecker-Modus** oder zum **Mitrücken** ist kein Tipp.
+_Avoid_: Empfehlung, Vorschlag ohne Zusatz
+
 **Entdecker-Modus**:
 Eine **Person** trinkt auf eigenen Wunsch eine **Rezeptversion**, die bewusst stark von der **besten Rezeptversion** abweicht.
 _Avoid_: Experiment, Modus ohne Zusatz
