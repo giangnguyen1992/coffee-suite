@@ -27,3 +27,27 @@ _Avoid_: Profil ohne Zusatz
 **Shot**:
 Ein Espressobezug mit genau einer **Rezeptversion**, samt Messwerten und Bewertung.
 _Avoid_: Bezug, Extraktion
+
+**Bohne**:
+Eine Kaffeesorte einer Rösterei, die im Bohnenkatalog als eine Karte steht. Sie bleibt dieselbe, wenn man sie nachkauft.
+_Avoid_: Sorte, Kaffee
+
+**Packung**:
+Eine einzelne gekaufte Tüte einer **Bohne**, mit eigenem Röstdatum und eigenem Mahlgrad, der für alle **Personen** gilt.
+_Avoid_: Tüte, Charge, Beutel
+
+**Offene Bohne**:
+Eine **Bohne**, von der gerade eine **Packung** offen ist. Sie gilt für alle **Personen**; normalerweise ist es genau eine, selten zwei.
+_Avoid_: aktive Bohne, aktuelle Bohne
+
+**Beste Rezeptversion**:
+Die **Rezeptversion**, die in einem **Rezept** gerade gilt, weil sie das letzte **Duell** gewonnen oder überstanden hat oder von Hand gewählt wurde. Am Anfang ist es die erste.
+_Avoid_: aktuelle Version, Champion, Bestes Rezept
+
+**Duell**:
+Das Urteil einer **Person**, ob ein **Shot** mit einer neuen **Rezeptversion** besser, schlechter oder gleich war wie der **Vergleichs-Shot**. Wer sich nicht erinnert, gibt kein Urteil ab, dann gibt es kein Duell.
+_Avoid_: Bewertung mit Sternen, Vergleich ohne Zusatz
+
+**Vergleichs-Shot**:
+Der jüngste gültige **Shot** mit der **besten Rezeptversion**, gegen den ein neuer Shot im **Duell** antritt.
+_Avoid_: Referenz, letzter Shot, bester Shot
