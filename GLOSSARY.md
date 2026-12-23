@@ -8,10 +8,6 @@ Private Web-App für zu Hause, die nach jedem Espresso-Shot Messwerte und Geschm
 Jemand, der Kaffee trinkt und für den eigene **Rezepte** geführt werden. Eine Person hat kein Konto und keinen Login.
 _Avoid_: Profil, Nutzer, User, Account
 
-**Gast**:
-Eine **Person**, die schnell und mit wenigen Angaben angelegt wurde.
-_Avoid_: Gastprofil, Gästekonto
-
 **Rezept**:
 Die Einstellungen für genau eine Kombination aus **Person**, Bohne und Getränk. Es besteht aus einer Folge von **Rezeptversionen**.
 _Avoid_: Profil, Kaffeeprofil
