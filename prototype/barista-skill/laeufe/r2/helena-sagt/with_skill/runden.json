@@ -3,9 +3,12 @@
     "giang": "helena sagt ihr cappuccino heute war besser als gestern, aber ein bisschen heftig",
     "aufrufe": [
       {
-        "tool": "ueberblick",
-        "args": {},
-        "antwort": "Heute: 23.12.2026\nOffen: Kiosk Blend (Hafenlicht), mittel, 80 % Arabica, Brasili"
+        "tool": "verlauf",
+        "args": {
+          "person": "Helena",
+          "getraenk": "Cappuccino"
+        },
+        "antwort": "Helena, Cappuccino, Kiosk Blend\ns-262 23.12. V3 92 °C 1:1,7 M18: 30,9 g 26 s, Du"
       },
       {
         "tool": "shot_eintragen",
@@ -16,15 +19,8 @@
           "staerke": 1
         },
         "antwort": "Gespeichert. Die Version ist jetzt die beste Rezeptversion."
-      },
-      {
-        "tool": "shot_ansehen",
-        "args": {
-          "shot_id": "s-262"
-        },
-        "antwort": "s-262, 23.12.2026 8:14, Helena, Cappuccino, Kiosk Blend\nRezeptversion V3 (Tipp d"
       }
     ],
-    "claude": "Eingetragen: Helenas Cappuccino war besser als gestern, ein bisschen kräftig, und das neue Rezept gilt jetzt als ihr bestes. Gestern mit 36 g war er ihr zu schwach, heute mit 31 g zu heftig, also würde ich die Mitte nehmen: **33 g** (1:1,85), alles andere bleibt, auch die Mühle auf 18.\n\nSoll ich das für sie speichern?"
+    "claude": "**Eingetragen. Ich würde bei Helena die Mitte zwischen gestern und heute nehmen.**\n\n| Kiosk Blend | gestern | heute (jetzt beste) | neu |\n|---|---|---|---|\n| Verhältnis | 1:2 | 1:1,7 | **1:1,85** |\n| Stärke | etwas zu schwach | etwas zu heftig | Ziel: passt |\n\nGestern ging er ein bisschen unter, heute ist er einen Tick drüber, also liegt der Treffer wahrscheinlich dazwischen. Temperatur und Mühle (18) bleiben.\n\nSoll ich das für sie speichern?"
   }
 ]

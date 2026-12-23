@@ -2,7 +2,14 @@
 
 > `shot_ansehen` {}
 
-**Claude:** Der Flat White von 8:04 mit dem Kiosk Blend, oder? Wie war er gegen den von gestern früh: besser, schlechter oder gleich? Und kam der Kaffee durch die Milch, oder war er sauer oder bitter?
+**Claude:** **Der Shot von heute früh lief ganz normal durch.**
+
+| | heute, 8:04 | Vergleich, gestern 8:12 |
+|---|---|---|
+| Ertrag | 38,6 g | 38,1 g |
+| Laufzeit | 28 s | 29 s |
+
+War der Flat White **besser, schlechter oder gleich** wie gestern? Und kam der Kaffee durch die Milch?
 
 ---
 
@@ -11,19 +18,26 @@
 > `shot_eintragen` {"shot_id":"s-212","duell":"schlechter","staerke":-2}
 > `verlauf` {"bohne":"Kiosk Blend","person":"Giang"}
 
-**Claude:** Eingetragen. Gelaufen ist er sauber, es liegt also am Rezept. Heißer (93 statt 92 °C) hat offenbar nichts gebracht, kürzer dagegen hat bei dieser Bohne bisher geholfen.
+**Claude:** **Zurück zu 92 °C und kürzer ziehen.**
 
-Ich würde deshalb zurück auf 92 °C gehen und bei 18 g nur noch 32 g rauslaufen lassen (1:1,8), die Mühle bleibt auf 18. Falls er dann saurer wird, sag Bescheid. Speichern?
+| | bisher beste (V3) | neu |
+|---|---|---|
+| Verhältnis | 1:2,1 (38 g) | **1:1,9 (34 g)** |
+| Mühle | 18 | bleibt |
+
+Heute waren es 93 statt 92 °C, und das hat nichts gebracht. Kürzer hat dagegen bisher jedes Mal gewonnen, von 1:2,6 über 1:2,4 auf 1:2,1. Wird er dabei saurer, drehen wir als Nächstes daran.
+
+Speichern?
 
 ---
 
 **Giang:** ja mach
 
-> `rezept_vorschlagen` {"person":"Giang","bohne":"Kiosk Blend","getraenk":"Flat White","dosis_g":18,"verhaeltnis":1.8,"temperatur_c":92,"mahlgrad":18,"erwartete_laufzeit_s":25,"begruendung":"Ging in der Milch unter, deshalb kürzer (1:1,8) und wieder 92 °C wie bei der besten Version."}
+> `rezept_vorschlagen` {"person":"Giang","bohne":"Kiosk Blend","getraenk":"Flat White","temperatur_c":92,"verhaeltnis":1.9,"begruendung":"Geht in der Milch unter, und kürzer hat bei dieser Bohne bisher jedes Mal gewonnen."}
 
 **Claude:** Gespeichert: https://bohnzo.giangnguyen.de/tipp/t-481
 
-Tipp dort auf „Probieren“, dann stellt die App die Maschine ein. Die Mühle bleibt auf 18.
+Tipp dort auf „Probieren“, die Mühle bleibt auf 18. Weil weniger in die Tasse läuft, sind ein paar Sekunden weniger Laufzeit normal.
 
 ---
 

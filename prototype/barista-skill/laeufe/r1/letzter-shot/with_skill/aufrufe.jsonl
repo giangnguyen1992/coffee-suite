@@ -1,4 +1,4 @@
 {"tool":"shot_ansehen","args":{},"antwort":"s-212, 23.12.2026 8:04, Giang, Flat White, Kiosk Blend\nRezeptversion V4 (Tipp de"}
 {"tool":"shot_eintragen","args":{"shot_id":"s-212","duell":"schlechter","staerke":-2},"antwort":"Gespeichert."}
 {"tool":"verlauf","args":{"bohne":"Kiosk Blend","person":"Giang"},"antwort":"Giang, Flat White, Kiosk Blend\ns-212 23.12. V4 93 °C 1:2,1 M18: 38,6 g 28 s, Due"}
-{"tool":"rezept_vorschlagen","args":{"person":"Giang","bohne":"Kiosk Blend","getraenk":"Flat White","dosis_g":18,"verhaeltnis":1.8,"temperatur_c":92,"mahlgrad":18,"erwartete_laufzeit_s":25,"begruendung":"Ging in der Milch unter, deshalb kürzer (1:1,8) und wieder 92 °C wie bei der besten Version."},"antwort":"Gespeichert. Link: https://bohnzo.giangnguyen.de/tipp/t-481"}
+{"tool":"rezept_vorschlagen","args":{"person":"Giang","bohne":"Kiosk Blend","getraenk":"Flat White","temperatur_c":92,"verhaeltnis":1.9,"begruendung":"Geht in der Milch unter, und kürzer hat bei dieser Bohne bisher jedes Mal gewonnen."},"antwort":"Gespeichert. Link: https://bohnzo.giangnguyen.de/tipp/t-481"}

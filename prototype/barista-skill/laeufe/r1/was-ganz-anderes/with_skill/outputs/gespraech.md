@@ -4,21 +4,26 @@
 > `bohnen_suchen` {}
 > `verlauf` {"bohne":"Guji Natural"}
 
-**Claude:** Dann probier einen **Turbo**: 18 g rein, 54 g raus (1:3), 93 °C, glatte 6 bar ohne Vorbrühen, und nimm etwa ein Drittel weniger Milch. Freu dich auf einen viel leichteren, luftigeren Flat White. Er kann aber auch dünn oder sauer werden oder in der Milch untergehen.
+**Claude:** **Ich würde einen Turbo-Shot probieren: viel gröber, weniger Druck, viel mehr Ertrag und in gut 10 Sekunden durch.**
 
-Die Mühle müsste von 16,5 deutlich gröber, ich würde mit **20** anfangen und etwa **12 s** ab dem ersten Tropfen erwarten. Beides ist geschätzt. Dein V4 bleibt dabei erhalten, danach drehst du einfach zurück auf 16,5.
+| | dein V4 | Turbo |
+|---|---|---|
+| Ertrag (aus 18 g) | 36 g (1:2) | **54 g (1:3)** |
+| Druck | wie bisher | **6 bar, ohne Vorbrühen** |
+| Mühle / Temperatur | 16,5 / 94 °C | **20,5 / 93 °C** |
+| Laufzeit ab erstem Tropfen | 28 s | **ca. 12 s** |
 
-Soll ich das als Entdecker-Rezept speichern? Falls dir das zu wild ist, wäre „Sanft“ mit 6 bar, 1:2 und etwas feinerem Mahlgrad die zahmere Variante.
+Freu dich auf einen deutlich leichteren Flat White, **nimm dafür aber weniger Milch**. Er kann trotzdem dünn werden, denn schon bei 1:2,5 ging dir die Bohne unter. Mühle und Laufzeit sind beim ersten Mal geschätzt.
+
+Soll ich das als Entdecker-Rezept speichern? Dein V4 bleibt dir erhalten. Wenn dir das zu wild ist, gäbe es als zahmere Variante "Sanft": 1:2 wie gewohnt, nur mit 6 bar und feiner gemahlen.
 
 ---
 
 **Giang:** klingt gut, rein damit
 
-> `rezept_vorschlagen` {"person":"Giang","bohne":"Guji Natural","getraenk":"Flat White","entdecker":true,"dosis_g":18,"verhaeltnis":3,"temperatur_c":93,"mahlgrad":20,"erwartete_laufzeit_s":12,"druckverlauf":{"vorbruehen":null,"stufen":[{"bar":6,"s":40}],"abfall":null},"begruendung":"Turbo für einen leichteren Flat White: grob, 6 bar, 1:3, mit etwa einem Drittel weniger Milch."}
+> `rezept_vorschlagen` {"person":"Giang","bohne":"Guji Natural","getraenk":"Flat White","entdecker":true,"dosis_g":18,"verhaeltnis":3,"temperatur_c":93,"mahlgrad":20.5,"erwartete_laufzeit_s":12,"druckverlauf":{"vorbruehen":null,"stufen":[{"bar":6,"s":40}],"abfall":null},"begruendung":"Turbo zum Ausprobieren: viel gröber, 6 bar und 1:3 für einen leichteren Flat White mit weniger Milch."}
 
-**Claude:** Gespeichert: https://bohnzo.giangnguyen.de/tipp/t-481
-
-Tipp dort auf „Probieren“, dann stellt die App die Maschine ein. Die Mühle drehst du selbst von 16,5 auf **20**, und nimm weniger Milch. Sag mir danach, wie er war. Läuft er weit weg von 12 s, liegt das erst mal am geschätzten Mahlgrad und noch nicht am Stil.
+**Claude:** Gespeichert: [hier auf "Probieren" tippen](https://bohnzo.giangnguyen.de/tipp/t-481), dann stellt die App die Maschine ein. **Die Mühle stellst du von Hand auf 20,5** (für dein V4 danach zurück auf 16,5), nimm weniger Milch und sag mir, wie er war.
 
 ---
 

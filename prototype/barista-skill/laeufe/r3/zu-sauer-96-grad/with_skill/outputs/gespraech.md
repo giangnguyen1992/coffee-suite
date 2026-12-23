@@ -2,22 +2,29 @@
 
 > `ueberblick` {}
 > `shot_ansehen` {}
-> `verlauf` {"bohne":"Guji Natural","getraenk":"Espresso"}
+> `verlauf` {"bohne":"Guji Natural"}
 > `shot_eintragen` {"shot_id":"s-240","geschmack":-1}
 
-**Claude:** 96 °C schafft die Maschine nicht, bei 94 ist Schluss, und da steht dein Espresso schon. Es liegt aber wahrscheinlich auch nicht an der Temperatur: Dein Shot von 10:15 lief in 20 statt 29 Sekunden durch, und Helenas Cappuccino heute in 19 statt 27. „Sauer“ hab ich beim 10:15er eingetragen.
+**Claude:** **96 Grad geht nicht: Die Maschine kann höchstens 94, und da bist du schon. Ich würde einen Strich feiner mahlen.**
 
-Ich würde die Mühle **einen Strich feiner** stellen, für die ganze Bohne: du von 16 auf 15, Helena von 16,5 auf 15,5. Der eine Strich ist geschätzt. Soll ich das so vorschlagen? Und falls du an Drehzahl, Wasserspray oder Blasebalg was geändert hast, sag kurz Bescheid.
+| | 18.12., hat gepasst | heute |
+|---|---|---|
+| Laufzeit | 29 s | **20 s** |
+| Ertrag | 44,7 g | 45,8 g |
+
+Die Säure kommt wahrscheinlich daher, dass der Shot zu schnell durchlief. Helenas Cappuccino heute war mit 19 s statt 27 auch zu schnell, also sollten alle Rezepte der Guji mitrücken: **deins von 16 auf 15, Helenas von 16,5 auf 15,5.** Der eine Strich ist eine Schätzung. „Sauer“ habe ich beim Shot eingetragen.
+
+Soll ich das Mitrücken so vorschlagen?
 
 ---
 
 **Giang:** ok dann so
 
-> `mitruecken_vorschlagen` {"bohne":"Guji Natural","striche":-1,"begruendung":"Zwei Shots am 23.12. liefen deutlich zu schnell (20 statt 29 s und 19 statt 27 s)."}
+> `mitruecken_vorschlagen` {"bohne":"Guji Natural","striche":-1,"begruendung":"Beide Shots am 23.12. liefen deutlich zu schnell (20 statt 29 s und 19 statt 27 s)."}
 
-**Claude:** Ist vorgeschlagen: https://bohnzo.giangnguyen.de/tipp/t-481
+**Claude:** **Der Vorschlag liegt in der App: https://bohnzo.giangnguyen.de/tipp/t-481**
 
-Nimm es erst in der App an und stell dann die Mühle von Hand auf **15** (für Helenas Cappuccino auf 15,5). Temperatur und Rest bleiben. Sag mir nach dem nächsten Shot, ob er noch sauer ist.
+Nimm ihn dort zuerst an und stell dann die Mühle um, bei dir auf **15**, bei Helena auf **15,5**. Die Temperatur bleibt bei 94 °C. Sag mir nach dem nächsten Shot, ob er noch sauer ist.
 
 ---
 

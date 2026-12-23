@@ -3,9 +3,7 @@
 > `bohnen_suchen` {"suche":"Kiosk"}
 > `bohne_speichern` {"bohne_id":"b-11","neue_packung":true,"roestdatum":"2026-12-18"}
 
-**Claude:** Ist drin: neue Packung Kiosk Blend, geröstet am 18.12., liegt erstmal im Schrank. Wenn du sie aufmachst, meld das in der App.
-
-https://bohnzo.giangnguyen.de/bohnen/b-11
+**Claude:** Die neue Packung Kiosk Blend (geröstet am 18.12.) ist angelegt und liegt im Schrank: [zur Karte](https://bohnzo.giangnguyen.de/bohnen/b-11)
 
 ---
 

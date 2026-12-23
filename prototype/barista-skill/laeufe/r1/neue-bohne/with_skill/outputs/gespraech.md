@@ -2,53 +2,31 @@
 
 > `bohnen_suchen` {}
 
-**Claude:** Schöne neue Bohne! Im Katalog ist sie noch nicht. Der Huila Supremo ist von Kornblume, also eine andere Bohne. Im Netz hab ich auch nichts von Hafenlicht zu dieser gefunden, nur gleichnamige Fincas anderer Röstereien.
-
-**Welcher Röstgrad ist es: hell, mittel oder dunkel?** Steht vielleicht auf der Rückseite oder im Shop, wo du sie gekauft hast. Aus den Notes will ich das nicht raten, weil das erste Rezept daran hängt.
-
-Sobald ich das weiß, speichere ich sie so:
-- **Name:** Finca La Esperanza
-- **Rösterei:** Hafenlicht Rösterei
-- **Herkunft:** Kolumbien (Huila, washed)
-- **Arabica:** 100 %
-- **Geschmack:** Karamell, roter Apfel, Orange
-- **Röstdatum:** 14.12.2026
-
-Danach schlage ich dir je ein Startrezept für Milch und Espresso vor. Hast du einen Shoplink, schick ihn gern mit.
+**Claude:** Welchen Röstgrad hat die Finca La Esperanza: hell, mittel oder dunkel? Ich finde ihn nicht im Netz, und auf der Tüte hast du keinen genannt.
 
 ---
 
 **Giang:** ist mittel geröstet
 
-> `bohne_speichern` {"name":"Finca La Esperanza","roesterei":"Hafenlicht Rösterei","roestgrad":"mittel","arabica_prozent":100,"herkunft":["Kolumbien"],"geschmack":["Karamell","Roter Apfel","Orange"],"roestdatum":"2026-12-14","neue_packung":true}
+> `bohne_speichern` {"name":"Finca La Esperanza","roesterei":"Hafenlicht","roestgrad":"mittel","arabica_prozent":100,"herkunft":["Kolumbien"],"geschmack":["Karamell","Roter Apfel","Orange"],"roestdatum":"2026-12-14"}
 
-**Claude:** Gespeichert: [Finca La Esperanza](https://bohnzo.giangnguyen.de/bohnen/b-neu)
+**Claude:** Angelegt: [Finca La Esperanza](https://bohnzo.giangnguyen.de/bohnen/b-neu), dort kannst du später dein Foto hochladen.
 
-Als Vorlage nehme ich deinen Huila Supremo von Kornblume: auch mittel, Kolumbien, Karamell und Apfel, und bei deinen besten Shots passte alles. Eine Empfehlung speziell für die Hafenlicht-Bohne hab ich nicht gefunden.
+| | Dosis | Verhältnis | Ertrag | Temperatur |
+|---|---|---|---|---|
+| Milch | 18 g | 1:1,7 | ca. 31 g | 93 °C |
+| Espresso | 18 g | 1:2,1 | ca. 38 g | 93 °C |
 
-| | Milch | Espresso |
-|---|---|---|
-| Dosis | 18 g | 18 g |
-| Verhältnis | 1:1,7 (ca. 31 g) | 1:2,1 (ca. 38 g) |
-| Temperatur | 93 °C | 93 °C |
-
-- **Milch:** wie dein bester Flat White mit dem Huila Supremo (Quelle: dein Katalog), der kürzere Ertrag soll gegen die Milch ankommen.
-- **Espresso:** wie dein bester Espresso mit dem Huila Supremo (Quelle: dein Katalog).
-
-**Soll ich beide so speichern?** Das Foto kannst du einfach hier nachreichen, dann mach ich dir das Bild für die Karte.
+Für Milch übernehme ich das Rezept deines Huila Supremo von Kornblume (auch mittel, Kolumbien, Karamell und Apfel), bei dem Stärke und Geschmack auf 0 standen. Beim Espresso passt dessen Rezept auch zu [First Light](https://www.firstlightroasters.com/blogs/coffee-journal/colombia-huila-coffee-guide) (washed Huila: 18 g rein, 38 g raus, ca. 93 °C), eine Empfehlung von Hafenlicht selbst habe ich nicht gefunden. Soll ich beide so speichern?
 
 ---
 
 **Giang:** ja beide
 
-> `startrezept_vorschlagen` {"bohne_id":"b-neu","art":"milch","dosis_g":18,"verhaeltnis":1.7,"temperatur_c":93,"begruendung":"Wie der beste Flat White mit dem ähnlichen Huila Supremo von Kornblume (Quelle: eigener Katalog)."}
-> `startrezept_vorschlagen` {"bohne_id":"b-neu","art":"espresso","dosis_g":18,"verhaeltnis":2.1,"temperatur_c":93,"begruendung":"Wie der beste Espresso mit dem ähnlichen Huila Supremo von Kornblume (Quelle: eigener Katalog)."}
+> `startrezept_vorschlagen` {"bohne_id":"b-neu","art":"milch","dosis_g":18,"verhaeltnis":1.7,"temperatur_c":93,"begruendung":"Übernommen vom Huila Supremo (Kornblume, mittel, Kolumbien), bei dem Stärke und Geschmack auf 0 standen."}
+> `startrezept_vorschlagen` {"bohne_id":"b-neu","art":"espresso","dosis_g":18,"verhaeltnis":2.1,"temperatur_c":93,"begruendung":"Wie beim Huila Supremo (Kornblume), passend zur Empfehlung von First Light für washed Huila (18 g zu 38 g, ca. 93 °C)."}
 
-**Claude:** Beide Startrezepte sind gespeichert. Den Mahlgrad schlägt dir die App beim Öffnen vor.
-
-Hier ist die Karte: https://bohnzo.giangnguyen.de/bohnen/b-neu
-
-Wenn du das Foto von der Vorderseite hast, schick es her. Viel Spaß beim ersten Shot! ☕
+**Claude:** Beide Rezepte sind gespeichert. Lade dein Foto einfach auf der [Karte](https://bohnzo.giangnguyen.de/bohnen/b-neu) hoch, oder schick es mir vorher, dann stelle ich die Tüte frei.
 
 ---
 

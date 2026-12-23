@@ -1,55 +1,32 @@
 **Giang:** neue bohne! auf der tüte steht: Hafenlicht Rösterei, "Finca La Esperanza", Huila Kolumbien, washed, 100% arabica, notes: caramel, red apple, orange. geröstet am 14.12.2026. foto mach ich später
 
-> `bohnen_suchen` {}
+> `bohnen_suchen` {"suche":""}
 
-**Claude:** Schöne neue Tüte! Im Katalog ist sie noch nicht. Von Hafenlicht gibt's dort nur den Kiosk Blend, und im Netz hab ich diese Bohne nicht gefunden.
-
-**Welcher Röstgrad ist es: hell, mittel oder dunkel?** Steht vielleicht hinten auf der Tüte, als Wort oder Skala. Falls es nur "Filter" oder "Espresso" heißt, sag mir auch das. An den Notes will ich's nicht raten, weil das erste Rezept daran hängt.
-
-Sobald ich den weiß, speichere ich das hier:
-- **Name:** Finca La Esperanza
-- **Rösterei:** Hafenlicht
-- **Herkunft:** Kolumbien (Huila, washed)
-- **Arabica:** 100 %
-- **Geschmack:** Karamell, roter Apfel, Orange
-- **Röstdatum:** 14.12.2026
-
-Danach kommen die Rezeptvorschläge für Milch und Espresso. Als Vorlage passt vielleicht der Huila Supremo von Kornblume (auch Kolumbien, Karamell und Apfel), falls deine neue auch mittel geröstet ist.
+**Claude:** Welcher Röstgrad steht drauf oder passt laut Rösterei: hell, mittel oder dunkel? Im Netz hab ich die Bohne nicht gefunden.
 
 ---
 
 **Giang:** ist mittel geröstet
 
-> `bohne_speichern` {"name":"Finca La Esperanza","roesterei":"Hafenlicht","roestgrad":"mittel","arabica_prozent":100,"herkunft":["Kolumbien"],"geschmack":["Karamell","Roter Apfel","Orange"],"roestdatum":"2026-12-14"}
+> `bohne_speichern` {"name":"Finca La Esperanza","roesterei":"Hafenlicht","roestgrad":"mittel","arabica_prozent":100,"herkunft":["Kolumbien"],"geschmack":["Karamell","Roter Apfel","Orange"],"roestdatum":"2026-12-14","neue_packung":true}
 
-**Claude:** Gespeichert: [Finca La Esperanza](https://bohnzo.giangnguyen.de/bohnen/b-neu), mittel, Packung vom 14.12.
+**Claude:** Die Bohne ist angelegt, die Packung liegt erst mal im Schrank: [zur Karte](https://bohnzo.giangnguyen.de/bohnen/b-neu), da kannst du später auch dein Foto hochladen.
 
-Meine Rezeptvorschläge:
-
-| | Dosis | Verhältnis | Ertrag | Temperatur |
+| | Dosis | Verhältnis | Temperatur | Begründung (Quelle) |
 |---|---|---|---|---|
-| **Milch** | 18 g | 1:1,7 | ca. 31 g | 93 °C |
-| **Espresso** | 18 g | 1:2,1 | ca. 38 g | 93 °C |
+| Milch | 18 g | 1:1,7 (ca. 31 g) | 93 °C | Dein bestes Flat-White-Rezept vom Huila Supremo, Stärke und Geschmack standen auf 0 (Katalog). |
+| Espresso | 18 g | 1:2,1 (ca. 38 g) | 93 °C | Dein bestes Espresso-Rezept vom Huila Supremo, Geschmack stand auf 0 (Katalog). |
 
-- **Milch:** Übernommen von deinem besten Flat White mit dem Huila Supremo (Kornblume), der bei Stärke und Geschmack auf 0 stand.
-- **Espresso:** Auch vom Huila Supremo, und die Netz-Empfehlungen für gewaschenen Huila liegen mit rund 1:2 und 93 °C ganz nah dran.
-
-Für genau deine Bohne hab ich keine Empfehlung gefunden, die Netzwerte gelten also allgemein für Huila.
-
-**Soll ich beide so speichern?** Das Foto kannst du einfach nachreichen, dann mach ich dir das Bild für die Karte.
-
-Quellen: [First Light Roasters, Huila-Guide](https://www.firstlightroasters.com/blogs/coffee-journal/colombia-huila-coffee-guide), [Mumbles Cafe](https://mumblescafes.com/colombia-huila-coffee/), [Fondo Coffee](https://fondocoffee.org/products/colombia-huila-pitalito-el-tiple-excelso-26)
+Der [Huila Supremo](https://bohnzo.giangnguyen.de/bohnen/b-07) passt mit Röstgrad, Herkunft, Karamell und Apfel sehr gut, und eine Empfehlung speziell für die Hafenlicht-Bohne hab ich nicht gefunden. Soll ich beide so speichern?
 
 ---
 
 **Giang:** ja beide
 
-> `startrezept_vorschlagen` {"bohne_id":"b-neu","art":"milch","dosis_g":18,"verhaeltnis":1.7,"temperatur_c":93,"begruendung":"Wie der beste Flat White mit dem ähnlichen Huila Supremo von Kornblume (Stärke und Geschmack 0)."}
-> `startrezept_vorschlagen` {"bohne_id":"b-neu","art":"espresso","dosis_g":18,"verhaeltnis":2.1,"temperatur_c":93,"begruendung":"Wie der Espresso mit dem Huila Supremo von Kornblume, passt zu den Huila-Empfehlungen von rund 1:2 bei 93 °C (u. a. Mumbles Cafe)."}
+> `startrezept_vorschlagen` {"bohne_id":"b-neu","art":"milch","dosis_g":18,"verhaeltnis":1.7,"temperatur_c":93,"begruendung":"Übernommen vom besten Flat-White-Rezept des ähnlichen Huila Supremo (Katalog)."}
+> `startrezept_vorschlagen` {"bohne_id":"b-neu","art":"espresso","dosis_g":18,"verhaeltnis":2.1,"temperatur_c":93,"begruendung":"Übernommen vom besten Espresso-Rezept des ähnlichen Huila Supremo (Katalog)."}
 
-**Claude:** Beide Rezepte sind gespeichert: [Finca La Esperanza](https://bohnzo.giangnguyen.de/bohnen/b-neu)
-
-Schick mir noch das Foto von der Vorderseite, wenn du magst, dann bau ich dir das Bild für die Karte. Viel Spaß beim ersten Shot! ☕
+**Claude:** Beide Startrezepte für die Finca La Esperanza sind gespeichert. Lad dein Foto später einfach auf der [Karte](https://bohnzo.giangnguyen.de/bohnen/b-neu) hoch, oder schick es mir hier, dann mach ich dir vorher ein freigestelltes Bild daraus.
 
 ---
 

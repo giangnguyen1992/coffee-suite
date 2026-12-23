@@ -11,9 +11,16 @@
         "tool": "ueberblick",
         "args": {},
         "antwort": "Heute: 23.12.2026\nOffen: Kiosk Blend (Hafenlicht), mittel, 80 % Arabica, Brasili"
+      },
+      {
+        "tool": "verlauf",
+        "args": {
+          "bohne": "Kiosk Blend"
+        },
+        "antwort": "Giang, Flat White, Kiosk Blend\ns-221 23.12. V6 93 °C 1:1,8 M17,5: 34,9 g 18 s, D"
       }
     ],
-    "claude": "Erstmal nichts am Rezept ändern. Der Flat White von 9:31 lief in 18 statt rund 28 Sekunden durch, und nach etwa 10 Sekunden knickt die Kurve plötzlich nach oben. Wahrscheinlich hat sich das Wasser einen Weg durch den Puck gebahnt, das passt auch zu sauer und bitter gleichzeitig. Über die 93 °C sagt der Shot deshalb nichts.\n\nMach ihn nochmal genauso, die Mühle bleibt auf 17,5, und verteil und tampe besonders sauber. Soll ich den Shot als „verunglückt“ markieren?"
+    "claude": "**Ändere erstmal nichts: Der Shot lief viel zu schnell durch, über das Rezept sagt sein Geschmack also nichts.**\n\n| | gestern | heute |\n|---|---|---|\n| Laufzeit | 28 s | **18 s** |\n| Ertrag | 32,4 g | 34,9 g |\n\nDie Kurve läuft rund 10 Sekunden wie gestern und knickt dann plötzlich nach oben. Wahrscheinlich hat sich das Wasser einen Weg durch den Puck gebahnt, das würde auch zu sauer und bitter zugleich passen.\n\nMach ihn nochmal genauso, Mühle bleibt auf 17,5, und verteil und tampe besonders sauber. Läuft er wieder so schnell, gehen wir an den Mahlgrad.\n\nSoll ich den Shot von eben als „verunglückt“ markieren?"
   },
   {
     "giang": "ja war wohl so, mach das",
@@ -27,6 +34,6 @@
         "antwort": "Gespeichert."
       }
     ],
-    "claude": "Ist als „verunglückt“ markiert. Die Mühle bleibt auf 17,5, mach den Flat White einfach nochmal genauso und sag mir dann, wie er war."
+    "claude": "Ist als „verunglückt“ markiert. Mach den nächsten mit demselben Rezept und der Mühle auf 17,5, und sag mir dann, wie er war."
   }
 ]

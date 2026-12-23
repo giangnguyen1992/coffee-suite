@@ -8,7 +8,7 @@
         "antwort": "s-212, 23.12.2026 8:04, Giang, Flat White, Kiosk Blend\nRezeptversion V4 (Tipp de"
       }
     ],
-    "claude": "Dein Flat White von heute 8:04, oder? Wie war er gegen den von gestern: besser, schlechter oder gleich? Und kam der Kaffee durch die Milch?"
+    "claude": "**Der Shot von heute früh (Kiosk Blend, Flat White) lief ganz normal durch.**\n\n| | gestern | heute |\n|---|---|---|\n| Ertrag | 38,1 g | 38,6 g |\n| Laufzeit | 29 s | 28 s |\n\nWar er **besser, schlechter oder gleich** wie der von gestern, und kam der Kaffee durch die Milch?"
   },
   {
     "giang": "schlechter. geht voll in der milch unter",
@@ -30,7 +30,7 @@
         "antwort": "Giang, Flat White, Kiosk Blend\ns-212 23.12. V4 93 °C 1:2,1 M18: 38,6 g 28 s, Due"
       }
     ],
-    "claude": "Schade, dann hat das Heißere nichts gebracht. Ich würde zurück auf die 92 °C von gestern gehen und kürzer ziehen: 1:1,8, also rund 32 g statt 38. Kürzer hat bei dir bisher jedes Mal geholfen. Die Mühle bleibt auf 18, und der Shot ist dann auch ein paar Sekunden früher fertig. Speichern?"
+    "claude": "**Ich würde zurück auf die 92 °C von gestern und den Shot kürzer ziehen.**\n\n| | bisher beste (gestern) | neu |\n|---|---|---|\n| Verhältnis | 1:2,1 (38 g) | **1:1,9 (34 g)** |\n| Temperatur | 92 °C | bleibt |\n| Mühle | 18 | bleibt |\n\nHeute war nur die Temperatur anders (93 °C), und das war laut dir schlechter. Kürzer hat dagegen bei dieser Bohne zweimal hintereinander was gebracht, von 47 auf 43 auf 38 g. Wird er dabei saurer, ist das der nächste Punkt, um den wir uns kümmern.\n\nSpeichern?"
   },
   {
     "giang": "ja mach",
@@ -41,15 +41,15 @@
           "person": "Giang",
           "bohne": "Kiosk Blend",
           "getraenk": "Flat White",
-          "verhaeltnis": 1.8,
+          "verhaeltnis": 1.9,
           "temperatur_c": 92,
           "mahlgrad": 18,
-          "erwartete_laufzeit_s": 25,
-          "begruendung": "Ging in der Milch unter, deshalb kürzer und wieder bei 92 °C."
+          "erwartete_laufzeit_s": 26,
+          "begruendung": "Ging in der Milch unter, deshalb kürzer, und zurück auf 92 °C von der besten Version."
         },
         "antwort": "Gespeichert. Link: https://bohnzo.giangnguyen.de/tipp/t-481"
       }
     ],
-    "claude": "Gespeichert: https://bohnzo.giangnguyen.de/tipp/t-481\n\nTipp dort auf „Probieren“, dann stellt die App die Maschine ein. Die Mühle bleibt auf 18."
+    "claude": "Gespeichert: https://bohnzo.giangnguyen.de/tipp/t-481\n\nTipp dort auf „Probieren“, dann stellt die App die Maschine ein. Die Mühle bleibt auf 18, und rund 26 s Laufzeit wären bei dem kürzeren Shot normal."
   }
 ]

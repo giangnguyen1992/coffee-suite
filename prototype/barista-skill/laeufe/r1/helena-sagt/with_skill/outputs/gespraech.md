@@ -1,12 +1,20 @@
 **Giang:** helena sagt ihr cappuccino heute war besser als gestern, aber ein bisschen heftig
 
 > `ueberblick` {}
-> `shot_ansehen` {"shot_id":"s-262"}
+> `verlauf` {"person":"Helena","getraenk":"Cappuccino"}
 > `shot_eintragen` {"shot_id":"s-262","person":"Helena","duell":"besser","staerke":1}
 
-**Claude:** Schön, ist eingetragen: besser als gestern und einen Tick zu kräftig. Damit ist die kürzere Version jetzt ihre beste.
+**Claude:** **Eingetragen, V3 ist jetzt Helenas beste Version. Ich würde sie nur einen Tick länger laufen lassen.**
 
-Gestern mit 36 g war er ihr zu schwach, heute mit 31 g zu heftig, also würde ich die Mitte nehmen: **33 g** (1:1,85). Sonst bleibt alles gleich, auch die Mühle auf 18. Soll ich das speichern?
+| Helena | gestern (V2) | heute (V3) | neu |
+|---|---|---|---|
+| Verhältnis | 1:2 | 1:1,7 | **1:1,8** |
+| Ertrag | 36,4 g | 30,9 g | **ca. 32 g** |
+| Stärke | etwas schwach | etwas heftig | Ziel: passt |
+
+Die richtige Stärke liegt wohl zwischen den beiden, näher an heute, weil der besser ankam. Temperatur bleibt, und die Mühle bleibt auf 18.
+
+Soll ich das so speichern?
 
 ---
 

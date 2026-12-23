@@ -8,7 +8,7 @@
         "antwort": "b-11 Kiosk Blend (Hafenlicht), mittel, 80 % Arabica, Brasilien/Indien, Schokolad"
       }
     ],
-    "claude": "Schöne neue Bohne! Im Katalog ist sie noch nicht. Der Huila Supremo ist von Kornblume, also eine andere Bohne. Im Netz hab ich auch nichts von Hafenlicht zu dieser gefunden, nur gleichnamige Fincas anderer Röstereien.\n\n**Welcher Röstgrad ist es: hell, mittel oder dunkel?** Steht vielleicht auf der Rückseite oder im Shop, wo du sie gekauft hast. Aus den Notes will ich das nicht raten, weil das erste Rezept daran hängt.\n\nSobald ich das weiß, speichere ich sie so:\n- **Name:** Finca La Esperanza\n- **Rösterei:** Hafenlicht Rösterei\n- **Herkunft:** Kolumbien (Huila, washed)\n- **Arabica:** 100 %\n- **Geschmack:** Karamell, roter Apfel, Orange\n- **Röstdatum:** 14.12.2026\n\nDanach schlage ich dir je ein Startrezept für Milch und Espresso vor. Hast du einen Shoplink, schick ihn gern mit."
+    "claude": "Welchen Röstgrad hat die Finca La Esperanza: hell, mittel oder dunkel? Ich finde ihn nicht im Netz, und auf der Tüte hast du keinen genannt."
   },
   {
     "giang": "ist mittel geröstet",
@@ -17,7 +17,7 @@
         "tool": "bohne_speichern",
         "args": {
           "name": "Finca La Esperanza",
-          "roesterei": "Hafenlicht Rösterei",
+          "roesterei": "Hafenlicht",
           "roestgrad": "mittel",
           "arabica_prozent": 100,
           "herkunft": [
@@ -28,13 +28,12 @@
             "Roter Apfel",
             "Orange"
           ],
-          "roestdatum": "2026-12-14",
-          "neue_packung": true
+          "roestdatum": "2026-12-14"
         },
         "antwort": "Gespeichert, bohne_id b-neu. Karte: https://bohnzo.giangnguyen.de/bohnen/b-neu"
       }
     ],
-    "claude": "Gespeichert: [Finca La Esperanza](https://bohnzo.giangnguyen.de/bohnen/b-neu)\n\nAls Vorlage nehme ich deinen Huila Supremo von Kornblume: auch mittel, Kolumbien, Karamell und Apfel, und bei deinen besten Shots passte alles. Eine Empfehlung speziell für die Hafenlicht-Bohne hab ich nicht gefunden.\n\n| | Milch | Espresso |\n|---|---|---|\n| Dosis | 18 g | 18 g |\n| Verhältnis | 1:1,7 (ca. 31 g) | 1:2,1 (ca. 38 g) |\n| Temperatur | 93 °C | 93 °C |\n\n- **Milch:** wie dein bester Flat White mit dem Huila Supremo (Quelle: dein Katalog), der kürzere Ertrag soll gegen die Milch ankommen.\n- **Espresso:** wie dein bester Espresso mit dem Huila Supremo (Quelle: dein Katalog).\n\n**Soll ich beide so speichern?** Das Foto kannst du einfach hier nachreichen, dann mach ich dir das Bild für die Karte."
+    "claude": "Angelegt: [Finca La Esperanza](https://bohnzo.giangnguyen.de/bohnen/b-neu), dort kannst du später dein Foto hochladen.\n\n| | Dosis | Verhältnis | Ertrag | Temperatur |\n|---|---|---|---|---|\n| Milch | 18 g | 1:1,7 | ca. 31 g | 93 °C |\n| Espresso | 18 g | 1:2,1 | ca. 38 g | 93 °C |\n\nFür Milch übernehme ich das Rezept deines Huila Supremo von Kornblume (auch mittel, Kolumbien, Karamell und Apfel), bei dem Stärke und Geschmack auf 0 standen. Beim Espresso passt dessen Rezept auch zu [First Light](https://www.firstlightroasters.com/blogs/coffee-journal/colombia-huila-coffee-guide) (washed Huila: 18 g rein, 38 g raus, ca. 93 °C), eine Empfehlung von Hafenlicht selbst habe ich nicht gefunden. Soll ich beide so speichern?"
   },
   {
     "giang": "ja beide",
@@ -47,7 +46,7 @@
           "dosis_g": 18,
           "verhaeltnis": 1.7,
           "temperatur_c": 93,
-          "begruendung": "Wie der beste Flat White mit dem ähnlichen Huila Supremo von Kornblume (Quelle: eigener Katalog)."
+          "begruendung": "Übernommen vom Huila Supremo (Kornblume, mittel, Kolumbien), bei dem Stärke und Geschmack auf 0 standen."
         },
         "antwort": "Gespeichert."
       },
@@ -59,11 +58,11 @@
           "dosis_g": 18,
           "verhaeltnis": 2.1,
           "temperatur_c": 93,
-          "begruendung": "Wie der beste Espresso mit dem ähnlichen Huila Supremo von Kornblume (Quelle: eigener Katalog)."
+          "begruendung": "Wie beim Huila Supremo (Kornblume), passend zur Empfehlung von First Light für washed Huila (18 g zu 38 g, ca. 93 °C)."
         },
         "antwort": "Gespeichert."
       }
     ],
-    "claude": "Beide Startrezepte sind gespeichert. Den Mahlgrad schlägt dir die App beim Öffnen vor.\n\nHier ist die Karte: https://bohnzo.giangnguyen.de/bohnen/b-neu\n\nWenn du das Foto von der Vorderseite hast, schick es her. Viel Spaß beim ersten Shot! ☕"
+    "claude": "Beide Rezepte sind gespeichert. Lade dein Foto einfach auf der [Karte](https://bohnzo.giangnguyen.de/bohnen/b-neu) hoch, oder schick es mir vorher, dann stelle ich die Tüte frei."
   }
 ]

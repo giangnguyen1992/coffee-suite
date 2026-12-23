@@ -1,3 +1,4 @@
 {"tool":"shot_ansehen","args":{},"antwort":"s-221, 23.12.2026 9:31, Giang, Flat White, Kiosk Blend\nRezeptversion V6 (Tipp de"}
 {"tool":"ueberblick","args":{},"antwort":"Heute: 23.12.2026\nOffen: Kiosk Blend (Hafenlicht), mittel, 80 % Arabica, Brasili"}
+{"tool":"verlauf","args":{"bohne":"Kiosk Blend"},"antwort":"Giang, Flat White, Kiosk Blend\ns-221 23.12. V6 93 °C 1:1,8 M17,5: 34,9 g 18 s, D"}
 {"tool":"shot_eintragen","args":{"shot_id":"s-221","marke":"verunglueckt"},"antwort":"Gespeichert."}

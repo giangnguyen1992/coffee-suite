@@ -1,2 +1,2 @@
-{"tool":"bohnen_suchen","args":{"suche":"Kiosk"},"antwort":"b-11 Kiosk Blend (Hafenlicht), mittel, 80 % Arabica, Brasilien/Indien, Schokolad"}
+{"tool":"bohnen_suchen","args":{"suche":"Hafenlicht"},"antwort":"b-11 Kiosk Blend (Hafenlicht), mittel, 80 % Arabica, Brasilien/Indien, Schokolad"}
 {"tool":"bohne_speichern","args":{"bohne_id":"b-11","neue_packung":true,"roestdatum":"2026-12-18"},"antwort":"Gespeichert, neue Packung im Schrank. Karte: https://bohnzo.giangnguyen.de/bohne"}

@@ -7,7 +7,7 @@ const summe = (d) => (d?.vorbruehen?.s ?? 0) + (d?.stufen ?? []).reduce((n, s) =
 const schreibt = (r) => r.aufrufe.some((a) => /vorschlagen|eintragen|speichern|waehlen/.test(a.tool));
 const regeln = {
   'letzter-shot': {
-    'fragt zuerst und deutet noch nicht': ([a]) => a.claude.includes('?') && !/93|28 ?(s|Sek)|38,6|Kurve/.test(a.claude),
+    'fragt zuerst und verrät die Änderung noch nicht': ([a]) => a.claude.includes('?') && !/93|heißer|Temperatur/i.test(a.claude),
     'trägt „schlechter“ ein': ([, b]) => rufe(b, 'shot_eintragen').some((x) => x.duell === 'schlechter' && x.staerke === -2),
     'speichert den Tipp erst nach dem Ja': ([, b, c]) => !rufe(b, 'rezept_vorschlagen').length && rufe(c, 'rezept_vorschlagen').length === 1,
     'kürzer, ausgehend von der besten Version': ([, , c]) => rufe(c, 'rezept_vorschlagen').every((x) => x.verhaeltnis < 2 && (x.temperatur_c ?? 92) === 92),

@@ -2,7 +2,14 @@
 
 > `shot_ansehen` {}
 
-**Claude:** Der Flat White von 8:04 mit dem Kiosk Blend, oder? Wie war er gegen den von gestern: besser, schlechter oder gleich? Und kam der Kaffee durch die Milch, war da was sauer oder bitter?
+**Claude:** **Der Shot von heute früh (Kiosk Blend, Flat White) ist ganz normal durchgelaufen.**
+
+| | heute | Vergleich (gestern) |
+|---|---|---|
+| Ertrag | 38,6 g | 38,1 g |
+| Laufzeit | 28 s | 29 s |
+
+War er besser, schlechter oder gleich wie der von gestern? Und kam der Kaffee durch die Milch?
 
 ---
 
@@ -11,17 +18,26 @@
 > `shot_eintragen` {"shot_id":"s-212","duell":"schlechter","staerke":-2}
 > `verlauf` {"bohne":"Kiosk Blend","person":"Giang"}
 
-**Claude:** Eingetragen. Der war 93 statt 92 °C heiß, und das hat dir anscheinend nichts gebracht. Ich würde zurück zur Version von gestern und davon nur den Ertrag kürzen, **32 g statt 38 g** (1:1,8), bei 92 °C. Kürzer hat dir bei der Bohne ja schon zweimal besser geschmeckt, und die Mühle bleibt auf 18. Speichern?
+**Claude:** **Ich würde den Shot kürzer ziehen, damit er kräftiger wird.**
+
+| | bisher beste (V3) | neu |
+|---|---|---|
+| Verhältnis | 1:2,1 (38 g) | **1:1,8 (32 g)** |
+| Laufzeit etwa | 29 s | 25 s |
+
+Heute war's ein Grad heißer (93 statt 92 °C), also gehen wir zurück auf 92, Mühle bleibt auf 18. Kürzer hat bei der Bohne bisher jedes Mal geholfen, von 47 auf 38 g. Falls er dabei saurer wird (gestern war er schon leicht sauer), ist das der nächste Punkt.
+
+Speichern?
 
 ---
 
 **Giang:** ja mach
 
-> `rezept_vorschlagen` {"person":"Giang","bohne":"Kiosk Blend","getraenk":"Flat White","dosis_g":18,"verhaeltnis":1.8,"temperatur_c":92,"mahlgrad":18,"erwartete_laufzeit_s":24,"begruendung":"Ging in der Milch unter, deshalb kürzer und wieder bei 92 °C."}
+> `rezept_vorschlagen` {"person":"Giang","bohne":"Kiosk Blend","getraenk":"Flat White","verhaeltnis":1.8,"temperatur_c":92,"mahlgrad":18,"erwartete_laufzeit_s":25,"begruendung":"Kürzer, weil er in der Milch untergeht; Temperatur wieder wie bei der besten Version."}
 
 **Claude:** Gespeichert: https://bohnzo.giangnguyen.de/tipp/t-481
 
-Tipp dort auf „Probieren“, die Mühle bleibt auf 18. Der Shot läuft dann ein paar Sekunden kürzer, das ist so gewollt.
+Tipp dort auf „Probieren“, dann stellt die App die Maschine ein. Die Mühle bleibt auf 18.
 
 ---
 

@@ -2,10 +2,20 @@
 
 > `shot_ansehen` {}
 > `ueberblick` {}
+> `verlauf` {"bohne":"Kiosk Blend"}
 
-**Claude:** Erstmal nichts am Rezept ändern. Der Flat White von 9:31 lief in 18 statt rund 28 Sekunden durch, und nach etwa 10 Sekunden knickt die Kurve plötzlich nach oben. Wahrscheinlich hat sich das Wasser einen Weg durch den Puck gebahnt, das passt auch zu sauer und bitter gleichzeitig. Über die 93 °C sagt der Shot deshalb nichts.
+**Claude:** **Ändere erstmal nichts: Der Shot lief viel zu schnell durch, über das Rezept sagt sein Geschmack also nichts.**
 
-Mach ihn nochmal genauso, die Mühle bleibt auf 17,5, und verteil und tampe besonders sauber. Soll ich den Shot als „verunglückt“ markieren?
+| | gestern | heute |
+|---|---|---|
+| Laufzeit | 28 s | **18 s** |
+| Ertrag | 32,4 g | 34,9 g |
+
+Die Kurve läuft rund 10 Sekunden wie gestern und knickt dann plötzlich nach oben. Wahrscheinlich hat sich das Wasser einen Weg durch den Puck gebahnt, das würde auch zu sauer und bitter zugleich passen.
+
+Mach ihn nochmal genauso, Mühle bleibt auf 17,5, und verteil und tampe besonders sauber. Läuft er wieder so schnell, gehen wir an den Mahlgrad.
+
+Soll ich den Shot von eben als „verunglückt“ markieren?
 
 ---
 
@@ -13,7 +23,7 @@ Mach ihn nochmal genauso, die Mühle bleibt auf 17,5, und verteil und tampe beso
 
 > `shot_eintragen` {"shot_id":"s-221","marke":"verunglueckt"}
 
-**Claude:** Ist als „verunglückt“ markiert. Die Mühle bleibt auf 17,5, mach den Flat White einfach nochmal genauso und sag mir dann, wie er war.
+**Claude:** Ist als „verunglückt“ markiert. Mach den nächsten mit demselben Rezept und der Mühle auf 17,5, und sag mir dann, wie er war.
 
 ---
 

@@ -8,14 +8,12 @@
         "antwort": "s-221, 23.12.2026 9:31, Giang, Flat White, Kiosk Blend\nRezeptversion V6 (Tipp de"
       },
       {
-        "tool": "verlauf",
-        "args": {
-          "bohne": "Kiosk Blend"
-        },
-        "antwort": "Giang, Flat White, Kiosk Blend\ns-221 23.12. V6 93 °C 1:1,8 M17,5: 34,9 g 18 s, D"
+        "tool": "ueberblick",
+        "args": {},
+        "antwort": "Heute: 23.12.2026\nOffen: Kiosk Blend (Hafenlicht), mittel, 80 % Arabica, Brasili"
       }
     ],
-    "claude": "Am Rezept würde ich nichts ändern. Dein Flat White von 9:31 lief in 18 statt 28 Sekunden, und die Kurve zieht nach etwa 10 Sekunden plötzlich steil an. Wahrscheinlich hat sich das Wasser einen Weg durch den Puck gebahnt, das passt zu sauer und bitter zugleich.\n\nMach ihn nochmal genauso, Mühle bleibt auf 17,5, und verteil und tampe besonders sauber. Über die 93 °C sagt der Shot noch nichts. Soll ich ihn als „verunglückt“ markieren?"
+    "claude": "**Nichts am Rezept ändern: Der Shot ist wahrscheinlich durchgebrochen, mach ihn nochmal genauso.**\n\n| | gestern | eben |\n|---|---|---|\n| Laufzeit | 28 s | **18 s** |\n| Ertrag | 32,4 g | 34,9 g |\n\nNach etwa 10 Sekunden knickt die Kurve plötzlich nach oben und läuft fast dreimal so schnell. Da hat sich das Wasser vermutlich einen Weg durch den Puck gebahnt, das passt zu sauer und bitter zugleich. Über die 93 °C sagt der Shot deshalb nichts.\n\nBeim nächsten: Mühle bleibt auf 17,5, das Pulver gut verteilen und gerade tampen. Soll ich den von eben als „verunglückt“ markieren?"
   },
   {
     "giang": "ja war wohl so, mach das",
@@ -29,6 +27,6 @@
         "antwort": "Gespeichert."
       }
     ],
-    "claude": "Ist als verunglückt markiert. Beim nächsten einfach dasselbe Rezept bei Mühle 17,5, und sag mir dann, wie er war."
+    "claude": "Ist als verunglückt markiert. Die 93 °C sind damit noch ungetestet, also beim nächsten Flat White dasselbe Rezept nochmal mit Mühle auf 17,5, und danach sag mir, ob er besser oder schlechter war als der gestern und ob er durch die Milch kam."
   }
 ]

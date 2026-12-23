@@ -3,7 +3,14 @@
 > `verlauf` {}
 > `shot_ansehen` {}
 
-**Claude:** Nein, lass die Mühle auf 18. 27 statt 29 Sekunden und 31,4 statt 32,9 g sind ganz normale Schwankung, gestern lag der Shot eher etwas über den 32 g und heute knapp darunter. Du hast ihn ja auch mit „passt“ bei Stärke und Geschmack eingetragen, also alles so lassen.
+**Claude:** **Nein, lass die Mühle auf 18, der Shot war völlig normal.**
+
+| | gestern | heute |
+|---|---|---|
+| Laufzeit | 29 s | 27 s |
+| Ertrag | 32,9 g | 31,4 g |
+
+Das ist normale Schwankung: Vorgestern waren es 28 s und 32,2 g, heute liegst du nah an den 32 g aus dem Rezept, und Stärke und Geschmack hast du mit „passt“ bewertet. Erst wenn zwei Shots hintereinander um mehr als etwa 20 % in dieselbe Richtung abweichen, würde ich an den Mahlgrad gehen.
 
 ---
 

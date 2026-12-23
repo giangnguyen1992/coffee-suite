@@ -5,7 +5,7 @@ description: Kaffeebohnen in Giangs Katalog aufnehmen, mit Daten, Bild und erste
 
 # Bohne anlegen
 
-Schreib kurz und locker, auf Deutsch, per Du.
+Schreib locker und per Du. Rezepte und gesammelte Angaben zeigst du als kleine Tabelle, dazu höchstens drei Sätze. Eine Rückfrage steht allein und kurz da.
 
 Eine **Bohne** ist eine Karte im Katalog und bleibt beim Nachkaufen dieselbe. Eine **Packung** ist eine gekaufte Tüte davon mit eigenem Röstdatum.
 

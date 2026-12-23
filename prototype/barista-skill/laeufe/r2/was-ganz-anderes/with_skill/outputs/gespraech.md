@@ -1,21 +1,31 @@
 **Giang:** mein flat white ist gut aber langweilig. ich will mal was ganz anderes aus der bohne rausholen
 
 > `ueberblick` {}
-> `verlauf` {"bohne":"Guji Natural"}
+> `bohnen_suchen` {}
 
-**Claude:** Dann mach mal einen **Turbo**: 18 g rein, 54 g raus (1:3), 93 °C, 6 bar ohne Vorbrühen, Mühle viel gröber auf etwa 20, und nach rund 12 Sekunden ab dem ersten Tropfen ist er durch. Freu dich auf einen leichten, süßen Flat White, aber er kann auch dünn oder sauer werden. Mahlgrad und Zeit sind beim ersten Mal geschätzt.
+**Claude:** **Probier den Hebel: sanft anfeuchten, dann mit vollem Druck starten und ihn langsam auslaufen lassen, wie bei einer Handhebelmaschine.**
 
-Nimm dafür deutlich weniger Milch als sonst, denn bei deinen langen Shots am Anfang kam der Kaffee nicht gut durch. Soll ich ihn als Entdecker-Rezept speichern? Dein V4 bleibt dabei dein bestes.
+| | dein V4 | Hebel |
+|---|---|---|
+| Ertrag (18 g rein) | 36 g | **45 g** |
+| Druck | wie gehabt | **10 s bei 3 bar, dann in Stufen von 9 auf 4** |
+| Laufzeit ab erstem Tropfen | 28 s | **etwa 30 s (geschätzt)** |
+
+Temperatur (94 °C) und Mühle (16,5) bleiben. Freuen darfst du dich auf mehr Süße bei deiner hellen Guji. Schiefgehen kann, dass er durch den längeren Ertrag in der Milch untergeht, also nimm beim ersten Mal ruhig etwas weniger Milch.
+
+Wenn dir das noch zu brav ist, gäbe es den **Turbo**: viel gröber, etwa 12 s, 1:3, ebenfalls mit weniger Milch.
+
+Soll ich den Hebel als Entdecker-Rezept speichern?
 
 ---
 
 **Giang:** klingt gut, rein damit
 
-> `rezept_vorschlagen` {"person":"Giang","bohne":"Guji Natural","getraenk":"Flat White","entdecker":true,"dosis_g":18,"verhaeltnis":3,"temperatur_c":93,"mahlgrad":20,"erwartete_laufzeit_s":12,"druckverlauf":{"vorbruehen":null,"stufen":[{"bar":6,"s":60}],"abfall":null},"begruendung":"Turbo zum Ausprobieren: grob, 6 bar und lang gezogen für einen leichten, süßen Flat White mit weniger Milch."}
+> `rezept_vorschlagen` {"person":"Giang","bohne":"Guji Natural","getraenk":"Flat White","entdecker":true,"dosis_g":18,"verhaeltnis":2.5,"temperatur_c":94,"mahlgrad":16.5,"erwartete_laufzeit_s":30,"druckverlauf":{"vorbruehen":{"bar":3,"ml_s":4,"s":10},"stufen":[{"bar":9,"s":8},{"bar":8,"s":6},{"bar":7,"s":6},{"bar":6,"s":6},{"bar":5,"s":6},{"bar":4,"s":20}],"abfall":null},"begruendung":"Hebel-Stil: sanft vorbrühen, dann von 9 auf 4 bar auslaufen lassen, für mehr Süße aus der hellen Guji."}
 
-**Claude:** Ist drin: https://bohnzo.giangnguyen.de/tipp/t-481
+**Claude:** **Gespeichert: [hier ist dein Hebel](https://bohnzo.giangnguyen.de/tipp/t-481).**
 
-Tipp dort auf „Probieren“, dann stellt sich die Maschine ein. Die Mühle drehst du von Hand von 16,5 auf **20**, und für deinen normalen Flat White danach wieder zurück. Weniger Milch nicht vergessen, und erzähl mir, wie er war!
+Tipp dort auf „Probieren“, dann stellt die App die Maschine ein. Die Mühle bleibt auf 16,5. Sag mir danach, ob er besser, schlechter oder gleich war und ob der Kaffee durch die Milch kam.
 
 ---
 

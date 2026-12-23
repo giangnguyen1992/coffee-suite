@@ -1,11 +1,18 @@
 **Giang:** der flat white eben war komisch, sauer und bitter gleichzeitig. was soll ich ändern?
 
 > `shot_ansehen` {}
-> `verlauf` {"bohne":"Kiosk Blend"}
+> `ueberblick` {}
 
-**Claude:** Am Rezept würde ich nichts ändern. Dein Flat White von 9:31 lief in 18 statt 28 Sekunden, und die Kurve zieht nach etwa 10 Sekunden plötzlich steil an. Wahrscheinlich hat sich das Wasser einen Weg durch den Puck gebahnt, das passt zu sauer und bitter zugleich.
+**Claude:** **Nichts am Rezept ändern: Der Shot ist wahrscheinlich durchgebrochen, mach ihn nochmal genauso.**
 
-Mach ihn nochmal genauso, Mühle bleibt auf 17,5, und verteil und tampe besonders sauber. Über die 93 °C sagt der Shot noch nichts. Soll ich ihn als „verunglückt“ markieren?
+| | gestern | eben |
+|---|---|---|
+| Laufzeit | 28 s | **18 s** |
+| Ertrag | 32,4 g | 34,9 g |
+
+Nach etwa 10 Sekunden knickt die Kurve plötzlich nach oben und läuft fast dreimal so schnell. Da hat sich das Wasser vermutlich einen Weg durch den Puck gebahnt, das passt zu sauer und bitter zugleich. Über die 93 °C sagt der Shot deshalb nichts.
+
+Beim nächsten: Mühle bleibt auf 17,5, das Pulver gut verteilen und gerade tampen. Soll ich den von eben als „verunglückt“ markieren?
 
 ---
 
@@ -13,7 +20,7 @@ Mach ihn nochmal genauso, Mühle bleibt auf 17,5, und verteil und tampe besonder
 
 > `shot_eintragen` {"shot_id":"s-221","marke":"verunglueckt"}
 
-**Claude:** Ist als verunglückt markiert. Beim nächsten einfach dasselbe Rezept bei Mühle 17,5, und sag mir dann, wie er war.
+**Claude:** Ist als verunglückt markiert. Die 93 °C sind damit noch ungetestet, also beim nächsten Flat White dasselbe Rezept nochmal mit Mühle auf 17,5, und danach sag mir, ob er besser oder schlechter war als der gestern und ob er durch die Milch kam.
 
 ---
 
