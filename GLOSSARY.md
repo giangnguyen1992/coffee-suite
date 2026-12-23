@@ -1,4 +1,4 @@
-# Coffee Suite
+# Bohnzo
 
 Private Web-App für zu Hause, die nach jedem Espresso-Shot Messwerte und Geschmack erfasst und so die Einstellungen pro Person, Bohne und Getränk verbessert.
 
