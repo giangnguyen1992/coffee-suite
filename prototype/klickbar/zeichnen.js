@@ -1,11 +1,12 @@
 // PROTOTYP. Figuren, Gefäße, Tüten und die Spielereien: Bisse, Kaffeeringe, Zuckerguss, Tropfen.
-const fig = (k, st = 'wartet', extra = '') => { const b = KOERPER[k]; return `<svg class="fig s-${st}" viewBox="0 0 220 236" aria-hidden="true"><g class="bewegt">${st === 'sieg' ? armeSieg(b.arme) : ''}${b.svg(b.h, schatten(b.h))}${gesicht(b.g, st, b.h)}${extra}</g></svg>`; };
+// gleit: Name, unter dem bewegung.js die Figur nach dem Neuzeichnen wiederfindet
+const fig = (k, st = 'wartet', extra = '', gleit = '') => { const b = KOERPER[k]; return `<svg class="fig s-${st}" ${gleit ? `data-gleit="${gleit}" data-figur="${k}"` : ''} viewBox="0 0 220 236" aria-hidden="true"><g class="wandel"><g class="bewegt">${st === 'sieg' ? armeSieg(b.arme) : ''}${b.svg(b.h, schatten(b.h))}<g class="gesicht">${gesicht(b.g, st, b.h)}</g>${extra}</g></g></svg>`; };
 const strich = (d, b = 9, f = 'var(--glieder)') => `<path d="${d}" fill="none" stroke="${f}" stroke-width="${b}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const krone = '<svg class="krone" viewBox="-54 -44 108 66" aria-hidden="true"><path d="M-42 16L-48 -28L-22 -8L0 -36L22 -8L48 -28L42 16Z" fill="#ffd53d" stroke="#1c1340" stroke-width="6" stroke-linejoin="round"/></svg>';
 
 // Gefäße: Die Schichten zeigen, wie viel Kaffee und Milch drin ist. Mit Stimmung bekommen sie ein Gesicht.
 const K = '#6d2f1c', KM = '#b9774f', MI = '#fff6ea';
-function gefaess(g, st) {
+function gefaess(g, st, gleit = '') {
   const ges = (m) => (st ? gesicht(m, st, '#fff') : ''), beine = st ? BEINE(86, 134, 178).replaceAll('V228', 'V214') : '';
   const T = {
     flat: ['0 20 230 200', `${beine}${strich('M176 92h10a24 24 0 0 1 0 52h-18', 17, '#cfd6ee')}<path d="M36 70H184V118A74 72 0 0 1 36 118Z" fill="#fff"/><path d="M156 70H184V118A74 72 0 0 1 116 190C148 168 160 120 156 70Z" fill="#dfe4f5"/><ellipse cx="110" cy="70" rx="74" ry="17" fill="#fff"/><ellipse cx="110" cy="70" rx="63" ry="12" fill="${KM}"/><path d="M110 79c-16-6-22-12-10-15 5-1 8 1 10 3 2-2 5-4 10-3 12 3 6 9-10 15z" fill="${MI}"/>`, [106, 118]],
@@ -13,7 +14,7 @@ function gefaess(g, st) {
     latte: ['10 0 200 224', `${beine}<path d="M58 16H162L150 176A16 16 0 0 1 134 190H86A16 16 0 0 1 70 176Z" fill="${MI}"/><path d="M60.500 50H159.500L154 122Q110 138 66 122Z" fill="${KM}"/><path d="M65 116Q110 134 155 116L154 128Q110 146 66 128Z" fill="#dcae8c"/><path d="M134 16H162L150 176A16 16 0 0 1 134 190H112C130 150 136 80 134 16Z" fill="#1c13401c"/><path d="M58 16H162" stroke="#fff" stroke-width="9" stroke-linecap="round"/>`, [104, 92]],
     esp: ['0 40 230 180', `${beine}${strich('M160 108h8a18 18 0 0 1 0 38h-14', 14, '#cfd6ee')}<path d="M52 90H164V126A56 58 0 0 1 52 126Z" fill="#fff"/><path d="M142 90H164V126A56 58 0 0 1 112 184C136 166 146 130 142 90Z" fill="#dfe4f5"/><ellipse cx="108" cy="90" rx="56" ry="13" fill="#fff"/><ellipse cx="108" cy="90" rx="46" ry="9" fill="${K}"/><path d="M76 90q16-7 40-4" stroke="#d99a5b" stroke-width="5" fill="none" stroke-linecap="round"/>`, [104, 126]],
   }[g];
-  return `<svg class="gefaess ${st ? `fig s-${st}` : ''}" viewBox="${T[0]}" aria-hidden="true"><g class="bewegt">${T[1]}${ges(T[2])}</g></svg>`;
+  return `<svg class="gefaess ${st ? `fig s-${st}` : ''}" ${gleit ? `data-gleit="${gleit}"` : ''} viewBox="${T[0]}" aria-hidden="true"><g class="wandel"><g class="bewegt">${T[1]}<g class="gesicht">${ges(T[2])}</g></g></g></svg>`;
 }
 
 const ICONS = {
@@ -44,7 +45,7 @@ function guss(seed = 3) {
 }
 const welle = '<svg viewBox="0 0 3840 1200" preserveAspectRatio="none" aria-hidden="true"><path d="M0 20' + 'q80 -28 160 0t160 0'.repeat(12) + 'V1200H0Z"/></svg>';
 const kruemel = (n = 9) => `<span class="kruemel" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i style="--x:${(i * 37) % 90 - 25}px;--y:${50 + ((i * 53) % 60)}px;--r:${i * 71}deg;--d:${(i * 29) % 120}ms"></i>`).join('')}</span>`;
-const konfetti = (n = 26) => `<div class="konfetti" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i style="--f:${['#ffd53d', '#fff6ea', '#7ed3f2', '#a34a24', '#ff8fa6'][i % 5]};left:${(i * 41) % 100}%;--r:${i * 77}deg;--d:${((i * 173) % 1500)}ms"></i>`).join('')}</div>`;
+const konfetti = (n = 14) => `<div class="konfetti" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i style="--f:${['#ffd53d', '#fff6ea', '#7ed3f2', '#a34a24', '#ff8fa6'][i % 5]};left:${(i * 41) % 100}%;--r:${i * 77}deg;--d:${((i * 173) % 700)}ms"></i>`).join('')}</div>`;
 
 // Bohnenbild. Mit foto: nachgemachtes Packungsfoto auf Pastell, so wie Claude es liefern soll. Ohne: Tüte mit Gesicht.
 const GRAD = { hell: ['#e9a860', '#8a4a1c'], mittel: ['#a65a30', '#ffe2b8'], dunkel: ['#5b2a1c', '#ffc78f'] };

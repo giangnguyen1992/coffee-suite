@@ -18,9 +18,11 @@ const BOHNEN = [
   { id: 'flaschenpost', name: 'Flaschenpost', roesterei: 'Kutterkaffee', grad: 'mittel', worte: ['Mandarine', 'Honig'], laender: ['CR'], sorte: '100 % Arabica', geroestet: '1.7.2026', mahl: 13.5, zustand: 'leer', pastell: '#c8efe6' },
   { id: 'dreiklang', name: 'Dreiklang', roesterei: 'Halbmond', grad: 'dunkel', worte: ['Lakritz', 'Walnuss'], laender: ['BR', 'HN', 'ID'], sorte: '70 % Arabica, 30 % Robusta', geroestet: '3.6.2026', mahl: 16, zustand: 'leer', pastell: '#f9cfc4' },
 ];
+// Kommt erst über Claudes Link dazu und ist die erste aus Peru
+const NEUE = { id: 'lamapost', name: 'Lamapost', roesterei: 'Fjordlabor', grad: 'mittel', worte: ['Pflaume', 'Nougat', 'Zimt'], laender: ['PE'], sorte: '100 % Arabica', geroestet: '15.12.2026', mahl: 14, zustand: 'schrank', pastell: '#c9ecd8' };
 const offeneBohne = () => BOHNEN.find((b) => b.zustand === 'offen');
 const bohne = (id) => BOHNEN.find((b) => b.id === id);
-const PERSONEN = [{ id: 'giang', name: 'Giang', figur: 'bohne', letztes: 'flat' }, { id: 'helena', name: 'Helena', figur: 'tropfen', letztes: 'capp' }, { id: 'jonas', name: 'Jonas', figur: 'wuerfel', letztes: 'latte' }];
+const PERSONEN = [{ id: 'giang', name: 'Giang', figur: 'bohne', letztes: 'flat' }, { id: 'helena', name: 'Helena', figur: 'tropfen', letztes: 'capp' }];
 const person = (id) => PERSONEN.find((p) => p.id === id);
 
 // Geplanter Druck aus dem Fellow-Profil: [Sekunde, bar]. Nie gemessen.
@@ -43,7 +45,6 @@ const SHOTS = [ // neueste zuerst
   s('helena', 'capp', 3, 'Heute', '7:40', 32.8, 27, 'wiederholt'),
   s('giang', 'flat', 4, 'Gestern', '8:12', 33.1, 26, 'offen'),
   s('helena', 'capp', 3, 'Gestern', '7:52', 31.6, 28, 'wiederholt'),
-  s('jonas', 'latte', 1, 'Sonntag, 20.12.', '15:30', 37.2, 31, 'start'),
   s('helena', 'capp', 4, 'Sonntag, 20.12.', '10:05', 30.9, 25, 'gleich'),
   s('giang', 'flat', 3, 'Sonntag, 20.12.', '9:48', 34.6, 29, 'wiederholt'),
   s('giang', 'flat', 3, 'Samstag, 19.12.', '9:20', 34.2, 28, 'besser'),

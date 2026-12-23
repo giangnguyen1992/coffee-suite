@@ -32,7 +32,7 @@ const KOPF = {
   blume: (x, y) => `<g transform="translate(${x + 36} ${y + 14})">${[0, 72, 144, 216, 288].map((a) => `<circle cx="0" cy="-17" r="14" fill="#ff5230" transform="rotate(${a})"/>`).join('')}<circle r="11" fill="#ffd53d"/></g>`,
 };
 const schatten = (h) => `oklch(from ${h} calc(l - .11) calc(c + .015) h)`;
-const armeSieg = ([l, r, y]) => `<path d="M${l + 6} ${y}Q${l - 22} ${y - 14} ${l - 18} ${y - 52}M${r - 6} ${y}Q${r + 22} ${y - 14} ${r + 18} ${y - 52}" fill="none" stroke="var(--glieder)" stroke-width="9" stroke-linecap="round"/>`;
+const armeSieg = ([l, r, y]) => `<path class="arm" style="transform-origin:110px ${y}px" d="M${l + 6} ${y}Q${l - 22} ${y - 14} ${l - 18} ${y - 52}M${r - 6} ${y}Q${r + 22} ${y - 14} ${r + 18} ${y - 52}" fill="none" stroke="var(--glieder)" stroke-width="9" stroke-linecap="round"/>`;
 
 // Eigenes Gesicht für Variante A, gezeichnet je Stimmung.
 function gesicht([x, y], st, haut) {
@@ -43,10 +43,10 @@ function gesicht([x, y], st, haut) {
   const m = y + 32;
   return {
     wartet: `${auge(l)}${auge(r)}${lid(l)}${lid(r)}${strich(`M${x - 16} ${m}Q${x} ${m + 20} ${x + 16} ${m}`)}`,
-    laeuft: `${auge(l, 4, -7)}${auge(r, 4, -7)}<ellipse cx="${x}" cy="${m + 6}" rx="10" ry="12" fill="${TINTE}"/>`,
-    fragt: `${auge(l, 6, -3)}${auge(r, 6, -3)}${strich(`M${l - 16} ${y - 25}L${l + 12} ${y - 23}M${r - 12} ${y - 32}Q${r + 4} ${y - 40} ${r + 18} ${y - 28}`)}${strich(`M${x - 12} ${m + 8}L${x + 14} ${m + 3}`)}`,
+    laeuft: `${auge(l, 4, -7)}${auge(r, 4, -7)}${lid(l)}${lid(r)}<ellipse cx="${x}" cy="${m + 6}" rx="10" ry="12" fill="${TINTE}"/>`,
+    fragt: `${auge(l, 6, -3)}${auge(r, 6, -3)}${lid(l)}${lid(r)}${strich(`M${l - 16} ${y - 25}L${l + 12} ${y - 23}M${r - 12} ${y - 32}Q${r + 4} ${y - 40} ${r + 18} ${y - 28}`)}${strich(`M${x - 12} ${m + 8}L${x + 14} ${m + 3}`)}`,
     sieg: `${wangen}${strich(`M${l - 14} ${y + 5}Q${l} ${y - 18} ${l + 14} ${y + 5}M${r - 14} ${y + 5}Q${r} ${y - 18} ${r + 14} ${y + 5}`, 8)}<path d="M${x - 23} ${m - 9}H${x + 23}A23 25 0 0 1 ${x - 23} ${m - 9}Z" fill="${TINTE}"/><ellipse cx="${x}" cy="${m + 8}" rx="11" ry="6" fill="#ff5f6d"/>`,
-    pech: `${auge(l, 0, 3, 5)}${auge(r, 0, 3, 5)}${strich(`M${l - 16} ${y - 20}L${l + 10} ${y - 29}M${r + 16} ${y - 20}L${r - 10} ${y - 29}`)}${strich(`M${x - 24} ${m + 6}q6 -10 12 0t12 0t12 0t12 0`, 6)}<path d="M${r + 32} ${y - 36}q14 20 0 26q-14 -6 0 -26z" fill="#4db8ea"/>`,
+    pech: `${auge(l, 0, 3, 5)}${auge(r, 0, 3, 5)}${lid(l)}${lid(r)}${strich(`M${l - 16} ${y - 20}L${l + 10} ${y - 29}M${r + 16} ${y - 20}L${r - 10} ${y - 29}`)}${strich(`M${x - 24} ${m + 6}q6 -10 12 0t12 0t12 0t12 0`, 6)}<path class="perle" d="M${r + 32} ${y - 36}q14 20 0 26q-14 -6 0 -26z" fill="#4db8ea"/>`,
     schlaeft: `${strich(`M${l - 13} ${y}Q${l} ${y + 15} ${l + 13} ${y}M${r - 13} ${y}Q${r} ${y + 15} ${r + 13} ${y}`)}<circle cx="${x}" cy="${m + 4}" r="7" fill="${TINTE}"/>`,
   }[st];
 }

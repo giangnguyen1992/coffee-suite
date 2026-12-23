@@ -13,7 +13,7 @@ const tuetchen = (b) => tuete({ ...b, foto: null, id: `${b.id}-w` }, b.zustand =
 const boje = '<svg class="boje" viewBox="0 0 120 40" aria-hidden="true"><ellipse cx="60" cy="20" rx="56" ry="17" fill="#fff6ea"/><path d="M14 10Q22 4 34 5V35Q20 34 12 29ZM86 5Q98 6 106 10V30Q98 34 86 35Z" fill="#ff5230"/><path d="M4 30q14 -9 28 0t28 0t28 0t28 0" fill="none" stroke="#7ed3f2" stroke-width="7" stroke-linecap="round"/></svg>';
 
 const umschalter = (z) => `<div class="umschalter" role="group" aria-label="Ansicht"><button data-tun="geh:katalog" aria-pressed="${z.screen === 'katalog'}">Regal</button><button data-tun="reiterwelt:reise" aria-pressed="${z.screen === 'welt' && z.welt !== 'album'}">Weltkarte</button><button data-tun="reiterwelt:album" aria-pressed="${z.screen === 'welt' && z.welt === 'album'}">Album</button></div>`;
-const stand = () => `<p class="stand rechts"><b>${entdeckt().length}</b> von ${Object.keys(WELT.laender).length} Ländern</p>`;
+const stand = () => `<p class="stand rechts"><b><span class="zahl">${entdeckt().length}</span></b> von ${Object.keys(WELT.laender).length} Ländern</p>`;
 const mischung = (b, k) => (b.laender.length > 1 ? `<p class="misch"><span>Auch in</span>${b.laender.filter((x) => x !== k).map((x) => `<button data-tun="land:${x}">${landname(x)}</button>`).join('')}</p>` : '');
 function fundInhalt(z) {
   const b = beiLand(z.land);
@@ -55,15 +55,15 @@ const WELTEN = {
     const p = entzerre(orte().map((l) => ({ l, x: ort(l).x * k + x, y: ort(l).y * k + y })), bw, bh, zu || z.schmal ? null : [5.6 * rem, W - 5.6 * rem]);
     const faden = partner(z.land).map((l) => { const a = ort(z.land), b = ort(l), h = Math.hypot(a.x - b.x, a.y - b.y) * 0.22; return `<path class="faden" d="M${a.x} ${a.y}Q${(a.x + b.x) / 2} ${(a.y + b.y) / 2 - h} ${b.x} ${b.y}"/>`; }).join('');
     const flaeche = (l) => { const da = beiLand(l).length; return `<path class="kland ${da ? 'da' : 'offenplatz'} ${l === z.land ? 'an' : ''}" d="${WELT.laender[l].d}" data-tun="land:${l}"/>`; };
-    const wellen = [[70, 250], [130, 320], [430, 175], [400, 280], [470, 380], [660, 330], [700, 300], [900, 200], [930, 340], [60, 120], [210, 380]].map(([a, b]) => `<path d="M${a} ${b}q5 -5 10 0t10 0t10 0"/>`).join('');
     const teile = [['a', 'Amerika', 285], ['f', 'Afrika', 565], ['s', 'Asien', 760]];
     return `<section class="reise ${zu ? 'nah' : ''}" data-zieh="reise"><div class="schiebe" style="transform:translate(${z.schub.x}px,${z.schub.y}px)">
       <div class="flaeche" style="--k:${k.toFixed(3)};transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${k.toFixed(3)})"><svg viewBox="0 0 1000 480" width="1000" height="480" role="img" aria-label="Weltkarte">
-        <rect class="guertel" x="-600" y="187" width="2200" height="150"/><g class="wellen">${wellen}</g>
+        <rect class="guertel" x="-600" y="187" width="2200" height="150"/>
         <path class="kante" d="${WELT.land}"/><path class="landmasse" d="${WELT.land}"/>${Object.keys(WELT.laender).sort((a, b) => (a === z.land) - (b === z.land)).map(flaeche).join('')}${faden}</svg></div>
+      ${LEBEN.html(z, `transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${k.toFixed(3)})`, k)}
       <div class="nadeln">${p.map((q) => nadel(q.l, z, `style="transform:translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px);--ox:${q.ox.toFixed(1)}px;--oy:${q.oy.toFixed(1)}px;z-index:${Math.round(q.y + q.oy) + (q.l === z.land ? 2000 : 0)}"`).replace('<line/>', `<line x2="${q.ox.toFixed(1)}" y2="${q.oy.toFixed(1)}"/>`)).join('')}</div></div></section>
       ${zu ? '' : `<div class="erdteile">${teile.map(([t, n, mx]) => `<button data-tun="flieg:${mx}">${n}<b>${entdeckt().filter((l) => WELT.laender[l].teil === t ).length}</b></button>`).join('')}</div>`}`;
-  } },
+  }, danach: (el, z) => LEBEN.danach(el, z) },
 
   globus: { name: 'B: Globus', html(z) {
     const l = Object.keys(WELT.laender);
@@ -74,8 +74,8 @@ const WELTEN = {
   }, danach: (el, z) => GLOBUS.setze(el, z) },
 
   album: { name: 'C: Sammelalbum', html(z) {
-    const bild = (k, i) => { const b = beiLand(k), l = WELT.laender[k]; return b.length ? `<li><button class="stick da ${b[0].zustand}" data-tun="land:${k}" style="--w:${((i * 37) % 7) - 3}deg"><svg class="umriss" viewBox="0 0 120 120" aria-hidden="true"><path class="rand" d="${l.umriss}"/><path d="${l.umriss}"/></svg><i class="pack">${tuetchen(b[0])}</i>${b.length > 1 ? `<em>${b.length}</em>` : ''}<b>${l.name}</b></button></li>` : `<li class="stick leerplatz"><svg class="umriss" viewBox="0 0 120 120" aria-hidden="true"><path d="${l.umriss}"/></svg><b>${l.name}</b></li>`; };
-    const teil = (t, n) => { const ks = Object.keys(WELT.laender).filter((k) => WELT.laender[k].teil === t).sort((a, b) => !!beiLand(b).length - !!beiLand(a).length); return `<section class="erdteil"><h2>${n}<small>${ks.filter((k) => beiLand(k).length).length} von ${ks.length}</small></h2><ul>${ks.map(bild).join('')}</ul></section>`; };
+    const bild = (k, i) => { const b = beiLand(k), l = WELT.laender[k]; return b.length ? `<li><button class="stick da ${b[0].zustand}" data-tun="land:${k}" data-k="${k}" style="--w:${((i * 37) % 7) - 3}deg"><strong class="neuschild">Neu!</strong><svg class="umriss" viewBox="0 0 120 120" aria-hidden="true"><path class="rand" d="${l.umriss}"/><path d="${l.umriss}"/></svg><i class="pack">${tuetchen(b[0])}</i>${b.length > 1 ? `<em>${b.length}</em>` : ''}<b>${l.name}</b></button></li>` : `<li class="stick leerplatz"><svg class="umriss" viewBox="0 0 120 120" aria-hidden="true"><path d="${l.umriss}"/></svg><b>${l.name}</b></li>`; };
+    const teil = (t, n) => { const ks = Object.keys(WELT.laender).filter((k) => WELT.laender[k].teil === t).sort((a, b) => !!beiLand(b).length - !!beiLand(a).length); return `<section class="erdteil"><h2>${n}<small><span class="zahl">${ks.filter((k) => beiLand(k).length).length}</span> von ${ks.length}</small></h2><ul>${ks.map(bild).join('')}</ul></section>`; };
     const o = beiLand('??');
     return `<div class="album">${teil('a', 'Amerika')}${teil('f', 'Afrika')}${teil('s', 'Asien und Pazifik')}${o.length ? `<section class="erdteil"><h2>Treibgut</h2><ul><li><button class="stick treib da" data-tun="land:??"><i class="pack">${tuetchen(o[0])}${boje}</i><b>Woher?</b></button></li></ul></section>` : ''}</div>`;
   } },

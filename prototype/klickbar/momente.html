@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<!-- PROTOTYP, WEGWERFEN. Ticket #24: jeder Moment einzeln, in der echten App (index.html) in einem Rahmen. Leertaste spielt ab, Pfeile links und rechts wechseln den Moment. -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bohnzo: Momente</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100dvh; background: #17171a; color: #eee; font: 15px/1.5 system-ui, sans-serif; display: grid; grid-template-columns: 210px minmax(0, 1fr); }
+button, select, input { font: inherit; color: inherit; } h1, h2, p, dl, dd, ul { margin: 0; padding: 0; }
+nav { padding: 20px 12px; border-right: 1px solid #333; } nav h1 { font-size: 17px; padding: 0 10px 14px; } nav button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 9px 10px; border-radius: 8px; cursor: pointer; line-height: 1.3; } nav button:hover { background: #26262b; } nav [aria-current=true] { background: #fff; color: #111; font-weight: 600; } nav a { display: block; color: #9ecbff; padding: 18px 10px 0; }
+main { padding: 20px 24px 40px; display: grid; gap: 16px; align-content: start; } h2 { font-size: 24px; line-height: 1.2; } .frage { color: #ffd53d; max-width: 75ch; }
+.steuer { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; position: sticky; top: 0; background: #17171aee; padding: 10px 0; z-index: 5; } .steuer button { border: 1px solid #555; background: #26262b; border-radius: 8px; padding: 8px 14px; cursor: pointer; } .steuer .los { background: #ffd53d; color: #111; border-color: #ffd53d; font-weight: 700; } .steuer [aria-pressed=true] { background: #fff; color: #111; } .steuer label { display: flex; gap: 10px; align-items: center; } .steuer output { min-width: 4.2em; font-variant-numeric: tabular-nums; } .steuer input { width: 190px; accent-color: #ffd53d; } :focus-visible { outline: 3px solid #6cf; outline-offset: 2px; }
+.buehnen { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 16px; } figure { margin: 0; } figure[hidden] { display: none; } figcaption { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; padding: 0 2px 8px; } figcaption b { font-size: 16px; } figcaption button { border: 0; background: none; color: #9ecbff; cursor: pointer; padding: 4px; white-space: nowrap; }
+.rahmen { position: relative; aspect-ratio: 1280 / 800; overflow: hidden; border-radius: 12px; background: #000; } iframe { position: absolute; left: 0; top: 0; width: 1280px; height: 800px; border: 0; transform-origin: 0 0; } .satz { padding-top: 8px; color: #bbb; }
+.mehr { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px 32px; max-width: 1100px; border-top: 1px solid #333; padding-top: 16px; } .mehr dt { font-weight: 700; } .mehr dd { color: #ccc; }
+@media (max-width: 900px) { body { grid-template-columns: 1fr; } nav { border: 0; padding: 12px; display: flex; overflow: auto; } nav h1, nav a { display: none; } nav button { width: auto; white-space: nowrap; } .buehnen { grid-template-columns: 1fr; } main { padding: 12px; } }
+</style>
+</head>
+<body>
+<nav><h1>Bohnzo: Momente</h1><div id="liste"></div><a id="app" href="index.html">Ganze App durchklicken</a></nav>
+<main>
+  <div><h2 id="titel"></h2><p class="frage" id="frage"></p></div>
+  <div class="steuer">
+    <button class="los" id="los">▶ Abspielen</button><button id="halt" aria-pressed="false">Anhalten</button>
+    <label>Tempo <input type="range" id="tempo" min="-3" max="2" step="0.25" value="0"><output id="wert">1×</output></label><button id="normal">1×</button>
+    <button id="ruhig" aria-pressed="false">Ruhige Fassung</button><button id="dunkel" aria-pressed="false">Dunkel</button>
+  </div>
+  <div class="buehnen" id="buehnen"></div>
+  <dl class="mehr" id="mehr"></dl>
+</main>
+<script src="momente.js"></script>
+</body>
+</html>

@@ -2,6 +2,7 @@
 <!-- PROTOTYP, WEGWERFEN. Der ganze Weg im Stil „Verspielt“ zum Durchklicken, Ticket #22. Gewählt: Kaffeeberg und Himbeer.
      Ticket #31: dieselbe App mit weniger Tippen. Der Zähler in der schwarzen Leiste beginnt am Start neu.
      Ticket #32: Weltkarte und Sammelalbum als Reiter im Bohnenkatalog. Der verworfene Globus: ?welt=globus&zu=Weltkarte
+     Ticket #24: Animationen. Alle Momente einzeln: momente.html. Fassungen hier: ?shot=surf|giess&krone=wurf|kopf&ankunft=wurf|tuete|bohnzo
      Am Mac: open index.html. Am Tablet und Handy: python3 -m http.server 4173, dann http://<IP des Macs>:4173
      Taste h blendet die schwarze Leiste aus. -->
 <html lang="de">
@@ -16,6 +17,7 @@
 <link rel="stylesheet" href="farben.css">
 <link rel="stylesheet" href="stil.css">
 <link rel="stylesheet" href="weltkarte.css">
+<link rel="stylesheet" href="bewegung.css">
 </head>
 <body>
 <main id="buehne" tabindex="-1"></main>
@@ -26,7 +28,11 @@
   <i></i><button data-tun="p-thema"></button><button data-tun="p-tempo"></button><button data-tun="p-ruhig"></button>
   <i></i><select id="p-sprung" aria-label="Springe zu"></select>
 </nav>
+<script src="uhr.js"></script>
+<script src="messreihe.js"></script>
 <script src="koerper.js"></script>
+<script src="bohnzo.js"></script>
+<script src="bewegung.js"></script>
 <script src="daten.js"></script>
 <script src="zeichnen.js"></script>
 <script src="graph.js"></script>
@@ -34,6 +40,9 @@
 <script src="shot.js"></script>
 <script src="welt.js"></script>
 <script src="weltkarte.js"></script>
+<script src="leben.js"></script>
+<script src="live.js"></script>
 <script src="app.js"></script>
+<script src="moment.js"></script>
 </body>
 </html>
