@@ -7,3 +7,11 @@ Issues and specs are tracked as GitHub issues in `giangnguyen1992/coffee-suite`,
 ### Domain docs
 
 Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+## Code
+
+- **Namen** sind deutsch, ohne Umlaute und mit den Begriffen aus `GLOSSARY.md`: `getraenk`, `rezeptversion`, `packungSpeichern`. Das gilt auch für Dateien, Tabellen, CSS-Klassen und MCP-Tools. Technische Wörter bleiben englisch: `token`, `query`, `schema`.
+- **Testtitel und Kommentare** sind deutscher Text mit Umlauten.
+- **Tabellen:** In jede Tabelle schreibt nur ein Modul, lesen dürfen alle Module.
+- **SQL** steht nur in den Modulen. Seiten, Remote Functions und MCP-Tools rufen Module auf.
+- **MCP-Code** importiert nie `theke` oder `maschine`: Claude legt nur Vorschläge ab, auf die Maschine kommt erst, was jemand in der App antippt.
