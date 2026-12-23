@@ -116,11 +116,11 @@ Für die Waage allein gibt es keine geprüfte Methode, um Channeling zu erkennen
 | Von Anfang an schnell und gleichmäßig | Insgesamt zu grob, nicht Channeling | [F] [Decent][dqa] |
 | Lange fast nichts, dann langsam | Zu fein oder zu viel Dosis | [F] [Rao](https://www.scottrao.com/blog/2019/4/6/extraction-curve-analysis), dort an Druck und Fluss gelesen |
 | Plötzlicher Knick nach oben | Verdacht auf Channeling | [R] aus [Rao][rao-flow]: ein Kanal senkt den Widerstand schlagartig |
-| Viel langsamer als sonst, gleiche Einstellung | Oft ein Ausreißer, 15 bis 25 % der Shots bei Gagné, und zwar verstopfte, keine zu schnellen | [M] [Gagné][gagne-puck] |
+| Viel langsamer als sonst, gleiche Einstellung | Oft ein Ausreißer, 15 bis 25 % der tief gerührten Shots bei Gagné (24 Shots insgesamt), und zwar verstopfte, keine zu schnellen | [M] [Gagné][gagne-puck] |
 
 - **Fluss je Stil:** klassisch 0,5 bis 1,5 ml/s, Turbo 2 bis 5, Allongé um 4 ([F] [Gagné][gagne-buch]).
 - **Leicht steigender Fluss, etwa 1 auf 2 ml/s, schmeckt laut Decent am besten.** Zum Ende fallender Fluss schmeckt flach ([F] [Decent][dpf]). Rao bevorzugt gleichmäßigen Fluss ([F] [Rao][rao-flow]).
-- **Vor allem der Anfang streut.** Bei Barista Hustle kam ein großer Teil der Zeitschwankung aus dem ersten Teil des Shots ([M] [Temperatur][bh-temp]). Bei Gagné schwankte der Spitzenwiderstand um 40 %, der am Ende nur um 5 % ([M] [Gagné][gagne-puck]). Der Fluss im letzten Drittel ist deshalb der ruhigere Vergleichswert für den Mahlgrad ([R]).
+- **Vor allem der Anfang streut.** Bei Barista Hustle kam ein großer Teil der Zeitschwankung aus dem ersten Teil des Shots ([M] [Temperatur][bh-temp]). Bei Gagné schwankte der Spitzenwiderstand um 40 %, wenn er nur oben rührte, der am Ende nur um 5 % ([M] [Gagné][gagne-puck]). Der Fluss im letzten Drittel ist deshalb der ruhigere Vergleichswert für den Mahlgrad ([R]).
 - **Nicht sicher aus der Kurve:** Ausbeute, Geschmack, Channeling, und ob Mahlgrad, Dosis, Spray oder Puck schuld ist. Eine glatte Kurve beweist keinen gleichmäßigen Puck ([R]). Smrke kennt keine gute Methode, Channeling in einem Shot zu messen ([F] [Barista Hustle][bh-age]).
 - **Zeiten nur bei gleichem Gewicht vergleichen.** Weil der Stopp streut, nimmt man die Sekunden bis zu einem festen Gewicht, etwa 36 g ([R]).
 
@@ -162,7 +162,7 @@ Zeiten unten sind **Gesamtzeiten ab Pumpenstart**, wie in den Quellen. Die Laufz
 
 - **Allongé und Blooming passen nicht zu Milch,** sagt Decent ausdrücklich ([Profile][dpg], [Fragen][dqa]). Das ist für diesen Haushalt die wichtigste Zeile.
 - **Grenzen der Series 1:** Sie regelt Druck, nicht Fluss. Allongé und Extractamundo entstehen hier nur über den Mahlgrad. Beim Blooming kann der Druck nicht auf 0, sondern nur auf 1 bar. Wie stark die Temperatur bei `decliningTemp` fällt, ist unbekannt. Diese drei Stile sind auf unserer Maschine ungetestet ([R]).
-- **Turbo löst Fehlalarm aus:** Das Profil liegt absichtlich unter 25 s, die Kalibrierung lehnt es deshalb ab ([H] [Mengenstopp][f-vol]).
+- **Nicht mit Turbo kalibrieren:** Das Profil liegt absichtlich unter 25 s, die Maschine lehnt es dafür ab ([H] [Mengenstopp][f-vol]).
 
 ## 8. Ab wann ist ein Unterschied echt?
 
