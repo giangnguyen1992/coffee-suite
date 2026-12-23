@@ -24,6 +24,10 @@ _Avoid_: Profil ohne Zusatz, Platz, Slot
 Ein Espressobezug mit genau einer **Rezeptversion**, samt Messwerten und Bewertung.
 _Avoid_: Bezug, Extraktion
 
+**Bestellung**:
+Eine **Person** hat ein Getränk angetippt, aber der **Shot** dazu steht noch nicht fest. Sie wird zum Shot, endet mit „Gab keinen“ oder verfällt.
+_Avoid_: Auftrag, Auswahl, Session
+
 **Bohne**:
 Eine Kaffeesorte einer Rösterei, die im Bohnenkatalog als eine Karte steht. Sie bleibt dieselbe, wenn man sie nachkauft.
 _Avoid_: Sorte, Kaffee
@@ -47,6 +51,10 @@ _Avoid_: eingestellt, kalibriert
 **Laufzeit**:
 Die Zeit eines **Shots** vom ersten Tropfen bis zum Ende. Die Sekunden am Display der Maschine sind länger, weil sie ab dem Knopfdruck zählen.
 _Avoid_: Shot-Zeit, Bezugszeit
+
+**Übliche Laufzeit**:
+Die **Laufzeit**, die bei einem **Rezept** für einen bestimmten **Mahlgrad**, eine Dosis und einen Druckverlauf als passend gilt. Ein Versuch mit anderen Werten verändert sie nicht.
+_Avoid_: Soll-Zeit, normale Zeit
 
 **Offene Bohne**:
 Eine **Bohne**, von der gerade eine **Packung** offen ist. Sie gilt für alle **Personen**; normalerweise ist es genau eine, selten zwei.
