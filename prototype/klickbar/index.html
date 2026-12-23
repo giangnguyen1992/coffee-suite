@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<!-- PROTOTYP, WEGWERFEN. Der ganze Weg im Stil „Verspielt“ zum Durchklicken, Ticket #22.
+     Drei Shot-Ansichten über ?shot=voll|berg|tafel, drei Farbwelten über ?farbe=himbeer|karamell|pistazie.
+     Am Mac: open index.html. Am Tablet und Handy: python3 -m http.server 4173, dann http://<IP des Macs>:4173
+     Tasten: ← → wechselt die Shot-Ansicht, f die Farben, h blendet die schwarze Leiste aus. -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Klickbarer Prototyp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500..700&family=Figtree:wght@500..800&display=swap">
+<link rel="stylesheet" href="farben.css">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<main id="buehne" tabindex="-1"></main>
+<dialog id="dialog"></dialog>
+<nav id="leiste" aria-label="Prototyp-Steuerung">
+  <button data-tun="p-waage" class="waage">▶ Waage: Shot beginnt</button>
+  <button data-tun="p-zurueck" aria-label="Vorherige Shot-Ansicht">←</button><strong id="p-name"></strong><button data-tun="p-vor" aria-label="Nächste Shot-Ansicht">→</button>
+  <i></i><button data-tun="p-farbe"></button><button data-tun="p-thema"></button><button data-tun="p-tempo"></button><button data-tun="p-ruhig"></button>
+  <i></i><select id="p-sprung" aria-label="Springe zu"></select>
+</nav>
+<script src="koerper.js"></script>
+<script src="daten.js"></script>
+<script src="zeichnen.js"></script>
+<script src="graph.js"></script>
+<script src="screens.js"></script>
+<script src="shot.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

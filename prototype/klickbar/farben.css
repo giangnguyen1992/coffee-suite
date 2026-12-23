@@ -1,0 +1,35 @@
+/* PROTOTYP. Drei Farbwelten, je hell und dunkel. Nur hier stehen Farben, der Rest liest Variablen. */
+:root { color-scheme: light dark; } :root[data-theme=light] { color-scheme: light; } :root[data-theme=dark] { color-scheme: dark; }
+:root {
+  --milch: #fff6ea; --tief: #1c1340; --glieder: light-dark(#1c1340, #e9e2ff);
+  --grund: light-dark(#ffb1cc, #1a1f73); --tinte: light-dark(#1c2796, #ffc4d9);
+  --boden: light-dark(#ff5f3c, #2c35a8); --auf-boden: light-dark(#141c78, #fff6ea);
+  --band: light-dark(#1c2796, #0f1352); --auf-band: light-dark(#fff6ea, #ffc4d9);
+  --tafel: light-dark(#fff6ea, #10144f); --auf-tafel: light-dark(#1c2796, #ffe3ec);
+  --kaffee: light-dark(#6d2f1c, #8d4326); --fleck: light-dark(#6d2f1c, #0d1046);
+  --haupt: #ffd53d; --auf-haupt: #1c2796; --neben: light-dark(#ffd3e1, #2c35a8);
+  --g1: #ffd53d; --g2: #7ed3f2; --g3: #fff6ea; --g4: #ffa3c0; --auf-g: #1c2796;
+  --kurve: light-dark(#d93a17, #fa6e4c); --kurve-alt: light-dark(#6a75d8, #8790f0);
+}
+:root[data-farbe=karamell] {
+  --glieder: light-dark(#3a150b, #ffe0b0);
+  --grund: light-dark(#ffcf70, #2b1611); --tinte: light-dark(#4a1c10, #ffd9a0);
+  --boden: light-dark(#c8502a, #6b2f1b); --auf-boden: #fff3dc;
+  --band: light-dark(#4a1c10, #170a07); --auf-band: #ffe9c4;
+  --tafel: light-dark(#fff6e3, #1c0d09); --auf-tafel: light-dark(#4a1c10, #ffe9c4);
+  --kaffee: light-dark(#6d2f1c, #9a4e2c); --fleck: light-dark(#5a2110, #1c0d09);
+  --haupt: #ff9fb0; --auf-haupt: #4a1c10; --neben: light-dark(#ffe0a3, #4d2115);
+  --g1: #fff3dc; --g2: #ffcf70; --g3: #ffb3a0; --g4: #a9dfe6; --auf-g: #4a1c10;
+  --kurve: light-dark(#c2401b, #f57844); --kurve-alt: light-dark(#0a8fab, #2ba6c4);
+}
+:root[data-farbe=pistazie] {
+  --glieder: light-dark(#0c2f2c, #eaffcf);
+  --grund: light-dark(#cfeb8f, #0e3634); --tinte: light-dark(#123f3b, #d6f3a0);
+  --boden: light-dark(#2e8a63, #1b6152); --auf-boden: #fffbe8;
+  --band: light-dark(#123f3b, #06201f); --auf-band: #f4ffd9;
+  --tafel: light-dark(#fbffe9, #08292a); --auf-tafel: light-dark(#123f3b, #eaffcf);
+  --kaffee: light-dark(#6d2f1c, #8d4326); --fleck: light-dark(#4b2413, #08292a);
+  --haupt: #ff9ec4; --auf-haupt: #3a0f2b; --neben: light-dark(#e2f4b4, #1b6152);
+  --g1: #ff9ec4; --g2: #fffbe8; --g3: #ffd53d; --g4: #a5dff5; --auf-g: #123f3b;
+  --kurve: light-dark(#c22a6d, #ee5c9c); --kurve-alt: light-dark(#2f86c9, #5aaef0);
+}
