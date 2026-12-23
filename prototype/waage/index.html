@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Waagentest</title>
+<style>
+  :root { color-scheme: light dark; --akzent: light-dark(#b3124f, #ff7aa8); --linie: light-dark(#ccc, #555); }
+  body { font: 1rem/1.5 system-ui; max-width: 60rem; margin: 0 auto; padding: 1rem; }
+  h1 { font-size: 1.25rem; } h2 { font-size: 1rem; margin: 0 0 .5rem; }
+  section { border: 1px solid var(--linie); border-radius: .5rem; padding: 1rem; margin-block: 1rem; }
+  button { font: inherit; padding: .5rem .9rem; margin: 0 .25rem .5rem 0; }
+  button.haupt { font-weight: 700; border: 2px solid var(--akzent); border-radius: .4rem; }
+  #gramm { font-size: 5rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  #takt { font-variant-numeric: tabular-nums; }
+  svg { width: 100%; height: 14rem; border-bottom: 1px solid var(--linie); }
+  polyline { fill: none; stroke: var(--akzent); stroke-width: 2; vector-effect: non-scaling-stroke; }
+  form label { display: block; margin-bottom: .5rem; }
+  input:not([type=checkbox]) { font: inherit; width: 100%; max-width: 20rem; display: block; box-sizing: border-box; }
+  #log { font: .8rem/1.5 ui-monospace, monospace; max-height: 20rem; overflow: auto; white-space: pre-wrap; margin: 0; }
+</style>
+</head>
+<body>
+<h1>Waagentest</h1>
+
+<section>
+  <h2>Verbindung: <span id="status" role="status">nicht verbunden</span></h2>
+  <button class="haupt" id="verbinden">Waage auswählen</button>
+  <button id="alle">Nicht dabei? Alle Geräte zeigen</button>
+  <button id="wieder" disabled>Ohne Dialog neu verbinden</button>
+  <button id="trennen" disabled>Trennen</button>
+</section>
+
+<section>
+  <div><span id="gramm">–</span> g</div>
+  <div id="takt">Noch keine Messwerte</div>
+  <svg id="kurve" viewBox="0 0 600 200" preserveAspectRatio="none" role="img" aria-label="Gewicht über die Zeit"><polyline id="linie"/></svg>
+  <div id="achse"></div>
+  <button id="tara" data-befehl disabled>Tara</button>
+  <button class="haupt" id="aufnahme" disabled>Aufnahme starten</button>
+</section>
+
+<section id="angaben" hidden>
+  <h2>Angaben zur letzten Aufnahme</h2>
+  <form id="formular">
+    <label>Sekunden am Display <input name="displaySekunden" inputmode="decimal"></label>
+    <label>Dosis in Gramm <input name="dosis" inputmode="decimal"></label>
+    <label>Mahlgrad <input name="mahlgrad"></label>
+    <label>Notiz <input name="notiz"></label>
+    <label><input type="checkbox" name="verunglueckt"> Shot verunglückt</label>
+    <button class="haupt">Angaben speichern</button> <span id="gespeichert" role="status"></span>
+  </form>
+</section>
+
+<section>
+  <h2>Einzelne Befehle</h2>
+  <button id="infos" data-befehl disabled>Akku, Einheit, Firmware lesen</button>
+  <button id="einheit" data-befehl disabled>Auf Gramm stellen</button>
+  <button id="modus" data-befehl disabled>Standardmodus setzen</button>
+  <button id="aus" data-befehl disabled>Waage ausschalten</button>
+  <label><input type="checkbox" id="wachhalten"> Alle 10 s den Akku abfragen (Keepalive)</label>
+</section>
+
+<section>
+  <h2>Protokoll</h2>
+  <pre id="log"></pre>
+</section>
+<script type="module" src="seite.js"></script>
+</body>
+</html>
