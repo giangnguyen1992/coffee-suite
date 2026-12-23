@@ -28,6 +28,14 @@ _Avoid_: Bezug, Extraktion
 Eine **Person** hat ein Getränk angetippt, aber der **Shot** dazu steht noch nicht fest. Sie wird zum Shot, endet mit „Gab keinen“ oder verfällt.
 _Avoid_: Auftrag, Auswahl, Session
 
+**Nachreichen**:
+Das Küchengerät schickt einen aufgezeichneten **Shot** später von selbst, weil beim Ende die Verbindung fehlte. Nachtragen heißt dagegen, dass eine **Person** die Werte eintippt.
+_Avoid_: synchronisieren, hochladen
+
+**Notzettel**:
+Was ohne Verbindung am Küchengerät steht: für jede **Person** das **Fellow-Profil** samt **Mahlgrad** und Dosis, wie es zuletzt auf der Maschine lag.
+_Avoid_: Offline-Modus, Notfallseite
+
 **Bohne**:
 Eine Kaffeesorte einer Rösterei, die im Bohnenkatalog als eine Karte steht. Sie bleibt dieselbe, wenn man sie nachkauft.
 _Avoid_: Sorte, Kaffee
