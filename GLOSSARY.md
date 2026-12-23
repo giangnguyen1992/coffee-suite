@@ -32,6 +32,14 @@ _Avoid_: Auftrag, Auswahl, Session
 Eine Kaffeesorte einer Rösterei, die im Bohnenkatalog als eine Karte steht. Sie bleibt dieselbe, wenn man sie nachkauft.
 _Avoid_: Sorte, Kaffee
 
+**Herkunft**:
+Die Länder, aus denen eine **Bohne** stammt. Bei einer Mischung sind es mehrere, ohne Angabe auf der Tüte keines.
+_Avoid_: Ursprung, Anbaugebiet
+
+**Kaffeeland**:
+Ein Land mit einem Platz im Sammelalbum: eines der 26 festen oder eines, aus dem schon eine **Bohne** im Katalog steht. Es zählt als gesammelt, sobald eine **Bohne** diese **Herkunft** hat.
+_Avoid_: Anbauland, Sticker
+
 **Packung**:
 Eine einzelne gekaufte Tüte einer **Bohne**, mit eigenem Röstdatum, die neu **eingemahlen** werden muss.
 _Avoid_: Tüte, Charge, Beutel
