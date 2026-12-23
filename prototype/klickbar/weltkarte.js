@@ -1,4 +1,4 @@
-// PROTOTYP zu Ticket #32. Entschieden: Weltreise und Sammelalbum bleiben beide, als Reiter neben dem Regal. Der Globus ist verworfen und nur noch über ← → erreichbar.
+// PROTOTYP zu Ticket #32. Entschieden: Weltreise und Sammelalbum bleiben beide, als Reiter neben dem Regal. Der Globus ist verworfen und nur noch über ?welt=globus&zu=Weltkarte erreichbar.
 // Umschaltbar über ?welt=reise|globus|album:
 // A Weltreise (flache Karte, hineinfliegen), B Globus (drehen, die Figuren laufen oben), C Sammelalbum (Länder als Sticker).
 const RANG = { offen: 0, schrank: 1, leer: 2 };

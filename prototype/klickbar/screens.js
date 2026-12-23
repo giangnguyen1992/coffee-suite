@@ -14,47 +14,50 @@ const bohnenkarte = (z, b) => { const um = z.karte === b.id, leute = PERSONEN.fi
 const SCREENS = {
   start(z) {
     const p = z.person && person(z.person), reihe = p ? [...GETRAENKE].sort((a, b) => (b.id === p.letztes) - (a.id === p.letztes)) : [];
-    return `<header class="kopf"><h1 tabindex="-1">${p ? `Was gibt’s, ${p.name}?` : 'Wer hat Durst?'}</h1><button class="bohnenname" data-tun="bohnenwahl">${icon('bohne')}<span>${offeneBohne()?.name ?? 'Keine Bohne offen'}</span></button></header>
-    <div class="leute ${p ? 'gewaehlt' : ''}" style="--n:${PERSONEN.length + 1}">${PERSONEN.map((q) => { const o = offen(q.id), an = q.id === z.person;
-      return `<div class="mensch"><button class="figknopf" data-tun="person:${q.id}" aria-pressed="${an}">${fig(q.figur, z.status === 'laedt' && an ? 'laeuft' : o && !z.person ? 'fragt' : 'wartet')}<span>${q.name}</span></button>
+    return `<header class="kopf">${p ? `${zurueck()}<h1 tabindex="-1">Was gibt’s, ${p.name}?</h1>` : `<h1 tabindex="-1">Wer hat Durst?</h1><button class="bohnenname" data-tun="bohnenwahl">${icon('bohne')}<span>${offeneBohne()?.name ?? 'Keine Bohne offen'}</span></button>`}</header>
+    <div class="leute ${p ? 'gewaehlt' : ''}" style="--n:${p ? 1 : PERSONEN.length + 1}">${(p ? [p] : PERSONEN).map((q) => { const o = offen(q.id);
+      return `<div class="mensch"><button class="figknopf" data-tun="${p ? 'rezepte' : 'person'}:${q.id}" style="view-transition-name:figur-${q.id}">${fig(q.figur, z.status === 'laedt' ? 'laeuft' : o && !p ? 'fragt' : 'wartet')}<span>${p ? `${icon('buch')}Meine Rezepte` : q.name}</span></button>
       ${o && !p ? `<button class="blase" data-tun="duell:${o.id}">Wie war der?<small>${wann(o)}, ${o.uhr}</small></button>` : ''}</div>`; }).join('')}
-      <div class="mensch"><button class="figknopf gast" data-tun="gast"><svg class="fig" viewBox="0 0 220 236" aria-hidden="true"><circle cx="110" cy="140" r="78" fill="none" stroke="var(--tinte)" stroke-width="9" stroke-dasharray="4 21" stroke-linecap="round"/>${strich('M110 108V172M78 140H142', 15, 'var(--tinte)')}</svg><span>Neuer Gast</span></button></div></div>
+      ${p ? '' : `<div class="mensch"><button class="figknopf gast" data-tun="gast"><svg class="fig" viewBox="0 0 220 236" aria-hidden="true"><circle cx="110" cy="140" r="78" fill="none" stroke="var(--tinte)" stroke-width="9" stroke-dasharray="4 21" stroke-linecap="round"/>${strich('M110 108V172M78 140H142', 15, 'var(--tinte)')}</svg><span>Neuer Gast</span></button></div>`}</div>
     <section class="theke"><div class="ringe">${ringe(z)}</div>${tropfen(26, 2, 9)}${tropfen(71, 6, 13)}${p ? `<div class="getraenke">${reihe.map((g, i) => `<button class="knopf trink ${i ? '' : 'gross'}" style="--f:var(--g${GETRAENKE.indexOf(g) + 1})" data-tun="getraenk:${g.id}" aria-pressed="${z.getraenk === g.id}">${kruemel()}${gefaess(g.id)}<span>${g.name}${i ? '' : '<small>wie letztes Mal</small>'}</span></button>`).join('')}</div>` : ''}</section>
-    <footer class="fuss">${guss(3)}<p aria-live="polite">${z.status === 'laedt' ? 'Rezept hüpft auf die Maschine …' : p ? '' : 'Tipp deine Figur an'}</p><div>${p ? (z.status ? '' : knopf('geh:rezept', `${icon('buch')}Meine Rezepte`, 'still') + knopf('nichts', 'Doch nicht', 'still')) : knopf('geh:katalog', `${icon('bohne')}Bohnen`, 'still') + knopf('geh:verlauf', `${icon('uhr')}Verlauf`, 'still')}</div></footer>`;
+    <footer class="fuss">${guss(3)}<p aria-live="polite">${z.status === 'laedt' ? 'Rezept hüpft auf die Maschine …' : p ? 'Tipp dein Getränk an' : z.meldung || 'Tipp deine Figur an'}</p><div>${p ? '' : knopf('geh:katalog', `${icon('bohne')}Bohnen`, 'still') + knopf('geh:verlauf', `${icon('uhr')}Verlauf`, 'still')}</div></footer>`;
   },
 
   bereit(z) {
     const p = person(z.person), g = getraenk(z.getraenk), r = rezept(p.id, g.id), v = dran(r), neu = r.probieren;
     return `<header class="kopf">${zurueck()}</header>
-    <section class="bereit"><div class="held ${z.pech ? 'unglueck' : ''}">${z.pech ? klecks(4) + klecks(9) : ''}${fig(p.figur, z.status === 'laedt' ? 'laeuft' : z.pech ? 'pech' : 'wartet')}<div class="tasse">${gefaess(g.id)}</div></div>
+    <section class="bereit"><div class="held ${z.pech ? 'unglueck' : ''}">${z.pech ? klecks(4) + klecks(9) : ''}<button class="heldknopf" data-tun="rezepte:${p.id}" aria-label="Meine Rezepte" style="view-transition-name:figur-${p.id}">${fig(p.figur, z.status === 'laedt' ? 'laeuft' : z.pech ? 'pech' : 'wartet')}</button><div class="tasse">${gefaess(g.id)}</div></div>
       <div class="ansage"><h1 tabindex="-1">${z.status === 'laedt' ? 'Hüpft auf die Maschine …' : z.pech ? 'Kann passieren. Nochmal!' : `${p.name[0]} ${g.name} ist aktiv`}</h1>
         ${neu ? `<p class="neuheit">Neu zum Probieren: ${v.was}</p>` : ''}
         <dl class="riesig"><div><dt>Mahlgrad</dt><dd>${zahl(offeneBohne()?.mahl ?? 14.5)}</dd></div><div><dt>Kaffee rein</dt><dd>${zahl(v.dosis, 0)}<small> g</small></dd></div></dl>
         <p class="rest">${zahl(v.ertrag, 0)} g in die Tasse bei ${v.temp} °C. Das macht die Maschine von allein.</p></div></section>
     <div class="ringe unten"><i style="--l:97%;--w:17rem">${ring(41)}</i></div>
-    <footer class="fuss">${guss(8)}<p>Mahlen, einspannen, an der Maschine starten. Ich schau auf die Waage.</p><div>${knopf('geh:rezept', `${icon('buch')}Rezept`, 'still')}</div></footer>`;
+    <footer class="fuss">${guss(8)}<p>Mahlen, einspannen, an der Maschine starten. Ich schau auf die Waage.</p></footer>`;
   },
 
   duell(z) {
-    const x = SHOTS.find((s) => s.id === z.shot), p = person(x.p), g = getraenk(x.g), r = rezept(x.p, x.g, x.bohne), alt = vergleich(x.p, x.g, x), neuV = version(r, x.v), w = z.wahl;
+    const x = SHOTS.find((s) => s.id === z.shot), p = person(x.p), g = getraenk(x.g), r = rezept(x.p, x.g, x.bohne), alt = z.gegner, neuV = version(r, x.v), w = z.wahl;
     const seite = (s, V, art, titel) => `<button class="gegner ${art}" data-tun="wahl:${art === 'neu' ? 'besser' : 'schlechter'}" aria-pressed="${w === (art === 'neu' ? 'besser' : 'schlechter')}">
       <span class="faust">${(art === 'alt') === (w !== 'besser') ? (w === 'besser' ? krone.replace('krone', 'krone fliegt') : krone) : ''}${gefaess(x.g, !w ? (art === 'neu' ? 'laeuft' : 'wartet') : w === 'gleich' ? 'wartet' : (w === 'besser') === (art === 'neu') ? 'sieg' : 'pech')}</span>
       <b>${titel}</b><small>${wann(s)}, ${s.uhr}</small><small class="eck">${zahl(s.gramm, 0)} g in ${s.sek} s, ${V.temp} °C</small></button>`;
-    const R = (id, name, a, b) => `<label class="regler"><span class="rname">${name}</span><input type="range" min="-2" max="2" step="1" value="${z.regler?.[id] ?? 0}" data-regler="${id}" aria-label="${name}"><span class="enden"><i>${a}</i><i>passt so</i><i>${b}</i></span></label>`;
-    const st = R('staerke', 'Stärke', g.milch ? 'geht in der Milch unter' : 'wässrig', g.milch ? 'erschlägt die Milch' : 'zu kräftig'), ge = R('geschmack', 'Geschmack', g.milch ? 'spitz, säuerlich' : 'sauer', g.milch ? 'herb, bitter' : 'bitter');
     return `<header class="kopf">${zurueck()}</header>
     <h1 class="frage" tabindex="-1">Welcher ${g.name} war besser?</h1>
     <section class="ring-box" data-wahl="${w ?? ''}">${seite(x, neuV, 'neu', 'Der Neue')}<div class="mitte"><div class="richter">${fig(p.figur, w ? (w === 'besser' ? 'sieg' : 'wartet') : 'fragt')}</div>${knopf('wahl:gleich', 'Gleich gut', 'klein', `aria-pressed="${w === 'gleich'}"`)}</div>${seite(alt, version(r, alt.v), 'alt', 'Dein Bester bisher')}</section>
-    <section class="gruende ${z.regler ? 'auf' : ''}">${z.regler ? (g.milch ? st + ge : ge + st) : `<p>Der Neue: ${neuV.was}.</p>${w ? knopf('regler', 'Sagen, wie er war', 'still klein') : ''}`}</section>
-    <footer class="fuss">${guss(5)}<div>${z.vorher ? knopf('ueberspringen', 'Überspringen', 'still') : knopf('wahl:vergessen', 'Weiß nicht mehr', 'still')}${knopf('pech', 'Verunglückt', 'still')}${knopf('verlauf:' + x.id, 'Kurven', 'still')}</div>${w ? knopf('urteil', 'Fertig', 'haupt') : ''}</footer>`;
+    <section class="gruende"><p>Der Neue: ${neuV.was}.</p></section>
+    <footer class="fuss">${guss(5)}<p>Tipp auf die bessere Tasse</p><div>${knopf('vergessen', 'Weiß nicht mehr', 'still klein')}${knopf('pech', 'Verunglückt', 'still klein')}</div></footer>`;
   },
 
+  // Die Antwort ist hier schon gespeichert. Die Regler sind freiwillig und ändern den Tipp sofort.
   ergebnis(z) {
-    const e = z.ergebnis, p = person(e.p), r = rezept(e.p, e.g), b = version(r, r.beste), sieg = e.urteil === 'besser';
-    const titel = { besser: 'Neuer Bester!', schlechter: 'Der Alte bleibt vorn', gleich: 'Gleichstand, der Alte bleibt', vergessen: 'Macht nichts' }[e.urteil];
-    return `<div class="feier ${sieg ? 'sieg' : ''}">${sieg ? konfetti() : ''}<div class="held">${fig(p.figur, sieg ? 'sieg' : 'wartet')}</div>
-      <div class="ansage"><h1 tabindex="-1">${titel}</h1><p class="gross">${getraenk(e.g).name} mit ${zahl(b.ertrag, 0)} g bei ${b.temp} °C</p>
-      ${e.tipp ? `<div class="zettel">${ring(12)}<b>Nächstes Mal: ${e.tipp.was}</b><p>${e.tipp.weil}</p></div><div class="knoepfe">${knopf('probieren', 'Probieren', 'haupt')}${knopf('solassen', 'So lassen', '')}</div>` : `<div class="zettel"><b>${e.urteil === 'vergessen' ? 'Der Shot zählt nicht als Duell' : 'Passt, dein Rezept steht'}</b><p>${e.urteil === 'vergessen' ? 'Die neue Version biete ich dir wieder an.' : 'Ab jetzt gibt es keinen Tipp mehr, außer du willst.'}</p></div><div class="knoepfe">${knopf('solassen', 'Fertig', 'haupt')}</div>`}</div></div>`;
+    const x = SHOTS.find((s) => s.id === z.shot), { urteil, tipp } = z.ergebnis, p = person(x.p), g = getraenk(x.g), r = rezept(x.p, x.g, x.bohne), b = version(r, r.beste), sieg = urteil === 'besser';
+    const R = (id, name, l, m) => { const w = z.regler[id]; return `<label class="regler ${w === null ? 'leer' : ''}"><span class="rname">${name}</span><input type="range" min="-2" max="2" step="1" value="${w ?? 0}" data-regler="${id}" aria-label="${name}" aria-valuetext="${w === null ? 'nicht beantwortet' : [`sehr ${l}`, l, 'passt so', m, `sehr ${m}`][w + 2]}"><span class="enden"><i>${l}</i><i>passt so</i><i>${m}</i></span></label>`; };
+    const st = R('staerke', 'Stärke', g.milch ? 'geht in der Milch unter' : 'wässrig', g.milch ? 'erschlägt die Milch' : 'zu kräftig'), ge = R('geschmack', 'Geschmack', g.milch ? 'spitz, säuerlich' : 'sauer', g.milch ? 'herb, bitter' : 'bitter');
+    return `<header class="kopf">${zurueck('duell', 'Antwort ändern')}</header>
+    <div class="feier ${sieg ? 'sieg' : ''}">${sieg ? konfetti() : ''}<div class="held">${fig(p.figur, sieg ? 'sieg' : 'wartet')}</div>
+      <div class="ansage"><h1 tabindex="-1">${{ besser: 'Neuer Bester!', schlechter: 'Der Alte bleibt vorn', gleich: 'Gleichstand, der Alte bleibt' }[urteil]}</h1><p class="gross">${g.name} mit ${zahl(b.ertrag, 0)} g bei ${b.temp} °C</p>
+      <div class="zettel" aria-live="polite">${ring(12)}<b>${tipp ? `Nächstes Mal: ${tipp.was}` : 'Passt, dein Rezept steht'}</b><p>${tipp ? tipp.weil : 'Ab jetzt gibt es keinen Tipp mehr, außer du willst.'}</p></div>
+      <div class="knoepfe">${tipp ? knopf('probieren', 'Probieren', 'haupt') + knopf('solassen', 'So lassen') : knopf('solassen', 'Fertig', 'haupt')}</div></div></div>
+    <section class="nachfrage"><p>Magst du sagen, wie der Neue war?</p><div>${g.milch ? st + ge : ge + st}</div></section>`;
   },
 
   rezept(z) {
@@ -89,7 +92,7 @@ const SCREENS = {
     const r = rezept(x.p, x.g, x.bohne), alt = x.v === r.beste && x.urteil !== 'pech' ? null : vergleich(x.p, x.g, x) ?? vergleich(x.p, x.g, null, x.bohne), V = version(r, x.v), gr = graph({ w: 760, h: z.schmal ? 620 : 560, vgl: alt && kurve(alt), ziel: V.ertrag, eigen: kurve(x), schrift: z.schmal ? 34 : 25 });
     SCREENS.danach = (el) => { const d = el.querySelector('.detail'); gr.zeig(kurve(x), 99, d.querySelector('.graph'), false); ablesbar(d, gr, kurve(x), alt && kurve(alt), V.ertrag); };
     const detail = `<div class="detail tafel"><div class="titelzeile"><div><h2>${getraenk(x.g).name}, ${person(x.p).name}</h2><p>${x.tag}, ${x.uhr} mit ${bohne(x.bohne).name}. ${V.was}.</p></div><dl class="dreier"><div><dt>Tasse</dt><dd>${zahl(x.gramm, 0)}<small> g</small></dd></div><div><dt>Zeit</dt><dd>${x.sek}<small> s</small></dd></div></dl></div>
-      ${legende('Dieser Shot', alt ? `Bester bisher, ${wann(alt)}` : '')}${gr.html}<p class="ablesen"><span class="leise">Über die Kurven streichen zum Ablesen</span></p></div>`;
+      ${legende('Dieser Shot', alt ? `Bester bisher, ${wann(alt)}` : '')}${gr.html}<div class="unterzeile"><p class="ablesen"><span class="leise">Über die Kurven streichen zum Ablesen</span></p>${x.urteil !== 'wiederholt' ? '' : knopf(`kaputt:${x.id}`, 'War verunglückt', 'still klein')}</div></div>`;
     return `<header class="kopf">${z.schmal ? zurueck('verlauf', 'Verlauf') : zurueck()}${z.schmal ? '' : '<h1 tabindex="-1">Verlauf</h1>'}</header><div class="verlauf">${z.schmal ? '' : liste}${detail}</div>`;
   },
 

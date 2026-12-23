@@ -64,7 +64,7 @@ function simuliere(ziel, sek, seed, art) {
   }
   return { w, dauer: stopp, ende: w.at(-1).t };
 }
-const kurve = (x) => (x.kurve ??= simuliere(x.gramm, x.sek, x.id * 3 + 5, x.art));
+const kurve = (x) => x && (x.kurve ??= simuliere(x.gramm, x.sek, x.id * 3 + 5, x.art));
 // Vergleichs-Shot: jüngster gültiger Shot der besten Rezeptversion, älter als x
 const vergleich = (p, g, vor, b = vor?.bohne ?? offeneBohne()?.id) => SHOTS.slice(vor ? SHOTS.indexOf(vor) + 1 : 0).find((x) => x.p === p && x.g === g && x.bohne === b && x.v === rezept(p, g, b).beste && x.urteil !== 'pech');
 const offen = (p, g) => SHOTS.find((x) => x.p === p && (!g || x.g === g) && x.urteil === 'offen');
@@ -73,13 +73,14 @@ const offen = (p, g) => SHOTS.find((x) => x.p === p && (!g || x.g === g) && x.ur
 function tippe(r, neu, urteil, regler, milch) {
   const best = version(r, r.beste), davor = version(r, neu.nr - 1) ?? neu, d = { ertrag: neu.ertrag - davor.ertrag, temp: neu.temp - davor.temp };
   let e = 0, t = 0, weil = '';
-  if (urteil !== 'schlechter' && urteil !== 'gleich' && regler) {
-    const { staerke: x, geschmack: y } = regler;
-    if (!x && !y) return null;
+  const x = regler?.staerke ?? 0, y = regler?.geschmack ?? 0;
+  if (urteil === 'besser' && regler && regler.staerke === 0 && regler.geschmack === 0) return null;
+  if (urteil === 'besser' && (x || y)) {
     const stark = Math.abs(x) === Math.abs(y) ? milch : Math.abs(x) > Math.abs(y);
     if (stark) { e = x < 0 ? -2 : 2; weil = x < 0 ? (milch ? 'Dann geht er in der Milch nicht mehr unter.' : 'Dann schmeckt er weniger wässrig.') : (milch ? 'Dann lässt er der Milch mehr Platz.' : 'Dann wird er etwas milder.'); }
     else { t = y < 0 ? 1 : -1; weil = y < 0 ? 'Das nimmt ihm die Säure.' : 'Das nimmt ihm das Bittere.'; }
   } else if (urteil === 'besser') { e = d.ertrag; t = d.temp; weil = 'Die Richtung hat gerade gestimmt.'; }
+  else if (urteil === 'schlechter' && Math.abs(d.ertrag) > 1 && x * d.ertrag < 0) { e = d.ertrag / 2; weil = 'Richtung gut, nur zu weit. Also ein halber Schritt.'; }
   else { if (d.ertrag) { t = 1; } else { e = -2; } weil = 'Die letzte Änderung hat nichts gebracht, jetzt ist die andere Schraube dran.'; }
   if (best.temp + t > 94) { t = 0; e = -2; }
   return { ertrag: best.ertrag + e, temp: best.temp + t, was: e ? `${Math.abs(e)} g ${e < 0 ? 'weniger' : 'mehr'} in die Tasse` : `1 °C ${t > 0 ? 'heißer' : 'kühler'}`, weil };

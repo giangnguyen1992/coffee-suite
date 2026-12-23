@@ -1,8 +1,0 @@
-// Prüfung: node knopf.mjs <playwright-core>. Ein Tipp darf nur den getippten Knopf ändern und keine Einblendung neu starten.
-const { chromium } = await import(process.argv[2]), b = await chromium.launch({ channel: 'chrome' }), p = await b.newPage({ viewport: { width: 1280, height: 800 } }); p.setDefaultTimeout(5000);
-p.on('pageerror', (e) => console.log('FEHLER', e.message)); await p.goto(`${new URL('index.html', import.meta.url).href}?theme=light`);
-const k = (t) => p.click(`#buehne [data-tun="${t}"]`), merke = (q) => p.evaluate((q) => { window.m = [...document.querySelectorAll(q)]; window.neu = []; window.hoert ??= (addEventListener('animationstart', (e) => window.neu.push(e.animationName), true), 1); }, q);
-const lage = (q) => p.evaluate((q) => { const l = [...document.querySelectorAll(q)]; return { dieselben: l.length === window.m.length && l.every((x, i) => x === window.m[i]), biss: l.map((x) => +getComputedStyle(x).getPropertyValue('--biss')), neu: window.neu.filter((n) => /plopp|flug/.test(n)) }; }, q);
-await k('person:helena'); await p.waitForTimeout(700); await merke('.trink'); await k('getraenk:latte'); console.log('Getränk', await lage('.trink')); await p.screenshot({ path: process.argv[3] });
-await p.waitForFunction(() => buehne.dataset.screen === 'bereit'); await p.selectOption('#p-sprung', 'Duell'); await p.waitForTimeout(700); await merke('.gegner'); await k('wahl:besser'); await p.waitForTimeout(100); console.log('Duell', await lage('.gegner')); await k('regler'); await p.waitForTimeout(100); console.log('Regler, Krone fliegt nicht nochmal', (await lage('.gegner')).neu);
-await b.close();

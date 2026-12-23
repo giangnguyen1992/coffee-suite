@@ -1,10 +1,10 @@
 // PROTOTYP. Zustand nur im Speicher, Neuladen setzt alles zurück.
 {
   const $ = (s) => document.querySelector(s), buehne = $('#buehne'), dialog = $('#dialog'), leiste = $('#leiste'), u = new URLSearchParams(location.search), wurzel = document.documentElement;
-  const ARTEN = ['berg', 'tafel', 'voll'], FARBEN = ['himbeer', 'karamell', 'pistazie'], FNAME = { himbeer: 'Himbeer', karamell: 'Karamell', pistazie: 'Pistazie' };
+  const ARTEN = ['berg', 'tafel', 'voll'], FARBEN = ['himbeer', 'karamell', 'pistazie'];
   const nimm = (k, l) => (l.includes(u.get(k)) ? u.get(k) : l[0]);
   const z = { screen: 'start', art: nimm('shot', ARTEN), welt: nimm('welt', Object.keys(WELTEN)), farbe: nimm('farbe', FARBEN), thema: u.get('theme') ?? 'auto', tempo: +(u.get('tempo') ?? 1), ruhig: u.has('ruhig') || matchMedia('(prefers-reduced-motion: reduce)').matches };
-  let c = null, timer = 0, ruheT = 0; // c = laufender Shot
+  let c = null, timer = 0, ruheT = 0, fertigT = 0, tipps = 0; // c = laufender Shot
 
   // Ändert nur, was sich wirklich geändert hat. Sonst starten bei jedem Tipp alle Animationen neu.
   function gleiche(alt, neu) {
@@ -24,7 +24,7 @@
   let zuletzt = '';
   function male() {
     SCREENS.danach = null; buehne.dataset.screen = z.screen; buehne.dataset.status = z.status ?? '';
-    if (z.screen === 'shot') { c.gemalt = c.n = 0; buehne.innerHTML = (c.ansicht = z.schmal ? SHOT.handy : SHOT[z.art]).html(c) + (c.fertig ? fertigTafel(c) : ''); zeige(); }
+    if (z.screen === 'shot') { c.gemalt = c.n = 0; c.tick = -1; buehne.innerHTML = (c.ansicht = z.schmal ? SHOT.handy : SHOT[z.art]).html(c) + (c.fertig ? fertigTafel(c) : ''); zeige(); }
     else if (zuletzt === z.screen) { const t = document.createElement('template'); t.innerHTML = SCREENS[z.screen](z); gleiche(buehne, t.content); } else buehne.innerHTML = SCREENS[z.screen](z);
     zuletzt = z.screen;
     SCREENS.danach?.(buehne);
@@ -32,12 +32,12 @@
     zeigeLeiste();
   }
   function geh(screen, mehr = {}) {
-    const neu = screen !== z.screen; Object.assign(z, mehr, { screen });
+    clearTimeout(timer); clearTimeout(fertigT); const neu = screen !== z.screen || (screen === 'start' && 'person' in mehr && mehr.person !== z.person); Object.assign(z, { meldung: '' }, mehr, { screen });
     const tu = () => { male(); if (neu) { buehne.scrollTop = 0; buehne.querySelector('h1')?.focus({ preventScroll: true }); } };
-    if (neu && document.startViewTransition && !z.ruhig) document.startViewTransition(tu); else tu();
+    if (neu && document.startViewTransition && !z.ruhig) document.startViewTransition(tu).ready.catch(() => {}); else tu(); // übersprungen ist kein Fehler
     wach();
   }
-  function wach() { clearTimeout(ruheT); if (z.screen === 'start' && !z.person) ruheT = setTimeout(() => !dialog.open && geh('ruhe'), 60000); }
+  function wach() { clearTimeout(ruheT); if (z.screen === 'start' && !z.person) ruheT = setTimeout(() => !dialog.open && geh('ruhe'), 60000); else if (z.screen === 'ergebnis' || (z.screen === 'start' && !z.status)) ruheT = setTimeout(() => TUN.geh('start'), 60000); }
   function frag(d, mehr = {}) { Object.assign(z, mehr); dialog.innerHTML = DIALOGE[d](z); if (!dialog.open) dialog.showModal(); }
 
   function lade() { // So lange dauert der Wechsel an der echten Maschine, laut Giang unter 3 s
@@ -57,27 +57,39 @@
     const n = person(c.p).name;
     einmal(el.querySelector('.spruch'), c.fertig ? '' : z.schmal ? `${n}s ${getraenk(c.g).name} läuft` : m.g < 0.3 ? 'Gleich tropft’s …' : m.g > c.ziel * 0.85 ? 'Fast voll!' : m.vg && Math.abs(m.g - m.vg) > 1.5 ? (m.g > m.vg ? 'Schneller als dein Geist!' : 'Dein Geist ist schneller!') : `Läuft, ${n}!`);
   }
-  function setzeUrteil(x, urteil) {
-    const r = rezept(x.p, x.g, x.bohne), neu = version(r, x.v), alteBeste = r.beste; x.urteil = urteil; neu.urteil = urteil === 'vergessen' ? 'neu' : urteil; r.probieren = null;
-    const tipp = urteil === 'vergessen' ? null : tippe(r, neu, urteil, z.regler, getraenk(x.g).milch);
-    if (urteil === 'besser') { r.beste = x.v; r.steht = !tipp; if (tipp) { const b = version(r, alteBeste); if (!z.regler) Object.assign(tipp, { ertrag: neu.ertrag + neu.ertrag - b.ertrag, temp: Math.min(94, neu.temp + neu.temp - b.temp) }); else Object.assign(tipp, { ertrag: neu.ertrag + tipp.ertrag - b.ertrag, temp: neu.temp + tipp.temp - b.temp }); } }
-    geh('ergebnis', { ergebnis: { p: x.p, g: x.g, urteil, tipp }, wahl: null, regler: null, person: x.p, getraenk: x.g });
+  // Speichert die Antwort. Kommt sie ein zweites Mal, geht es vom Stand vor dem Duell aus.
+  function urteile(urteil) {
+    const x = SHOTS.find((x) => x.id === z.shot), r = rezept(x.p, x.g, x.bohne), neu = version(r, x.v);
+    if (z.davor) Object.assign(r, z.davor); else z.davor = { beste: r.beste, steht: r.steht, probieren: r.probieren };
+    const alt = version(r, r.beste), sagtWas = z.regler.staerke || z.regler.geschmack, tipp = tippe(r, neu, urteil, z.regler, getraenk(x.g).milch);
+    x.urteil = neu.urteil = urteil; r.probieren = null;
+    if (urteil === 'besser') { r.beste = x.v; r.steht = !tipp; if (tipp) Object.assign(tipp, sagtWas ? { ertrag: neu.ertrag + tipp.ertrag - alt.ertrag, temp: neu.temp + tipp.temp - alt.temp } : { ertrag: neu.ertrag + neu.ertrag - alt.ertrag, temp: Math.min(94, neu.temp + neu.temp - alt.temp) }); }
+    Object.assign(z, { ergebnis: { urteil, tipp }, person: x.p, getraenk: x.g });
   }
+  // „Weiß nicht mehr“ und „Verunglückt“: kein Duell, die Version bleibt dran. Beim Kaffeeholen geht es direkt weiter.
+  function ohneDuell(urteil, meldung) {
+    const x = SHOTS.find((x) => x.id === z.shot), r = rezept(x.p, x.g, x.bohne);
+    if (z.davor) Object.assign(r, z.davor); x.urteil = urteil; version(r, x.v).urteil = 'neu'; r.probieren = x.v;
+    if (z.vorher) { Object.assign(z, { person: x.p, getraenk: x.g }); lade(); } else geh('start', { person: null, getraenk: null, status: null, pech: false, shot: null, meldung });
+  }
+  const warteFertig = () => { clearTimeout(fertigT); fertigT = setTimeout(() => TUN.shotfertig(), 10000 / z.tempo); };
+  const gegnerVon = (x) => vergleich(x.p, x.g, x);
   const neueVersion = (r, t) => { const nr = r.versionen.length + 1; r.versionen.push(v(nr, t.ertrag, t.temp, t.was, 'neu', 'heute')); r.probieren = nr; r.steht = false; };
-  const duell = (id, mehr) => geh('duell', { shot: +id, wahl: null, regler: null, vorher: false, ...mehr });
+  const duell = (id, mehr) => geh('duell', { shot: +id, gegner: gegnerVon(SHOTS.find((x) => x.id === +id)), wahl: null, regler: { staerke: null, geschmack: null }, vorher: false, davor: null, ...mehr });
   const oeffne = (id, tausch) => { const alt = offeneBohne(); if (alt && tausch) alt.zustand = 'leer'; Object.assign(bohne(id), { zustand: 'offen', geoeffnet: '23.12.2026' }); BOHNEN.sort((a, b) => (b.id === id) - (a.id === id)); dialog.close(); male(); };
   const TUN = {
-    geh: (s) => geh(s, s === 'start' ? { person: null, getraenk: null, status: null, pech: false, shot: null } : { shot: null, karte: null, version: null, nur: null, land: null, warLand: null }),
-    person: (id) => { if (z.status === 'laedt') return; if (z.person === id) return geh('start', { person: null }); if (z.dran && z.dran !== id) return frag('uebernehmen', { will: id }); Object.assign(z, { person: id }); male(); wach(); buehne.scrollTop = 0; },
-    uebernehmen: () => { dialog.close(); Object.assign(z, { person: z.will, dran: null }); male(); }, nichts: () => { z.person = null; male(); wach(); },
-    getraenk: (g) => { if (z.status === 'laedt') return; z.getraenk = g; const o = offen(z.person, g); if (o) { male(); setTimeout(() => duell(o.id, { vorher: true }), z.ruhig ? 0 : 550); } else lade(); },
-    ueberspringen: () => { const x = SHOTS.find((x) => x.id === z.shot); x.urteil = 'vergessen'; version(rezept(x.p, x.g, x.bohne), x.v).urteil = 'neu'; lade(); },
+    geh: (s) => geh(s, s === 'duell' ? {} : s === 'start' ? { person: null, getraenk: null, status: null, pech: false, shot: null } : { shot: null, karte: null, version: null, nur: null, land: null, warLand: null }),
+    person: (id) => (z.dran && z.dran !== id ? frag('uebernehmen', { will: id }) : geh('start', { person: id })),
+    rezepte: () => { if (z.status !== 'laedt') geh('rezept', { version: null }); },
+    uebernehmen: () => { dialog.close(); geh('start', { person: z.will, dran: null }); }, nix: () => {},
+    getraenk: (g) => { if (z.status === 'laedt') return; z.getraenk = g; const o = offen(z.person, g); if (o) { male(); clearTimeout(timer); timer = setTimeout(() => duell(o.id, { vorher: true }), z.ruhig ? 0 : 550); } else lade(); },
     duell: (id) => duell(id, { person: SHOTS.find((x) => x.id === +id).p }),
-    wahl: (w) => { if (w === 'vergessen') return setzeUrteil(SHOTS.find((x) => x.id === z.shot), w); z.wahl = w; if (w === 'schlechter') z.regler ??= { staerke: 0, geschmack: 0 }; male(); },
-    regler: () => { z.regler = { staerke: 0, geschmack: 0 }; male(); }, urteil: () => setzeUrteil(SHOTS.find((x) => x.id === z.shot), z.wahl),
-    pech: () => { SHOTS.find((x) => x.id === z.shot).urteil = 'pech'; geh('bereit', { pech: true, getraenk: SHOTS.find((x) => x.id === z.shot).g }); },
-    probieren: () => { neueVersion(rezept(z.person, z.getraenk), z.ergebnis.tipp); if (z.vorher) lade(); else geh('start', { person: null, getraenk: null, status: null }); },
-    solassen: () => (z.vorher && z.ergebnis ? lade() : TUN.geh('start')),
+    // Antwort sofort speichern, kurz die Krone fliegen lassen, dann weiter. Ein zweiter Tipp ändert sie noch.
+    wahl: (w) => { z.wahl = w; urteile(w); male(); clearTimeout(timer); timer = setTimeout(() => geh('ergebnis'), z.ruhig ? 300 : w === 'besser' ? 1100 : 700); },
+    vergessen: () => ohneDuell('vergessen', 'Macht nichts, kommt nochmal dran'), pech: () => ohneDuell('pech', 'Kann passieren, kommt nochmal dran'),
+    kaputt: (id) => { SHOTS.find((x) => x.id === +id).urteil = 'pech'; male(); },
+    probieren: () => { neueVersion(rezept(z.person, z.getraenk), z.ergebnis.tipp); if (z.vorher) lade(); else TUN.geh('start'); },
+    solassen: () => (z.vorher ? lade() : TUN.geh('start')),
     reiter: (g) => { Object.assign(z, { getraenk: g, version: null }); male(); }, version: (n) => { z.version = z.version === +n ? null : +n; male(); },
     beste: (n) => { const r = rezept(z.person ?? 'giang', z.getraenk ?? person(z.person ?? 'giang').letztes); r.beste = +n; r.probieren = null; z.version = null; male(); },
     weiterprobieren: () => { const r = rezept(z.person ?? 'giang', z.getraenk ?? person(z.person ?? 'giang').letztes), b = version(r, r.beste); neueVersion(r, { ertrag: b.ertrag, temp: b.temp < 94 ? b.temp + 1 : b.temp - 1, was: b.temp < 94 ? '1 °C heißer' : '1 °C kühler' }); male(); },
@@ -88,14 +100,14 @@
     figur: () => { z.person ??= 'giang'; frag('figur', { neuerGast: false }); }, gast: () => frag('figur', { neuerGast: true }),
     nimm: (k) => { if (z.neuerGast) { PERSONEN.push({ id: `gast${PERSONEN.length}`, name: KOERPER[k].name, figur: k, letztes: 'flat' }); z.person = null; } else person(z.person).figur = k; dialog.close(); male(); },
     zu: () => dialog.close(), kurven: () => { c.auf = !c.auf; male(); },
-    stell: (k, d) => { c[k] = Math.round(c[k]) + +d; const e = document.createElement('div'); e.innerHTML = fertigTafel(c); buehne.querySelector('.stell').replaceWith(e.querySelector('.stell')); },
-    shotfertig: () => fertig(), shotpech: () => fertig(true),
+    stell: (k, d) => { c[k] = Math.round(c[k]) + +d; const e = document.createElement('div'); e.innerHTML = fertigTafel(c); buehne.querySelector('.stell').replaceWith(e.querySelector('.stell')); buehne.querySelector('.uhrband').replaceWith(e.querySelector('.uhrband')); warteFertig(); },
+    shotfertig: () => { if (c?.fertig && z.screen === 'shot') fertig(); }, shotpech: () => fertig(true),
     land: (k) => { if (z.land && !k) z.warLand = z.land === '??' ? null : z.land; const auf = document.activeElement?.closest('#buehne, dialog'); Object.assign(z, { land: k || null, karte: null }); if (z.welt === 'album') { if (k) frag('land'); else dialog.close(); return; } male(); if (auf && k) buehne.querySelector('.fund h2')?.focus({ preventScroll: true }); },
     reiterwelt: (w) => { const da = z.screen === 'welt'; Object.assign(z, { welt: w, land: null, karte: null, warLand: null, blickKey: null }); if (da) { buehne.innerHTML = ''; buehne.scrollTop = 0; male(); buehne.querySelector('h1').focus({ preventScroll: true }); } else geh('welt'); },
     hin: (k) => { dialog.close(); if (z.screen !== 'welt') geh('welt', { welt: 'reise', land: null, karte: null }); setTimeout(() => TUN.land(k), z.ruhig ? 0 : 450); },
     schritt: (d) => { const o = orte(), i = o.indexOf(z.land); TUN.land(i < 0 ? o[d > 0 ? 0 : o.length - 1] : o[(i + +d + o.length) % o.length]); },
     flieg: (x) => { const b = z.blick, s = z.schub; s.x = Math.max(z.breite - 985 * b.k - b.x, Math.min(-15 * b.k - b.x, z.breite / 2 - x * b.k - b.x)); male(); },
-    'p-waage': () => starte(), 'p-vor': () => art(1), 'p-zurueck': () => art(-1), 'p-farbe': () => { z.farbe = FARBEN[(FARBEN.indexOf(z.farbe) + 1) % 3]; zeigeLeiste(); },
+    'p-waage': () => starte(),
     'p-thema': () => { z.thema = { auto: 'light', light: 'dark', dark: 'auto' }[z.thema]; zeigeLeiste(); }, 'p-tempo': () => { z.tempo = z.tempo === 1 ? 4 : 1; zeigeLeiste(); }, 'p-ruhig': () => { z.ruhig = !z.ruhig; zeigeLeiste(); },
   };
   function fertig(pech) {
@@ -103,23 +115,25 @@
     SHOTS.unshift(x); if (x.urteil === 'offen') { version(r, x.v).urteil = 'offen'; r.probieren = null; }
     if (pech) geh('bereit', { pech: true }); else TUN.geh('start');
   }
-  const art = (d) => { if (z.screen === 'welt') { const w = Object.keys(WELTEN); z.welt = w[(w.indexOf(z.welt) + d + 3) % 3]; z.land = null; z.blickKey = null; dialog.close(); buehne.innerHTML = ''; buehne.scrollTop = 0; return male(); } z.art = ARTEN[(ARTEN.indexOf(z.art) + d + 3) % 3]; if (z.screen === 'shot') male(); else zeigeLeiste(); };
 
+  // Stellt Giangs offenes Duell von gestern wieder her, egal was vorher geklickt wurde
+  const frisch = () => { const o = SHOTS.find((x) => x.id === 2), r = rezept('giang', 'flat', 'nordlicht'); r.versionen.length = 4; for (let i = SHOTS.length; i--;) if (SHOTS[i].id > 9 && SHOTS[i].p === 'giang' && SHOTS[i].g === 'flat') SHOTS.splice(i, 1); Object.assign(r, { beste: 3, probieren: null, steht: false }); o.urteil = version(r, 4).urteil = 'offen'; duell(2, { person: 'giang', getraenk: 'flat', status: null }); };
   const SPRUNG = {
-    'Springe zu …': () => {}, Start: () => TUN.geh('start'), 'Rezept ist aktiv': () => geh('bereit', { person: 'giang', getraenk: 'flat', status: null, pech: false }), 'Shot, 0 s': () => starte(0), 'Shot, 15 s': () => starte(15), 'Shot fertig': () => starte(24), Duell: () => { const o = SHOTS[1]; o.urteil = 'offen'; duell(o.id, { person: 'giang' }); }, 'Duell gewonnen': () => geh('ergebnis', { person: 'giang', getraenk: 'flat', vorher: false, ergebnis: { p: 'giang', g: 'flat', urteil: 'besser', tipp: { ertrag: 30, temp: 93, was: '2 g weniger in die Tasse', weil: 'Dann geht er in der Milch nicht mehr unter.' } } }),
+    'Springe zu …': () => {}, Start: () => TUN.geh('start'), 'Rezept ist aktiv': () => geh('bereit', { person: 'giang', getraenk: 'flat', status: null, pech: false }), 'Shot, 0 s': () => starte(0), 'Shot, 15 s': () => starte(15), 'Shot fertig': () => starte(24), Duell: frisch, 'Duell gewonnen': () => { frisch(); z.wahl = 'besser'; urteile('besser'); geh('ergebnis'); }, 'Duell verloren': () => { frisch(); z.wahl = 'schlechter'; urteile('schlechter'); geh('ergebnis'); },
     'Shot verunglückt': () => geh('bereit', { person: 'giang', getraenk: 'flat', status: null, pech: true }), 'Rezept mit Versionen': () => geh('rezept', { person: 'giang', getraenk: 'flat', version: null }), Bohnenkatalog: () => geh('katalog', { karte: null }), Weltkarte: () => TUN.geh('welt'), 'Welt: mehrere Bohnen': () => { TUN.geh('welt'); TUN.land('ET'); }, 'Welt: Mischung': () => { TUN.geh('welt'); TUN.land('BR'); }, 'Welt: noch keine Bohne': () => { TUN.geh('welt'); if (z.welt !== 'album') TUN.land('PE'); }, 'Welt: ohne Herkunft': () => { TUN.geh('welt'); TUN.land('??'); }, Verlauf: () => geh('verlauf', { shot: null, nur: null }), 'Tablet ruht': () => geh('ruhe'),
   };
   $('#p-sprung').innerHTML = Object.keys(SPRUNG).map((k) => `<option>${k}</option>`).join('');
-  $('#p-sprung').onchange = (e) => { clearTimeout(timer); z.status = null; dialog.close(); SPRUNG[e.target.value](); e.target.selectedIndex = 0; };
+  $('#p-sprung').onchange = (e) => { clearTimeout(timer); z.status = null; tipps = 0; dialog.close(); SPRUNG[e.target.value](); e.target.selectedIndex = 0; };
   function zeigeLeiste() {
-    wurzel.dataset.farbe = z.farbe; wurzel.toggleAttribute('data-ruhig', z.ruhig); if (z.thema === 'auto') delete wurzel.dataset.theme; else wurzel.dataset.theme = z.thema;
-    $('#p-name').textContent = z.screen === 'welt' ? `Weltkarte ${WELTEN[z.welt].name}` : `Shot-Ansicht ${SHOT[z.art].name}`; const q = (t) => leiste.querySelector(`[data-tun=${t}]`);
-    q('p-farbe').textContent = `Farben: ${FNAME[z.farbe]}`; q('p-thema').textContent = { auto: 'Wie System', light: 'Hell', dark: 'Dunkel' }[z.thema]; q('p-tempo').textContent = `Tempo ${z.tempo}×`; q('p-ruhig').textContent = z.ruhig ? 'Animation aus' : 'Animation an'; q('p-waage').hidden = z.screen !== 'bereit';
-    const n = new URLSearchParams(location.search); n.set('shot', z.art); n.set('welt', z.welt); if (z.screen === 'welt') n.set('zu', 'Weltkarte'); n.set('farbe', z.farbe); n.set('theme', z.thema); try { history.replaceState(null, '', `?${n}`); } catch { /* file:// */ }
+    wurzel.dataset.farbe = z.farbe; wurzel.toggleAttribute('data-ruhig', z.ruhig); wurzel.style.setProperty('--tempo', z.tempo); if (z.thema === 'auto') delete wurzel.dataset.theme; else wurzel.dataset.theme = z.thema;
+    $('#p-tipps').textContent = `Tipps: ${tipps}`; const q = (t) => leiste.querySelector(`[data-tun=${t}]`);
+    q('p-thema').textContent = { auto: 'Wie System', light: 'Hell', dark: 'Dunkel' }[z.thema]; q('p-tempo').textContent = `Tempo ${z.tempo}×`; q('p-ruhig').textContent = z.ruhig ? 'Animation aus' : 'Animation an'; q('p-waage').hidden = z.screen !== 'bereit';
+    const n = new URLSearchParams(location.search); n.set('shot', z.art); n.set('welt', z.welt); n.set('farbe', z.farbe); n.set('theme', z.thema); try { history.replaceState(null, '', `?${n}`); } catch { /* file:// */ }
   }
-  addEventListener('click', (e) => { const b = e.target.closest('[data-tun]'); if (!b) return; const [t, ...a] = b.dataset.tun.split(':'); TUN[t](...a); });
-  addEventListener('input', (e) => { const k = e.target.dataset?.regler; if (!k) return; z.regler[k] = +e.target.value; e.target.style.setProperty('--w', e.target.value); });
-  addEventListener('keydown', (e) => { if (e.target.matches('input,select')) return; if (e.key === 'ArrowLeft') art(-1); if (e.key === 'ArrowRight') art(1); if (e.key === 'f') TUN['p-farbe'](); if (e.key === 'h') { leiste.hidden = !leiste.hidden; passe(); } });
+  addEventListener('click', (e) => { const b = e.target.closest('[data-tun]'); if (!b) return; const [t, ...a] = b.dataset.tun.split(':'); if (!leiste.contains(b) && t !== 'nix' && z.screen !== 'ruhe') { if (z.screen === 'start' && !z.person && !dialog.open) tipps = 0; tipps++; zeigeLeiste(); } TUN[t](...a); });
+  // Auch ein Tipp auf die Mitte zählt als „passt so“, deshalb zusätzlich click
+  for (const art of ['input', 'click']) addEventListener(art, (e) => { const k = e.target.dataset?.regler; if (!k || z.regler[k] === +e.target.value) return; z.regler[k] = +e.target.value; e.target.style.setProperty('--w', e.target.value); urteile(z.wahl); male(); });
+  addEventListener('keydown', (e) => { if (e.target.matches('input,select')) return; if (e.key === 'h') { leiste.hidden = !leiste.hidden; passe(); } });
   // Ziehen an Karte und Globus. Unter 8 Pixeln bleibt es ein Tipp.
   { let q = null, gezogen = false;
     addEventListener('pointerdown', (e) => { gezogen = false; const a = e.target.closest?.('[data-zieh]'); if (a) q = { a, art: a.dataset.zieh, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, vx: 0, vy: 0, s: { ...z.schub } }; });
@@ -140,7 +154,7 @@
     if (z.screen === 'shot' && c && !c.fertig && buehne.dataset.screen === 'shot') {
       if (!u.has('pause')) c.t = Math.min(c.k.ende, c.t + dt * z.tempo);
       zeige();
-      if (c.t >= c.k.ende) { Object.assign(c, { fertig: true, gramm: c.k.w.at(-1).g, sek: Math.floor(c.k.dauer) }); male(); }
+      if (c.t >= c.k.ende) { Object.assign(c, { fertig: true, gramm: c.k.w.at(-1).g, sek: Math.floor(c.k.dauer) }); male(); warteFertig(); }
     }
     requestAnimationFrame(takt);
   });

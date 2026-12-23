@@ -39,5 +39,6 @@ const SHOT = {
   handy: { html: (c) => `<div class="s-voll s-handy"><div class="oben"><h1 class="spruch" tabindex="-1"></h1><p>Gramm und Zeit siehst du am Tablet in der Küche.</p></div><div class="schwimmer">${fig(c.figur, 'laeuft')}</div><div class="see">${welle}</div></div>`,
     zeig(el, c, m, H) { const h = H * 0.62; for (const s of ['.see', '.schwimmer']) el.querySelector(s).style.transform = `translateY(${h}px)`; } },
 };
-const fertigTafel = (c) => `<div class="fertig-tafel">${konfetti(20)}<h2>Geschafft!</h2><div class="stell">${[['gramm', 'g', zahl(c.gramm, 0)], ['sek', 's', c.sek]].map(([k, e, w]) => `<div><button data-tun="stell:${k}:-1" aria-label="weniger">−</button><p><b>${w}</b><small> ${e}</small></p><button data-tun="stell:${k}:1" aria-label="mehr">+</button></div>`).join('')}</div>
-  <div class="knoepfe">${knopf('shotfertig', 'Lecker, fertig', 'haupt')}${knopf('shotpech', 'Shot verunglückt')}</div></div>`;
+// Schließt sich nach 10 s von selbst. Wer etwas ändert, bekommt die Zeit neu. Ein Tipp daneben geht sofort weiter.
+const fertigTafel = (c) => `<div class="daneben" data-tun="shotfertig"><div class="fertig-tafel" data-tun="nix">${konfetti(20)}<h2>Geschafft!</h2><div class="stell">${[['gramm', 'g', zahl(c.gramm, 0)], ['sek', 's', c.sek]].map(([k, e, w]) => `<div><button data-tun="stell:${k}:-1" aria-label="weniger">−</button><p><b>${w}</b><small> ${e}</small></p><button data-tun="stell:${k}:1" aria-label="mehr">+</button></div>`).join('')}</div>
+  <div class="knoepfe"><p class="uhrband"><i></i><span>Ich merk’s mir von allein</span></p>${knopf('shotpech', 'Verunglückt', 'klein')}</div></div></div>`;
