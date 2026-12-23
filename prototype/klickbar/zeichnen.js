@@ -17,6 +17,7 @@ function gefaess(g, st) {
 }
 
 const ICONS = {
+  kreuz: '<path d="M6 6l12 12M18 6L6 18"/>',
   bohne: '<ellipse cx="12" cy="12" rx="6.200" ry="9" transform="rotate(32 12 12)"/><path d="M8 18.500c1-3.500 6.500-6 7.700-13"/>',
   uhr: '<circle cx="12" cy="13" r="8"/><path d="M12 8.500V13l3 2.500"/>', zurueck: '<path d="M14.500 5L7.500 12l7 7"/>',
   stift: '<path d="M4 20l1-4.500L16 4.500l3.500 3.500L8.500 19z"/>', drehen: '<path d="M19 12a7 7 0 1 1-2.300-5.200M17 3v4h-4"/>', buch: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M9 9h6M9 13h4"/>',

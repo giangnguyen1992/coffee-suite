@@ -6,12 +6,17 @@ const streu = (t) => [...t].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 100003
 const GETRAENKE = [{ id: 'flat', name: 'Flat White', milch: 1 }, { id: 'capp', name: 'Cappuccino', milch: 1 }, { id: 'latte', name: 'Latte', milch: 1 }, { id: 'esp', name: 'Espresso', milch: 0 }];
 const getraenk = (id) => GETRAENKE.find((g) => g.id === id);
 const BOHNEN = [
-  { id: 'nordlicht', name: 'Nordlicht', roesterei: 'Kutterkaffee', grad: 'mittel', worte: ['Kakao', 'Haselnuss', 'Kirsche'], land: 'Brasilien, Äthiopien', sorte: '80 % Arabica, 20 % Robusta', geroestet: '2.12.2026', geoeffnet: '14.12.2026', mahl: 14.5, zustand: 'offen', pastell: '#bfe3f5', foto: ['#20376b', '#ffd53d'] },
-  { id: 'gustav', name: 'Gustav Gans', roesterei: 'Halbmond', grad: 'dunkel', worte: ['Zartbitter', 'Karamell'], land: 'Indien', sorte: '60 % Arabica, 40 % Robusta', geroestet: '9.12.2026', mahl: 16, zustand: 'schrank', pastell: '#ffd9c2' },
-  { id: 'kiruna', name: 'Kiruna', roesterei: 'Fjordlabor', grad: 'hell', worte: ['Jasmin', 'Pfirsich', 'Honig'], land: 'Kenia', sorte: '100 % Arabica', geroestet: '11.12.2026', mahl: 11, zustand: 'schrank', pastell: '#f6d3e3', foto: ['#e9e2d2', '#d4502b'] },
-  { id: 'nachtruhe', name: 'Nachtruhe', roesterei: 'Kutterkaffee', grad: 'mittel', worte: ['Milchschokolade', 'Nougat'], land: 'Kolumbien', sorte: '100 % Arabica, entkoffeiniert', geroestet: '28.11.2026', mahl: 14, zustand: 'schrank', pastell: '#d9cff5' },
-  { id: 'fuchsbau', name: 'Fuchsbau', roesterei: 'Halbmond', grad: 'mittel', worte: ['Orange', 'Mandel', 'Toffee'], land: 'Guatemala', sorte: '100 % Arabica', geroestet: '20.10.2026', geoeffnet: '3.11.2026', mahl: 13.5, zustand: 'leer', pastell: '#d3ecc9', foto: ['#c4652a', '#fff0d0'] },
-  { id: 'ohnename', name: 'Hausmischung', roesterei: '', grad: 'dunkel', worte: [], mahl: 15.5, zustand: 'leer', pastell: '#f4e3a8' },
+  { id: 'nordlicht', name: 'Nordlicht', roesterei: 'Kutterkaffee', grad: 'mittel', worte: ['Kakao', 'Haselnuss', 'Kirsche'], laender: ['BR', 'ET'], sorte: '80 % Arabica, 20 % Robusta', geroestet: '2.12.2026', geoeffnet: '14.12.2026', mahl: 14.5, zustand: 'offen', pastell: '#bfe3f5', foto: ['#20376b', '#ffd53d'] },
+  { id: 'gustav', name: 'Gustav Gans', roesterei: 'Halbmond', grad: 'dunkel', worte: ['Zartbitter', 'Karamell'], laender: ['IN'], sorte: '60 % Arabica, 40 % Robusta', geroestet: '9.12.2026', mahl: 16, zustand: 'schrank', pastell: '#ffd9c2' },
+  { id: 'kiruna', name: 'Kiruna', roesterei: 'Fjordlabor', grad: 'hell', worte: ['Jasmin', 'Pfirsich', 'Honig'], laender: ['KE'], sorte: '100 % Arabica', geroestet: '11.12.2026', mahl: 11, zustand: 'schrank', pastell: '#f6d3e3', foto: ['#e9e2d2', '#d4502b'] },
+  { id: 'nachtruhe', name: 'Nachtruhe', roesterei: 'Kutterkaffee', grad: 'mittel', worte: ['Milchschokolade', 'Nougat'], laender: ['CO'], sorte: '100 % Arabica, entkoffeiniert', geroestet: '28.11.2026', mahl: 14, zustand: 'schrank', pastell: '#d9cff5' },
+  { id: 'fuchsbau', name: 'Fuchsbau', roesterei: 'Halbmond', grad: 'mittel', worte: ['Orange', 'Mandel', 'Toffee'], laender: ['GT'], sorte: '100 % Arabica', geroestet: '20.10.2026', geoeffnet: '3.11.2026', mahl: 13.5, zustand: 'leer', pastell: '#d3ecc9', foto: ['#c4652a', '#fff0d0'] },
+  { id: 'ohnename', name: 'Hausmischung', roesterei: '', grad: 'dunkel', worte: [], laender: [], mahl: 15.5, zustand: 'leer', pastell: '#f4e3a8' },
+  // Nur für die Weltkarte (#32): viele Bohnen aus einem Land, enge Nachbarn, Mischung über drei Erdteile
+  { id: 'sonntag', name: 'Sonntagskind', roesterei: 'Fjordlabor', grad: 'hell', worte: ['Bergamotte', 'Zitrone'], laender: ['ET'], sorte: '100 % Arabica', geroestet: '2.9.2026', mahl: 10.5, zustand: 'leer', pastell: '#ffe3b0' },
+  { id: 'pause', name: 'Kleine Pause', roesterei: 'Halbmond', grad: 'mittel', worte: ['Blaubeere', 'Kakao'], laender: ['ET'], sorte: '100 % Arabica', geroestet: '4.8.2026', mahl: 13, zustand: 'leer', pastell: '#cfe0ff', foto: ['#3f7d5a', '#fff0d0'] },
+  { id: 'flaschenpost', name: 'Flaschenpost', roesterei: 'Kutterkaffee', grad: 'mittel', worte: ['Mandarine', 'Honig'], laender: ['CR'], sorte: '100 % Arabica', geroestet: '1.7.2026', mahl: 13.5, zustand: 'leer', pastell: '#c8efe6' },
+  { id: 'dreiklang', name: 'Dreiklang', roesterei: 'Halbmond', grad: 'dunkel', worte: ['Lakritz', 'Walnuss'], laender: ['BR', 'HN', 'ID'], sorte: '70 % Arabica, 30 % Robusta', geroestet: '3.6.2026', mahl: 16, zustand: 'leer', pastell: '#f9cfc4' },
 ];
 const offeneBohne = () => BOHNEN.find((b) => b.zustand === 'offen');
 const bohne = (id) => BOHNEN.find((b) => b.id === id);

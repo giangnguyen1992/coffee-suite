@@ -4,6 +4,13 @@ const zurueck = (ziel = 'start', text = 'Start') => `<button class="zurueck" dat
 const wann = (x) => (x.tag.startsWith('Gestern') || x.tag.startsWith('Heute') ? x.tag : x.tag.split(',')[0]);
 const ringe = (z) => SHOTS.filter((x) => x.tag === 'Heute' || x.tag === 'Gestern').slice(0, 7).map((x, i) => `<i style="--l:${[7, 78, 40, 90, 24, 60, 50][i]}%;--o:${[34, 20, 50, 58, 62, 8, 30][i]}%;--w:${[21, 17, 14, 15, 12, 16, 13][i]}rem">${ring(x.id * 5 + 2)}</i>`).join('');
 
+const bohnenkarte = (z, b) => { const um = z.karte === b.id, leute = PERSONEN.filter((p) => SHOTS.some((x) => x.p === p.id && x.bohne === b.id));
+      return `<article class="karte ${um ? 'um' : ''} ${b.zustand}" style="--p:${b.pastell}"><div class="dreh">
+      <button class="vorn" data-tun="karte:${b.id}" ${um ? 'inert' : ''}>${tuete(b, b.zustand === 'leer' ? 'schlaeft' : 'wartet')}${b.zustand === 'offen' ? '<strong class="sticker">offen</strong>' : ''}<span class="schild"><small>${b.roesterei || '&nbsp;'}</small><b>${b.name}</b><span class="grad g-${b.grad}"><i></i><i></i><i></i>${b.grad}</span><span class="worte">${b.worte.join(', ') || '&nbsp;'}</span></span></button>
+      <div class="hinten" ${um ? '' : 'inert'}><button class="umdrehen" data-tun="karte:" aria-label="Karte umdrehen">${icon('drehen')}</button><b>${b.name}</b><dl>${[['Mahlgrad', zahl(b.mahl)], ['Herkunft', b.laender.map((l) => `<button class="hin" data-tun="hin:${l}">${landname(l)}</button>`).join(', ')], ['Sorte', b.sorte], ['Geröstet', b.geroestet], ['Geöffnet', b.geoeffnet]].filter(([, w]) => w).map(([n, w]) => `<div class="d-${n[0]}"><dt>${n}</dt><dd>${w}</dd></div>`).join('')}</dl>
+        ${leute.length ? `<p class="kenner"><span>Rezept:</span>${leute.map((p) => fig(p.figur)).join('')}</p>` : ''}
+        <div class="knoepfe">${b.zustand === 'offen' ? knopf(`leer:${b.id}`, 'Ist leer', 'klein') : b.zustand === 'schrank' ? knopf(`oeffne:${b.id}`, 'Aufmachen', 'haupt klein') : knopf(`nachgekauft:${b.id}`, 'Nachgekauft', 'haupt klein')}</div></div></div></article>`; };
+
 const SCREENS = {
   start(z) {
     const p = z.person && person(z.person), reihe = p ? [...GETRAENKE].sort((a, b) => (b.id === p.letztes) - (a.id === p.letztes)) : [];
@@ -67,14 +74,9 @@ const SCREENS = {
   },
 
   katalog(z) {
-    const karte = (b) => { const um = z.karte === b.id, leute = PERSONEN.filter((p) => SHOTS.some((x) => x.p === p.id && x.bohne === b.id));
-      return `<article class="karte ${um ? 'um' : ''} ${b.zustand}" style="--p:${b.pastell}"><div class="dreh">
-      <button class="vorn" data-tun="karte:${b.id}" ${um ? 'inert' : ''}>${tuete(b, b.zustand === 'leer' ? 'schlaeft' : 'wartet')}${b.zustand === 'offen' ? '<strong class="sticker">offen</strong>' : ''}<span class="schild"><small>${b.roesterei || '&nbsp;'}</small><b>${b.name}</b><span class="grad g-${b.grad}"><i></i><i></i><i></i>${b.grad}</span><span class="worte">${b.worte.join(', ') || '&nbsp;'}</span></span></button>
-      <div class="hinten" ${um ? '' : 'inert'}><button class="umdrehen" data-tun="karte:" aria-label="Karte umdrehen">${icon('drehen')}</button><b>${b.name}</b><dl>${[['Mahlgrad', zahl(b.mahl)], ['Herkunft', b.land], ['Sorte', b.sorte], ['Geröstet', b.geroestet], ['Geöffnet', b.geoeffnet]].filter(([, w]) => w).map(([n, w]) => `<div class="d-${n[0]}"><dt>${n}</dt><dd>${w}</dd></div>`).join('')}</dl>
-        ${leute.length ? `<p class="kenner"><span>Rezept:</span>${leute.map((p) => fig(p.figur)).join('')}</p>` : ''}
-        <div class="knoepfe">${b.zustand === 'offen' ? knopf(`leer:${b.id}`, 'Ist leer', 'klein') : b.zustand === 'schrank' ? knopf(`oeffne:${b.id}`, 'Aufmachen', 'haupt klein') : knopf(`nachgekauft:${b.id}`, 'Nachgekauft', 'haupt klein')}</div></div></div></article>`; };
+    const karte = (b) => bohnenkarte(z, b);
     const teil = (t, zu) => { const l = BOHNEN.filter((b) => b.zustand === zu); return l.length ? `<section class="fach"><h2>${t}</h2><div class="karten">${l.map(karte).join('')}</div></section>` : ''; };
-    return `<header class="kopf">${zurueck()}<h1 tabindex="-1">Bohnen</h1><p class="rechts leise">Neue Tüte? Schick Claude ein Foto.</p></header><div class="regal">${teil('Offen', 'offen')}${teil('Im Schrank', 'schrank')}${teil('Schon getrunken', 'leer')}</div>`;
+    return `<header class="kopf">${zurueck()}<h1 tabindex="-1">Bohnen</h1>${umschalter(z)}<p class="rechts leise">Neue Tüte? Schick Claude ein Foto.</p></header><div class="regal">${teil('Offen', 'offen')}${teil('Im Schrank', 'schrank')}${teil('Schon getrunken', 'leer')}</div>`;
   },
 
   verlauf(z) {

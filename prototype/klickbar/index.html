@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <!-- PROTOTYP, WEGWERFEN. Der ganze Weg im Stil „Verspielt“ zum Durchklicken, Ticket #22. Gewählt: Kaffeeberg und Himbeer.
+     Dazu Ticket #32: drei Weltkarten der Bohnen über ?zu=Weltkarte&welt=reise|globus|album, dort wechseln ← → die Weltkarte.
      Drei Shot-Ansichten über ?shot=berg|tafel|voll, drei Farbwelten über ?farbe=himbeer|karamell|pistazie.
      Am Mac: open index.html. Am Tablet und Handy: python3 -m http.server 4173, dann http://<IP des Macs>:4173
      Tasten: ← → wechselt die Shot-Ansicht, f die Farben, h blendet die schwarze Leiste aus. -->
@@ -14,6 +15,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500..700&family=Figtree:wght@500..800&display=swap">
 <link rel="stylesheet" href="farben.css">
 <link rel="stylesheet" href="stil.css">
+<link rel="stylesheet" href="weltkarte.css">
 </head>
 <body>
 <main id="buehne" tabindex="-1"></main>
@@ -30,6 +32,8 @@
 <script src="graph.js"></script>
 <script src="screens.js"></script>
 <script src="shot.js"></script>
+<script src="welt.js"></script>
+<script src="weltkarte.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
