@@ -21,8 +21,8 @@ Ein fester Stand eines **Rezepts**, der nie überschrieben wird. Jede Änderung 
 _Avoid_: Profilversion, Revision
 
 **Fellow-Profil**:
-Das Profil, das auf der Espressomaschine liegt, erzeugt aus einer **Rezeptversion**.
-_Avoid_: Profil ohne Zusatz
+Das Profil auf der Espressomaschine für genau eine **Person** und ein Getränk. Es enthält immer nur die zuletzt angetippte **Rezeptversion** und wird überschrieben.
+_Avoid_: Profil ohne Zusatz, Platz, Slot
 
 **Shot**:
 Ein Espressobezug mit genau einer **Rezeptversion**, samt Messwerten und Bewertung.
