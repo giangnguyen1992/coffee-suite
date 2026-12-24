@@ -1,4 +1,10 @@
-import { speichern } from '#lib/server/bohnenkatalog/index.ts';
+import {
+	bildSpeichern,
+	bildVorbereiten,
+	speichern,
+	suchen,
+	type VorbereitetesBild
+} from '#lib/server/bohnenkatalog/index.ts';
 import {
 	bestellen,
 	mahlgradEintragen,
@@ -8,6 +14,9 @@ import {
 	shotEintragen,
 	type Roestgrad
 } from '#lib/server/rezeptbuch/index.ts';
+import kiruna from './fotos/kiruna.webp?inline';
+import leuchtturm from './fotos/leuchtturm.webp?inline';
+import nordlicht from './fotos/nordlicht.webp?inline';
 
 type Kurzfassung = [
 	name: string,
@@ -58,10 +67,24 @@ const GETRUNKEN: Kurzfassung[] = [
 	['Siebenschläfer', 'Halbmond', 'mittel', 'SV', 'Butterkeks, Aprikose']
 ];
 
+const FOTOS = { Nordlicht: nordlicht, Kiruna: kiruna, Leuchtturm: leuchtturm };
+
 const MINUTE = 60 * 1000;
 const TAG = 24 * 60 * MINUTE;
 
-export function regalFuellen(jetzt: Date): void {
+export type Fotos = Map<string, VorbereitetesBild>;
+
+export async function fotosVorbereiten(): Promise<Fotos> {
+	const fotos: Fotos = new Map();
+	for (const [name, foto] of Object.entries(FOTOS)) {
+		const vorbereitung = await bildVorbereiten(await (await fetch(foto)).bytes());
+		if (vorbereitung.ergebnis !== 'bereit') throw new Error(`Das Foto von ${name} ist kaputt`);
+		fotos.set(name, vorbereitung.bild);
+	}
+	return fotos;
+}
+
+export function regalFuellen(fotos: Fotos, jetzt: Date): void {
 	const vorTagen = (tage: number) => new Date(jetzt.getTime() - tage * TAG);
 
 	GETRUNKEN.forEach((kurz, i) => {
@@ -74,9 +97,14 @@ export function regalFuellen(jetzt: Date): void {
 
 	const gustav = ausfuehren(['Gustav Gans', 'Halbmond', 'dunkel', 'BO', 'Zartbitter, Karamell']);
 	trinken(kaufen(gustav, vorTagen(12)), vorTagen(9));
-	const nordlicht = kaufen(NORDLICHT, vorTagen(10));
-	trinken(nordlicht, vorTagen(4));
-	packungSpeichern({ bohneId: nordlicht.bohneId, jetzt: vorTagen(1) });
+	const offene = kaufen(NORDLICHT, vorTagen(10));
+	trinken(offene, vorTagen(4));
+	packungSpeichern({ bohneId: offene.bohneId, jetzt: vorTagen(1) });
+
+	for (const { id: bohneId, name } of suchen()) {
+		const bild = fotos.get(name);
+		if (bild) bildSpeichern({ bohneId, bild, jetzt });
+	}
 }
 
 function ausfuehren([name, roesterei, roestgrad, laender, geschmack]: Kurzfassung): Angaben {

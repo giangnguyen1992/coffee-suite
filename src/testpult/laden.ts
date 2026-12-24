@@ -1,22 +1,29 @@
 import { figurWaehlen } from '#lib/server/rezeptbuch/index.ts';
 import type { Beispielstand } from './beispielstaende';
 import { leerenUndFuellen } from './leeren';
-import { regalFuellen } from './vollesRegal';
+import { fotosVorbereiten, regalFuellen } from './vollesRegal';
 
-const FUELLUNGEN: Record<Beispielstand, () => void> = {
-	leer: () => {},
-	alltag: figurenVerteilen,
-	'neue-packung': figurenVerteilen,
-	'claude-war-da': figurenVerteilen,
-	'volles-regal': () => {
-		figurenVerteilen();
-		regalFuellen(new Date());
+type Fuellung = () => void;
+
+const nurFiguren = () => figurenVerteilen;
+
+const VORBEREITUNGEN: Record<Beispielstand, () => Fuellung | Promise<Fuellung>> = {
+	leer: () => () => {},
+	alltag: nurFiguren,
+	'neue-packung': nurFiguren,
+	'claude-war-da': nurFiguren,
+	'volles-regal': async () => {
+		const fotos = await fotosVorbereiten();
+		return () => {
+			figurenVerteilen();
+			regalFuellen(fotos, new Date());
+		};
 	},
-	zeugnisse: figurenVerteilen
+	zeugnisse: nurFiguren
 };
 
-export function beispielstandLaden(stand: Beispielstand): void {
-	leerenUndFuellen(FUELLUNGEN[stand]);
+export async function beispielstandLaden(stand: Beispielstand): Promise<void> {
+	leerenUndFuellen(await VORBEREITUNGEN[stand]());
 }
 
 function figurenVerteilen(): void {

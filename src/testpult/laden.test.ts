@@ -18,14 +18,14 @@ const INHALT: Record<Exclude<Beispielstand, 'volles-regal'>, object> = {
 	zeugnisse: BOHNE_UND_TROPFEN
 };
 
-test('jeder Beispielstand ersetzt alles, und scheitert er, bleibt der vorige unverändert', () => {
+test('jeder Beispielstand ersetzt alles, und scheitert er, bleibt der vorige unverändert', async () => {
 	for (const [stand, figuren] of Object.entries(INHALT)) {
-		vollStellen();
-		beispielstandLaden(stand as Beispielstand);
+		await vollStellen();
+		await beispielstandLaden(stand as Beispielstand);
 		expect(inhalt(), stand).toEqual({ figuren, zeilen: { person: 2 } });
 	}
 
-	vollStellen();
+	await vollStellen();
 	const vorher = inhalt();
 	expect(vorher).toEqual({
 		figuren: { G: 'tropfen', H: 'bohne' },
@@ -35,21 +35,23 @@ test('jeder Beispielstand ersetzt alles, und scheitert er, bleibt der vorige unv
 		CREATE TEMP TRIGGER helena_scheitert BEFORE UPDATE OF figur ON person
 		WHEN NEW.kuerzel = 'H' AND NEW.figur IS NOT NULL
 		BEGIN SELECT RAISE(ABORT, 'Kein Milchtropfen da'); END`);
-	expect(() => beispielstandLaden('alltag')).toThrow('Kein Milchtropfen da');
+	await expect(beispielstandLaden('alltag')).rejects.toThrow('Kein Milchtropfen da');
 	expect(inhalt()).toEqual(vorher);
 });
 
-test('„Volles Regal“ zeigt 20 Bohnen, und jeder andere Stand räumt sie wieder ab', () => {
+test('„Volles Regal“ zeigt 20 Bohnen, und jeder andere Stand räumt sie wieder ab', async () => {
 	for (const [stand, figuren] of Object.entries(INHALT)) {
-		beispielstandLaden('volles-regal');
-		expect(inhalt().zeilen).toMatchObject({ bohne: 20 });
-		beispielstandLaden(stand as Beispielstand);
+		await beispielstandLaden('volles-regal');
+		expect(inhalt().zeilen).toMatchObject({ bohne: 20, bohne_bild: 3 });
+		await beispielstandLaden(stand as Beispielstand);
 		expect(inhalt(), stand).toEqual({ figuren, zeilen: { person: 2 } });
 	}
 
-	beispielstandLaden('volles-regal');
+	await beispielstandLaden('volles-regal');
 	const alle = suchen().map((gefundene) => ({ ...gefundene, ...bohne(gefundene.id) }));
 	const im = (zustand: string) => alle.filter((eine) => eine.zustand === zustand);
+	const mitBild = alle.filter(({ bildVom }) => bildVom).map(({ name }) => name);
+	expect(mitBild.sort()).toEqual(['Kiruna', 'Leuchtturm', 'Nordlicht']);
 	const verschiedene = (werte: string[]) => new Set(werte).size;
 	expect(['offen', 'im-schrank', 'getrunken'].map((zustand) => im(zustand).length)).toEqual([
 		2, 8, 10
@@ -75,8 +77,8 @@ test('„Volles Regal“ zeigt 20 Bohnen, und jeder andere Stand räumt sie wied
 	expect(alle.filter((eine) => Object.values(eine).every(istAngegeben))).toHaveLength(1);
 });
 
-function vollStellen() {
-	beispielstandLaden('leer');
+async function vollStellen() {
+	await beispielstandLaden('leer');
 	figurWaehlen('G', 'tropfen');
 	figurWaehlen('H', 'bohne');
 	datenbank().exec(`
