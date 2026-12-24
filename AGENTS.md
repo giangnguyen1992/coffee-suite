@@ -15,3 +15,4 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 - **Tabellen:** In jede Tabelle schreibt nur ein Modul, lesen dürfen alle Module.
 - **SQL** steht nur in den Modulen. Seiten, Remote Functions und MCP-Tools rufen Module auf.
 - **MCP-Code** importiert nie `theke` oder `maschine`: Claude legt nur Vorschläge ab, auf die Maschine kommt erst, was jemand in der App antippt.
+- **`{@html}`** ist verboten. Kein Werkzeug meldet es, deshalb achtet das Review darauf.

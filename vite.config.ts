@@ -1,6 +1,7 @@
 import adapter from '@sveltejs/adapter-node';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig, type Plugin } from 'vite-plus';
+import { MASCHINENMODULE } from './lint/bohnzo';
 import {
 	datenbankPfadLesen,
 	envDateiLaden,
@@ -48,10 +49,35 @@ export default defineConfig({
 		ignorePatterns: ['**/*.md']
 	},
 	lint: {
-		options: { typeAware: true, typeCheck: true, denyWarnings: true }
+		options: { typeAware: true, typeCheck: true, denyWarnings: true },
+		jsPlugins: ['./lint/bohnzo.ts'],
+		rules: { 'bohnzo/sql-nur-in-modulen': 'error' },
+		overrides: [
+			{
+				files: ['src/lib/server/{rezeptbuch,bohnenkatalog,geschmack,theke,maschine,datenbank}/**'],
+				rules: { 'bohnzo/sql-nur-in-modulen': 'off' }
+			},
+			{
+				files: ['src/lib/server/mcp/**', 'src/routes/mcp/**'],
+				rules: {
+					'bohnzo/mcp-ohne-maschine': 'error',
+					'no-restricted-imports': [
+						'error',
+						{
+							patterns: [
+								{
+									regex: MASCHINENMODULE,
+									message: 'MCP-Code importiert nie theke oder maschine.'
+								}
+							]
+						}
+					]
+				}
+			}
+		]
 	},
 	test: {
 		expect: { requireAssertions: true },
-		include: ['src/**/*.test.ts']
+		include: ['{src,lint}/**/*.test.ts']
 	}
 });
