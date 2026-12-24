@@ -1,8 +1,17 @@
 import { offeneBestellungen } from './bestellung';
+import { offeneDuelle } from './duell';
 import { personenLesen } from './person';
 
 export { bestellen, bestellungBeenden, type Bestellergebnis, type Bestellung } from './bestellung';
 export { besteWaehlen } from './beste';
+export {
+	duell,
+	duelle,
+	duellurteilSchema,
+	urteilen,
+	type Duell,
+	type Urteilsergebnis
+} from './duell';
 export { dosisAendern, type Dosisergebnis } from './dosis';
 export {
 	mahlgradEintragen,
@@ -36,8 +45,10 @@ export type Person = ReturnType<typeof ueberblick>[number];
 
 export function ueberblick(jetzt = new Date()) {
 	const offene = offeneBestellungen(jetzt);
+	const wartende = offeneDuelle(jetzt);
 	return personenLesen().map((person) => ({
 		...person,
-		bestellungen: offene.filter(({ kuerzel }) => kuerzel === person.kuerzel)
+		bestellungen: offene.filter(({ kuerzel }) => kuerzel === person.kuerzel),
+		duelle: wartende.filter(({ kuerzel }) => kuerzel === person.kuerzel)
 	}));
 }

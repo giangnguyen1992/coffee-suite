@@ -103,8 +103,13 @@ export function besteWechseln(rezeptversionId: number): void {
 		.run(rezeptversionId, JETZT.toISOString());
 }
 
-export function rezeptLesen(kuerzel: string, bohneId: number, getraenk: Getraenk) {
-	const gelesen = rezept({ kuerzel, bohneId, getraenk });
+export function rezeptLesen(
+	kuerzel: string,
+	bohneId: number,
+	getraenk: Getraenk,
+	jetzt = nach(vergangen * MINUTE)
+) {
+	const gelesen = rezept({ kuerzel, bohneId, getraenk }, jetzt);
 	if (!gelesen) throw new Error(`${kuerzel} hat kein Rezept für ${getraenk}`);
 	return gelesen;
 }
@@ -160,7 +165,7 @@ export function rezeptAn(
 ) {
 	const erstes = erstesRezept(kuerzel, bohneId, getraenk).beste;
 	neueBeste(erstes.id, { ...erstes, abstand });
-	const stand = () => rezeptLesen(kuerzel, bohneId, getraenk);
+	const stand = (jetzt?: Date) => rezeptLesen(kuerzel, bohneId, getraenk, jetzt);
 	const packung = () => {
 		const offene = stand().packung;
 		if (!offene) throw new Error(`Von Bohne ${bohneId} ist keine Packung offen`);

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
-import { grundwertBeimEinmahlen, letzteAenderung, mitAbstand } from './grundwert';
+import { grundwertBeimEinmahlen, letzteAenderung, mitAbstand, type Aenderung } from './grundwert';
 import { einmahlen, packungLesen } from './packung';
 import { GUELTIG } from './shot';
 import { ueblicheLaufzeit, ueblicheLaufzeitSetzen } from './ueblicheLaufzeit';
@@ -42,10 +42,7 @@ export function shotAuswerten(shotId: string, packungId: number, jetzt: Date): v
 	offenenBeenden(packungId, 'erledigt');
 
 	const urteile = urteileDavor(davor, packungId, letzte.auf);
-	const frischVerstellt =
-		eingemahlenAm !== null &&
-		letzte.geaendertAm > eingemahlenAm &&
-		!urteile.some(({ zeit }) => zeit === 'passt');
+	const frischVerstellt = istFrischVerstellt(eingemahlenAm, letzte, urteile);
 	if (urteil.zeit === 'passt') {
 		if (eingemahlenAm === null) {
 			einmahlen({ packungId, grund: 'shot', shotId, jetzt });
@@ -60,6 +57,25 @@ export function shotAuswerten(shotId: string, packungId: number, jetzt: Date): v
 	if (eingemahlenAm === null || frischVerstellt || voriges?.zeit === begruendung) {
 		vorschlagen({ packungId, shotId, striche, begruendung, jetzt });
 	}
+}
+
+export function istMitgerueckt(packungId: number): boolean {
+	const letzte = letzteAenderung(packungId);
+	if (!letzte) return false;
+	const urteile = urteileDavor(vergleichbareLesen(packungId, letzte.auf), packungId, letzte.auf);
+	return istFrischVerstellt(packungLesen(packungId).eingemahlenAm, letzte, urteile);
+}
+
+function istFrischVerstellt(
+	eingemahlenAm: Date | null,
+	letzte: Aenderung,
+	urteile: Urteil[]
+): boolean {
+	return (
+		eingemahlenAm !== null &&
+		letzte.geaendertAm > eingemahlenAm &&
+		!urteile.some(({ zeit }) => zeit === 'passt')
+	);
 }
 
 function urteileDavor(davor: Vergleichbarer[], packungId: number, grundwert: number): Urteil[] {

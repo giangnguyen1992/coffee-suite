@@ -82,7 +82,7 @@ test('ein Shot behält alle Angaben und zählt für die Rezeptversion, mit der e
 		geschmack: null
 	});
 	expect(ueberblick(nach(2 * MINUTE)).flatMap(({ bestellungen }) => bestellungen)).toEqual([]);
-	expect(rezeptLesen('G', bohneId, 'latte').vergleichsShot).toBeNull();
+	expect(rezeptLesen('G', bohneId, 'latte').vergleichsShot).toEqual(shot('waage'));
 
 	const vonHand = {
 		...VON_HAND,
@@ -94,7 +94,7 @@ test('ein Shot behält alle Angaben und zählt für die Rezeptversion, mit der e
 	const jetzt = nach(5 * MINUTE);
 	shotEintragen({ ...vonHand, zeitpunkt: nach(STUNDE), jetzt });
 	expect(shot('hand')).toMatchObject({ ...vonHand, zeitpunkt: jetzt });
-	expect(rezeptLesen('G', bohneId, 'latte').vergleichsShot).toEqual(shot('hand'));
+	expect(rezeptLesen('G', bohneId, 'latte').vergleichsShot).toEqual(shot('waage'));
 
 	const { kurve: _kurve, ...ohneKurve } = shot('hand') ?? {};
 	expect(verlauf()[0]).toEqual(ohneKurve);

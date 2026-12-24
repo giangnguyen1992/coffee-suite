@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
 import { besteWechseln } from './beste';
+import { alsNaechstesTrinken } from './duell';
 import {
 	besteRezeptversion,
 	einstellungen,
@@ -19,7 +20,7 @@ const rezepte = z.object({
 
 const OHNE_QUELLE = { startRezeptversionId: null, mahlgradAbstand: 0 };
 
-export function rezept({ kuerzel, bohneId, getraenk }: Rezeptwahl) {
+export function rezept({ kuerzel, bohneId, getraenk }: Rezeptwahl, jetzt = new Date()) {
 	const zeile = datenbank()
 		.prepare(
 			`SELECT rezept.id, herkunft, start_rezeptversion_id AS startRezeptversionId
@@ -29,18 +30,20 @@ export function rezept({ kuerzel, bohneId, getraenk }: Rezeptwahl) {
 		.get(kuerzel, bohneId, getraenkSchema.parse(getraenk));
 	if (!zeile) return null;
 	const { id, herkunft, startRezeptversionId } = rezepte.parse(zeile);
-	const { packung, ...beste } = mitFertigenZahlen(besteRezeptversion(id));
+	const gelesene = besteRezeptversion(id);
+	const { packung, ...beste } = mitFertigenZahlen(gelesene);
 	return {
 		herkunft,
 		startRezeptversionId,
 		beste,
 		vergleichsShot: vergleichsShot(beste.id),
-		packung
+		packung,
+		alsNaechstes: packung && alsNaechstesTrinken(gelesene, packung.id, jetzt)
 	};
 }
 
 export function besteRezeptversionOderErste(wahl: Rezeptwahl, jetzt: Date): number {
-	return rezept(wahl)?.beste.id ?? rezeptAnlegen(wahl, jetzt);
+	return rezept(wahl, jetzt)?.beste.id ?? rezeptAnlegen(wahl, jetzt);
 }
 
 function rezeptAnlegen({ kuerzel, bohneId, getraenk }: Rezeptwahl, jetzt: Date): number {

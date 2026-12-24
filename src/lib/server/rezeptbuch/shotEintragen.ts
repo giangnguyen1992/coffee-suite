@@ -1,11 +1,14 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
+import { besteWechseln } from './beste';
 import { bestellungLesen, zustandSetzen } from './bestellung';
+import { duellAnlegen, vergleichsstand } from './duell';
 import { zuAlt } from './fristen';
 import { geoeffnetePackung } from './packung';
-import { rezeptversionLesen } from './rezeptversion';
+import { besteRezeptversion, rezeptversionLesen } from './rezeptversion';
 import { GUELTIG, shotSchema } from './shot';
 import { shotAuswerten } from './shotAuswerten';
+import { zeitpunktAusText } from './werte';
 
 type Eingabe = z.infer<typeof shotSchema>;
 
@@ -18,7 +21,7 @@ export function shotEintragen({ jetzt, ...eingabe }: Eingabe & { jetzt: Date }):
 	if (neuer.zeitpunkt > jetzt) neuer.zeitpunkt = jetzt;
 	return datenbank()
 		.transaction((): Shotergebnis => {
-			const { rezeptId, bohneId } = rezeptversionLesen(neuer.rezeptversionId);
+			const { rezeptId, bohneId, istBeste } = rezeptversionLesen(neuer.rezeptversionId);
 			geoeffnetePackung(neuer.packungId, bohneId);
 			const bestellung =
 				neuer.bestellungId === null ? null : bestellungLesen(neuer.bestellungId, jetzt);
@@ -37,11 +40,19 @@ export function shotEintragen({ jetzt, ...eingabe }: Eingabe & { jetzt: Date }):
 			}
 			if (bestellung?.zustand === 'gab-keinen') return { ergebnis: 'verworfen' };
 
+			const juengster = juengsterGueltiger(rezeptId);
 			const nurVerlauf =
-				zuAlt(neuer.zeitpunkt, jetzt) || gibtSpaeterenGueltigen(rezeptId, neuer.zeitpunkt);
+				zuAlt(neuer.zeitpunkt, jetzt) || (juengster !== null && juengster > neuer.zeitpunkt);
+			const trittAn = !nurVerlauf && !istBeste;
+			const stand =
+				trittAn && juengster
+					? vergleichsstand(besteRezeptversion(rezeptId), neuer.packungId, neuer.zeitpunkt)
+					: null;
 			zeileSpeichern(neuer, nurVerlauf);
 			kurveErgaenzen(neuer.id, neuer.kurve);
 			if (bestellung) zustandSetzen(bestellung.id, 'shot');
+			if (stand) duellAnlegen(neuer.id, stand);
+			else if (trittAn) besteWechseln(neuer.rezeptversionId, 'start', jetzt, { shotId: neuer.id });
 			shotAuswerten(neuer.id, neuer.packungId, jetzt);
 			return { ergebnis: 'gespeichert', shotId: neuer.id };
 		})
@@ -59,14 +70,16 @@ function gespeicherterShot({ id, bestellungId }: Eingabe): string | null {
 		.parse(vorhandener ?? null);
 }
 
-function gibtSpaeterenGueltigen(rezeptId: number, zeitpunkt: Date): boolean {
-	return (
+function juengsterGueltiger(rezeptId: number): Date | null {
+	return zeitpunktAusText.nullable().parse(
 		datenbank()
 			.prepare(
-				`SELECT 1 FROM shot JOIN rezeptversion ON rezeptversion.id = shot.rezeptversion_id
-				WHERE rezept_id = ? AND zeitpunkt > ? AND ${GUELTIG}`
+				`SELECT max(zeitpunkt)
+				FROM shot JOIN rezeptversion ON rezeptversion.id = shot.rezeptversion_id
+				WHERE rezept_id = ? AND ${GUELTIG}`
 			)
-			.get(rezeptId, zeitpunkt.toISOString()) !== undefined
+			.pluck()
+			.get(rezeptId)
 	);
 }
 

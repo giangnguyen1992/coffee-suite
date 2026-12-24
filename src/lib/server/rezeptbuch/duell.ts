@@ -1,0 +1,198 @@
+import { z } from 'zod';
+import { datenbank } from '../datenbank';
+import { besteWechseln } from './beste';
+import {
+	DUELLURTEILE,
+	duellzustandUm,
+	folgeVon,
+	FOLGEN,
+	vergleichBeurteilen,
+	ZAEHLT_GRUENDE,
+	type Duellurteil,
+	type Duellzustand,
+	type Folge,
+	type Vergleichsstand
+} from './duellregel';
+import { grundwertBeimEinmahlen, mitAbstand } from './grundwert';
+import { packungLesen } from './packung';
+import type { Rezeptwahl } from './rezeptversion';
+import { GUELTIG, vergleichsShot } from './shot';
+import { istMitgerueckt } from './shotAuswerten';
+import { getraenkSchema, jaNein, quelleSchema, zeitpunktAusText, type Quelle } from './werte';
+
+export const duellurteilSchema = z.enum(DUELLURTEILE);
+
+const gespeicherte = z.array(
+	z.object({
+		shotId: z.string(),
+		rezeptversionId: z.number(),
+		kuerzel: z.string(),
+		bohneId: z.number(),
+		getraenk: getraenkSchema,
+		zeitpunkt: zeitpunktAusText,
+		vergleichsShotId: z.string(),
+		zaehlt: jaNein,
+		zaehltGrund: z.enum(ZAEHLT_GRUENDE),
+		urteil: duellurteilSchema.nullable(),
+		beantwortetAm: zeitpunktAusText.nullable(),
+		folge: z.enum(FOLGEN).nullable(),
+		quelle: quelleSchema,
+		shotGueltig: jaNein,
+		ueberholt: jaNein
+	})
+);
+
+export type Duell = Omit<z.infer<typeof gespeicherte>[number], 'shotGueltig' | 'ueberholt'> & {
+	zustand: Duellzustand;
+};
+
+export interface Urteilsergebnis {
+	ergebnis: 'gespeichert' | 'unveraendert' | 'geschlossen';
+	duell: Duell;
+}
+
+export function urteilen(eingabe: {
+	shotId: string;
+	urteil: Duellurteil;
+	quelle: Quelle;
+	jetzt: Date;
+}): Urteilsergebnis {
+	const { shotId, jetzt } = eingabe;
+	const urteil = duellurteilSchema.parse(eingabe.urteil);
+	const quelle = quelleSchema.parse(eingabe.quelle);
+	return datenbank()
+		.transaction((): Urteilsergebnis => {
+			const bisheriges = duellVerlangen(shotId, jetzt);
+			const { rezeptversionId, zaehlt, zustand } = bisheriges;
+			if (zustand === 'entschieden' || zustand === 'verfallen') {
+				return { ergebnis: 'geschlossen', duell: bisheriges };
+			}
+			if (bisheriges.urteil === urteil) return { ergebnis: 'unveraendert', duell: bisheriges };
+
+			const folge = folgeVon(zaehlt, urteil);
+			const duellId = urteilSpeichern({ shotId, urteil, folge, quelle, jetzt });
+			datenbank().prepare('DELETE FROM beste_wechsel WHERE duell_id = ?').run(duellId);
+			if (folge === 'neue-beste') {
+				besteWechseln(rezeptversionId, 'duell', jetzt, { shotId, duellId });
+			}
+			return { ergebnis: 'gespeichert', duell: duellVerlangen(shotId, jetzt) };
+		})
+		.immediate();
+}
+
+export function duell(shotId: string, jetzt: Date): Duell | null {
+	return duelleLesen('duell.shot_id = ?', jetzt, shotId)[0] ?? null;
+}
+
+export function duelle({ kuerzel, bohneId, getraenk }: Rezeptwahl, jetzt: Date): Duell[] {
+	return duelleLesen(
+		'kuerzel = ? AND bohne_id = ? AND getraenk = ?',
+		jetzt,
+		kuerzel,
+		bohneId,
+		getraenkSchema.parse(getraenk)
+	);
+}
+
+export function offeneDuelle(jetzt: Date): Duell[] {
+	return duelleLesen('urteil IS NULL', jetzt)
+		.filter(({ zustand }) => zustand === 'offen')
+		.reverse();
+}
+
+export function alsNaechstesTrinken(
+	beste: { id: number; rezeptId: number; mahlgradAbstand: number },
+	packungId: number,
+	jetzt: Date
+) {
+	const { grund } = vergleichsstand(beste, packungId, jetzt);
+	if (grund !== 'vergleich-passt') return { rezeptversionId: beste.id, grund };
+	const [juengstes] = duelleLesen(`rezept.id = ? AND ${GUELTIG}`, jetzt, beste.rezeptId);
+	if (!juengstes || juengstes.rezeptversionId === beste.id) return null;
+	return juengstes.zustand === 'verfallen' || juengstes.folge === 'nochmal'
+		? { rezeptversionId: juengstes.rezeptversionId, grund: 'nochmal' as const }
+		: null;
+}
+
+export function vergleichsstand(
+	beste: { id: number; mahlgradAbstand: number },
+	packungId: number,
+	zeitpunkt: Date
+): Vergleichsstand {
+	const { eingemahlenAm } = packungLesen(packungId);
+	return vergleichBeurteilen({
+		packungId,
+		einmahlung: eingemahlenAm && {
+			am: eingemahlenAm,
+			mahlgradDerBesten: mitAbstand(grundwertBeimEinmahlen(packungId), beste.mahlgradAbstand)
+		},
+		mitgerueckt: istMitgerueckt(packungId),
+		vergleichsShot: vergleichsShot(beste.id),
+		zeitpunkt
+	});
+}
+
+export function duellAnlegen(shotId: string, { grund, duell: neues }: Vergleichsstand): void {
+	if (!neues) return;
+	datenbank()
+		.prepare(
+			`INSERT INTO duell (shot_id, vergleichs_shot_id, zaehlt, zaehlt_grund, zaehlt_doch, quelle)
+			VALUES (?, ?, ?, ?, 0, 'app')`
+		)
+		.run(shotId, neues.vergleichsShotId, Number(neues.zaehlt), grund);
+}
+
+function duellVerlangen(shotId: string, jetzt: Date): Duell {
+	const gesuchtes = duell(shotId, jetzt);
+	if (!gesuchtes) throw new Error(`Zum Shot ${shotId} gibt es kein Duell`);
+	return gesuchtes;
+}
+
+function urteilSpeichern({
+	jetzt,
+	...neues
+}: {
+	shotId: string;
+	urteil: Duellurteil;
+	folge: Folge;
+	quelle: Quelle;
+	jetzt: Date;
+}): number {
+	return z.number().parse(
+		datenbank()
+			.prepare(
+				`UPDATE duell
+				SET urteil = @urteil, beantwortet_am = @am, folge = @folge, quelle = @quelle
+				WHERE shot_id = @shotId RETURNING id`
+			)
+			.pluck()
+			.get({ ...neues, am: jetzt.toISOString() })
+	);
+}
+
+function duelleLesen(bedingung: string, jetzt: Date, ...werte: (string | number)[]): Duell[] {
+	const zeilen = datenbank()
+		.prepare(
+			`SELECT duell.shot_id AS shotId, shot.rezeptversion_id AS rezeptversionId, kuerzel,
+				bohne_id AS bohneId, getraenk, shot.zeitpunkt, vergleichs_shot_id AS vergleichsShotId,
+				zaehlt, zaehlt_grund AS zaehltGrund, urteil, beantwortet_am AS beantwortetAm, folge,
+				duell.quelle, ${GUELTIG} AS shotGueltig,
+				EXISTS (
+					SELECT 1
+					FROM shot AS spaeterer JOIN rezeptversion AS spaetere ON spaetere.id = spaeterer.rezeptversion_id
+					WHERE spaetere.rezept_id = rezept.id AND spaeterer.kein_shot = 0
+						AND (spaeterer.zeitpunkt, spaeterer.rowid) > (shot.zeitpunkt, shot.rowid)
+				) AS ueberholt
+			FROM duell
+			JOIN shot ON shot.id = duell.shot_id
+			JOIN rezeptversion ON rezeptversion.id = shot.rezeptversion_id
+			JOIN rezept ON rezept.id = rezept_id
+			JOIN person ON person.id = person_id
+			WHERE ${bedingung} ORDER BY shot.zeitpunkt DESC, shot.rowid DESC`
+		)
+		.all(...werte);
+	return gespeicherte.parse(zeilen).map(({ shotGueltig, ueberholt, ...gelesenes }) => ({
+		...gelesenes,
+		zustand: duellzustandUm(jetzt, { ...gelesenes, shotGueltig, ueberholt })
+	}));
+}

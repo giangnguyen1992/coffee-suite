@@ -18,8 +18,16 @@ export function besteWaehlen({
 		.immediate();
 }
 
-export function besteWechseln(rezeptversionId: number, grund: Wechselgrund, jetzt: Date): void {
+export function besteWechseln(
+	rezeptversionId: number,
+	grund: Wechselgrund,
+	jetzt: Date,
+	{ shotId = null, duellId = null }: { shotId?: string | null; duellId?: number | null } = {}
+): void {
 	datenbank()
-		.prepare('INSERT INTO beste_wechsel (rezeptversion_id, grund, gewechselt_am) VALUES (?, ?, ?)')
-		.run(rezeptversionId, grund, jetzt.toISOString());
+		.prepare(
+			`INSERT INTO beste_wechsel (rezeptversion_id, grund, shot_id, duell_id, gewechselt_am)
+			VALUES (?, ?, ?, ?, ?)`
+		)
+		.run(rezeptversionId, grund, shotId, duellId, jetzt.toISOString());
 }
