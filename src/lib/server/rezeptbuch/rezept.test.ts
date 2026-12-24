@@ -1,10 +1,9 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { datenbank, datenbankStarten } from '../datenbank';
-import { packungOeffnen, packungSpeichern, rezept } from './index';
+import { mahlgradEintragen, packungOeffnen, packungSpeichern, rezept } from './index';
 import {
 	bohneAnlegen,
 	erstesRezept,
-	grundwertSetzen,
 	JETZT,
 	MUTIG,
 	neueBeste,
@@ -140,8 +139,15 @@ test('ohne Vorbild gelten die Startwerte zum Röstgrad', () => {
 test('eine Kopie übernimmt alle Werte samt Mahlgrad, danach geht jedes Rezept eigene Wege', () => {
 	const { bohneId, packungId } = offeneBohne();
 	const original = erstesRezept('H', bohneId, 'flat-white').beste.id;
-	neueBeste(original, MUTIG);
-	grundwertSetzen(packungId, 20);
+	mahlgradEintragen({
+		rezeptversionId: neueBeste(original, MUTIG),
+		packungId,
+		vorschlagId: null,
+		kuerzel: 'H',
+		mahlgrad: 21.5,
+		quelle: 'app',
+		jetzt: JETZT
+	});
 
 	const { abstand, ...werte } = MUTIG;
 	const quelle = rezeptLesen('H', bohneId, 'flat-white');

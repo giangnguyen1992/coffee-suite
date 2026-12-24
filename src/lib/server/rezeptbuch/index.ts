@@ -2,6 +2,7 @@ import { offeneBestellungen } from './bestellung';
 import { personenLesen } from './person';
 
 export { bestellen, bestellungBeenden, type Bestellergebnis, type Bestellung } from './bestellung';
+export { mahlgradEintragen, mahlgradZurueck, mitrueckenBeantworten } from './mahlgrad';
 export { packungOeffnen, packungSpeichern } from './packung';
 export { figurSchema, figurWaehlen } from './person';
 export { rezept } from './rezept';

@@ -1,9 +1,13 @@
 import { datenbank } from '../datenbank';
 import {
 	bestellen,
+	mahlgradEintragen,
+	mahlgradZurueck,
+	mitrueckenBeantworten,
 	packungOeffnen,
 	packungSpeichern,
 	rezept,
+	shotEintragen,
 	type Druckverlauf,
 	type Getraenk,
 	type Roestgrad
@@ -14,6 +18,9 @@ export const MINUTE = 60 * 1000;
 export const STUNDE = 60 * MINUTE;
 export const nach = (millisekunden: number) => new Date(ANFANG + millisekunden);
 export const JETZT = nach(0);
+
+let vergangen = 0;
+export const spaeter = () => nach(++vergangen * MINUTE);
 
 export function bohneAnlegen(roestgrad: Roestgrad = 'mittel'): number {
 	const { lastInsertRowid } = datenbank()
@@ -30,15 +37,6 @@ export function offeneBohne(roestgrad?: Roestgrad) {
 	const packungId = packungSpeichern({ bohneId, jetzt: JETZT });
 	packungOeffnen({ packungId, jetzt: JETZT });
 	return { bohneId, packungId };
-}
-
-export function grundwertSetzen(packungId: number, auf: number): void {
-	datenbank()
-		.prepare(
-			`INSERT INTO mahlgrad_aenderung (packung_id, auf, quelle, grund, geaendert_am)
-			VALUES (?, ?, 'app', 'erster', ?)`
-		)
-		.run(packungId, auf, JETZT.toISOString());
 }
 
 export interface Werte {
@@ -92,12 +90,16 @@ export function neueBeste(
 			druckverlauf: JSON.stringify(druckverlauf),
 			am: JETZT.toISOString()
 		});
+	besteWechseln(Number(lastInsertRowid));
+	return Number(lastInsertRowid);
+}
+
+export function besteWechseln(rezeptversionId: number): void {
 	datenbank()
 		.prepare(
 			`INSERT INTO beste_wechsel (rezeptversion_id, grund, gewechselt_am) VALUES (?, 'duell', ?)`
 		)
-		.run(lastInsertRowid, JETZT.toISOString());
-	return Number(lastInsertRowid);
+		.run(rezeptversionId, JETZT.toISOString());
 }
 
 export function rezeptLesen(kuerzel: string, bohneId: number, getraenk: Getraenk) {
@@ -142,4 +144,76 @@ export const VON_HAND = {
 
 export function verunglueckt(shotId: string): void {
 	datenbank().prepare('UPDATE shot SET verunglueckt = 1 WHERE id = ?').run(shotId);
+}
+
+export function leeren(packungId: number): void {
+	datenbank()
+		.prepare('UPDATE packung SET leer_am = ? WHERE id = ?')
+		.run(spaeter().toISOString(), packungId);
+}
+
+export function rezeptAn(
+	kuerzel: string,
+	bohneId: number,
+	{ getraenk = 'latte', abstand = 0 }: { getraenk?: Getraenk; abstand?: number } = {}
+) {
+	const erstes = erstesRezept(kuerzel, bohneId, getraenk).beste;
+	neueBeste(erstes.id, { ...erstes, abstand });
+	const stand = () => rezeptLesen(kuerzel, bohneId, getraenk);
+	const packung = () => {
+		const offene = stand().packung;
+		if (!offene) throw new Error(`Von Bohne ${bohneId} ist keine Packung offen`);
+		return offene;
+	};
+	const amBildschirm = () => ({
+		aenderungId: packung().letzteAenderung?.id ?? 0,
+		vorschlagId: packung().vorschlag?.id ?? null,
+		kuerzel,
+		jetzt: spaeter()
+	});
+	return {
+		stand,
+		packung,
+		amBildschirm,
+		mahlgrad: () => stand().beste.mahlgrad,
+		striche: () => {
+			const { vorschlag } = packung();
+			return vorschlag && vorschlag.auf - vorschlag.von;
+		},
+		stellen: (mahlgrad: number, anders: Partial<Parameters<typeof mahlgradEintragen>[0]> = {}) => {
+			const { aenderungId: _, ...gesehen } = amBildschirm();
+			return mahlgradEintragen({
+				...gesehen,
+				rezeptversionId: stand().beste.id,
+				packungId: packung().id,
+				quelle: 'app',
+				mahlgrad,
+				...anders
+			});
+		},
+		shot: (laufzeit: number | null, anders: Partial<Parameters<typeof shotEintragen>[0]> = {}) => {
+			const jetzt = spaeter();
+			const shot = {
+				...VON_HAND,
+				id: `shot-${jetzt.getTime()}`,
+				rezeptversionId: stand().beste.id,
+				packungId: packung().id,
+				bestellungId: null,
+				mahlgrad: stand().beste.mahlgrad ?? 0,
+				ertrag: 36,
+				laufzeit,
+				zeitpunkt: jetzt,
+				jetzt,
+				...anders
+			};
+			shotEintragen(shot);
+			return shot;
+		},
+		annehmen: (gesehen: { aenderungId?: number; vorschlagId?: number | null } = {}) =>
+			mitrueckenBeantworten({ ...amBildschirm(), antwort: 'annehmen', ...gesehen }),
+		passtSo: (gesehen: { aenderungId?: number; vorschlagId?: number | null } = {}) =>
+			mitrueckenBeantworten({ ...amBildschirm(), antwort: 'passt-so', ...gesehen }),
+		zurueck: (aenderungId = amBildschirm().aenderungId) =>
+			mahlgradZurueck({ aenderungId, kuerzel, jetzt: spaeter() })
+	};
 }

@@ -1,21 +1,35 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
-import { roestdatumSchema } from './werte';
+import { grundwertUebernehmen } from './grundwert';
+import { roestdatumSchema, zeitpunktAusText } from './werte';
 
 const packungen = z.object({
 	bohneId: z.number(),
 	geoeffnetAm: z.string().nullable(),
-	leerAm: z.string().nullable()
+	leerAm: z.string().nullable(),
+	eingemahlenAm: zeitpunktAusText.nullable(),
+	eingemahlenShotId: z.string().nullable()
 });
 
 export function packungLesen(id: number) {
 	const zeile = datenbank()
 		.prepare(
-			'SELECT bohne_id AS bohneId, geoeffnet_am AS geoeffnetAm, leer_am AS leerAm FROM packung WHERE id = ?'
+			`SELECT bohne_id AS bohneId, geoeffnet_am AS geoeffnetAm, leer_am AS leerAm,
+				eingemahlen_am AS eingemahlenAm, eingemahlen_shot_id AS eingemahlenShotId
+			FROM packung WHERE id = ?`
 		)
 		.get(id);
 	if (!zeile) throw new Error(`Die Packung ${id} gibt es nicht`);
 	return packungen.parse(zeile);
+}
+
+export function geoeffnetePackung(id: number, bohneId: number) {
+	const packung = packungLesen(id);
+	if (packung.bohneId !== bohneId) {
+		throw new Error(`Die Packung ${id} ist von einer anderen Bohne als das Rezept`);
+	}
+	if (packung.geoeffnetAm === null) throw new Error(`Die Packung ${id} ist noch zu`);
+	return packung;
 }
 
 export function offenePackung(bohneId: number): number | null {
@@ -72,7 +86,23 @@ export function packungOeffnen({
 			datenbank()
 				.prepare('UPDATE packung SET geoeffnet_am = ? WHERE id = ?')
 				.run(jetzt.toISOString(), packungId);
+			grundwertUebernehmen(bohneId, packungId, jetzt);
 			return 'geoeffnet';
 		})
 		.immediate();
+}
+
+export function einmahlen(eingemahlen: {
+	packungId: number;
+	grund: 'shot' | 'passt-so';
+	shotId: string | null;
+	jetzt: Date;
+}): void {
+	datenbank()
+		.prepare(
+			`UPDATE packung SET eingemahlen_am = @am, eingemahlen_grund = @grund,
+				eingemahlen_shot_id = @shotId
+			WHERE id = @packungId`
+		)
+		.run({ ...eingemahlen, am: eingemahlen.jetzt.toISOString() });
 }

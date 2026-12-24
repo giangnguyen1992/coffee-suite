@@ -2,9 +2,10 @@ import { z } from 'zod';
 import { datenbank } from '../datenbank';
 import { bestellungLesen, zustandSetzen } from './bestellung';
 import { zuAlt } from './fristen';
-import { packungLesen } from './packung';
+import { geoeffnetePackung } from './packung';
 import { rezeptversionLesen } from './rezept';
 import { GUELTIG, shotSchema } from './shot';
+import { shotAuswerten } from './shotAuswerten';
 
 type Eingabe = z.infer<typeof shotSchema>;
 
@@ -18,7 +19,7 @@ export function shotEintragen({ jetzt, ...eingabe }: Eingabe & { jetzt: Date }):
 	return datenbank()
 		.transaction((): Shotergebnis => {
 			const { rezeptId, bohneId } = rezeptversionLesen(neuer.rezeptversionId);
-			packungPruefen(neuer.packungId, bohneId);
+			geoeffnetePackung(neuer.packungId, bohneId);
 			const bestellung =
 				neuer.bestellungId === null ? null : bestellungLesen(neuer.bestellungId, jetzt);
 			if (
@@ -41,17 +42,10 @@ export function shotEintragen({ jetzt, ...eingabe }: Eingabe & { jetzt: Date }):
 			zeileSpeichern(neuer, nurVerlauf);
 			kurveErgaenzen(neuer.id, neuer.kurve);
 			if (bestellung) zustandSetzen(bestellung.id, 'shot');
+			shotAuswerten(neuer.id, neuer.packungId, jetzt);
 			return { ergebnis: 'gespeichert', shotId: neuer.id };
 		})
 		.immediate();
-}
-
-function packungPruefen(id: number, bohneId: number): void {
-	const packung = packungLesen(id);
-	if (packung.bohneId !== bohneId) {
-		throw new Error(`Die Packung ${id} ist von einer anderen Bohne als das Rezept`);
-	}
-	if (packung.geoeffnetAm === null) throw new Error(`Die Packung ${id} ist noch zu`);
 }
 
 function gespeicherterShot({ id, bestellungId }: Eingabe): string | null {

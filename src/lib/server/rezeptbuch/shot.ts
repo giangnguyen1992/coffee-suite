@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
-import { getraenkSchema, jsonAusText, zeitpunktAusText } from './werte';
+import { getraenkSchema, jaNein, jsonAusText, quelleSchema, zeitpunktAusText } from './werte';
 
 export const GUELTIG = 'shot.verunglueckt = 0 AND shot.kein_shot = 0 AND shot.nur_verlauf = 0';
 
@@ -21,10 +21,8 @@ export const shotSchema = z.object({
 	sekundenDisplay: messwert,
 	werteVon: z.enum(['waage', 'hand']),
 	kurve: kurveSchema.nullable(),
-	quelle: z.enum(['app', 'claude'])
+	quelle: quelleSchema
 });
-
-const marke = z.literal([0, 1]).transform(Boolean);
 
 const eintraege = z.array(
 	shotSchema.omit({ kurve: true }).extend({
@@ -34,9 +32,9 @@ const eintraege = z.array(
 		getraenk: getraenkSchema,
 		staerke: z.number().nullable(),
 		geschmack: z.number().nullable(),
-		verunglueckt: marke,
-		keinShot: marke,
-		nurVerlauf: marke
+		verunglueckt: jaNein,
+		keinShot: jaNein,
+		nurVerlauf: jaNein
 	})
 );
 

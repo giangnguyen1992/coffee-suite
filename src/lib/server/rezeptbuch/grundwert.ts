@@ -1,0 +1,138 @@
+import { z } from 'zod';
+import { datenbank } from '../datenbank';
+import { offenenBeenden, offenerVorschlag } from './vorschlag';
+import { jaNein, ohneRechenrest, quelleSchema, zeitpunktAusText, type Quelle } from './werte';
+
+const GRUENDE = ['erster', 'neue-packung', 'einmahlen', 'vorschlag', 'zurueck'] as const;
+
+const aenderungen = z.object({
+	id: z.number(),
+	packungId: z.number(),
+	von: z.number().nullable(),
+	auf: z.number(),
+	grund: z.enum(GRUENDE),
+	kuerzel: z.string().nullable(),
+	quelle: quelleSchema,
+	geaendertAm: zeitpunktAusText
+});
+
+const packungenMitGrundwert = z.object({
+	packungId: z.number(),
+	bohneId: z.number(),
+	gleicherRoestgrad: jaNein,
+	grundwert: z.number()
+});
+
+export type Aenderung = z.infer<typeof aenderungen>;
+
+export function mitAbstand(grundwert: number, abstand: number): number {
+	return ohneRechenrest(grundwert + abstand);
+}
+
+export function letzteAenderung(packungId: number): Aenderung | null {
+	return aenderungLesen('packung_id = ?', packungId);
+}
+
+export function aenderungVerlangen(id: number): Aenderung {
+	const aenderung = aenderungLesen('mahlgrad_aenderung.id = ?', id);
+	if (!aenderung) throw new Error(`Die Änderung ${id} am Mahlgrad gibt es nicht`);
+	return aenderung;
+}
+
+function aenderungLesen(bedingung: string, id: number): Aenderung | null {
+	const zeile = datenbank()
+		.prepare(
+			`SELECT mahlgrad_aenderung.id, packung_id AS packungId, von, auf, grund, kuerzel, quelle,
+				geaendert_am AS geaendertAm
+			FROM mahlgrad_aenderung LEFT JOIN person ON person.id = person_id
+			WHERE ${bedingung} ORDER BY geaendert_am DESC, mahlgrad_aenderung.id DESC LIMIT 1`
+		)
+		.get(id);
+	return zeile ? aenderungen.parse(zeile) : null;
+}
+
+interface NeuerGrundwert {
+	packungId: number;
+	auf: number;
+	kuerzel: string | null;
+	quelle: Quelle;
+	grund: Aenderung['grund'];
+	shotId: string | null;
+	jetzt: Date;
+}
+
+export function grundwertAendern(neuer: NeuerGrundwert): void {
+	const von = letzteAenderung(neuer.packungId)?.auf ?? null;
+	const vorschlag = offenerVorschlag(neuer.packungId);
+	if (vorschlag && von !== null) {
+		const getroffen = neuer.auf === mitAbstand(von, vorschlag.striche);
+		offenenBeenden(neuer.packungId, getroffen ? 'angenommen' : 'erledigt');
+	}
+	aenderungSpeichern(von, neuer);
+}
+
+function aenderungSpeichern(von: number | null, { jetzt, ...neuer }: NeuerGrundwert): void {
+	datenbank()
+		.prepare(
+			`INSERT INTO mahlgrad_aenderung (packung_id, von, auf, person_id, quelle, grund, shot_id,
+				geaendert_am)
+			VALUES (@packungId, @von, @auf, (SELECT id FROM person WHERE kuerzel = @kuerzel), @quelle,
+				@grund, @shotId, @am)`
+		)
+		.run({ ...neuer, von, am: jetzt.toISOString() });
+}
+
+export function grundwertUebernehmen(bohneId: number, packungId: number, jetzt: Date): void {
+	const vorige = packungMitGrundwert(
+		bohneId,
+		'packung.bohne_id = @bohneId ORDER BY geoeffnet_am DESC, packung.id DESC'
+	);
+	if (!vorige) return;
+	aenderungSpeichern(vorige.grundwert, {
+		packungId,
+		auf: grundwertBeimEinmahlen(vorige.packungId),
+		kuerzel: null,
+		quelle: 'app',
+		grund: 'neue-packung',
+		shotId: null,
+		jetzt
+	});
+}
+
+export function grundwertBeimEinmahlen(packungId: number): number {
+	return z.number().parse(
+		datenbank()
+			.prepare(
+				`SELECT auf FROM mahlgrad_aenderung JOIN packung ON packung.id = packung_id
+				WHERE packung_id = ?
+				ORDER BY geaendert_am <= eingemahlen_am DESC, geaendert_am DESC, mahlgrad_aenderung.id DESC
+				LIMIT 1`
+			)
+			.pluck()
+			.get(packungId)
+	);
+}
+
+export function vorlageFinden(bohneId: number) {
+	return packungMitGrundwert(
+		bohneId,
+		`eingemahlen_am IS NOT NULL
+		ORDER BY gleicherRoestgrad DESC, eingemahlen_am DESC, packung.id DESC`
+	);
+}
+
+function packungMitGrundwert(bohneId: number, auswahl: string) {
+	const zeile = datenbank()
+		.prepare(
+			`SELECT packung.id AS packungId, andere.id AS bohneId,
+				andere.roestgrad = eigene.roestgrad AS gleicherRoestgrad,
+				(SELECT auf FROM mahlgrad_aenderung WHERE packung_id = packung.id
+					ORDER BY geaendert_am DESC, id DESC LIMIT 1) AS grundwert
+			FROM packung
+			JOIN bohne AS andere ON andere.id = packung.bohne_id
+			JOIN bohne AS eigene ON eigene.id = @bohneId
+			WHERE grundwert IS NOT NULL AND ${auswahl} LIMIT 1`
+		)
+		.get({ bohneId });
+	return zeile ? packungenMitGrundwert.parse(zeile) : null;
+}
