@@ -81,8 +81,8 @@
   const neueVersion = (r, t) => { const nr = r.versionen.length + 1; r.versionen.push(v(nr, t.ertrag, t.temp, t.was, 'neu', 'heute')); r.probieren = nr; r.steht = false; };
   const duell = (id, mehr) => geh('duell', { shot: +id, gegner: gegnerVon(SHOTS.find((x) => x.id === +id)), wahl: null, regler: { staerke: null, geschmack: null }, vorher: false, davor: null, ...mehr });
   const oeffne = (id, tausch) => { const alt = offeneBohne(); if (alt && tausch) { alt.zustand = 'leer'; UHR.nach(0, () => leerGemeldet(alt.id)); } Object.assign(bohne(id), { zustand: 'offen', geoeffnet: '23.12.2026' }); BOHNEN.sort((a, b) => (b.id === id) - (a.id === id)); dialog.close(); male(); };
-  // Wird eine Tüte leer, folgt das Zeugnis. Gab es schon eins für diese Packung, fragt die App nur noch „Bleibt’s dabei?“
-  const leerGemeldet = (id) => { const wer = PERSONEN.filter((p) => SHOTS.some((x) => x.p === p.id && x.bohne === id && x.urteil !== 'pech')).map((p) => p.id); if (wer.length) GESCHMACK.oeffne(id, wer, { art: wer.every((p) => fertigZ(eintrag(p, id))) ? 'bleibt' : 'neu' }); else male(); };
+  // Wird eine Tüte leer, wartet das Zeugnis an den Figuren und hält niemanden vom Kaffee ab (Giang, 24.12.2026)
+  const leerGemeldet = (id) => { for (const p of PERSONEN) if (SHOTS.some((x) => x.p === p.id && x.bohne === id && x.urteil !== 'pech')) { WARTET[p.id] = id; delete GEFRAGT[p.id]; } male(); };
   const TUN = {
     geh: (s) => geh(s, s === 'duell' ? {} : s === 'start' ? { person: null, getraenk: null, status: null, pech: false, shot: null } : { shot: null, karte: null, version: null, nur: null, land: null, warLand: null }),
     person: (id) => (z.dran && z.dran !== id ? frag('uebernehmen', { will: id }) : geh('start', { person: id })),

@@ -98,7 +98,7 @@ function mahlgraph(id, schmal) {
 const mahlteil = (z) => `<div class="mahlteil"><div class="mahlkopf"><b>Mit jedem Tag etwas feiner</b><span class="legende"><span><i></i>diese Tüte</span><span><i class="a"></i>vorige Tüte</span></span></div>${mahlgraph(offeneBohne()?.id, z.schmal)}<p>Kleinere Zahl ist feiner. Die vorige Tüte ging am Ende bis ${zahl(14)}.</p></div>`;
 
 // Wessen Figur noch auf ein Zeugnis wartet: Person → Bohne
-const WARTET = {};
+const WARTET = {}, GEFRAGT = {}; // GEFRAGT: hat schon einmal „Später“ getippt, das nächste Mal ist das letzte
 const kaufzeile = (b, leute) => { const l = PERSONEN.filter((p) => leute.includes(p) || ZEUGNISSE.some((e) => e.p === p.id && e.b === b.id && e.urteil)); return l.length ? `<div class="kaufzeile">${l.map((p) => { const e = ZEUGNISSE.filter((x) => x.p === p.id && x.b === b.id && x.urteil).sort((x, y) => y.nr - x.nr)[0]; return `<button data-tun="zoeffne:${b.id}:${p.id}" aria-label="${p.name}: ${e ? urteilName(e.urteil) : 'noch kein Zeugnis'}">${fig(p.figur, e ? URTEILE.find((u) => u.id === e.urteil).st : 'wartet')}<span>${e ? urteilName(e.urteil) : 'Zeugnis geben'}${e?.von ? '<small>von Claude</small>' : ''}</span></button>`; }).join('')}</div>` : ''; };
 
 // Alles, was antippbar ist. app hat z, geh, male, zaehl.
@@ -115,7 +115,7 @@ const GESCHMACK = {
       if (zf(z) === 'buehne' && g.schritt === 1 && !ohneX) { male(); t = UHR.nach(z.ruhig ? 300 : 900, () => { g.schritt = 2; g.dran = g.wer.find((q) => !fertigZ(eintrag(q, g.b))) ?? p; male(); if (alleFertig(z)) t = UHR.nach(1300, fertig); }); return; }
       male(); if (!offen.length) t = UHR.nach(z.ruhig ? 700 : 1500, fertig);
     };
-    const fertig = () => { UHR.weg(t); const g = z.zg; for (const p of g.wer) if (!fertigZ(eintrag(p, g.b))) { if (g.solo) delete WARTET[p]; else WARTET[p] = g.b; } else delete WARTET[p];
+    const fertig = () => { UHR.weg(t); const g = z.zg; for (const p of g.wer) if (!fertigZ(eintrag(p, g.b))) { if (g.solo) delete WARTET[p]; else { WARTET[p] = g.b; GEFRAGT[p] = true; } } else delete WARTET[p];
       g.neueEcke = g.wer.find((p) => !g.eckeVorher[p] && eckeVon(p)) ?? null; if (g.neueEcke) z.eckeFrisch = g.neueEcke; const neu = traumVon(g.b).find((p) => !g.traumVorher.includes(p.id)); z.feier = neu ? neu.id : null; geh('zeugnisfertig'); };
     // Landet eine Antwort, hüpft die Figur von der Bank dorthin (Tippen) oder setzt nur auf (Ziehen)
     const setze = (p, was, gezogen) => {
@@ -152,8 +152,8 @@ const GESCHMACK = {
     return {
       zkarte: () => { const el = buehne.querySelector('.gkarte'); setze(z.zg.dran, inKarte(el, zx, zy)); }, zurteil: (u) => setze(z.zg.dran, { urteil: u }), zknoten: (teil, w) => setze(z.zg.dran, teil === 'urteil' ? { urteil: w } : { [teil]: +w }),
       zschritt: (n) => { UHR.weg(t); z.zg.schritt = +n; male(); }, zfertig: fertig, zzurueck: () => geh('zeugnis', { zg: { ...z.zg, art: 'bleibt', schritt: 1 } }),
-      zspaeter: () => { UHR.weg(t); const g = z.zg; for (const p of g.wer) if (!fertigZ(eintrag(p, g.b))) { if (g.solo) delete WARTET[p]; else WARTET[p] = g.b; } geh('start', { person: null, meldung: g.solo ? 'Macht nichts, dann ohne Zeugnis' : 'Okay, eure Figuren fragen nochmal' }); },
-      zwartet: (p) => oeffne(WARTET[p], [p], { solo: true }), zoeffne: (b, p) => { const e = eintrag(p, b); oeffne(b, [p], { art: fertigZ(e) ? (e.von ? 'claude' : 'bleibt') : 'neu' }); }, zecke: (p) => geh('geschmack', { person: p, gzahl: 0, gwahl: null }),
+      zspaeter: () => { UHR.weg(t); const g = z.zg; for (const p of g.wer) if (g.solo) delete WARTET[p]; else { WARTET[p] = g.b; GEFRAGT[p] = true; } geh('start', { person: null, meldung: g.solo ? 'Macht nichts, dann ohne Zeugnis' : 'Okay, eure Figuren fragen nochmal' }); },
+      zwartet: (p) => { const b = WARTET[p], wer = PERSONEN.map((q) => q.id).filter((q) => WARTET[q] === b), alle = wer.every((q) => fertigZ(eintrag(q, b))); oeffne(b, wer, { art: alle ? 'bleibt' : 'neu', solo: wer.every((q) => GEFRAGT[q]), dran: fertigZ(eintrag(p, b)) ? wer.find((q) => !fertigZ(eintrag(q, b))) ?? p : p }); }, zoeffne: (b, p) => { const e = eintrag(p, b); oeffne(b, [p], { art: fertigZ(e) ? (e.von ? 'claude' : 'bleibt') : 'neu' }); }, zecke: (p) => geh('geschmack', { person: p, gzahl: 0, gwahl: null }),
       rezeptseite: () => geh('rezept', { version: null }), geschmackseite: () => geh('geschmack', { person: z.person ?? 'giang', gwahl: null, gblass: null, gbrief: false, galle: null }),
       gfarbe: (f) => { Object.assign(z, { gfarbe: f, gblass: null }); male(); }, gblass: (w) => { z.gblass = z.gblass === w ? null : w; male(); }, gbrief: () => { z.gbrief = !z.gbrief; male(); }, galle: (u) => { z.galle = u || null; male(); }, gwahl: (b) => { z.gwahl = z.gwahl === b ? null : b; male(); buehne.querySelector('.gkarte').scrollIntoView({ block: 'nearest' }); },
       gpunkt: () => { const n = [...buehne.querySelectorAll('.pt')].map((i) => { const r = i.getBoundingClientRect(); return [Math.hypot(r.left + r.width / 2 - zx, r.top + r.height / 2 - zy), i.dataset.b]; }).sort((a, b) => a[0] - b[0])[0]; z.gwahl = n && n[0] < 5 * rem() && n[1] !== z.gwahl ? n[1] : null; male(); },
@@ -163,11 +163,11 @@ const GESCHMACK = {
   },
   // Zum Hinspringen. Jeder Sprung beginnt beim selben Stand.
   sprung(app) {
-    const { z, geh } = app, anfang = structuredClone(ZEUGNISSE), neu = () => { ZEUGNISSE.splice(0, ZEUGNISSE.length, ...structuredClone(anfang)); for (const p in WARTET) delete WARTET[p]; Object.assign(z, { feier: null, eckeFrisch: null, gzahl: 0, gwahl: null, gblass: null, gfarbe: 'urteil', gbrief: false, galle: null }); BOHNEN.sort((a, b) => (b.id === 'nordlicht') - (a.id === 'nordlicht')); bohne('nordlicht').zustand = 'offen'; }, leer = () => { neu(); bohne('nordlicht').zustand = 'leer'; }, N = 'nordlicht', beide = ['giang', 'helena'];
+    const { z, geh } = app, anfang = structuredClone(ZEUGNISSE), neu = () => { ZEUGNISSE.splice(0, ZEUGNISSE.length, ...structuredClone(anfang)); for (const p in WARTET) delete WARTET[p]; for (const p in GEFRAGT) delete GEFRAGT[p]; Object.assign(z, { feier: null, eckeFrisch: null, gzahl: 0, gwahl: null, gblass: null, gfarbe: 'urteil', gbrief: false, galle: null }); BOHNEN.sort((a, b) => (b.id === 'nordlicht') - (a.id === 'nordlicht')); bohne('nordlicht').zustand = 'offen'; }, leer = () => { neu(); bohne('nordlicht').zustand = 'leer'; }, N = 'nordlicht', beide = ['giang', 'helena'];
     GESCHMACK.neu = neu;
     const voll = (hu = 'immer') => { ZEUGNISSE.unshift(zeugnis('giang', N, 0.28, 0.68, 'immer', 'heute', 2), zeugnis('helena', N, 0.5, 0.36, hu, 'heute', 2)); }, auf = (mehr) => GESCHMACK.oeffne(N, beide, mehr);
     return {
-      Zeugnis: () => { leer(); auf(); }, 'Zeugnis: Helena fehlt': () => { leer(); ZEUGNISSE.unshift(zeugnis('giang', N, 0.28, 0.68, 'immer', 'heute', 2)); WARTET.helena = N; geh('start', { person: null, getraenk: null }); }, 'Zeugnis: Bleibt’s dabei?': () => { leer(); voll(); for (const e of ZEUGNISSE.slice(0, 2)) e.tag = '20.12.'; auf({ art: 'bleibt' }); },
+      Zeugnis: () => { leer(); auf(); }, 'Zeugnis: Helena fehlt': () => { leer(); ZEUGNISSE.unshift(zeugnis('giang', N, 0.28, 0.68, 'immer', 'heute', 2)); WARTET.helena = N; GEFRAGT.helena = true; geh('start', { person: null, getraenk: null }); }, 'Zeugnis: Bleibt’s dabei?': () => { leer(); voll(); for (const e of ZEUGNISSE.slice(0, 2)) e.tag = '20.12.'; auf({ art: 'bleibt' }); },
       'Zeugnis: von Claude': () => { neu(); ZEUGNISSE.unshift(zeugnis('giang', N, 0.28, 0.68, 'immer', '23.12.', 2, 'Claude')); GESCHMACK.oeffne(N, ['giang'], { art: 'claude' }); }, 'Zeugnis: Traumbohne': () => { leer(); auf(); voll(); GESCHMACK.fertig(); }, 'Zeugnis: ohne Krone': () => { leer(); auf(); voll('gern'); GESCHMACK.fertig(); },
       'Mein Geschmack': () => { neu(); geh('geschmack', { person: 'giang' }); }, 'Mein Geschmack, 100 Bohnen': () => { neu(); geh('geschmack', { person: 'giang', gzahl: 100 }); }, 'Neue Lieblingsecke': () => { leer(); voll(); geh('geschmack', { person: 'giang', eckeFrisch: 'giang' }); },
       'Traumbohne im Regal': () => { leer(); voll(); geh('katalog', { karte: null }); buehne.querySelector('.karte.leer').scrollIntoView({ block: 'end' }); }, 'Mahlgrad nach Alter': () => { neu(); geh('rezept', { person: 'giang', getraenk: 'flat', version: null, mahlauf: true }); },
