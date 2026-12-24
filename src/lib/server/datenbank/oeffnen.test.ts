@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
-import type { Migration } from './migrationen';
+import { migrationenImRepo, type Migration } from './migrationen';
 import { datenbankOeffnen } from './oeffnen';
 
 let ordner: string;
@@ -31,7 +31,9 @@ async function starten(migrationen?: Migration[], datei = pfad) {
 
 function tabellen(db: Database.Database) {
 	return db
-		.prepare("SELECT name FROM sqlite_schema WHERE type = 'table' ORDER BY name")
+		.prepare(
+			"SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT GLOB 'sqlite_*' ORDER BY name"
+		)
 		.pluck()
 		.all();
 }
@@ -190,15 +192,84 @@ const GUELTIGE_ZEILEN: Record<string, Zeile> = {
 	}
 };
 
-test('jede Regel der Tabellen lehnt den verbotenen Eintrag ab und lässt den Nachbarn zu', async () => {
-	const db = await starten();
-	function eintragen(tabelle: string, anders: Zeile = {}, befehl = 'INSERT') {
+function eintragenIn(db: Database.Database) {
+	return (tabelle: string, anders: Zeile = {}, befehl = 'INSERT') => {
 		const zeile = { ...GUELTIGE_ZEILEN[tabelle], ...anders };
 		const spalten = Object.keys(zeile);
 		const namen = spalten.join(', ');
 		const werte = spalten.map((spalte) => `@${spalte}`).join(', ');
 		return db.prepare(`${befehl} INTO ${tabelle} (${namen}) VALUES (${werte})`).run(zeile);
+	};
+}
+
+test('Migration 2 behält alle Zeilen und Regeln, nur Kennungen kehren danach nie zurück', async () => {
+	const alt = await starten(migrationenImRepo.filter(({ datei }) => datei.startsWith('0001')));
+	const eintragen = eintragenIn(alt);
+	for (const tabelle of Object.keys(GUELTIGE_ZEILEN)) {
+		eintragen(tabelle, tabelle === 'fellow_profil' ? { rezeptversion_id: 1 } : {});
 	}
+	alt.exec(`INSERT INTO bohne_bild VALUES (1, x'00', 'image/webp', '${AM}')`);
+	eintragen('rezeptversion', { id: 7, nummer: 2, vorgaenger_id: 1, begruendung: 'Mutig' });
+	const vorher = { zeilen: alleZeilen(alt), regeln: alleRegeln(alt) };
+	expect(Object.values(vorher.zeilen).every((zeilen) => zeilen.length > 0)).toBe(true);
+	alt.close();
+
+	const neu = await starten();
+	expect(alleZeilen(neu)).toEqual(vorher.zeilen);
+	const loeschregeln = vorher.regeln.fellow_profil?.fremdschluessel.map((einer) =>
+		einer.from === 'rezeptversion_id' ? { ...einer, on_delete: 'SET NULL' } : einer
+	);
+	expect(alleRegeln(neu)).toEqual({
+		...vorher.regeln,
+		fellow_profil: { ...vorher.regeln.fellow_profil, fremdschluessel: loeschregeln }
+	});
+
+	neu.exec('DELETE FROM rezeptversion WHERE id = 7');
+	const { lastInsertRowid } = neu
+		.prepare(
+			`INSERT INTO rezeptversion SELECT NULL, rezept_id, 3, id, dosis, verhaeltnis, temperatur,
+				druckverlauf, mahlgrad_abstand, herkunft, begruendung, erwartete_laufzeit, angelegt_am, NULL
+			FROM rezeptversion WHERE id = 1`
+		)
+		.run();
+	expect(lastInsertRowid).toBe(8);
+});
+
+function alleZeilen(db: Database.Database) {
+	return Object.fromEntries(
+		tabellen(db).map((tabelle): [string, unknown[]] => [
+			String(tabelle),
+			db.prepare(`SELECT * FROM ${String(tabelle)}`).all()
+		])
+	);
+}
+
+function alleRegeln(db: Database.Database) {
+	const lesen = (sql: string, tabelle: unknown) =>
+		db.prepare<unknown[], Record<string, unknown>>(sql).all(tabelle);
+	return Object.fromEntries(
+		tabellen(db).map((tabelle) => [
+			String(tabelle),
+			{
+				spalten: lesen('SELECT * FROM pragma_table_info(?)', tabelle),
+				fremdschluessel: lesen('SELECT * FROM pragma_foreign_key_list(?)', tabelle),
+				eindeutig: lesen(
+					`SELECT i."unique", i.origin, i.partial, s.name
+					FROM pragma_index_list(?) i JOIN pragma_index_info(i.name) s ORDER BY i.name, s.seqno`,
+					tabelle
+				),
+				indizesUndTrigger: lesen(
+					"SELECT sql FROM sqlite_schema WHERE sql IS NOT NULL AND type <> 'table' AND tbl_name = ? ORDER BY name",
+					tabelle
+				)
+			}
+		])
+	);
+}
+
+test('jede Regel der Tabellen lehnt den verbotenen Eintrag ab und lässt den Nachbarn zu', async () => {
+	const db = await starten();
+	const eintragen = eintragenIn(db);
 	const bild = db.prepare(`INSERT INTO bohne_bild VALUES (?, x'00', 'image/webp', '${AM}')`);
 
 	for (const tabelle of Object.keys(GUELTIGE_ZEILEN)) eintragen(tabelle);

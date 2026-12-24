@@ -60,7 +60,7 @@ function vollStellen() {
 
 function inhalt() {
 	const tabellen = datenbank()
-		.prepare("SELECT name FROM sqlite_schema WHERE type = 'table'")
+		.prepare("SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT GLOB 'sqlite_*'")
 		.pluck()
 		.all()
 		.map(String);
