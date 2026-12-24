@@ -7,8 +7,8 @@ beforeEach(() => datenbankStarten(':memory:'));
 afterEach(() => datenbank().close());
 
 const mitFiguren = (giang: Figur | null, helena: Figur | null) => [
-	{ kuerzel: 'G', name: 'Giang', figur: giang },
-	{ kuerzel: 'H', name: 'Helena', figur: helena }
+	{ kuerzel: 'G', name: 'Giang', figur: giang, bestellungen: [] },
+	{ kuerzel: 'H', name: 'Helena', figur: helena, bestellungen: [] }
 ];
 
 test('eine Figur gehört höchstens einer Person und wird beim Wechsel wieder frei', () => {

@@ -43,6 +43,13 @@ const rezepte = z.object({
 	startRezeptversionId: z.number().nullable()
 });
 
+const zugehoerigkeit = z.object({
+	rezeptId: z.number(),
+	kuerzel: z.string(),
+	bohneId: z.number(),
+	getraenk: getraenkSchema
+});
+
 export function rezept({ kuerzel, bohneId, getraenk }: Rezeptwahl) {
 	const zeile = datenbank()
 		.prepare(
@@ -95,7 +102,25 @@ function grundwertLesen(bohneId: number): number | null {
 		.parse(grundwert ?? null);
 }
 
-export function rezeptAnlegen({ kuerzel, bohneId, getraenk }: Rezeptwahl, jetzt: Date): void {
+export function rezeptversionLesen(id: number) {
+	const zeile = datenbank()
+		.prepare(
+			`SELECT rezept_id AS rezeptId, kuerzel, bohne_id AS bohneId, getraenk
+			FROM rezeptversion
+			JOIN rezept ON rezept.id = rezept_id
+			JOIN person ON person.id = person_id
+			WHERE rezeptversion.id = ?`
+		)
+		.get(id);
+	if (!zeile) throw new Error(`Die Rezeptversion ${id} gibt es nicht`);
+	return zugehoerigkeit.parse(zeile);
+}
+
+export function besteRezeptversionOderErste(wahl: Rezeptwahl, jetzt: Date): number {
+	return rezept(wahl)?.beste.id ?? rezeptAnlegen(wahl, jetzt);
+}
+
+function rezeptAnlegen({ kuerzel, bohneId, getraenk }: Rezeptwahl, jetzt: Date): number {
 	const { druckverlauf, ...start } = startFinden({ kuerzel, bohneId, getraenk });
 	const { lastInsertRowid: rezeptId } = datenbank()
 		.prepare(
@@ -122,6 +147,7 @@ export function rezeptAnlegen({ kuerzel, bohneId, getraenk }: Rezeptwahl, jetzt:
 			"INSERT INTO beste_wechsel (rezeptversion_id, grund, gewechselt_am) VALUES (?, 'start', ?)"
 		)
 		.run(rezeptversionId, jetzt.toISOString());
+	return Number(rezeptversionId);
 }
 
 function startFinden(wahl: Rezeptwahl) {
