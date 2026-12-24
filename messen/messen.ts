@@ -28,7 +28,7 @@ const server = spawn(process.execPath, ['.svelte-kit/messen'], {
 });
 try {
 	await serverAbwarten();
-	const zugang = await alltagLaden(browser);
+	const zugang = await regalLaden(browser);
 	for (const grenzwert of GRENZWERTE) {
 		const gemessen: { wert: number; gemessenAn: string }[] = [];
 		for (const { gemessenAn, messen } of grenzwert.stellen) {
@@ -52,14 +52,14 @@ async function serverAbwarten() {
 	throw new Error('Der Server antwortet nicht');
 }
 
-async function alltagLaden(browser: Browser) {
+async function regalLaden(browser: Browser) {
 	const kontext = await browser.newContext({ baseURL: adresse });
 	const page = await kontext.newPage();
 	await page.goto('/testpult');
 	await passwortAbsenden(page);
 	await page.waitForLoadState('networkidle');
-	await page.getByRole('button', { name: 'Alltag' }).click();
-	await page.getByText('„Alltag“ ist geladen.').waitFor();
+	await page.getByRole('button', { name: 'Volles Regal' }).click();
+	await page.getByText('„Volles Regal“ ist geladen.').waitFor();
 	const zugang = await kontext.storageState();
 	await kontext.close();
 	return zugang;
@@ -67,7 +67,7 @@ async function alltagLaden(browser: Browser) {
 
 async function mittlererWert(
 	browser: Browser,
-	storageState: Awaited<ReturnType<typeof alltagLaden>>,
+	storageState: Awaited<ReturnType<typeof regalLaden>>,
 	messen: (page: Page) => Promise<number>
 ) {
 	const werte: number[] = [];

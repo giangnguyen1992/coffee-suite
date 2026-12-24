@@ -1,8 +1,11 @@
 import type { Page } from '@playwright/test';
+import { z } from 'zod';
 
-type Ziel = { selektor: string; text?: string };
+const GEDULD = 30_000;
 
-export async function tippen(page: Page, selektor: string, zeigt: Ziel) {
+type Ziel = { selektor: string; text?: string } | { gedreht: string };
+
+export async function tippen(page: Page, selektor: string, zeigt: Ziel, hoechstens?: number) {
 	const flaeche = page.locator(selektor).first();
 	await flaeche.waitFor();
 	const kasten = await flaeche.boundingBox();
@@ -17,18 +20,40 @@ export async function tippen(page: Page, selektor: string, zeigt: Ziel) {
 		);
 	});
 	await page.touchscreen.tap(kasten.x + kasten.width / 2, kasten.y + kasten.height / 2);
-	await gezeichnetAbwarten(page, zeigt);
+	await gezeichnetAbwarten(page, zeigt, hoechstens);
 	return { getippt: await zeitpunkt(page, 'getippt'), gezeigt: await zeitpunkt(page, 'gezeigt') };
 }
 
-async function gezeichnetAbwarten(page: Page, ziel: Ziel) {
-	await page.waitForFunction(({ selektor, text = '' }) => {
-		const zuSehen = [...document.querySelectorAll(selektor)].some((element) =>
-			element.textContent.includes(text)
-		);
-		if (zuSehen) setTimeout(() => performance.mark('gezeigt'));
+export async function tippenBisEsWirkt(page: Page, selektor: string, zeigt: Ziel, wirkt: string) {
+	const ende = Date.now() + GEDULD;
+	let fehler: unknown;
+	while (Date.now() < ende) {
+		try {
+			return (await tippen(page, selektor, zeigt, 100)).gezeigt;
+		} catch (gescheitert) {
+			fehler = gescheitert;
+		}
+		if ((await page.locator(wirkt).count()) > 0) {
+			await gezeichnetAbwarten(page, zeigt);
+			return zeitpunkt(page, 'gezeigt');
+		}
+	}
+	throw new Error(`Kein Tipp auf ${selektor} hat in ${GEDULD / 1000} s gewirkt`, { cause: fehler });
+}
+
+async function gezeichnetAbwarten(page: Page, ziel: Ziel, hoechstens?: number) {
+	const zeichnen = (ziel: Ziel) => {
+		const MESSBAR = Math.sin(Math.PI / 180);
+		const istZuSehen = (element: Element) =>
+			'gedreht' in ziel
+				? Math.abs(new DOMMatrix(getComputedStyle(element).transform).m13) > MESSBAR
+				: element.textContent.includes(ziel.text ?? '');
+		const selektor = 'gedreht' in ziel ? ziel.gedreht : ziel.selektor;
+		if ([...document.querySelectorAll(selektor)].some(istZuSehen))
+			setTimeout(() => performance.mark('gezeigt'));
 		return performance.getEntriesByName('gezeigt').length > 0;
-	}, ziel);
+	};
+	await page.waitForFunction(zeichnen, ziel, { timeout: hoechstens });
 }
 
 async function zeitpunkt(page: Page, marke: 'getippt' | 'gezeigt'): Promise<number> {
@@ -49,6 +74,29 @@ export async function bildabstaende(page: Page, waehrend: () => Promise<void>): 
 		return gesammelt;
 	});
 	await waehrend();
-	const bilder = await zeiten.jsonValue();
+	return abstaende(await zeiten.jsonValue());
+}
+
+export async function bildabstaendeSolange(page: Page, adresse: string, selektor: string) {
+	await page.addInitScript((selektor) => {
+		const gesammelt: number[] = [];
+		const merken = (zeit: number) => {
+			if (document.querySelector(selektor)) gesammelt.push(zeit);
+			else if (gesammelt.length > 0) return void Object.assign(window, { sichtbare: sichtbare() });
+			requestAnimationFrame(merken);
+		};
+		const sichtbare = () => {
+			const [gemalt] = performance.getEntriesByName('first-contentful-paint');
+			if (!gemalt) throw new Error('Der Browser hat nichts gezeichnet');
+			return gesammelt.slice(gesammelt.findLastIndex((zeit) => zeit <= gemalt.startTime));
+		};
+		requestAnimationFrame(merken);
+	}, selektor);
+	await page.goto(adresse, { waitUntil: 'commit' });
+	const bilder = await page.waitForFunction(() => Reflect.get(window, 'sichtbare'));
+	return abstaende(z.array(z.number()).parse(await bilder.jsonValue()));
+}
+
+function abstaende(bilder: number[]): number[] {
 	return bilder.slice(1).map((zeit, vorige) => zeit - (bilder[vorige] ?? zeit));
 }

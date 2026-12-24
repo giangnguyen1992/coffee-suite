@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { bildabstaende, tippen } from './tipp.ts';
+import { bildabstaende, bildabstaendeSolange, tippen, tippenBisEsWirkt } from './tipp.ts';
 
 type Stelle = { gemessenAn: string; messen: (page: Page) => Promise<number> };
 
@@ -18,6 +18,11 @@ const AUSWAHL = { selektor: 'dialog[open]', text: 'Such dir eine Figur aus, Gian
 const FREIE_FIGUR = 'dialog button[aria-pressed="false"]:enabled';
 const GEWAEHLTE_FIGUR = { selektor: 'dialog button[aria-pressed="true"] .sieg' };
 
+const REGAL = '/bohnen';
+const KARTE = '.vorn';
+const DREHT_SICH = { gedreht: '.dreh' };
+const FLUG = '.fliegt';
+
 export const GRENZWERTE: Grenzwert[] = [
 	{
 		name: 'Start',
@@ -32,6 +37,14 @@ export const GRENZWERTE: Grenzwert[] = [
 					const { gezeigt } = await tippen(page, GIANG, BEGRUESSUNG);
 					return (gezeigt - aufruf) / 1000;
 				}
+			},
+			{
+				gemessenAn: 'Aufruf des Regals, bis ein Tipp eine Karte umdreht',
+				messen: (page) => startBisZumUmdrehen(page, REGAL)
+			},
+			{
+				gemessenAn: 'Aufruf der Bohnenkarte, bis ein Tipp den Flug abbricht und sie umdreht',
+				messen: async (page) => startBisZumUmdrehen(page, await kartenadresse(page))
 			}
 		]
 	},
@@ -61,6 +74,20 @@ export const GRENZWERTE: Grenzwert[] = [
 					await tippen(page, GIANG, AUSWAHL);
 					return dauer(await tippen(page, FREIE_FIGUR, GEWAEHLTE_FIGUR));
 				}
+			},
+			{
+				gemessenAn: 'eine Karte im Regal, bis sie sich dreht',
+				async messen(page) {
+					await page.goto(REGAL, { waitUntil: 'networkidle' });
+					return dauer(await tippen(page, KARTE, DREHT_SICH));
+				}
+			},
+			{
+				gemessenAn: 'die Bohnenkarte auf ihrer Seite, bis sie sich dreht',
+				async messen(page) {
+					await gelandeteKarteOeffnen(page);
+					return dauer(await tippen(page, KARTE, DREHT_SICH));
+				}
 			}
 		]
 	},
@@ -77,10 +104,16 @@ export const GRENZWERTE: Grenzwert[] = [
 					const schau = page.locator('.schau');
 					await schau.evaluate((liste) => liste.scrollIntoView({ block: 'center' }));
 					await page.waitForTimeout(1000);
-					const abstaende = await bildabstaende(page, () => page.waitForTimeout(2000));
-					const summe = abstaende.reduce((bisher, abstand) => bisher + abstand, 0);
-					return (abstaende.length * 1000) / summe;
+					return bilderProSekunde(await bildabstaende(page, () => page.waitForTimeout(2000)));
 				}
+			},
+			{
+				gemessenAn: 'Umdrehen einer Karte im vollen Regal',
+				messen: async (page) => bilderProSekunde(await umdrehenImRegal(page))
+			},
+			{
+				gemessenAn: 'Ankunft der Bohnenkarte',
+				messen: async (page) => bilderProSekunde(await ankunft(page))
 			}
 		]
 	},
@@ -90,15 +123,23 @@ export const GRENZWERTE: Grenzwert[] = [
 		einheit: 's',
 		stellen: [
 			{
-				gemessenAn: 'Öffnen der Figurenauswahl, anstelle von Karte, Land und Album (#61, #77, #78)',
+				gemessenAn: 'Öffnen der Figurenauswahl, anstelle von Land und Album (#77, #78)',
 				async messen(page) {
 					await page.goto('/?person=G', { waitUntil: 'networkidle' });
 					const abstaende = await bildabstaende(page, async () => {
 						await tippen(page, GIANG, AUSWAHL);
 						await page.waitForTimeout(500);
 					});
-					return Math.max(...abstaende) / 1000;
+					return groessterRuckler(abstaende);
 				}
+			},
+			{
+				gemessenAn: 'Umdrehen einer Karte im vollen Regal',
+				messen: async (page) => groessterRuckler(await umdrehenImRegal(page))
+			},
+			{
+				gemessenAn: 'Ankunft der Bohnenkarte',
+				messen: async (page) => groessterRuckler(await ankunft(page))
 			}
 		]
 	}
@@ -106,4 +147,43 @@ export const GRENZWERTE: Grenzwert[] = [
 
 function dauer({ getippt, gezeigt }: { getippt: number; gezeigt: number }) {
 	return (gezeigt - getippt) / 1000;
+}
+
+async function startBisZumUmdrehen(page: Page, adresse: string) {
+	const aufruf = Date.now();
+	await page.goto(adresse, { waitUntil: 'commit' });
+	const gezeigt = await tippenBisEsWirkt(page, `${FLUG}, ${KARTE}`, DREHT_SICH, '.umgedreht');
+	return (gezeigt - aufruf) / 1000;
+}
+
+async function kartenadresse(page: Page) {
+	const regal = await (await page.request.get(REGAL)).text();
+	const [, id] = /id="bohne-(\d+)"/.exec(regal) ?? [];
+	if (!id) throw new Error('Im Regal steht keine Bohne');
+	return `${REGAL}/${id}`;
+}
+
+async function gelandeteKarteOeffnen(page: Page) {
+	await page.goto(await kartenadresse(page), { waitUntil: 'networkidle' });
+	await page.locator(FLUG).waitFor({ state: 'detached' });
+}
+
+async function umdrehenImRegal(page: Page) {
+	await page.goto(REGAL, { waitUntil: 'networkidle' });
+	return bildabstaende(page, async () => {
+		await tippen(page, KARTE, DREHT_SICH);
+		await page.waitForTimeout(600);
+	});
+}
+
+async function ankunft(page: Page) {
+	return bildabstaendeSolange(page, await kartenadresse(page), FLUG);
+}
+
+function bilderProSekunde(abstaende: number[]) {
+	return (abstaende.length * 1000) / abstaende.reduce((summe, abstand) => summe + abstand, 0);
+}
+
+function groessterRuckler(abstaende: number[]) {
+	return Math.max(...abstaende) / 1000;
 }
