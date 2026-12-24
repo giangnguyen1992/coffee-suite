@@ -1,6 +1,7 @@
 import { datenbank } from '../datenbank';
 import {
 	bestellen,
+	dosisAendern,
 	mahlgradEintragen,
 	mahlgradZurueck,
 	mitrueckenBeantworten,
@@ -171,26 +172,33 @@ export function rezeptAn(
 		kuerzel,
 		jetzt: spaeter()
 	});
+	const eintragen = (
+		mahlgrad: number,
+		anders: Partial<Parameters<typeof mahlgradEintragen>[0]> = {}
+	) => {
+		const { aenderungId: _, ...gesehen } = amBildschirm();
+		return mahlgradEintragen({
+			...gesehen,
+			rezeptversionId: stand().beste.id,
+			packungId: packung().id,
+			quelle: 'app',
+			mahlgrad,
+			...anders
+		});
+	};
 	return {
 		stand,
 		packung,
 		amBildschirm,
 		mahlgrad: () => stand().beste.mahlgrad,
+		dosieren: (dosis: number, rezeptversionId = stand().beste.id) =>
+			dosisAendern({ rezeptversionId, dosis, jetzt: spaeter() }),
 		striche: () => {
 			const { vorschlag } = packung();
 			return vorschlag && vorschlag.auf - vorschlag.von;
 		},
-		stellen: (mahlgrad: number, anders: Partial<Parameters<typeof mahlgradEintragen>[0]> = {}) => {
-			const { aenderungId: _, ...gesehen } = amBildschirm();
-			return mahlgradEintragen({
-				...gesehen,
-				rezeptversionId: stand().beste.id,
-				packungId: packung().id,
-				quelle: 'app',
-				mahlgrad,
-				...anders
-			});
-		},
+		eintragen,
+		stellen: (...eingabe: Parameters<typeof eintragen>) => eintragen(...eingabe).ergebnis,
 		shot: (laufzeit: number | null, anders: Partial<Parameters<typeof shotEintragen>[0]> = {}) => {
 			const jetzt = spaeter();
 			const shot = {

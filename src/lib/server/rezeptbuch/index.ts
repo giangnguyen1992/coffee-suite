@@ -2,10 +2,18 @@ import { offeneBestellungen } from './bestellung';
 import { personenLesen } from './person';
 
 export { bestellen, bestellungBeenden, type Bestellergebnis, type Bestellung } from './bestellung';
-export { mahlgradEintragen, mahlgradZurueck, mitrueckenBeantworten } from './mahlgrad';
+export { besteWaehlen } from './beste';
+export { dosisAendern } from './dosis';
+export {
+	mahlgradEintragen,
+	mahlgradZurueck,
+	mitrueckenBeantworten,
+	type Mahlgradergebnis
+} from './mahlgrad';
 export { packungOeffnen, packungSpeichern } from './packung';
 export { figurSchema, figurWaehlen } from './person';
 export { rezept } from './rezept';
+export { rezeptversion, rezeptversionen } from './rezeptversion';
 export { shot, shotAendern, shotSchema, verlauf, type Eintrag, type Shot } from './shot';
 export { shotEintragen, type Shotergebnis } from './shotEintragen';
 export {

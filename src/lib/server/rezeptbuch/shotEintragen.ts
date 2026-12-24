@@ -3,7 +3,7 @@ import { datenbank } from '../datenbank';
 import { bestellungLesen, zustandSetzen } from './bestellung';
 import { zuAlt } from './fristen';
 import { geoeffnetePackung } from './packung';
-import { rezeptversionLesen } from './rezept';
+import { rezeptversionLesen } from './rezeptversion';
 import { GUELTIG, shotSchema } from './shot';
 import { shotAuswerten } from './shotAuswerten';
 

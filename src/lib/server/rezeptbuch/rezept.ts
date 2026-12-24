@@ -1,58 +1,20 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
-import { letzteAenderung, mitAbstand, vorlageFinden } from './grundwert';
-import { offenePackung, packungLesen } from './packung';
+import { besteWechseln } from './beste';
+import {
+	besteRezeptversion,
+	einstellungen,
+	mitFertigenZahlen,
+	type Rezeptwahl
+} from './rezeptversion';
 import { GUELTIG, vergleichsShot } from './shot';
 import { artVon, startwerte } from './startwerte';
-import { ueblicheLaufzeit } from './ueblicheLaufzeit';
-import { offenerVorschlag, type Vorschlag } from './vorschlag';
-import {
-	druckverlaufSchema,
-	getraenkSchema,
-	herkunftSchema,
-	jsonAusText,
-	ohneRechenrest,
-	roestgradSchema,
-	zeitpunktAusText,
-	type Getraenk
-} from './werte';
-
-export interface Rezeptwahl {
-	kuerzel: string;
-	bohneId: number;
-	getraenk: Getraenk;
-}
-
-const einstellungen = z.object({
-	dosis: z.number(),
-	verhaeltnis: z.number(),
-	temperatur: z.number(),
-	druckverlauf: jsonAusText(druckverlaufSchema)
-});
-
-const rezeptversionen = einstellungen.extend({
-	id: z.number(),
-	nummer: z.number(),
-	vorgaengerId: z.number().nullable(),
-	mahlgradAbstand: z.number(),
-	herkunft: herkunftSchema,
-	begruendung: z.string().nullable(),
-	erwarteteLaufzeit: z.number().nullable(),
-	angelegtAm: zeitpunktAusText
-});
+import { getraenkSchema, roestgradSchema, startherkunftSchema } from './werte';
 
 const rezepte = z.object({
 	id: z.number(),
-	herkunft: herkunftSchema,
+	herkunft: startherkunftSchema,
 	startRezeptversionId: z.number().nullable()
-});
-
-const zugehoerigkeit = z.object({
-	rezeptId: z.number(),
-	kuerzel: z.string(),
-	bohneId: z.number(),
-	getraenk: getraenkSchema,
-	mahlgradAbstand: z.number()
 });
 
 const OHNE_QUELLE = { startRezeptversionId: null, mahlgradAbstand: 0 };
@@ -67,86 +29,14 @@ export function rezept({ kuerzel, bohneId, getraenk }: Rezeptwahl) {
 		.get(kuerzel, bohneId, getraenkSchema.parse(getraenk));
 	if (!zeile) return null;
 	const { id, herkunft, startRezeptversionId } = rezepte.parse(zeile);
-	const { mahlgradAbstand, ...beste } = besteRezeptversion(id);
-	const packung = packungLesenFuer(bohneId, mahlgradAbstand);
+	const { packung, ...beste } = mitFertigenZahlen(besteRezeptversion(id));
 	return {
 		herkunft,
 		startRezeptversionId,
-		beste: {
-			...beste,
-			ertrag: Math.round(ohneRechenrest(beste.dosis * beste.verhaeltnis * 10)) / 10,
-			mahlgrad: packung?.letzteAenderung?.auf ?? null,
-			ueblicheLaufzeit: ueblicheLaufzeit(beste.id)
-		},
+		beste,
 		vergleichsShot: vergleichsShot(beste.id),
 		packung
 	};
-}
-
-function besteRezeptversion(rezeptId: number) {
-	return rezeptversionen.parse(
-		datenbank()
-			.prepare(
-				`SELECT rezeptversion.id, nummer, vorgaenger_id AS vorgaengerId, dosis, verhaeltnis,
-					temperatur, druckverlauf, mahlgrad_abstand AS mahlgradAbstand, herkunft, begruendung,
-					erwartete_laufzeit AS erwarteteLaufzeit, angelegt_am AS angelegtAm
-				FROM beste_wechsel JOIN rezeptversion ON rezeptversion.id = rezeptversion_id
-				WHERE rezept_id = ?
-				ORDER BY gewechselt_am DESC, beste_wechsel.id DESC LIMIT 1`
-			)
-			.get(rezeptId)
-	);
-}
-
-function packungLesenFuer(bohneId: number, abstand: number) {
-	const id = offenePackung(bohneId);
-	if (id === null) return null;
-	const eingemahlen = packungLesen(id).eingemahlenAm !== null;
-	const letzte = letzteAenderung(id);
-	if (!letzte) {
-		const ersterMahlgrad = ersterMahlgradFinden(bohneId, abstand);
-		return { id, eingemahlen, vorschlag: null, ersterMahlgrad, letzteAenderung: null };
-	}
-	const { packungId: _, ...aenderung } = letzte;
-	const mahlgrad = mitAbstand(letzte.auf, abstand);
-	const offener = offenerVorschlag(id);
-	return {
-		id,
-		eingemahlen,
-		vorschlag: offener && vorschlagFertig(offener, mahlgrad),
-		ersterMahlgrad: null,
-		letzteAenderung: {
-			...aenderung,
-			von: letzte.von === null ? null : mitAbstand(letzte.von, abstand),
-			auf: mahlgrad
-		}
-	};
-}
-
-function vorschlagFertig({ striche, ...vorschlag }: Vorschlag, mahlgrad: number) {
-	return { ...vorschlag, von: mahlgrad, auf: mitAbstand(mahlgrad, striche) };
-}
-
-function ersterMahlgradFinden(fuerBohneId: number, abstand: number) {
-	const vorlage = vorlageFinden(fuerBohneId);
-	if (!vorlage) return null;
-	const { grundwert, bohneId, gleicherRoestgrad } = vorlage;
-	return { mahlgrad: mitAbstand(grundwert, abstand), bohneId, gleicherRoestgrad };
-}
-
-export function rezeptversionLesen(id: number) {
-	const zeile = datenbank()
-		.prepare(
-			`SELECT rezept_id AS rezeptId, kuerzel, bohne_id AS bohneId, getraenk,
-				mahlgrad_abstand AS mahlgradAbstand
-			FROM rezeptversion
-			JOIN rezept ON rezept.id = rezept_id
-			JOIN person ON person.id = person_id
-			WHERE rezeptversion.id = ?`
-		)
-		.get(id);
-	if (!zeile) throw new Error(`Die Rezeptversion ${id} gibt es nicht`);
-	return zugehoerigkeit.parse(zeile);
 }
 
 export function besteRezeptversionOderErste(wahl: Rezeptwahl, jetzt: Date): number {
@@ -175,11 +65,7 @@ function rezeptAnlegen({ kuerzel, bohneId, getraenk }: Rezeptwahl, jetzt: Date):
 			druckverlauf: JSON.stringify(druckverlauf),
 			am: jetzt.toISOString()
 		});
-	datenbank()
-		.prepare(
-			"INSERT INTO beste_wechsel (rezeptversion_id, grund, gewechselt_am) VALUES (?, 'start', ?)"
-		)
-		.run(rezeptversionId, jetzt.toISOString());
+	besteWechseln(Number(rezeptversionId), 'start', jetzt);
 	return Number(rezeptversionId);
 }
 
@@ -207,7 +93,7 @@ function kopieFinden(wahl: Rezeptwahl) {
 		.get(wahl);
 	if (!zeile) return null;
 	const { rezeptId, startherkunft: herkunft } = z
-		.object({ rezeptId: z.number(), startherkunft: herkunftSchema })
+		.object({ rezeptId: z.number(), startherkunft: startherkunftSchema })
 		.parse(zeile);
 	const { id, dosis, verhaeltnis, temperatur, druckverlauf, mahlgradAbstand } =
 		besteRezeptversion(rezeptId);

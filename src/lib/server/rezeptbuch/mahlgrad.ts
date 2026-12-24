@@ -3,13 +3,18 @@ import { datenbank } from '../datenbank';
 import { aenderungVerlangen, grundwertAendern, letzteAenderung, mitAbstand } from './grundwert';
 import { einmahlen, geoeffnetePackung, packungLesen } from './packung';
 import { personVerlangen } from './person';
-import { rezeptversionLesen } from './rezept';
+import { rezeptversionLesen } from './rezeptversion';
+import { rezeptversionAnlegen } from './rezeptversionAnlegen';
 import { ueblicheLaufzeitSetzen } from './ueblicheLaufzeit';
 import { offenenBeenden, offenerVorschlag, vorschlagVerlangen } from './vorschlag';
 import { quelleSchema, type Quelle } from './werte';
 
 const mahlgradSchema = z.number().min(0).max(100).multipleOf(0.5);
 const antwortSchema = z.enum(['annehmen', 'passt-so']);
+
+export type Mahlgradergebnis =
+	| { ergebnis: 'eingetragen' | 'unveraendert' | 'ueberholt' }
+	| { ergebnis: 'nur-dieses-rezept'; rezeptversionId: number };
 
 export function mahlgradEintragen(eingabe: {
 	rezeptversionId: number;
@@ -19,22 +24,35 @@ export function mahlgradEintragen(eingabe: {
 	mahlgrad: number;
 	quelle: Quelle;
 	jetzt: Date;
-}): 'eingetragen' | 'unveraendert' | 'nur-dieses-rezept' | 'ueberholt' {
+}): Mahlgradergebnis {
 	const { rezeptversionId, packungId, vorschlagId, kuerzel, jetzt } = eingabe;
 	const mahlgrad = mahlgradSchema.parse(eingabe.mahlgrad);
 	const quelle = quelleSchema.parse(eingabe.quelle);
 	return datenbank()
-		.transaction(() => {
+		.transaction((): Mahlgradergebnis => {
 			personVerlangen(kuerzel);
-			const { bohneId, mahlgradAbstand } = rezeptversionLesen(rezeptversionId);
+			const { bohneId, dosis, mahlgradAbstand } = rezeptversionLesen(rezeptversionId);
 			const { eingemahlenAm, leerAm } = geoeffnetePackung(packungId, bohneId);
 			if (vorschlagId !== null) vorschlagVerlangen(vorschlagId);
 
 			const vorschlag = offenerVorschlag(packungId);
-			if (leerAm !== null || vorschlagId !== (vorschlag?.id ?? null)) return 'ueberholt';
+			if (leerAm !== null || vorschlagId !== (vorschlag?.id ?? null)) {
+				return { ergebnis: 'ueberholt' };
+			}
 			const letzte = letzteAenderung(packungId);
-			if (letzte && mitAbstand(letzte.auf, mahlgradAbstand) === mahlgrad) return 'unveraendert';
-			if (letzte && !vorschlag && eingemahlenAm !== null) return 'nur-dieses-rezept';
+			if (letzte && mitAbstand(letzte.auf, mahlgradAbstand) === mahlgrad) {
+				return { ergebnis: 'unveraendert' };
+			}
+			if (letzte && !vorschlag && eingemahlenAm !== null) {
+				const eigene = rezeptversionAnlegen({
+					vorgaengerId: rezeptversionId,
+					dosis,
+					mahlgradAbstand: mitAbstand(mahlgrad, -letzte.auf),
+					herkunft: quelle === 'claude' ? 'von-hand-claude' : 'von-hand',
+					jetzt
+				});
+				return { ergebnis: 'nur-dieses-rezept', rezeptversionId: eigene.rezeptversionId };
+			}
 			grundwertAendern({
 				packungId,
 				auf: mitAbstand(mahlgrad, -mahlgradAbstand),
@@ -44,7 +62,7 @@ export function mahlgradEintragen(eingabe: {
 				shotId: vorschlag?.shotId ?? null,
 				jetzt
 			});
-			return 'eingetragen';
+			return { ergebnis: 'eingetragen' };
 		})
 		.immediate();
 }

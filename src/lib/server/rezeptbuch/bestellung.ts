@@ -3,7 +3,8 @@ import { datenbank } from '../datenbank';
 import { ZUSTAENDE, zustandUm, type Zustand } from './fristen';
 import { bohneVerlangen, offenePackung } from './packung';
 import { personVerlangen } from './person';
-import { besteRezeptversionOderErste, rezeptversionLesen, type Rezeptwahl } from './rezept';
+import { besteRezeptversionOderErste } from './rezept';
+import { rezeptversionLesen, type Rezeptwahl } from './rezeptversion';
 import { getraenkSchema, zeitpunktAusText } from './werte';
 
 const bestellungen = z.array(
