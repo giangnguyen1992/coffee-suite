@@ -1,0 +1,51 @@
+import { existsSync, statSync } from 'node:fs';
+import { connect } from 'node:net';
+import { dirname, resolve } from 'node:path';
+
+export function envDateiLaden(): void {
+	if (existsSync('.env')) process.loadEnvFile('.env');
+}
+
+export function portLesen(name: 'PORT' | 'PLAYWRIGHT_PORT', sonst: number): number {
+	const wert = process.env[name];
+	if (wert === undefined) return sonst;
+	if (!/^[1-9]\d*$/.test(wert) || Number(wert) > 65535) {
+		throw new Error(`${name} muss ein Port von 1 bis 65535 sein, ist aber „${wert}“`);
+	}
+	return Number(wert);
+}
+
+export async function freienPortVerlangen(port: number): Promise<void> {
+	const antworten = await Promise.all(['127.0.0.1', '::1'].map((host) => lauscht(host, port)));
+	if (antworten.includes(true)) throw new Error(`Port ${port} ist belegt`);
+}
+
+function lauscht(host: string, port: number): Promise<boolean> {
+	return new Promise((fertig) => {
+		const socket = connect({ host, port });
+		socket.once('error', () => fertig(false));
+		socket.once('connect', () => {
+			socket.destroy();
+			fertig(true);
+		});
+	});
+}
+
+export function datenbankPfadLesen(): string {
+	const pfad = process.env.DATENBANK_PFAD ?? './daten/bohnzo.sqlite';
+	if (pfad !== pfad.trim() || pfad === ':memory:' || !kannDateiSein(pfad)) {
+		throw new Error(`DATENBANK_PFAD muss eine Datei nennen, ist aber „${pfad}“`);
+	}
+	return pfad;
+}
+
+function kannDateiSein(pfad: string): boolean {
+	if (/(^|\/)\.{0,2}$/.test(pfad) || istVerzeichnis(pfad)) return false;
+	let ordner = dirname(resolve(pfad));
+	while (!existsSync(ordner)) ordner = dirname(ordner);
+	return istVerzeichnis(ordner);
+}
+
+function istVerzeichnis(pfad: string): boolean {
+	return existsSync(pfad) && statSync(pfad).isDirectory();
+}

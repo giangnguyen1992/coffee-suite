@@ -4,6 +4,9 @@ node_modules
 
 /.svelte-kit
 /build
+/daten
+/e2e/.daten
+/test-results
 
 .DS_Store
 

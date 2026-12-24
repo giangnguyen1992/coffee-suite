@@ -1,0 +1,19 @@
+import { defineConfig, devices } from '@playwright/test';
+import { envDateiLaden, portLesen } from './src/lib/server/umgebung';
+
+envDateiLaden();
+const port = portLesen('PLAYWRIGHT_PORT', 4173);
+const datenbank = `e2e/.daten/${port}.sqlite`;
+
+export default defineConfig({
+	testDir: 'e2e',
+	outputDir: `test-results/${port}`,
+	forbidOnly: !!process.env.CI,
+	use: { baseURL: `http://localhost:${port}`, ...devices['Desktop Chrome'] },
+	webServer: {
+		command: `rm -f ${datenbank}* && pnpm dev`,
+		port,
+		reuseExistingServer: false,
+		env: { PORT: String(port), DATENBANK_PFAD: datenbank }
+	}
+});
