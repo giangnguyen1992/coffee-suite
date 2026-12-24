@@ -2,7 +2,7 @@ import { existsSync, statSync } from 'node:fs';
 import { connect } from 'node:net';
 import { dirname, resolve } from 'node:path';
 
-const ECHTE_FELLOW = 'https://l8qtmnc692.execute-api.us-west-2.amazonaws.com';
+export const ECHTE_FELLOW = 'https://l8qtmnc692.execute-api.us-west-2.amazonaws.com';
 
 export function envDateiLaden(): void {
 	if (existsSync('.env')) process.loadEnvFile('.env');

@@ -1,7 +1,7 @@
 import { CUSTOM_FOLDER } from 'fellow-es1';
 import { bereichPruefen, grenzenPruefen, type Grenzverstoss } from '#lib/maschinengrenzen.ts';
 import { fellowAdresseLesen } from '../umgebung';
-import type { Fellow, Profil, Stand } from './fellow';
+import { naechsteVersion, type Fellow, type Profil, type Stand } from './fellow';
 import {
 	antippenMerken,
 	fellowIdLesen,
@@ -123,10 +123,6 @@ function profilFinden({ profile }: Stand, id: string | null): Profil | undefined
 			!profil.deletedAt &&
 			(profil.folder === undefined || profil.folder === CUSTOM_FOLDER)
 	);
-}
-
-function naechsteVersion({ hoechsteVersion }: Stand, jetzt: Date): number {
-	return Math.max(hoechsteVersion + 1, Math.floor(jetzt.getTime() / 1000));
 }
 
 async function abwarten(

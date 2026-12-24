@@ -235,6 +235,10 @@ export async function fellowVerbinden({
 	};
 }
 
+export function naechsteVersion({ hoechsteVersion }: Stand, jetzt: Date): number {
+	return Math.max(hoechsteVersion + 1, Math.floor(jetzt.getTime() / 1000));
+}
+
 function ueberlesen(): void {}
 
 function istAbgelaufen(fehler: unknown): boolean {

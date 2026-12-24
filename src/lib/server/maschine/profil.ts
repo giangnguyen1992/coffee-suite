@@ -80,6 +80,12 @@ export function entspricht(profil: Record<string, unknown>, soll: Sollprofil): b
 	});
 }
 
+export function abweichendeFelder(profil: Record<string, unknown>, soll: Sollprofil): string[] {
+	return Object.entries(soll)
+		.filter(([feld, wert]) => !enthaelt(profil[feld], wert))
+		.map(([feld]) => feld);
+}
+
 function enthaelt(ist: unknown, soll: unknown): boolean {
 	if (typeof soll !== 'object' || soll === null) return ist === soll;
 	if (typeof ist !== 'object' || ist === null) return false;

@@ -14,6 +14,7 @@
 		"test": "vp test",
 		"test:e2e": "playwright test",
 		"fellow": "node src/simulierte-fellow/starten.ts",
+		"abgleich": "node src/abgleich/starten.ts",
 		"messen": "vp build --mode messen --logLevel error && node messen/messen.ts"
 	},
 	"dependencies": {
