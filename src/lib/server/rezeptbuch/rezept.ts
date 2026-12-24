@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
 import { offenePackung } from './packung';
+import { GUELTIG, vergleichsShot } from './shot';
 import { artVon, startwerte } from './startwerte';
 import {
 	druckverlaufSchema,
@@ -50,6 +51,8 @@ const zugehoerigkeit = z.object({
 	getraenk: getraenkSchema
 });
 
+const OHNE_QUELLE = { startRezeptversionId: null, mahlgradAbstand: 0 };
+
 export function rezept({ kuerzel, bohneId, getraenk }: Rezeptwahl) {
 	const zeile = datenbank()
 		.prepare(
@@ -69,7 +72,8 @@ export function rezept({ kuerzel, bohneId, getraenk }: Rezeptwahl) {
 			...beste,
 			ertrag: Math.round(ohneRechenrest(beste.dosis * beste.verhaeltnis * 10)) / 10,
 			mahlgrad: grundwert === null ? null : ohneRechenrest(grundwert + mahlgradAbstand)
-		}
+		},
+		vergleichsShot: vergleichsShot(beste.id)
 	};
 }
 
@@ -158,19 +162,23 @@ function kopieFinden(wahl: Rezeptwahl) {
 	const zeile = datenbank()
 		.prepare(
 			`SELECT rezept.id AS rezeptId,
-				iif(kuerzel = @kuerzel, 'eigenes-milchgetraenk', 'andere-person') AS herkunft
-			FROM rezept JOIN person ON person.id = person_id
+				iif(kuerzel = @kuerzel, 'eigenes-milchgetraenk', 'andere-person') AS startherkunft
+			FROM rezept
+			JOIN person ON person.id = person_id
+			JOIN rezeptversion ON rezept_id = rezept.id
+			LEFT JOIN shot ON shot.rezeptversion_id = rezeptversion.id AND ${GUELTIG}
 			WHERE bohne_id = @bohneId AND iif(
 				kuerzel = @kuerzel,
 				getraenk <> 'espresso' AND @getraenk <> 'espresso',
 				getraenk = @getraenk
 			)
-			ORDER BY kuerzel = @kuerzel DESC, angelegt_am DESC, rezept.id DESC LIMIT 1`
+			ORDER BY kuerzel = @kuerzel DESC, shot.zeitpunkt DESC, shot.rowid DESC,
+				rezept.angelegt_am DESC, rezept.id DESC LIMIT 1`
 		)
 		.get(wahl);
 	if (!zeile) return null;
-	const { rezeptId, herkunft } = z
-		.object({ rezeptId: z.number(), herkunft: herkunftSchema })
+	const { rezeptId, startherkunft: herkunft } = z
+		.object({ rezeptId: z.number(), startherkunft: herkunftSchema })
 		.parse(zeile);
 	const { id, dosis, verhaeltnis, temperatur, druckverlauf, mahlgradAbstand } =
 		besteRezeptversion(rezeptId);
@@ -212,5 +220,3 @@ function tabelleLesen({ bohneId, getraenk }: Rezeptwahl) {
 		begruendung: null
 	};
 }
-
-const OHNE_QUELLE = { startRezeptversionId: null, mahlgradAbstand: 0 };

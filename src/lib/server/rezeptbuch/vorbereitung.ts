@@ -62,9 +62,21 @@ export function startvorschlagAnlegen(
 		.run({ bohneId, art, ...werte, druckverlauf: JSON.stringify(druckverlauf), begruendung });
 }
 
+export const MUTIG = {
+	dosis: 16.5,
+	verhaeltnis: 2.3,
+	temperatur: 95,
+	druckverlauf: {
+		vorbruehen: null,
+		stufen: [{ druck: 6, dauer: 33 }],
+		abfall: { dauer: 7, druck: 2 }
+	},
+	abstand: 1.5
+};
+
 export function neueBeste(
 	vorgaengerId: number,
-	{ druckverlauf, ...werte }: Werte & { abstand: number }
+	{ druckverlauf, ...werte }: Werte & { abstand: number } = MUTIG
 ): number {
 	const { lastInsertRowid } = datenbank()
 		.prepare(
@@ -75,8 +87,8 @@ export function neueBeste(
 			FROM rezeptversion WHERE id = @vorgaengerId`
 		)
 		.run({
-			vorgaengerId,
 			...werte,
+			vorgaengerId,
 			druckverlauf: JSON.stringify(druckverlauf),
 			am: JETZT.toISOString()
 		});
@@ -94,10 +106,40 @@ export function rezeptLesen(kuerzel: string, bohneId: number, getraenk: Getraenk
 	return gelesen;
 }
 
+export function tippen(
+	kuerzel: string,
+	bohneId: number,
+	getraenk: Getraenk,
+	weiteres: { rezeptversionId?: number; uebernehmen?: number; jetzt?: Date } = {}
+) {
+	return bestellen({ kuerzel, bohneId, getraenk, jetzt: JETZT, ...weiteres });
+}
+
+export function bestellt(...eingabe: Parameters<typeof tippen>) {
+	const versuch = tippen(...eingabe);
+	if (versuch.ergebnis !== 'bestellt') throw new Error(`Es kam ${versuch.ergebnis}`);
+	return versuch.bestellung;
+}
+
 export function erstesRezept(kuerzel: string, bohneId: number, getraenk: Getraenk) {
-	const versuch = bestellen({ kuerzel, bohneId, getraenk, jetzt: JETZT });
+	const versuch = tippen(kuerzel, bohneId, getraenk);
 	if (versuch.ergebnis === 'besetzt') {
-		bestellen({ kuerzel, bohneId, getraenk, uebernehmen: versuch.bestellung.id, jetzt: JETZT });
+		bestellt(kuerzel, bohneId, getraenk, { uebernehmen: versuch.bestellung.id });
 	}
 	return rezeptLesen(kuerzel, bohneId, getraenk);
+}
+
+export const VON_HAND = {
+	mahlgrad: 21,
+	dosis: 18,
+	ertrag: null,
+	laufzeit: null,
+	sekundenDisplay: null,
+	werteVon: 'hand',
+	kurve: null,
+	quelle: 'claude'
+} as const;
+
+export function verunglueckt(shotId: string): void {
+	datenbank().prepare('UPDATE shot SET verunglueckt = 1 WHERE id = ?').run(shotId);
 }

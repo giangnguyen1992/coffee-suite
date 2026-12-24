@@ -3,26 +3,21 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { datenbank, datenbankStarten } from '../datenbank';
-import { bestellen, bestellungBeenden, rezept, ueberblick, type Getraenk } from './index';
-import { JETZT, MINUTE, nach, neueBeste, offeneBohne, rezeptLesen, STUNDE } from './vorbereitung';
+import { bestellungBeenden, rezept, shotEintragen, ueberblick } from './index';
+import {
+	bestellt,
+	JETZT,
+	MINUTE,
+	nach,
+	neueBeste,
+	offeneBohne,
+	STUNDE,
+	tippen,
+	VON_HAND
+} from './vorbereitung';
 
 beforeEach(() => datenbankStarten(':memory:'));
 afterEach(() => datenbank().close());
-
-function tippen(
-	kuerzel: string,
-	bohneId: number,
-	getraenk: Getraenk,
-	weiteres: { rezeptversionId?: number; uebernehmen?: number; jetzt?: Date } = {}
-) {
-	return bestellen({ kuerzel, bohneId, getraenk, jetzt: JETZT, ...weiteres });
-}
-
-function bestellt(...eingabe: Parameters<typeof tippen>) {
-	const versuch = tippen(...eingabe);
-	if (versuch.ergebnis !== 'bestellt') throw new Error(`Es kam ${versuch.ergebnis}`);
-	return versuch.bestellung;
-}
 
 function offen(jetzt = JETZT) {
 	return Object.fromEntries(
@@ -70,8 +65,7 @@ test('höchstens eine Bestellung ist aktiv, und jede verdrängte wartet auf eine
 	expect(offen()).toEqual({ G: [[espresso.id, 'aktiv']], H: alleWarten });
 
 	const alteVersion = espresso.rezeptversionId;
-	const { mahlgrad: _, ...werte } = rezeptLesen('G', bohneId, 'espresso').beste;
-	const neueVersion = neueBeste(alteVersion, { ...werte, abstand: 1 });
+	const neueVersion = neueBeste(alteVersion);
 	const spaeter = { jetzt: nach(MINUTE) };
 	expect(bestellt('G', bohneId, 'espresso', spaeter)).toEqual({
 		...espresso,
@@ -138,5 +132,17 @@ test('„Gab keinen“ beendet die aktive und jede wartende Bestellung, sonst ke
 	const giangs = bestellt('G', bohneId, 'latte');
 	expect(beenden(flat.id)).toBe('gab-keinen');
 	expect(offen()).toEqual({ G: [[giangs.id, 'aktiv']], H: [] });
+
+	const { rezeptversionId, packungId } = giangs;
+	shotEintragen({
+		...VON_HAND,
+		id: 'hand',
+		bestellungId: giangs.id,
+		rezeptversionId,
+		packungId,
+		zeitpunkt: JETZT,
+		jetzt: JETZT
+	});
+	expect(beenden(giangs.id)).toBe('shot');
 	expect(() => beenden(999)).toThrow('999');
 });

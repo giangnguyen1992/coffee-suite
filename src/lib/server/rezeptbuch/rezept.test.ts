@@ -1,15 +1,17 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { datenbank, datenbankStarten } from '../datenbank';
-import { bestellen, packungOeffnen, packungSpeichern, rezept } from './index';
+import { packungOeffnen, packungSpeichern, rezept } from './index';
 import {
 	bohneAnlegen,
 	erstesRezept,
 	grundwertSetzen,
 	JETZT,
+	MUTIG,
 	neueBeste,
 	offeneBohne,
 	rezeptLesen,
 	startvorschlagAnlegen,
+	tippen,
 	type Werte
 } from './vorbereitung';
 
@@ -19,24 +21,25 @@ afterEach(() => datenbank().close());
 test('eine neue Bohne braucht nur eine geöffnete Packung, je Bohne ist höchstens eine offen', () => {
 	const bohneId = bohneAnlegen();
 	const packungId = packungSpeichern({ bohneId, roestdatum: '2026-12-01', jetzt: JETZT });
-	const tippen = () => bestellen({ kuerzel: 'G', bohneId, getraenk: 'latte', jetzt: JETZT });
+	const latteTippen = () => tippen('G', bohneId, 'latte');
 
-	expect(tippen()).toEqual({ ergebnis: 'keine-offene-packung' });
+	expect(latteTippen()).toEqual({ ergebnis: 'keine-offene-packung' });
 	expect(rezept({ kuerzel: 'G', bohneId, getraenk: 'latte' })).toBeNull();
 
 	expect(packungOeffnen({ packungId, jetzt: JETZT })).toBe('geoeffnet');
-	expect(tippen()).toMatchObject({ ergebnis: 'bestellt', bestellung: { packungId } });
+	expect(latteTippen()).toMatchObject({ ergebnis: 'bestellt', bestellung: { packungId } });
 	expect(rezeptLesen('G', bohneId, 'latte').beste.mahlgrad).toBeNull();
 
 	const zweite = packungSpeichern({ bohneId, jetzt: JETZT });
 	expect(packungOeffnen({ packungId: zweite, jetzt: JETZT })).toBe('andere-offen');
-	expect(tippen()).toMatchObject({ ergebnis: 'bestellt', bestellung: { packungId } });
+	expect(latteTippen()).toMatchObject({ ergebnis: 'bestellt', bestellung: { packungId } });
 	expect(packungOeffnen({ packungId, jetzt: JETZT })).toBe('geoeffnet');
 
 	const andere = offeneBohne();
-	expect(
-		bestellen({ kuerzel: 'G', bohneId: andere.bohneId, getraenk: 'latte', jetzt: JETZT })
-	).toMatchObject({ ergebnis: 'bestellt', bestellung: { packungId: andere.packungId } });
+	expect(tippen('G', andere.bohneId, 'latte')).toMatchObject({
+		ergebnis: 'bestellt',
+		bestellung: { packungId: andere.packungId }
+	});
 });
 
 const VON_CLAUDE: Record<'milch' | 'espresso', Werte> = {
@@ -59,18 +62,6 @@ const VON_CLAUDE: Record<'milch' | 'espresso', Werte> = {
 		temperatur: 93,
 		druckverlauf: { vorbruehen: null, stufen: [{ druck: 7, dauer: 28 }], abfall: null }
 	}
-};
-
-const MUTIG = {
-	dosis: 16.5,
-	verhaeltnis: 2.3,
-	temperatur: 95,
-	druckverlauf: {
-		vorbruehen: null,
-		stufen: [{ druck: 6, dauer: 33 }],
-		abfall: { dauer: 7, druck: 2 }
-	},
-	abstand: 1.5
 };
 
 test('das erste Rezept nimmt eigenes Milchgetränk, andere Person, Claude, Tabelle', () => {
@@ -122,45 +113,27 @@ test('das erste Rezept nimmt eigenes Milchgetränk, andere Person, Claude, Tabel
 
 test('ohne Vorbild gelten die Startwerte zum Röstgrad', () => {
 	const vorbruehen = { dauer: 5, druck: 3, durchfluss: 4.5 };
-	const tabelle = {
-		hell: {
-			temperatur: 94,
-			ertrag: { 'flat-white': 36, espresso: 45 },
-			verhaeltnis: { 'flat-white': 2, espresso: 2.5 },
-			druckverlauf: {
-				vorbruehen,
-				stufen: [{ druck: 9, dauer: 20 }],
-				abfall: { dauer: 5, druck: 3 }
-			}
-		},
-		mittel: {
-			temperatur: 92,
-			ertrag: { 'flat-white': 32.4, espresso: 36 },
-			verhaeltnis: { 'flat-white': 1.8, espresso: 2 },
-			druckverlauf: { vorbruehen, stufen: [{ druck: 9, dauer: 25 }], abfall: null }
-		},
-		dunkel: {
-			temperatur: 90,
-			ertrag: { 'flat-white': 27, espresso: 36 },
-			verhaeltnis: { 'flat-white': 1.5, espresso: 2 },
-			druckverlauf: { vorbruehen: null, stufen: [{ druck: 8, dauer: 27 }], abfall: null }
-		}
+	const hell = {
+		vorbruehen,
+		stufen: [{ druck: 9, dauer: 20 }],
+		abfall: { dauer: 5, druck: 3 }
 	};
-	for (const roestgrad of ['hell', 'mittel', 'dunkel'] as const) {
+	const mittel = { vorbruehen, stufen: [{ druck: 9, dauer: 25 }], abfall: null };
+	const dunkel = { vorbruehen: null, stufen: [{ druck: 8, dauer: 27 }], abfall: null };
+	const tabelle = [
+		['hell', 'flat-white', 94, 2, 36, hell],
+		['hell', 'espresso', 94, 2.5, 45, hell],
+		['mittel', 'cappuccino', 92, 1.8, 32.4, mittel],
+		['mittel', 'espresso', 92, 2, 36, mittel],
+		['dunkel', 'latte', 90, 1.5, 27, dunkel],
+		['dunkel', 'espresso', 90, 2, 36, dunkel]
+	] as const;
+	for (const [roestgrad, getraenk, temperatur, verhaeltnis, ertrag, druckverlauf] of tabelle) {
 		const { bohneId } = offeneBohne(roestgrad);
-		const { temperatur, druckverlauf, ertrag, verhaeltnis } = tabelle[roestgrad];
-		for (const getraenk of ['flat-white', 'espresso'] as const) {
-			expect(erstesRezept('G', bohneId, getraenk), `${roestgrad} ${getraenk}`).toMatchObject({
-				herkunft: 'tabelle',
-				beste: {
-					dosis: 18,
-					verhaeltnis: verhaeltnis[getraenk],
-					ertrag: ertrag[getraenk],
-					temperatur,
-					druckverlauf
-				}
-			});
-		}
+		expect(erstesRezept('G', bohneId, getraenk), `${roestgrad} ${getraenk}`).toMatchObject({
+			herkunft: 'tabelle',
+			beste: { dosis: 18, temperatur, verhaeltnis, ertrag, druckverlauf }
+		});
 	}
 });
 

@@ -5,6 +5,8 @@ export { bestellen, bestellungBeenden, type Bestellergebnis, type Bestellung } f
 export { packungOeffnen, packungSpeichern } from './packung';
 export { figurSchema, figurWaehlen } from './person';
 export { rezept } from './rezept';
+export { shot, shotAendern, shotSchema, verlauf, type Eintrag, type Shot } from './shot';
+export { shotEintragen, type Shotergebnis } from './shotEintragen';
 export {
 	druckverlaufSchema,
 	getraenkSchema,
