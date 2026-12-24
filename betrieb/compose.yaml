@@ -1,0 +1,24 @@
+name: ${BOHNZO_NAME:-bohnzo}
+
+services:
+  app:
+    image: ${BOHNZO_IMAGE:-ghcr.io/giangnguyen1992/bohnzo}:${BOHNZO_COMMIT:?fehlt}
+    container_name: ${BOHNZO_NAME:-bohnzo}-app
+    restart: unless-stopped
+    environment:
+      ORIGIN: https://bohnzo.giangnguyen.de
+    env_file:
+      - path: .env
+        format: raw
+    volumes:
+      - daten:/app/daten
+    networks:
+      - edge
+
+volumes:
+  daten:
+
+networks:
+  edge:
+    external: true
+    name: ${BOHNZO_NETZ:-edge}

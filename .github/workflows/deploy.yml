@@ -1,0 +1,102 @@
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Commit von main, leer für den jüngsten
+        type: string
+        required: false
+
+permissions: {}
+
+concurrency:
+  group: server
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/giangnguyen1992/bohnzo
+
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      commit: ${{ steps.commit.outputs.commit }}
+    steps:
+      - name: Nur von main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo '::error::Deploy startet nur vom Branch main.'
+          exit 1
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - id: commit
+        env:
+          GEWUENSCHT: ${{ inputs.commit }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          commit=$(node betrieb/commit-pruefen.ts "$GEWUENSCHT")
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          echo "Deploy von \`$commit\`" >> "$GITHUB_STEP_SUMMARY"
+
+  bauen:
+    needs: pruefen
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      COMMIT: ${{ needs.pruefen.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.pruefen.outputs.commit }}
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN"
+      - run: |
+          if antwort=$(docker manifest inspect "$IMAGE:$COMMIT" 2>&1); then
+            echo "$IMAGE:$COMMIT gibt es schon."
+            exit
+          fi
+          case $antwort in
+            *unknown* | *'not found'* | *denied*) ;;
+            *)
+              echo "::error::GHCR antwortet nicht wie erwartet: $antwort"
+              exit 1
+              ;;
+          esac
+          docker build --build-arg COMMIT="$COMMIT" --tag "$IMAGE:$COMMIT" .
+          docker push "$IMAGE:$COMMIT"
+
+  deployen:
+    needs: [pruefen, bauen]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      COMMIT: ${{ needs.pruefen.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.pruefen.outputs.commit }}
+      - env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_HOST_KEY: ${{ secrets.VPS_HOST_KEY }}
+        run: |
+          [[ $COMMIT =~ ^[0-9a-f]{40}$ ]]
+          tar -c betrieb | betrieb/per-ssh.sh "
+            skripte=\$(mktemp -d) && tar -x -C \"\$skripte\" &&
+            cd /opt/bohnzo && \"\$skripte/betrieb/deploy.sh\" $COMMIT
+            ergebnis=\$?
+            rm -r \"\$skripte\"
+            exit \$ergebnis"

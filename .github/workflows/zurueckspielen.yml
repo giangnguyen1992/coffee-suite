@@ -1,0 +1,46 @@
+name: Zurückspielen
+
+on:
+  workflow_dispatch:
+    inputs:
+      kopie:
+        description: Name der Kopie, leer für die Liste
+        type: string
+        required: false
+
+permissions: {}
+
+concurrency:
+  group: server
+  cancel-in-progress: false
+
+jobs:
+  zurueckspielen:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      KOPIE: ${{ inputs.kopie }}
+    steps:
+      - name: Nur von main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo '::error::Zurückspielen startet nur vom Branch main.'
+          exit 1
+      - uses: actions/checkout@v7
+      - env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_HOST_KEY: ${{ secrets.VPS_HOST_KEY }}
+        run: |
+          if [[ ! $KOPIE ]]; then
+            liste=$(betrieb/per-ssh.sh 'cd /opt/bohnzo && betrieb/zurueckspielen.sh')
+            printf '%s\n' "$liste"
+            printf '### Kopien\n\n```\n%s\n```\n' "$liste" >> "$GITHUB_STEP_SUMMARY"
+          elif [[ $KOPIE =~ ^[a-zA-Z0-9-]+\.sqlite$ ]]; then
+            betrieb/per-ssh.sh "cd /opt/bohnzo && betrieb/zurueckspielen.sh $KOPIE"
+          else
+            echo '::error::Der Name einer Kopie besteht aus Buchstaben, Ziffern und „-“ und endet auf .sqlite.'
+            exit 1
+          fi
