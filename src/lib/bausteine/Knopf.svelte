@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 
-	type Ziel = { href: string } | { type: 'submit' } | { onclick: () => void };
+	type Ziel = { href: string } | { type: 'submit' } | { onclick: () => void; gesperrt?: boolean };
 
 	let { children, ...ziel }: { children: Snippet } & Ziel = $props();
 </script>
@@ -11,7 +11,16 @@
 {:else if 'type' in ziel}
 	<button class="knopf" type="submit">{@render bild()}</button>
 {:else}
-	<button class="knopf" type="button" onclick={ziel.onclick}>{@render bild()}</button>
+	<button
+		class="knopf"
+		type="button"
+		aria-disabled={ziel.gesperrt}
+		onclick={() => {
+			if (!ziel.gesperrt) ziel.onclick();
+		}}
+	>
+		{@render bild()}
+	</button>
 {/if}
 
 {#snippet bild()}
@@ -34,6 +43,11 @@
 		cursor: pointer;
 		touch-action: manipulation;
 		-webkit-tap-highlight-color: transparent;
+	}
+
+	.knopf[aria-disabled='true'] {
+		opacity: 0.5;
+		cursor: default;
 	}
 
 	.bild {
@@ -79,15 +93,15 @@
 		transform: translateY(0.5rem);
 	}
 
-	.knopf:active {
+	.knopf:active:not([aria-disabled='true']) {
 		--biss: 1;
 	}
 
-	.knopf:active .bild {
+	.knopf:active:not([aria-disabled='true']) .bild {
 		transform: translateY(0.375rem);
 	}
 
-	.knopf:active .bild::after {
+	.knopf:active:not([aria-disabled='true']) .bild::after {
 		transform: translateY(0.125rem);
 	}
 

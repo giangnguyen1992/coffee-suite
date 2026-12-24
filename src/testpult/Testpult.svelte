@@ -4,6 +4,8 @@
 	import { FIGUREN, STIMMUNGEN, type Stimmung } from '#lib/figuren.ts';
 	import { BEISPIELSTAENDE } from './beispielstaende';
 	import { laden } from './testpult.remote';
+	import Waagenpult from './Waagenpult.svelte';
+	import Waehler from './Waehler.svelte';
 
 	type Auftrag = { status: 'laeuft' | 'geladen' | 'gescheitert'; name: string };
 
@@ -64,15 +66,15 @@
 		</div>
 	</section>
 
+	<Waagenpult />
+
 	<section aria-labelledby="schau">
 		<h2 id="schau">Figurenschau</h2>
-		<div class="stimmungen">
-			{#each STIMMUNGEN as wahl (wahl)}
-				<button type="button" aria-pressed={wahl === stimmung} onclick={() => (stimmung = wahl)}>
-					{STIMMUNGSNAMEN[wahl]}
-				</button>
-			{/each}
-		</div>
+		<Waehler
+			name="Stimmung"
+			optionen={STIMMUNGEN.map((wert) => ({ wert, name: STIMMUNGSNAMEN[wert] }))}
+			bind:wert={stimmung}
+		/>
 		<ul class="schau">
 			{#each FIGUREN as { figur, name } (figur)}
 				<li>
@@ -128,28 +130,6 @@
 
 		& a {
 			color: inherit;
-		}
-	}
-
-	.stimmungen {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.75rem;
-
-		& button {
-			min-height: 3rem;
-			padding: 0 1.25rem;
-			border: 0.1875rem solid currentColor;
-			border-radius: 3rem;
-			background: none;
-			color: inherit;
-			font: 700 1.125rem var(--text);
-			cursor: pointer;
-		}
-
-		& [aria-pressed='true'] {
-			background: var(--haupt);
-			color: var(--auf-haupt);
 		}
 	}
 

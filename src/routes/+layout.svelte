@@ -7,8 +7,22 @@
 	import Ladeanzeige from '#lib/bausteine/Ladeanzeige.svelte';
 	import NeueVersion from '#lib/bausteine/NeueVersion.svelte';
 	import { browserfehlerSchicken } from '#lib/browserfehler.ts';
+	import { echteQuelle } from '#lib/waage/quelle.ts';
+	import { waageErzeugen, waageSetzen } from '#lib/waage/waage.svelte.ts';
 
 	let { children } = $props();
+
+	const waage = waageErzeugen();
+	waageSetzen(waage);
+	const istGesperrt = $derived(page.route.id === '/passwort');
+
+	$effect(waageAnschliessen);
+
+	function waageAnschliessen() {
+		if (istGesperrt) return;
+		waage.anschliessen(echteQuelle());
+		return waage.trennen;
+	}
 </script>
 
 <svelte:window
@@ -18,6 +32,7 @@
 		}
 	}}
 	onunhandledrejection={({ reason }) => browserfehlerSchicken(reason)}
+	onfocus={waage.zurueckImFenster}
 />
 
 <main class={{ 'mit-platz': page.error && updated.current }}>{@render children()}</main>

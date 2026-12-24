@@ -22,6 +22,8 @@ pnpm messen                                           # die vier Grenzwerte mess
 
 Unter `/testpult` lädt `pnpm dev` fertige Beispielstände und zeigt alle Figuren in allen Stimmungen. Laden ersetzt ohne Nachfrage alles in der Datei aus `DATENBANK_PFAD`. Ohne eigene Angabe benutzt auch `pnpm start` diese Datei.
 
+Der Abschnitt „Waage“ spielt die Kurven aus `src/lib/waage/kurven/` ab, als kämen sie von einer echten Waage. „Anhalten“ schließt wieder die echte an.
+
 Ein neues Modul ergänzt seine Beispiele in `src/testpult/laden.ts`, und zwar nur über die Aufrufe der Module. Was der Stand dann enthält, steht in `src/testpult/beispielstaende.ts`. Zeiten rechnest du relativ zu jetzt und reichst sie in die Aufrufe hinein, denn feste Zeiten veralten.
 
 Der Build enthält das Testpult nicht. Nach `pnpm build` findet dieser Befehl nichts:
