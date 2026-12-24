@@ -9,15 +9,16 @@
 	let {
 		children,
 		leise = false,
+		klein = false,
 		...ziel
-	}: { children: Snippet; leise?: boolean } & Ziel = $props();
+	}: { children: Snippet; leise?: boolean; klein?: boolean } & Ziel = $props();
 </script>
 
 {#if 'href' in ziel}
-	<a class={['knopf', { leise }]} href={ziel.href}>{@render bild()}</a>
+	<a class={['knopf', { leise, klein }]} href={ziel.href}>{@render bild()}</a>
 {:else if 'type' in ziel}
 	<button
-		class={['knopf', { leise }]}
+		class={['knopf', { leise, klein }]}
 		type="submit"
 		name={ziel.name}
 		value={ziel.value}
@@ -27,7 +28,7 @@
 	</button>
 {:else}
 	<button
-		class={['knopf', { leise }]}
+		class={['knopf', { leise, klein }]}
 		type="button"
 		aria-disabled={ziel.gesperrt}
 		onclick={() => {
@@ -155,5 +156,14 @@
 		.leise {
 			min-height: 5rem;
 		}
+	}
+
+	.knopf.klein {
+		--groesse-knopf: 1.25rem;
+		min-height: 3rem;
+	}
+
+	.klein .bild {
+		padding: 0 1.125rem;
 	}
 </style>

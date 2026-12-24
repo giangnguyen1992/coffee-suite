@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { afterNavigate } from '$app/navigation';
+	import Bohnenkarte from '#lib/bausteine/Bohnenkarte.svelte';
 	import Knopf from '#lib/bausteine/Knopf.svelte';
-	import Regalkarte from '#lib/bausteine/Regalkarte.svelte';
 	import Zurueck from '#lib/bausteine/Zurueck.svelte';
 	import { suchen } from '#lib/bohnenkatalog.remote.ts';
 	import { neuLadenWennGesperrt } from '#lib/gesperrt.ts';
@@ -14,6 +14,7 @@
 
 	const anfrage = suchen();
 	let bohnen = $state.raw(await anfrage);
+	let umgedrehte = $state<number>();
 
 	const faecher = $derived(
 		FAECHER.map((fach) => ({
@@ -24,7 +25,13 @@
 
 	afterNavigate(({ from, to }) => {
 		if (from && from.route.id !== to?.route.id) void auffrischen();
+		if (from && to?.url.hash) fokusZeigen(document.getElementById(to.url.hash.slice(1)));
 	});
+
+	function fokusZeigen(karte: HTMLElement | null) {
+		karte?.blur();
+		karte?.focus({ focusVisible: true, preventScroll: true });
+	}
 
 	async function auffrischen() {
 		try {
@@ -60,7 +67,19 @@
 			<h2 id="fach-{zustand}">{titel}</h2>
 			<ul>
 				{#each inhalt as bohne (bohne.id)}
-					<li><Regalkarte {bohne} /></li>
+					<li>
+						<Bohnenkarte
+							{bohne}
+							umgedreht={bohne.id === umgedrehte}
+							onumdrehen={(umgedreht) => {
+								umgedrehte = umgedreht ? bohne.id : undefined;
+							}}
+						>
+							{#snippet knoepfe()}
+								<Knopf klein leise href="/bohnen/{bohne.id}">Bild</Knopf>
+							{/snippet}
+						</Bohnenkarte>
+					</li>
 				{/each}
 			</ul>
 		</section>
