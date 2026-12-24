@@ -14,6 +14,7 @@ pnpm test                                             # testen
 pnpm test:e2e                                         # im Browser testen, mit eigenem Server und frischer Datenbank
 pnpm build                                            # bauen, nach build/
 pnpm start                                            # das gebaute Ergebnis starten, auf http://localhost:3000
+pnpm messen                                           # die vier Grenzwerte messen, dauert eine Minute
 ```
 
 ## Testpult
@@ -28,17 +29,36 @@ Der Build enthält das Testpult nicht. Nach `pnpm build` findet dieser Befehl ni
 grep -ril testpult build
 ```
 
+## Messen
+
+`pnpm messen` baut die App mit Testpult nach `.svelte-kit/messen` und misst sie in Google Chrome, mit sechsfach gedrosseltem Prozessor und eigener Datenbank. Ein gerissener Grenzwert endet mit Exit-Code 1. Neue Seiten ergänzen ihren Messpunkt in `messen/messpunkte.ts`.
+
+## Betrieb
+
+Wie man deployt, eine Kopie zurückspielt und den Server einrichtet, steht in [`betrieb/README.md`](betrieb/README.md).
+
 ## Umgebung
 
 | Variable | Gilt für | Sonst |
 |---|---|---|
 | `PORT` | `pnpm dev` und `pnpm start` | 5173 und 3000 |
 | `PLAYWRIGHT_PORT` | den Server, den `pnpm test:e2e` startet | 4173 |
+| `MESSEN_PORT` | den Server, den `pnpm messen` startet | 4373 |
 | `DATENBANK_PFAD` | die SQLite-Datei von `pnpm dev` und `pnpm start` | `./daten/bohnzo.sqlite` |
 | `HAUSHALTSPASSWORT` | das Passwort, mit dem man ein Gerät freischaltet | Pflicht |
 | `COOKIE_SCHLUESSEL` | die Signatur der Cookies, mindestens 32 Zeichen, etwa aus `openssl rand -base64 32` | Pflicht |
 | `MCP_SCHLUESSEL` | den Schlüssel, mit dem Claude `/mcp` öffnet, mindestens 32 Zeichen aus `A–Z a–z 0–9 - . _ ~ + /`, am Ende auch `=`. Nimm einen eigenen Wert, etwa aus `openssl rand -base64 32`, nicht das Haushaltspasswort. | Pflicht |
 | `ORIGIN` | die Adresse von `pnpm start` ohne HTTPS davor, `http://localhost:<PORT>`. Ohne sie lehnt SvelteKit das Passwortformular mit 403 ab. | leer |
+| `SENTRY_DSN` | die Meldung unerwarteter Fehler an Sentry, nur auf dem Server | leer, dann wird nichts gemeldet |
+| `BOHNZO_ORT` | den Ort, an dem die App läuft: `server` oder gar nicht gesetzt. Das Image setzt ihn. | leer |
+| `FELLOW_HOST` | die simulierte Fellow, erst ab #55 | leer |
+
+Welche Fellow die App benutzt, entscheidet der Ort, nicht die Variable:
+
+| Ort | Fellow |
+|---|---|
+| `BOHNZO_ORT=server` | die echte, `FELLOW_HOST` darf nicht gesetzt sein, auch nicht leer |
+| überall sonst | nur die simulierte unter `FELLOW_HOST`. Fehlt die Variable, spricht die App mit keiner Fellow. |
 
 Die Werte kommen aus der Shell oder aus einer `.env` nach dem Muster von `.env.example`, die Shell geht vor. `pnpm dev` und `pnpm start` brechen ohne die drei Pflichtwerte ab, `pnpm test:e2e` bringt eigene mit.
 

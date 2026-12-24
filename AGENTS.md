@@ -16,3 +16,4 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 - **SQL** steht nur in den Modulen. Seiten, Remote Functions und MCP-Tools rufen Module auf.
 - **MCP-Code** importiert nie `theke` oder `maschine`: Claude legt nur Vorschläge ab, auf die Maschine kommt erst, was jemand in der App antippt.
 - **`{@html}`** ist verboten. Kein Werkzeug meldet es, deshalb achtet das Review darauf.
+- **Deploy und Zurückspielen** startet ein Agent nur nach Giangs Ja. Wie es geht, steht in `betrieb/README.md`.
