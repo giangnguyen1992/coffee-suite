@@ -1,12 +1,14 @@
 <script lang="ts">
-	import { isHttpError } from '@sveltejs/kit';
 	import { tick } from 'svelte';
 	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import Auswahl from '#lib/bausteine/Auswahl.svelte';
 	import Buehne from '#lib/bausteine/Buehne.svelte';
 	import FigurBild from '#lib/bausteine/Figur.svelte';
+	import Knopf from '#lib/bausteine/Knopf.svelte';
+	import Zurueck from '#lib/bausteine/Zurueck.svelte';
 	import type { Figur } from '#lib/figuren.ts';
+	import { neuLadenWennGesperrt } from '#lib/gesperrt.ts';
 	import { figurWaehlen, ueberblick } from '#lib/rezeptbuch.remote.ts';
 
 	const anfrage = ueberblick();
@@ -65,12 +67,6 @@
 		document.querySelector<HTMLElement>(`.mensch[data-kuerzel="${kuerzel}"]`)?.focus();
 	}
 
-	async function neuLadenWennGesperrt(fehler: unknown) {
-		if (!isHttpError(fehler, 401)) return;
-		location.reload();
-		await new Promise(() => {});
-	}
-
 	function auswahlOeffnen(kuerzel: string) {
 		suchend = kuerzel;
 		void auffrischen();
@@ -104,10 +100,7 @@
 		<div class={['start', { gewaehlt }]}>
 			<header>
 				{#if gewaehlt}
-					<a class="zurueck" href="/">
-						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5L7.5 12l7 7" /></svg>
-						Start
-					</a>
+					<Zurueck href="/">Start</Zurueck>
 					<h1
 						tabindex="-1"
 						{@attach (element: HTMLHeadingElement) => {
@@ -157,7 +150,20 @@
 	{/snippet}
 
 	{#snippet band()}
-		{#if !gewaehlt}<p>Tipp deine Figur an</p>{/if}
+		{#if !gewaehlt}
+			<div class="ansage">
+				<p>Tipp deine Figur an</p>
+				<Knopf href="/bohnen" leise>
+					<span class="mit-symbol">
+						<svg viewBox="0 0 24 24" aria-hidden="true">
+							<ellipse cx="12" cy="12" rx="6.2" ry="9" transform="rotate(32 12 12)" />
+							<path d="M8 18.5c1-3.5 6.5-6 7.7-13" />
+						</svg>
+						Bohnen
+					</span>
+				</Knopf>
+			</div>
+		{/if}
 	{/snippet}
 </Buehne>
 
@@ -199,26 +205,6 @@
 
 	h1:focus {
 		outline: none;
-	}
-
-	.zurueck {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		min-height: 3rem;
-		padding-right: 0.75rem;
-		color: inherit;
-		font-weight: 800;
-		text-decoration: none;
-
-		& svg {
-			width: 1.25em;
-			fill: none;
-			stroke: currentColor;
-			stroke-width: 2.6;
-			stroke-linecap: round;
-			stroke-linejoin: round;
-		}
 	}
 
 	.leute {
@@ -267,6 +253,28 @@
 
 		& path {
 			stroke-width: 15;
+		}
+	}
+
+	.ansage {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
+		text-wrap: balance;
+	}
+
+	.mit-symbol {
+		display: flex;
+		align-items: center;
+		gap: 0.375em;
+
+		& svg {
+			width: 1.25em;
+			fill: none;
+			stroke: currentColor;
+			stroke-width: 2.6;
+			stroke-linecap: round;
 		}
 	}
 

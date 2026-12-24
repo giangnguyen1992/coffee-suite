@@ -1,18 +1,33 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 
-	type Ziel = { href: string } | { type: 'submit' } | { onclick: () => void; gesperrt?: boolean };
+	type Ziel =
+		| { href: string }
+		| { type: 'submit'; name?: string; value?: string | number; gesperrt?: boolean }
+		| { onclick: () => void; gesperrt?: boolean };
 
-	let { children, ...ziel }: { children: Snippet } & Ziel = $props();
+	let {
+		children,
+		leise = false,
+		...ziel
+	}: { children: Snippet; leise?: boolean } & Ziel = $props();
 </script>
 
 {#if 'href' in ziel}
-	<a class="knopf" href={ziel.href}>{@render bild()}</a>
+	<a class={['knopf', { leise }]} href={ziel.href}>{@render bild()}</a>
 {:else if 'type' in ziel}
-	<button class="knopf" type="submit">{@render bild()}</button>
+	<button
+		class={['knopf', { leise }]}
+		type="submit"
+		name={ziel.name}
+		value={ziel.value}
+		aria-disabled={ziel.gesperrt}
+	>
+		{@render bild()}
+	</button>
 {:else}
 	<button
-		class="knopf"
+		class={['knopf', { leise }]}
 		type="button"
 		aria-disabled={ziel.gesperrt}
 		onclick={() => {
@@ -93,6 +108,26 @@
 		transform: translateY(0.5rem);
 	}
 
+	.leise {
+		color: inherit;
+		font-size: calc(var(--groesse-knopf) * 0.875);
+	}
+
+	.leise:focus-visible {
+		outline-color: currentColor;
+	}
+
+	.leise .bild::before {
+		border: 0.21875rem solid currentColor;
+		background: none;
+		mask: none;
+		opacity: 0.5;
+	}
+
+	.leise .bild::after {
+		display: none;
+	}
+
 	.knopf:active:not([aria-disabled='true']) {
 		--biss: 1;
 	}
@@ -115,6 +150,10 @@
 	@media (width >= 700px) {
 		.knopf {
 			min-height: 6rem;
+		}
+
+		.leise {
+			min-height: 5rem;
 		}
 	}
 </style>

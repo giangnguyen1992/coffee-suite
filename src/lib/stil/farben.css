@@ -22,4 +22,12 @@
 	--auf-g: #1c2796;
 	--kurve: light-dark(#d93a17, #fa6e4c);
 	--kurve-alt: light-dark(#6a75d8, #8790f0);
+	--pastell-himmel: light-dark(#bfe3f5, color-mix(in srgb, #bfe3f5, #000 10%));
+	--pastell-pfirsich: light-dark(#ffd9c2, color-mix(in srgb, #ffd9c2, #000 10%));
+	--pastell-rosa: light-dark(#f6d3e3, color-mix(in srgb, #f6d3e3, #000 10%));
+	--pastell-flieder: light-dark(#d9cff5, color-mix(in srgb, #d9cff5, #000 10%));
+	--pastell-wiese: light-dark(#d3ecc9, color-mix(in srgb, #d3ecc9, #000 10%));
+	--pastell-vanille: light-dark(#f4e3a8, color-mix(in srgb, #f4e3a8, #000 10%));
+	--pastell-minze: light-dark(#c8efe6, color-mix(in srgb, #c8efe6, #000 10%));
+	--pastell-koralle: light-dark(#f9cfc4, color-mix(in srgb, #f9cfc4, #000 10%));
 }

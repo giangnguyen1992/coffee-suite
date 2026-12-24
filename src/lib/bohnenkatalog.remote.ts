@@ -1,0 +1,68 @@
+import { z } from 'zod';
+import { command, form, query } from '$app/server';
+import * as bohnenkatalog from '#lib/server/bohnenkatalog/index.ts';
+import * as rezeptbuch from '#lib/server/rezeptbuch/index.ts';
+
+const angaben = bohnenkatalog.angabenSchema.shape;
+const eingabe = z.string().default('');
+const freitext = eingabe.pipe(angaben.region.removeDefault().unwrap());
+
+const formular = z.object({
+	bohneId: z.int().optional(),
+	trotzdem: z.boolean().default(false),
+	roestdatum: eingabe
+		.transform((text) => text || undefined)
+		.pipe(rezeptbuch.roestdatumSchema.optional()),
+	angaben: bohnenkatalog.angabenSchema.extend({
+		roesterei: freitext,
+		region: freitext,
+		varietaet: freitext,
+		anbauhoehe: freitext,
+		aufbereitung: freitext,
+		arabicaAnteil: eingabe.transform(zahlLesen).pipe(angaben.arabicaAnteil.removeDefault()),
+		geschmackswoerter: eingabe
+			.transform(woerterLesen)
+			.pipe(angaben.geschmackswoerter.removeDefault()),
+		shoplink: eingabe.transform(schemaErgaenzen).pipe(angaben.shoplink.removeDefault().unwrap()),
+		pastellfarbe: bohnenkatalog.pastellfarbeSchema.optional()
+	})
+});
+
+function zahlLesen(text: string): number | null {
+	const ziffern = text.trim();
+	if (ziffern === '') return null;
+	return /^\d+$/.test(ziffern) ? Number(ziffern) : NaN;
+}
+
+function woerterLesen(text: string): string[] {
+	return text
+		.split(',')
+		.map((wort) => wort.trim())
+		.filter(Boolean);
+}
+
+function schemaErgaenzen(text: string): string {
+	const link = text.trim();
+	const hatSchema = /^[a-z][a-z\d+-]*:/i.test(link);
+	return link === '' || hatSchema ? link : `https://${link}`;
+}
+
+export const suchen = query(() => bohnenkatalog.suchen());
+
+export const speichern = form(formular, ({ bohneId: id, ...eingegeben }) => {
+	if (id !== undefined && !bohnenkatalog.bohne(id)) return { ergebnis: 'gibt-es-nicht' as const };
+	return bohnenkatalog.speichern({ ...eingegeben, id, quelle: 'app', jetzt: new Date() });
+});
+
+export const packungSpeichern = command(
+	z.object({ bohneId: z.int(), roestdatum: rezeptbuch.roestdatumSchema.optional() }),
+	(packung) => {
+		if (!bohnenkatalog.bohne(packung.bohneId)) return 'gibt-es-nicht';
+		rezeptbuch.packungSpeichern({ ...packung, jetzt: new Date() });
+		return 'gespeichert';
+	}
+);
+
+export const loeschen = command(z.int(), (bohneId) =>
+	bohnenkatalog.bohne(bohneId) ? bohnenkatalog.loeschen({ bohneId }) : 'gibt-es-nicht'
+);

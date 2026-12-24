@@ -20,6 +20,8 @@ export const HERKUNFT = `(
 	SELECT json_group_array(land ORDER BY rowid) FROM bohne_land WHERE bohne_id = bohne.id
 ) AS herkunft`;
 
+export type Bohne = NonNullable<ReturnType<typeof bohne>>;
+
 export function bohne(id: number) {
 	const zeile = datenbank()
 		.prepare(
