@@ -1,3 +1,5 @@
 overrides:
   vite: npm:@voidzero-dev/vite-plus-core@^8.4.4001
 engineStrict: true
+allowBuilds:
+  better-sqlite3: true
