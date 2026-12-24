@@ -9,7 +9,10 @@ export async function ansprechen(adresse: string) {
 	async function senden(methode: string, pfad: string, inhalt?: unknown) {
 		const antwort = await fetch(`${adresse}${pfad}`, {
 			method: methode,
-			headers: token === undefined ? {} : { Authorization: `Bearer ${token}` },
+			headers: {
+				'Content-Type': 'application/json',
+				...(token !== undefined && { Authorization: `Bearer ${token}` })
+			},
 			body: JSON.stringify(inhalt)
 		});
 		const text = await antwort.text();

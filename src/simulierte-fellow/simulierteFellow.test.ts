@@ -1,5 +1,6 @@
-import { expect, test } from 'vite-plus/test';
+import { expect, test, vi } from 'vite-plus/test';
 import { simulierteFellowStarten } from './index';
+import type { Steuerungsbefehl, Steuerungsstand } from './steuerung';
 import { ansprechen, GERAET, PROFIL } from './vorbereitung';
 
 test('die simulierte Fellow verzögert wie gemessen und lehnt ab wie die echte', async () => {
@@ -89,5 +90,129 @@ test('die simulierte Fellow verzögert wie gemessen und lehnt ab wie die echte',
 		} finally {
 			await fellow.beenden();
 		}
+	}
+});
+
+test('über /steuerung lässt sich jeder Fehler einschalten und zurücknehmen', async () => {
+	let uhr = 0;
+	const fellow = await simulierteFellowStarten({ port: 0, tempo: 'sofort', uhr: () => uhr });
+	const { adresse } = fellow;
+	const steuern = async (befehl?: object): Promise<{ status: number; stand: Steuerungsstand }> => {
+		const antwort = await fetch(`${adresse}/steuerung`, {
+			...(befehl && { method: 'POST', body: JSON.stringify(befehl) }),
+			headers: { 'Content-Type': 'application/json' }
+		});
+		return { status: antwort.status, stand: await antwort.json() };
+	};
+	const gesteuert = async (befehl: Steuerungsbefehl) => {
+		const { status, stand } = await steuern(befehl);
+		expect(status, JSON.stringify(befehl)).toBe(200);
+		expect((await steuern()).stand).toEqual(stand);
+		return stand;
+	};
+	const rufen = async (pfad: string, kopf: Record<string, string>, inhalt?: object) => {
+		const antwort = await fetch(`${adresse}${pfad}`, {
+			headers: kopf,
+			...(inhalt && { method: 'POST', body: JSON.stringify(inhalt) })
+		});
+		return { status: antwort.status, inhalt: await antwort.json() };
+	};
+	const json = { 'Content-Type': 'application/json' };
+	const zugang = { email: 'a@b.invalid', password: 'x' };
+	const anmelden = (kopf = json) => rufen('/v1/auth/login', kopf, zugang);
+	const mit = (token: string) => ({ ...json, Authorization: `Bearer ${token}` });
+	const gilt = async (token: string) => (await rufen(GERAET, mit(token))).status === 200;
+	const erneuern = (token: string, refreshToken: string) =>
+		rufen('/v2/auth/refresh-token', mit(token), { refreshToken });
+	const einzeln = ({ profile }: Steuerungsstand, id: string) => profile.find((p) => p.id === id);
+
+	try {
+		const { accessToken: erstes, refreshToken } = (await anmelden()).inhalt;
+		uhr += 15 * 60_000 - 1;
+		expect(await gilt(erstes)).toBe(true);
+		uhr += 1;
+		expect(await gilt(erstes)).toBe(false);
+		expect((await erneuern('unbekannt', refreshToken)).status).toBe(401);
+		expect((await erneuern(erstes, 'unbekannt')).status).toBe(401);
+		const { accessToken: zweites, ...rest } = (await erneuern(erstes, refreshToken)).inhalt;
+		expect(rest).toEqual({});
+		expect(await gilt(zweites)).toBe(true);
+
+		await gesteuert({ ereignis: 'token-ablaufen' });
+		expect(await gilt(zweites)).toBe(false);
+		const { accessToken: token } = (await erneuern(zweites, refreshToken)).inhalt;
+		expect(await gilt(token)).toBe(true);
+
+		const ohneJson = { 'Content-Type': 'text/plain', Authorization: `Bearer ${token}` };
+		expect((await anmelden(ohneJson)).status).toBe(401);
+		const profil = { ...PROFIL, settingsVersion: 2_000_000_000 };
+		expect((await rufen(`${GERAET}/profiles`, ohneJson, profil)).status).toBe(400);
+
+		const vorher = await gesteuert({ schalter: 'nicht-erreichbar', an: true });
+		expect(vorher.schalter).toEqual({
+			'nicht-erreichbar': true,
+			'login-ungueltig': false,
+			'synced-bleibt-false': false
+		});
+		const bisher = fellow.anfragen.length;
+		let beantwortet = false;
+		const haengt = rufen(`${GERAET}/profiles`, mit(token), profil).finally(
+			() => (beantwortet = true)
+		);
+		const abgebrochen = expect(haengt).rejects.toThrow();
+		await vi.waitFor(() => expect(fellow.anfragen).toHaveLength(bisher + 1));
+		await steuern();
+		expect(beantwortet).toBe(false);
+		const wiederDa = await gesteuert({ schalter: 'nicht-erreichbar', an: false });
+		await abgebrochen;
+		expect(wiederDa.profile).toEqual(vorher.profile);
+		expect(await gilt(token)).toBe(true);
+		expect(fellow.anfragen.slice(bisher)).toHaveLength(2);
+
+		await gesteuert({ schalter: 'login-ungueltig', an: true });
+		expect(await gilt(token)).toBe(false);
+		expect((await erneuern(token, refreshToken)).status).toBe(401);
+		expect((await anmelden()).status).toBe(401);
+		await gesteuert({ schalter: 'login-ungueltig', an: false });
+		expect(await gilt(token)).toBe(false);
+		const { accessToken: neues } = (await anmelden()).inhalt;
+		expect(await gilt(neues)).toBe(true);
+
+		await gesteuert({ schalter: 'synced-bleibt-false', an: true });
+		const geaendert = await gesteuert({ ereignis: 'fellow-app-aendern', profilId: 'fremd-1' });
+		expect(einzeln(geaendert, 'fremd-1')).toMatchObject({ synced: false, aenderbar: true });
+		expect(einzeln(geaendert, 'fremd-1')?.dosis).not.toBe(einzeln(vorher, 'fremd-1')?.dosis);
+		expect(einzeln(geaendert, 'werk-1')).toMatchObject({ synced: true, aenderbar: false });
+		uhr += 60_000;
+		expect(einzeln((await steuern()).stand, 'fremd-1')?.synced).toBe(false);
+		const synchron = await gesteuert({ schalter: 'synced-bleibt-false', an: false });
+		expect(einzeln(synchron, 'fremd-1')?.synced).toBe(true);
+
+		const amDisplay = await gesteuert({ ereignis: 'am-display-waehlen', profilId: 'fremd-2' });
+		expect(amDisplay.profile.filter(({ aktiv }) => aktiv)).toMatchObject([
+			{ id: 'fremd-2', name: 'Ohne alles', notizen: null, dosis: 18 }
+		]);
+
+		const version = async () => (await rufen(GERAET, mit(neues))).inhalt.settingsVersion;
+		const bisherige = await version();
+		await gesteuert({ ereignis: 'fellow-app-aendern', profilId: 'fremd-2' });
+		expect(await version()).toBe(bisherige + 1);
+		const ohne = await gesteuert({ ereignis: 'fellow-app-loeschen', profilId: 'fremd-2' });
+		expect(await version()).toBe(bisherige + 2);
+		expect(einzeln(ohne, 'fremd-2')).toBeUndefined();
+
+		for (const [befehl, status] of [
+			[{ ereignis: 'fellow-app-aendern', profilId: 'werk-1' }, 400],
+			[{ ereignis: 'fellow-app-loeschen', profilId: 'drop-1' }, 400],
+			[{ ereignis: 'am-display-waehlen', profilId: 'fremd-2' }, 404],
+			[{ ereignis: 'am-display-waehlen' }, 400],
+			[{ schalter: 'token-ablaufen', an: true }, 400],
+			[{ schalter: 'login-ungueltig' }, 400]
+		] as const) {
+			expect((await steuern(befehl)).status, JSON.stringify(befehl)).toBe(status);
+		}
+		expect((await steuern()).stand).toEqual(ohne);
+	} finally {
+		await fellow.beenden();
 	}
 });

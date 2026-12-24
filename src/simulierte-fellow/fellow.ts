@@ -1,17 +1,32 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { anfangsprofile, profilSchema, type Felder } from './profile.ts';
+import {
+	steuerungsstandSchema,
+	type Schalter,
+	type Steuerungsbefehl,
+	type Steuerungsstand
+} from './steuerung.ts';
 
 export type Tempo = 'sofort' | 'gemessen';
 
 const GERAET_ID = 'FS_SIMULIERT';
 const ERSTE_VERSION = 1_766_000_000;
+const TOKEN_GUELTIG = 15 * 60_000;
+const EIGENER_ORDNER = 'custom';
 const VERZOEGERUNGEN: Record<Tempo, { synced: number; umschalten: number; display: number }> = {
 	sofort: { synced: 0, umschalten: 0, display: 0 },
 	gemessen: { synced: 1000, umschalten: 2000, display: 3500 }
 };
 
 const loginSchema = z.object({ email: z.string().min(1), password: z.string().min(1) });
+const erneuernSchema = z.object({ refreshToken: z.string() });
+
+interface Gespeichert {
+	felder: Felder;
+	geschriebenUm: number;
+	bleibtUnsynchron: boolean;
+}
 
 export class Ablehnung extends Error {
 	readonly status: number;
@@ -30,16 +45,25 @@ interface Anfrage {
 	inhalt: unknown;
 }
 
-interface Antwort {
+export interface Antwort {
 	status: number;
 	inhalt?: unknown;
 }
 
 export function fellowErzeugen({ tempo, uhr }: { tempo: Tempo; uhr: () => number }) {
 	const verzoegerung = VERZOEGERUNGEN[tempo];
-	const tokens = new Set<string>();
-	const profile = new Map(
-		anfangsprofile(ERSTE_VERSION).map(([id, felder]) => [id, { felder, geschriebenUm: -Infinity }])
+	const schalter: Record<Schalter, boolean> = {
+		'nicht-erreichbar': false,
+		'login-ungueltig': false,
+		'synced-bleibt-false': false
+	};
+	const ablaufzeiten = new Map<string, number>();
+	const refreshTokens = new Set<string>();
+	const profile = new Map<string, Gespeichert>(
+		anfangsprofile(ERSTE_VERSION).map(([id, felder]) => [
+			id,
+			{ felder, geschriebenUm: -Infinity, bleibtUnsynchron: false }
+		])
 	);
 	const wechsel = [{ profilId: 'werk-1', sichtbarAb: -Infinity }];
 	let settingsVersion = ERSTE_VERSION;
@@ -51,8 +75,9 @@ export function fellowErzeugen({ tempo, uhr }: { tempo: Tempo; uhr: () => number
 	}
 
 	function profilZeigen(id: string) {
-		const { felder, geschriebenUm } = profilVerlangen(id);
-		return { ...felder, id, synced: uhr() - geschriebenUm >= verzoegerung.synced };
+		const { felder, geschriebenUm, bleibtUnsynchron } = profilVerlangen(id);
+		const synced = !bleibtUnsynchron && uhr() - geschriebenUm >= verzoegerung.synced;
+		return { ...felder, id, synced };
 	}
 
 	function profilVerlangen(id: string) {
@@ -94,7 +119,11 @@ export function fellowErzeugen({ tempo, uhr }: { tempo: Tempo; uhr: () => number
 	}
 
 	function speichern(id: string, felder: Felder) {
-		profile.set(id, { felder: { ...felder, settingsVersion }, geschriebenUm: uhr() });
+		profile.set(id, {
+			felder: { ...felder, settingsVersion },
+			geschriebenUm: uhr(),
+			bleibtUnsynchron: schalter['synced-bleibt-false']
+		});
 		return profilZeigen(id);
 	}
 
@@ -104,10 +133,23 @@ export function fellowErzeugen({ tempo, uhr }: { tempo: Tempo; uhr: () => number
 	}
 
 	function anmelden(inhalt: unknown): Antwort {
-		if (!loginSchema.safeParse(inhalt).success) throw new Ablehnung(401, ['Unauthorized']);
+		if (schalter['login-ungueltig'] || !loginSchema.safeParse(inhalt).success) throw abgelehnt();
+		const refreshToken = randomUUID();
+		refreshTokens.add(refreshToken);
+		return { status: 201, inhalt: { accessToken: tokenAusgeben(), refreshToken } };
+	}
+
+	function erneuern(token: string | undefined, inhalt: unknown): Antwort {
+		const { data } = erneuernSchema.safeParse(inhalt);
+		if (token === undefined || !ablaufzeiten.has(token)) throw abgelehnt();
+		if (!data || !refreshTokens.has(data.refreshToken)) throw abgelehnt();
+		return { status: 201, inhalt: { accessToken: tokenAusgeben() } };
+	}
+
+	function tokenAusgeben(): string {
 		const accessToken = randomUUID();
-		tokens.add(accessToken);
-		return { status: 201, inhalt: { accessToken, refreshToken: randomUUID() } };
+		ablaufzeiten.set(accessToken, uhr() + TOKEN_GUELTIG);
+		return accessToken;
 	}
 
 	function amGeraet(methode: string, pfad: string, inhalt: unknown): Antwort {
@@ -153,7 +195,8 @@ export function fellowErzeugen({ tempo, uhr }: { tempo: Tempo; uhr: () => number
 
 	async function beantworten({ methode, pfad, token, inhalt }: Anfrage): Promise<Antwort> {
 		if (methode === 'POST' && pfad === '/v1/auth/login') return anmelden(inhalt);
-		if (token === undefined || !tokens.has(token)) throw new Ablehnung(401, ['Unauthorized']);
+		if (methode === 'POST' && pfad === '/v2/auth/refresh-token') return erneuern(token, inhalt);
+		if (uhr() >= (ablaufzeiten.get(token ?? '') ?? -Infinity)) throw abgelehnt();
 		if (methode === 'GET' && pfad === '/v1/devices') {
 			return { status: 200, inhalt: [geraetZeigen()] };
 		}
@@ -162,10 +205,71 @@ export function fellowErzeugen({ tempo, uhr }: { tempo: Tempo; uhr: () => number
 		return amGeraet(methode, pfad.slice(geraetepfad.length), inhalt);
 	}
 
-	return {
-		beantworten,
-		amDisplayWechseln: (profilId: string) => wechseln(profilId, verzoegerung.display)
-	};
+	function umschalten(welcher: Schalter, an: boolean): void {
+		schalter[welcher] = an;
+		if (welcher === 'login-ungueltig' && an) {
+			ablaufzeiten.clear();
+			refreshTokens.clear();
+		}
+		if (welcher === 'synced-bleibt-false' && !an) {
+			for (const profil of profile.values()) profil.bleibtUnsynchron = false;
+		}
+	}
+
+	function inDerFellowApp(id: string): Felder {
+		const { felder } = profilVerlangen(id);
+		if (felder.folder !== EIGENER_ORDNER) throw new Ablehnung(400, [`${id} is not editable`]);
+		settingsVersion += 1;
+		return felder;
+	}
+
+	function amDisplayWechseln(profilId: string): void {
+		wechseln(profilId, verzoegerung.display);
+	}
+
+	function steuern(befehl: Steuerungsbefehl): void {
+		if ('schalter' in befehl) return umschalten(befehl.schalter, befehl.an);
+		switch (befehl.ereignis) {
+			case 'token-ablaufen':
+				for (const token of ablaufzeiten.keys()) ablaufzeiten.set(token, -Infinity);
+				return;
+			case 'am-display-waehlen':
+				return amDisplayWechseln(befehl.profilId);
+			case 'fellow-app-aendern': {
+				const felder = inDerFellowApp(befehl.profilId);
+				speichern(befehl.profilId, { ...felder, dose: felder.dose === 18 ? 19 : 18 });
+				return;
+			}
+			case 'fellow-app-loeschen':
+				inDerFellowApp(befehl.profilId);
+				profile.delete(befehl.profilId);
+				return;
+			default:
+				befehl satisfies never;
+		}
+	}
+
+	function steuerungsstand(): Steuerungsstand {
+		const aktives = aktivesProfil();
+		return steuerungsstandSchema.parse({
+			schalter,
+			profile: [...profile].map(([id, { felder }]) => ({
+				id,
+				name: felder.title,
+				notizen: felder.notes,
+				dosis: felder.dose,
+				synced: profilZeigen(id).synced,
+				aktiv: id === aktives,
+				aenderbar: felder.folder === EIGENER_ORDNER
+			}))
+		});
+	}
+
+	return { beantworten, amDisplayWechseln, steuern, steuerungsstand };
+}
+
+function abgelehnt(): Ablehnung {
+	return new Ablehnung(401, ['Unauthorized']);
 }
 
 function nichtGefunden(methode: string, pfad: string): Ablehnung {
