@@ -39,7 +39,8 @@ async function migrieren(db: Database.Database, migrationen: NummerierteMigratio
 	}
 
 	const anstehend = migrationen.filter(({ nummer }) => nummer > stand);
-	if (anstehend.length > 0 && hatTabellen(db)) await kopieAnlegen(db.name, stand);
+	if (anstehend.length > 0 && hatTabellen(db))
+		await kopieAnlegen(db.name, `vor-migration-${stand}`);
 	for (const migration of anstehend) ausfuehren(db, migration);
 	db.exec('COMMIT');
 }

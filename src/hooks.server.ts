@@ -1,9 +1,10 @@
 import { redirect } from '@sveltejs/kit';
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
 import { dev } from '$app/env';
-import { datenbankStarten } from '#lib/server/datenbank/index.ts';
+import { datenbankStarten, naechtlicheKopienPlanen } from '#lib/server/datenbank/index.ts';
 import {
 	cookieSchluesselLesen,
+	datenbankPfadLesen,
 	freienPortVerlangen,
 	haushaltspasswortLesen,
 	mcpSchluesselLesen,
@@ -18,6 +19,7 @@ export const init: ServerInit = async () => {
 	const port = portLesen('PORT', 3000);
 	if (!dev) await freienPortVerlangen(port);
 	await datenbankStarten();
+	if (!dev) naechtlicheKopienPlanen(datenbankPfadLesen());
 };
 
 export const handle: Handle = ({ event, resolve }) => {

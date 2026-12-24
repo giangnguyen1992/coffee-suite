@@ -67,7 +67,7 @@ export default defineConfig(({ command }) => ({
 				rules: { 'bohnzo/sql-nur-in-modulen': 'off' }
 			},
 			{
-				files: ['src/testpult/leeren.ts', 'src/testpult/laden.test.ts'],
+				files: ['src/testpult/leeren.ts', 'src/testpult/laden.test.ts', 'betrieb/kopien.test.ts'],
 				rules: { 'bohnzo/sql-nur-in-modulen': 'off' }
 			},
 			{
@@ -91,6 +91,6 @@ export default defineConfig(({ command }) => ({
 	},
 	test: {
 		expect: { requireAssertions: true },
-		include: ['{src,lint}/**/*.test.ts']
+		include: ['{src,lint,betrieb}/**/*.test.ts']
 	}
 }));
