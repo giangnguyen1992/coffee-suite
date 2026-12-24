@@ -10,6 +10,7 @@ export default defineConfig({
 	testDir: 'e2e',
 	outputDir: `test-results/${port}`,
 	forbidOnly: !!process.env.CI,
+	workers: 1,
 	use: { baseURL: `http://localhost:${port}`, ...devices['Desktop Chrome'] },
 	webServer: {
 		command: `rm -f ${datenbank}* && pnpm dev`,

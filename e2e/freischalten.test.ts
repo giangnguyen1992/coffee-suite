@@ -17,5 +17,5 @@ test('ein Link auf eine Unterseite führt nach dem Passwort genau dorthin', asyn
 
 	await page.goto('/');
 	await expect(page).toHaveURL('/');
-	await expect(page.getByRole('heading', { name: 'Bohnzo' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Wer hat Durst?' })).toBeVisible();
 });
