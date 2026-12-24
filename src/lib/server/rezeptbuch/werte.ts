@@ -1,0 +1,39 @@
+import { z } from 'zod';
+
+export const getraenkSchema = z.enum(['flat-white', 'cappuccino', 'latte', 'espresso']);
+export type Getraenk = z.infer<typeof getraenkSchema>;
+
+export const roestgradSchema = z.enum(['hell', 'mittel', 'dunkel']);
+export type Roestgrad = z.infer<typeof roestgradSchema>;
+
+export const herkunftSchema = z.enum([
+	'eigenes-milchgetraenk',
+	'andere-person',
+	'startvorschlag',
+	'tabelle'
+]);
+
+const dauer = z.number().positive();
+const druck = z.number().nonnegative();
+
+export const druckverlaufSchema = z.strictObject({
+	vorbruehen: z.strictObject({ dauer, druck, durchfluss: z.number().positive() }).nullable(),
+	stufen: z.array(z.strictObject({ druck, dauer })).min(1),
+	abfall: z.strictObject({ dauer, druck }).nullable()
+});
+export type Druckverlauf = z.infer<typeof druckverlaufSchema>;
+
+export const roestdatumSchema = z.iso.date();
+
+export const zeitpunktAusText = z.iso.datetime().transform((text) => new Date(text));
+
+export function jsonAusText<Schema extends z.ZodType>(schema: Schema) {
+	return z
+		.string()
+		.transform((text): unknown => JSON.parse(text))
+		.pipe(schema);
+}
+
+export function ohneRechenrest(zahl: number): number {
+	return Number(zahl.toPrecision(12));
+}
