@@ -20,6 +20,9 @@ importers:
       better-sqlite3:
         specifier: ^12.11.1
         version: 12.11.1
+      fellow-es1:
+        specifier: 0.2.0
+        version: 0.2.0
     devDependencies:
       '@fontsource-variable/figtree':
         specifier: ^5.3.1
@@ -1006,6 +1009,10 @@ packages:
     peerDependenciesMeta:
       picomatch:
         optional: true
+
+  fellow-es1@0.2.0:
+    resolution: {integrity: sha512-CvCqOXUUe/fQfLdw0kQbg2zoMLEPxmOmeKHyWJ2NLz92ud3HXq5QilkJPsMDtiGDYpNFwjN5LV+vi47YjDLxCw==}
+    engines: {node: '>=20'}
 
   fflate@0.8.4:
     resolution: {integrity: sha512-31zLjOeUJqsPvFbeH42HtJbWsD1yuoqmx8qkBr34rC7FbWbN8R8wdFydoXLcT2zM+LjOdXZxUQ6e7lcub5vuoQ==}
@@ -2144,6 +2151,10 @@ snapshots:
   fdir@6.5.0(picomatch@4.0.7):
     optionalDependencies:
       picomatch: 4.0.7
+
+  fellow-es1@0.2.0:
+    dependencies:
+      zod: 4.6.7
 
   fflate@0.8.4: {}
 

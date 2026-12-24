@@ -2,6 +2,8 @@ import { existsSync, statSync } from 'node:fs';
 import { connect } from 'node:net';
 import { dirname, resolve } from 'node:path';
 
+const ECHTE_FELLOW = 'https://l8qtmnc692.execute-api.us-west-2.amazonaws.com';
+
 export function envDateiLaden(): void {
 	if (existsSync('.env')) process.loadEnvFile('.env');
 }
@@ -9,10 +11,14 @@ export function envDateiLaden(): void {
 export function portLesen(name: 'PORT' | 'PLAYWRIGHT_PORT' | 'MESSEN_PORT', sonst: number): number {
 	const wert = process.env[name];
 	if (wert === undefined) return sonst;
-	if (!/^[1-9]\d*$/.test(wert) || Number(wert) > 65535) {
+	if (!istPort(wert)) {
 		throw new Error(`${name} muss ein Port von 1 bis 65535 sein, ist aber „${wert}“`);
 	}
 	return Number(wert);
+}
+
+function istPort(text: string): boolean {
+	return /^[1-9]\d*$/.test(text) && Number(text) <= 65535;
 }
 
 export function haushaltspasswortLesen(): string {
@@ -39,7 +45,12 @@ export function mcpSchluesselLesen(): string {
 }
 
 function geheimnisLesen(
-	name: 'HAUSHALTSPASSWORT' | 'COOKIE_SCHLUESSEL' | 'MCP_SCHLUESSEL'
+	name:
+		| 'HAUSHALTSPASSWORT'
+		| 'COOKIE_SCHLUESSEL'
+		| 'MCP_SCHLUESSEL'
+		| 'FELLOW_EMAIL'
+		| 'FELLOW_PASSWORT'
 ): string {
 	const wert = process.env[name];
 	if (!wert) throw new Error(`${name} fehlt oder ist leer`);
@@ -47,12 +58,33 @@ function geheimnisLesen(
 }
 
 export function fellowErlauben(): void {
+	fellowAdresseLesen();
+}
+
+export function fellowAdresseLesen(): string | null {
 	const { BOHNZO_ORT: ort, FELLOW_HOST: simulierte } = process.env;
-	if (ort === undefined) return;
+	if (ort === undefined) return simulierteFellowLesen();
 	if (ort !== 'server') throw new Error(`BOHNZO_ORT heißt „server“ oder fehlt, ist aber „${ort}“`);
 	if (simulierte !== undefined) {
 		throw new Error('FELLOW_HOST darf mit BOHNZO_ORT=server nicht gesetzt sein, auch nicht leer');
 	}
+	return ECHTE_FELLOW;
+}
+
+export function simulierteFellowLesen(): string | null {
+	const adresse = process.env.FELLOW_HOST;
+	if (adresse === undefined) return null;
+	const port = /^http:\/\/(?:localhost|127\.0\.0\.1):(\d+)$/.exec(adresse)?.[1];
+	if (port === undefined || !istPort(port)) {
+		throw new Error(
+			'FELLOW_HOST heißt http://localhost:<Port> oder http://127.0.0.1:<Port>, ohne Pfad, oder fehlt'
+		);
+	}
+	return adresse;
+}
+
+export function fellowZugangLesen(): { email: string; passwort: string } {
+	return { email: geheimnisLesen('FELLOW_EMAIL'), passwort: geheimnisLesen('FELLOW_PASSWORT') };
 }
 
 export function sentryDsnLesen(): string | undefined {

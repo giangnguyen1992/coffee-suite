@@ -1,6 +1,7 @@
 import { afterEach, expect, test, vi } from 'vite-plus/test';
 import {
 	cookieSchluesselLesen,
+	fellowAdresseLesen,
 	fellowErlauben,
 	haushaltspasswortLesen,
 	mcpSchluesselLesen,
@@ -53,13 +54,35 @@ test('fehlt ein Geheimnis oder taugt es nichts, nennt der Fehler nur seinen Name
 	expect(mcpSchluesselLesen).not.toThrow(ausOpenssl);
 });
 
-test('auf dem Server gibt es keine simulierte Fellow, und eine SENTRY_DSN ist eine oder fehlt', () => {
+test('der Ort entscheidet über die Fellow, und lokal gibt es höchstens die simulierte', () => {
+	const echte = 'https://l8qtmnc692.execute-api.us-west-2.amazonaws.com';
 	const simulierte = 'http://localhost:20512';
 
 	vi.stubEnv('BOHNZO_ORT', undefined);
-	for (const host of [undefined, '', simulierte]) {
+	vi.stubEnv('FELLOW_HOST', undefined);
+	expect(fellowErlauben).not.toThrow();
+	expect(fellowAdresseLesen()).toBeNull();
+	for (const host of [simulierte, 'http://127.0.0.1:65535']) {
 		vi.stubEnv('FELLOW_HOST', host);
 		expect(fellowErlauben).not.toThrow();
+		expect(fellowAdresseLesen()).toBe(host);
+	}
+	for (const host of [
+		'',
+		echte,
+		'http://fellow.example:20512',
+		'http://localhost.example:20512',
+		'http://localhost:20512@fellow.example:80',
+		'https://localhost:20512',
+		'http://localhost',
+		'http://localhost:0',
+		'http://localhost:65536',
+		`${simulierte}/v1`,
+		`${simulierte}\n`
+	]) {
+		vi.stubEnv('FELLOW_HOST', host);
+		expect(fellowErlauben, host).toThrow('FELLOW_HOST');
+		expect(fellowAdresseLesen, host).toThrow('FELLOW_HOST');
 	}
 
 	vi.stubEnv('BOHNZO_ORT', 'server');
@@ -67,15 +90,20 @@ test('auf dem Server gibt es keine simulierte Fellow, und eine SENTRY_DSN ist ei
 		vi.stubEnv('FELLOW_HOST', host);
 		expect(fellowErlauben).toThrow(/FELLOW_HOST.*BOHNZO_ORT/);
 		expect(fellowErlauben).not.toThrow(simulierte);
+		expect(fellowAdresseLesen).toThrow(/FELLOW_HOST.*BOHNZO_ORT/);
 	}
 	vi.stubEnv('FELLOW_HOST', undefined);
 	expect(fellowErlauben).not.toThrow();
+	expect(fellowAdresseLesen()).toBe(echte);
 
 	for (const ort of ['Server', '', 'lokal']) {
 		vi.stubEnv('BOHNZO_ORT', ort);
 		expect(fellowErlauben, ort).toThrow('BOHNZO_ORT');
+		expect(fellowAdresseLesen, ort).toThrow('BOHNZO_ORT');
 	}
+});
 
+test('eine SENTRY_DSN ist eine oder fehlt', () => {
 	const dsn = 'https://d8f9e1a597f811f841a68d9712a7064f@o45116.ingest.de.sentry.io/45116255';
 	vi.stubEnv('SENTRY_DSN', undefined);
 	expect(sentryDsnLesen()).toBeUndefined();
