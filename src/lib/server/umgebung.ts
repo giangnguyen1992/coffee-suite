@@ -55,6 +55,14 @@ export function fellowErlauben(): void {
 	}
 }
 
+export function sentryDsnLesen(): string | undefined {
+	const dsn = process.env.SENTRY_DSN;
+	if (dsn !== undefined && !/^https?:\/\/\w+@[\w.-]+(:\d+)?\/\d+$/.test(dsn)) {
+		throw new Error('SENTRY_DSN ist gesetzt, aber keine DSN');
+	}
+	return dsn;
+}
+
 export async function freienPortVerlangen(port: number): Promise<void> {
 	const antworten = await Promise.all(['127.0.0.1', '::1'].map((host) => lauscht(host, port)));
 	if (antworten.includes(true)) throw new Error(`Port ${port} ist belegt`);

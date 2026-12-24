@@ -10,7 +10,8 @@ import {
 	freienPortVerlangen,
 	haushaltspasswortLesen,
 	mcpSchluesselLesen,
-	portLesen
+	portLesen,
+	sentryDsnLesen
 } from './src/lib/server/umgebung';
 
 const umgebung: Plugin = {
@@ -23,6 +24,7 @@ const umgebung: Plugin = {
 		cookieSchluesselLesen();
 		mcpSchluesselLesen();
 		fellowErlauben();
+		sentryDsnLesen();
 		datenbankPfadLesen();
 		const port = config.server?.port ?? portLesen('PORT', 5173);
 		return { cacheDir: `node_modules/.vite/${port}`, server: { port, strictPort: true } };

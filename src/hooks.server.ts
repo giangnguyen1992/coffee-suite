@@ -1,7 +1,8 @@
 import { redirect } from '@sveltejs/kit';
-import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
+import type { Handle, HandleServerError, ServerInit } from '@sveltejs/kit/hooks';
 import { dev } from '$app/env';
 import { datenbankStarten, naechtlicheKopienPlanen } from '#lib/server/datenbank/index.ts';
+import { melden, meldungenStarten, ungefangeneMelden } from '#lib/server/meldung/index.ts';
 import {
 	cookieSchluesselLesen,
 	datenbankPfadLesen,
@@ -18,9 +19,11 @@ export const init: ServerInit = async () => {
 	cookieSchluesselLesen();
 	mcpSchluesselLesen();
 	fellowErlauben();
+	meldungenStarten();
 	const port = portLesen('PORT', 3000);
 	if (!dev) await freienPortVerlangen(port);
 	await datenbankStarten();
+	ungefangeneMelden();
 	if (!dev) naechtlicheKopienPlanen(datenbankPfadLesen());
 };
 
@@ -45,6 +48,12 @@ export const handle: Handle = ({ event, resolve }) => {
 		redirect(303, `/passwort?ziel=${encodeURIComponent(url.pathname + url.search)}`);
 	}
 	return new Response(null, { status: 401 });
+};
+
+export const handleError: HandleServerError = ({ kind, error, event }) => {
+	if (kind !== 'unknown') return;
+	console.error(error);
+	melden(error, { ort: event.route.id ?? event.url.pathname, methode: event.request.method });
 };
 
 function istSeitenaufruf({ method, headers }: Request): boolean {

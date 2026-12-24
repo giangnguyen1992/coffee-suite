@@ -16,6 +16,7 @@
 	},
 	"dependencies": {
 		"@modelcontextprotocol/server": "~2.6.0",
+		"@sentry/node": "^11.29.0",
 		"better-sqlite3": "^12.11.1"
 	},
 	"devDependencies": {

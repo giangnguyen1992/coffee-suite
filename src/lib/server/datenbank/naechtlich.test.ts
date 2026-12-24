@@ -1,7 +1,9 @@
+import { createTransport } from '@sentry/node';
 import { mkdtempSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
+import { meldungenStarten } from '../meldung';
 import { datenbank, datenbankStarten } from './index';
 import { naechtlichPruefen } from './naechtlich';
 
@@ -18,6 +20,7 @@ afterEach(() => {
 	datenbank().close();
 	vi.unstubAllEnvs();
 	vi.restoreAllMocks();
+	meldungenStarten();
 });
 
 test('zwischen zwei Mal 3 Uhr entsteht genau eine Kopie, 14 Tage bleiben sie liegen', async () => {
@@ -51,11 +54,19 @@ test('zwischen zwei Mal 3 Uhr entsteht genau eine Kopie, 14 Tage bleiben sie lie
 	expect(naechte()).toHaveLength(15);
 	expect(readdirSync(kopienordner())).toEqual(expect.arrayContaining(fremde));
 
-	const gemeldet = vi.spyOn(console, 'error').mockImplementation(() => {});
+	vi.spyOn(console, 'error').mockImplementation(() => {});
+	const gemeldet: unknown[] = [];
+	vi.stubEnv('SENTRY_DSN', 'https://d8f9e1a597f8@o45116.ingest.de.sentry.io/45116255');
+	meldungenStarten((optionen) =>
+		createTransport(optionen, async ({ body }) => {
+			gemeldet.push(body);
+			return { statusCode: 200 };
+		})
+	);
 	renameSync(pfad, `${pfad}.weg`);
 	const vorher = naechte();
 	expect(await pruefen(21, '03:20')).toEqual(vorher);
-	expect(gemeldet).toHaveBeenCalledTimes(1);
+	expect(gemeldet).toEqual([expect.stringContaining('Die nächtliche Kopie ist misslungen')]);
 	renameSync(`${pfad}.weg`, pfad);
 	expect(await pruefen(21, '04:20')).toEqual([...vorher.slice(2), '21.12. 04:20']);
 });

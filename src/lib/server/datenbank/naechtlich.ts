@@ -1,3 +1,4 @@
+import { melden } from '../meldung';
 import { kopieAnlegen, kopienAuflisten } from './kopie';
 
 const MINUTE = 60 * 1000;
@@ -14,8 +15,10 @@ export function naechtlicheKopienPlanen(pfad: string): void {
 export async function naechtlichPruefen(pfad: string, jetzt: Date): Promise<void> {
 	try {
 		if (istFaellig(pfad, jetzt)) await kopieAnlegen(pfad, 'naechtlich', { jetzt });
-	} catch (fehler) {
-		console.error('Die nächtliche Kopie ist misslungen:', fehler);
+	} catch (ursache) {
+		const fehler = new Error('Die nächtliche Kopie ist misslungen', { cause: ursache });
+		console.error(fehler);
+		melden(fehler);
 	}
 }
 

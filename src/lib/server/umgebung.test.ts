@@ -3,7 +3,8 @@ import {
 	cookieSchluesselLesen,
 	fellowErlauben,
 	haushaltspasswortLesen,
-	mcpSchluesselLesen
+	mcpSchluesselLesen,
+	sentryDsnLesen
 } from './umgebung';
 
 afterEach(() => vi.unstubAllEnvs());
@@ -52,7 +53,7 @@ test('fehlt ein Geheimnis oder taugt es nichts, nennt der Fehler nur seinen Name
 	expect(mcpSchluesselLesen).not.toThrow(ausOpenssl);
 });
 
-test('auf dem Server gibt es keine simulierte Fellow, überall sonst darf sie da sein', () => {
+test('auf dem Server gibt es keine simulierte Fellow, und eine SENTRY_DSN ist eine oder fehlt', () => {
 	const simulierte = 'http://localhost:20512';
 
 	vi.stubEnv('BOHNZO_ORT', undefined);
@@ -73,5 +74,21 @@ test('auf dem Server gibt es keine simulierte Fellow, überall sonst darf sie da
 	for (const ort of ['Server', '', 'lokal']) {
 		vi.stubEnv('BOHNZO_ORT', ort);
 		expect(fellowErlauben, ort).toThrow('BOHNZO_ORT');
+	}
+
+	const dsn = 'https://d8f9e1a597f811f841a68d9712a7064f@o45116.ingest.de.sentry.io/45116255';
+	vi.stubEnv('SENTRY_DSN', undefined);
+	expect(sentryDsnLesen()).toBeUndefined();
+	vi.stubEnv('SENTRY_DSN', dsn);
+	expect(sentryDsnLesen()).toBe(dsn);
+	for (const keine of [
+		'',
+		'ja',
+		'https://o45116.ingest.de.sentry.io/45116255',
+		`${dsn}x`,
+		`${dsn} `
+	]) {
+		vi.stubEnv('SENTRY_DSN', keine);
+		expect(sentryDsnLesen, keine).toThrow('SENTRY_DSN ist gesetzt, aber keine DSN');
 	}
 });
