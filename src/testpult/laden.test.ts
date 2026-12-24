@@ -1,0 +1,75 @@
+import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
+import { datenbank, datenbankStarten } from '#lib/server/datenbank/index.ts';
+import { figurWaehlen, ueberblick } from '#lib/server/rezeptbuch/index.ts';
+import type { Beispielstand } from './beispielstaende';
+import { beispielstandLaden } from './laden';
+
+beforeEach(() => datenbankStarten(':memory:'));
+afterEach(() => datenbank().close());
+
+const BOHNE_UND_TROPFEN = { G: 'bohne', H: 'tropfen' };
+const INHALT: Record<Beispielstand, object> = {
+	leer: { G: null, H: null },
+	alltag: BOHNE_UND_TROPFEN,
+	'neue-packung': BOHNE_UND_TROPFEN,
+	'claude-war-da': BOHNE_UND_TROPFEN,
+	'volles-regal': BOHNE_UND_TROPFEN,
+	zeugnisse: BOHNE_UND_TROPFEN
+};
+
+test('jeder Beispielstand ersetzt alles, und scheitert er, bleibt der vorige unverändert', () => {
+	for (const [stand, figuren] of Object.entries(INHALT)) {
+		vollStellen();
+		beispielstandLaden(stand as Beispielstand);
+		expect(inhalt(), stand).toEqual({ figuren, zeilen: { person: 2 } });
+	}
+
+	vollStellen();
+	const vorher = inhalt();
+	expect(vorher).toEqual({
+		figuren: { G: 'tropfen', H: 'bohne' },
+		zeilen: { person: 2, bohne: 1, packung: 1, rezept: 1, rezeptversion: 1, shot: 1 }
+	});
+	datenbank().exec(`
+		CREATE TEMP TRIGGER helena_scheitert BEFORE UPDATE OF figur ON person
+		WHEN NEW.kuerzel = 'H' AND NEW.figur IS NOT NULL
+		BEGIN SELECT RAISE(ABORT, 'Kein Milchtropfen da'); END`);
+	expect(() => beispielstandLaden('alltag')).toThrow('Kein Milchtropfen da');
+	expect(inhalt()).toEqual(vorher);
+});
+
+function vollStellen() {
+	beispielstandLaden('leer');
+	figurWaehlen('G', 'tropfen');
+	figurWaehlen('H', 'bohne');
+	datenbank().exec(`
+		BEGIN;
+		PRAGMA defer_foreign_keys = ON;
+		INSERT INTO bohne (id, name, roestgrad, entkoffeiniert, geschmackswoerter, pastellfarbe, quelle, angelegt_am)
+		VALUES (1, 'Nordlicht', 'mittel', 0, '[]', '#ffd3e1', 'person', '2026-12-01');
+		INSERT INTO packung (id, bohne_id, angelegt_am, eingemahlen_shot_id)
+		VALUES (1, 1, '2026-12-01', 'shot-1');
+		INSERT INTO rezept (id, person_id, bohne_id, getraenk, herkunft, start_rezeptversion_id, angelegt_am)
+		VALUES (1, 1, 1, 'flat', 'person', 1, '2026-12-01');
+		INSERT INTO rezeptversion (id, rezept_id, nummer, dosis, verhaeltnis, temperatur, druckverlauf, mahlgrad_abstand, herkunft, angelegt_am)
+		VALUES (1, 1, 1, 18, 2, 93, '[]', 0, 'person', '2026-12-01');
+		INSERT INTO shot (id, rezeptversion_id, packung_id, zeitpunkt, mahlgrad, dosis, werte_von, verunglueckt, kein_shot, nur_verlauf, quelle)
+		VALUES ('shot-1', 1, 1, '2026-12-01', 14.5, 18, 'waage', 0, 0, 0, 'person');
+		COMMIT;`);
+}
+
+function inhalt() {
+	const tabellen = datenbank()
+		.prepare("SELECT name FROM sqlite_schema WHERE type = 'table'")
+		.pluck()
+		.all()
+		.map(String);
+	const zeilen = tabellen.map((tabelle) => [
+		tabelle,
+		datenbank().prepare(`SELECT count(*) FROM ${tabelle}`).pluck().get()
+	]);
+	return {
+		figuren: Object.fromEntries(ueberblick().map(({ kuerzel, figur }) => [kuerzel, figur])),
+		zeilen: Object.fromEntries(zeilen.filter(([, anzahl]) => anzahl !== 0))
+	};
+}

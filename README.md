@@ -16,6 +16,18 @@ pnpm build                                            # bauen, nach build/
 pnpm start                                            # das gebaute Ergebnis starten, auf http://localhost:3000
 ```
 
+## Testpult
+
+Unter `/testpult` lädt `pnpm dev` fertige Beispielstände und zeigt alle Figuren in allen Stimmungen. Laden ersetzt ohne Nachfrage alles in der Datei aus `DATENBANK_PFAD`. Ohne eigene Angabe benutzt auch `pnpm start` diese Datei.
+
+Ein neues Modul ergänzt seine Beispiele in `src/testpult/laden.ts`, und zwar nur über die Aufrufe der Module. Was der Stand dann enthält, steht in `src/testpult/beispielstaende.ts`. Zeiten rechnest du relativ zu jetzt und reichst sie in die Aufrufe hinein, denn feste Zeiten veralten.
+
+Der Build enthält das Testpult nicht. Nach `pnpm build` findet dieser Befehl nichts:
+
+```sh
+grep -ril testpult build
+```
+
 ## Umgebung
 
 | Variable | Gilt für | Sonst |

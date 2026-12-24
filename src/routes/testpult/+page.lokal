@@ -1,0 +1,5 @@
+<script lang="ts">
+	import Testpult from '../../testpult/Testpult.svelte';
+</script>
+
+<Testpult />

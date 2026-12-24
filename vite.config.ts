@@ -33,14 +33,17 @@ const umgebung: Plugin = {
 	}
 };
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
 	plugins: [
 		umgebung,
 		sveltekit({
 			compilerOptions: {
 				runes: ({ filename }) =>
-					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
+					filename.split(/[/\\]/).includes('node_modules') ? undefined : true,
+				experimental: { async: true }
 			},
+			experimental: { remoteFunctions: true },
+			extensions: command === 'serve' ? ['.svelte', '.lokal'] : ['.svelte'],
 			adapter: adapter()
 		})
 	],
@@ -59,6 +62,10 @@ export default defineConfig({
 		overrides: [
 			{
 				files: ['src/lib/server/{rezeptbuch,bohnenkatalog,geschmack,theke,maschine,datenbank}/**'],
+				rules: { 'bohnzo/sql-nur-in-modulen': 'off' }
+			},
+			{
+				files: ['src/testpult/leeren.ts', 'src/testpult/laden.test.ts'],
 				rules: { 'bohnzo/sql-nur-in-modulen': 'off' }
 			},
 			{
@@ -84,4 +91,4 @@ export default defineConfig({
 		expect: { requireAssertions: true },
 		include: ['{src,lint}/**/*.test.ts']
 	}
-});
+}));
