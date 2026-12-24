@@ -218,3 +218,20 @@ test('frühere Rezeptversionen und alle anderen Rezepte bleiben, wie sie waren',
 	);
 	expect(andere()).toEqual(andereFrueher);
 });
+
+test('eine Dosis außerhalb von 6 bis 30 g wird mit dem erlaubten Bereich abgelehnt', () => {
+	const { bohneId } = offeneBohne();
+	const giang = rezeptAn('G', bohneId, ESPRESSO);
+	const alle = () => rezeptversionen({ kuerzel: 'G', bohneId, getraenk: 'espresso' });
+	const vorher = alle();
+	for (const dosis of [5.9, 30.1]) {
+		expect(giang.dosieren(dosis)).toEqual({
+			ergebnis: 'ausserhalb-der-grenzen',
+			verstoesse: [{ feld: 'dosis', wert: dosis, von: 6, bis: 30 }]
+		});
+	}
+	expect(alle()).toEqual(vorher);
+
+	for (const dosis of [6, 30]) expect(giang.dosieren(dosis).ergebnis).toBe('gespeichert');
+	expect(alle().map(({ dosis }) => dosis)).toEqual([30, 6, 18, 18]);
+});

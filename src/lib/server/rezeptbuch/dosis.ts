@@ -1,20 +1,27 @@
 import { z } from 'zod';
+import { grenzenPruefen, type Grenzverstoss } from '#lib/maschinengrenzen.ts';
 import { datenbank } from '../datenbank';
 import { rezeptversionLesen } from './rezeptversion';
 import { rezeptversionAnlegen, type Angelegte } from './rezeptversionAnlegen';
 
 const dosisSchema = z.number();
 
+export type Dosisergebnis =
+	| Angelegte
+	| { ergebnis: 'ausserhalb-der-grenzen'; verstoesse: Grenzverstoss[] };
+
 export function dosisAendern(eingabe: {
 	rezeptversionId: number;
 	dosis: number;
 	jetzt: Date;
-}): Angelegte {
+}): Dosisergebnis {
 	const { rezeptversionId, jetzt } = eingabe;
 	const dosis = dosisSchema.parse(eingabe.dosis);
 	return datenbank()
-		.transaction((): Angelegte => {
-			const { mahlgradAbstand } = rezeptversionLesen(rezeptversionId);
+		.transaction((): Dosisergebnis => {
+			const { mahlgradAbstand, ...bisherige } = rezeptversionLesen(rezeptversionId);
+			const verstoesse = grenzenPruefen({ ...bisherige, dosis });
+			if (verstoesse.length > 0) return { ergebnis: 'ausserhalb-der-grenzen', verstoesse };
 			return rezeptversionAnlegen({
 				vorgaengerId: rezeptversionId,
 				dosis,

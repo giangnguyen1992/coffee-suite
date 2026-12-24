@@ -3,7 +3,7 @@ import { personenLesen } from './person';
 
 export { bestellen, bestellungBeenden, type Bestellergebnis, type Bestellung } from './bestellung';
 export { besteWaehlen } from './beste';
-export { dosisAendern } from './dosis';
+export { dosisAendern, type Dosisergebnis } from './dosis';
 export {
 	mahlgradEintragen,
 	mahlgradZurueck,
