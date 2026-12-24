@@ -103,3 +103,27 @@ _Avoid_: Empfehlung, Vorschlag ohne Zusatz
 **Entdecker-Modus**:
 Eine **Person** trinkt auf eigenen Wunsch eine **Rezeptversion**, die bewusst stark von der **besten Rezeptversion** abweicht.
 _Avoid_: Experiment, Modus ohne Zusatz
+
+**Zeugnis**:
+Was eine **Person** zu einer **Packung** über die **Bohne** sagt: ihre Stelle auf der **Geschmackskarte** und ein **Kaufurteil**. Es bewertet die Bohne, ein **Duell** dagegen nur **Rezeptversionen** derselben Bohne.
+_Avoid_: Bewertung, Sterne, Note
+
+**Kaufurteil**:
+Die Antwort einer **Person**, ob sie eine **Bohne** wieder kaufen würde: „Immer wieder“, „Gern mal“ oder „Nicht nochmal“.
+_Avoid_: Bewertung, Urteil ohne Zusatz
+
+**Traumbohne**:
+Eine **Bohne**, der eine **Person** bei ihren zwei jüngsten **Packungen** „Immer wieder“ gegeben hat. Jede Person kann mehrere haben.
+_Avoid_: Lieblingsbohne, beste Bohne
+
+**Geschmackskarte**:
+Die Fläche, auf der jede **Person** ihre **Bohnen** danach einordnet, wie sie schmecken: schokoladig und nussig bis fruchtig und blumig, mild bis kräftig.
+_Avoid_: Landkarte, Diagramm; nicht die Weltkarte
+
+**Lieblingsecke**:
+Der Bereich der **Geschmackskarte**, in dem die **Bohnen** liegen, die eine **Person** „Immer wieder“ kaufen würde.
+_Avoid_: Sweet Spot, Zielbereich
+
+**Geschmackssteckbrief**:
+Claudes kurzer Text darüber, was einer **Person** schmeckt und was noch unsicher ist, gestützt auf ihre **Zeugnisse**.
+_Avoid_: Profil, Geschmacksprofil
