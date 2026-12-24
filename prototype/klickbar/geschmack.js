@@ -1,6 +1,8 @@
 // PROTOTYP, Ticket #43. Seiten rund um das Zeugnis. Drei Fassungen des Zeugnisses über ?zeugnis=tisch|buehne|seil, umschaltbar in der schwarzen Leiste.
 // Jede Fassung: ziehen, antippen oder Pfeiltasten. Gespeichert wird bei jedem Loslassen.
-const ZFORM = { tisch: 'A: Alles auf einen Blick', buehne: 'B: Zwei große Schritte', seil: 'C: Drei Seile' };
+// Gewählt von Giang am 24.12.2026: B. Beim Nachsehen und Ändern stehen Karte und Kaufurteil dagegen nebeneinander, sonst sähe man nur die halbe Antwort.
+const ZFORM = { buehne: 'B: Zwei große Schritte (gewählt)', tisch: 'A: Alles auf einen Blick', seil: 'C: Drei Seile' };
+const zf = (z) => (z.zform === 'buehne' && z.zg.art !== 'neu' ? 'tisch' : z.zform);
 const AX = {
   schoko: '<rect x="8" y="12" width="48" height="40" rx="6" fill="#6d2f1c"/><path d="M24 12V52M40 12V52M8 32H56" stroke="#a65a30" stroke-width="4"/>',
   beere: '<path d="M32 60C12 46 8 32 14 24C20 17 28 20 32 24C36 20 44 17 50 24C56 32 52 46 32 60Z" fill="#ee2f6b"/><path d="M32 26Q20 20 18 10Q30 10 32 20Q34 10 46 10Q44 20 32 26Z" fill="#2fae72"/><g fill="#ffd53d"><circle cx="24" cy="34" r="2.600"/><circle cx="40" cy="34" r="2.600"/><circle cx="32" cy="42" r="2.600"/></g>',
@@ -39,10 +41,10 @@ const minisKarte = (z) => { const { leute, e } = zlage(z); return leute.map((p) 
 const stufe = (z, u) => { const { leute, e } = zlage(z), da = leute.filter((p) => e(p.id).urteil === u.id); return `<div class="stufe u-${u.id}" data-ziel="urteil:${u.id}"><button class="stufenknopf" data-tun="zurteil:${u.id}"><b>${u.name}</b><i aria-hidden="true">${bohnchen(u.id)}</i></button><div class="drauf">${da.map((p) => mini(p, e(p.id), 'urteil', '', u.st)).join('')}</div></div>`; };
 const hinweis = (z) => { const g = z.zg, p = person(g.dran), x = eintrag(g.dran, g.b), wer = g.wer.length > 1 ? `${p.name}: ` : '';
   if (g.art === 'bleibt') return 'Tüte leer. Wenn sich was geändert hat, zieh deine Figur.'; if (alleFertig(z)) return g.art === 'claude' ? 'Das hat Claude eingetragen. Zieh die Figur, wenn was nicht stimmt.' : 'Danke!';
-  return !x || x.x === null ? (z.zform === 'seil' ? `${wer}Wo auf dem Seil stehst du?` : `${wer}Wie schmeckt sie? Zieh dich hin oder tipp hin.`) : z.zform === 'seil' && x.y === null ? `${wer}Und wie kräftig?` : `${wer}Würdest du sie wieder kaufen?`; };
+  return !x || x.x === null ? (zf(z) === 'seil' ? `${wer}Wo auf dem Seil stehst du?` : `${wer}Wie schmeckt sie? Zieh dich hin oder tipp hin.`) : zf(z) === 'seil' && x.y === null ? `${wer}Und wie kräftig?` : `${wer}Würdest du sie wieder kaufen?`; };
 const zfuss = (z, saat) => { const g = z.zg, offen = g.wer.filter((p) => !fertigZ(eintrag(p, g.b))), teils = offen.length && offen.length < g.wer.length;
-  return `<footer class="fuss">${guss(saat)}<p aria-live="polite">${hinweis(z)}</p><div>${g.art === 'bleibt' || g.art === 'claude' ? knopf('zfertig', g.art === 'bleibt' ? 'Ja, bleibt so' : 'Passt so', 'haupt') : ''}${z.zform === 'buehne' && z.zg.schritt === 2 && g.art === 'neu' ? knopf('zschritt:1', 'Zur Karte', 'still klein') : ''}${teils && g.art === 'neu' ? knopf('zfertig', `${person(offen[0]).name} kommt später`, 'klein') : ''}</div></footer>`; };
-const zkopf = (z) => { const g = z.zg, b = bohne(g.b); return `<header class="kopf">${g.art === 'claude' ? zurueck('katalog', 'Bohnen') : `<button class="zurueck" data-tun="zspaeter">${icon('zurueck')}${g.solo ? 'Weiß nicht mehr' : 'Später'}</button>`}<h1 tabindex="-1">${g.art === 'bleibt' ? 'Bleibt’s dabei?' : g.art === 'claude' ? b.name : z.zform === 'buehne' && g.schritt === 2 ? `${b.name} wieder kaufen?` : `Wie war ${b.name}?`}</h1></header>`; };
+  return `<footer class="fuss">${guss(saat)}<p aria-live="polite">${hinweis(z)}</p><div>${g.art === 'bleibt' || g.art === 'claude' ? knopf('zfertig', g.art === 'bleibt' ? 'Ja, bleibt so' : 'Passt so', 'haupt') : ''}${zf(z) === 'buehne' && z.zg.schritt === 2 && g.art === 'neu' ? knopf('zschritt:1', 'Zur Karte', 'still klein') : ''}${teils && g.art === 'neu' ? knopf('zfertig', `${person(offen[0]).name} kommt später`, 'klein') : ''}</div></footer>`; };
+const zkopf = (z) => { const g = z.zg, b = bohne(g.b); return `<header class="kopf">${g.art === 'claude' ? zurueck('katalog', 'Bohnen') : `<button class="zurueck" data-tun="zspaeter">${icon('zurueck')}${g.solo ? 'Weiß nicht mehr' : 'Später'}</button>`}<h1 tabindex="-1">${g.art === 'bleibt' ? 'Bleibt’s dabei?' : g.art === 'claude' ? b.name : zf(z) === 'buehne' && g.schritt === 2 ? `${b.name} wieder kaufen?` : `Wie war ${b.name}?`}</h1></header>`; };
 const frueher = (z) => juengste(z.zg.dran, z.zg.b);
 
 const ZEUGNIS = {
@@ -55,7 +57,7 @@ const ZEUGNIS = {
     return `${zkopf(z)}<section class="zg f-seil"><div class="seile">${seil('x', ax('schoko'), 'schokoladig, nussig', ax('beere'), 'fruchtig, blumig', st('schokoladig', 'fruchtig'))}${seil('y', ax('mild'), 'mild', ax('kraft'), 'kräftig', st('mild', 'kräftig'))}${seil('urteil', `<span class="gross-z">${bohnchen('nicht')}</span>`, 'Nicht nochmal', `<span class="gross-z">${bohnchen('immer')}</span>`, 'Immer wieder', [['nicht', 'Nicht nochmal'], ['gern', 'Gern mal'], ['immer', 'Immer wieder']])}</div><div class="rampe">${erinnere(z)}${bank(z)}</div></section>${zfuss(z, 9)}`;
   },
 };
-SCREENS.zeugnis = (z) => ZEUGNIS[z.zform](z);
+SCREENS.zeugnis = (z) => ZEUGNIS[zf(z)](z);
 
 // Danach: Wer hat was gesagt? Der große Moment ist die Krone für eine neue Traumbohne.
 SCREENS.zeugnisfertig = (z) => {
@@ -108,17 +110,17 @@ const GESCHMACK = {
     // Nach jeder Antwort: Wer ist dran, welcher Schritt, ist alles da?
     const weiter = (p) => {
       const g = z.zg, x = eintrag(p, g.b), ohneX = g.wer.find((q) => { const e = eintrag(q, g.b); return !e || e.x === null || e.y === null; }), offen = g.wer.filter((q) => !fertigZ(eintrag(q, g.b)));
-      g.dran = z.zform === 'buehne' ? (g.schritt === 1 ? ohneX ?? offen[0] ?? p : offen[0] ?? p) : fertigZ(x) ? offen[0] ?? p : p; UHR.weg(t);
+      g.dran = zf(z) === 'buehne' ? (g.schritt === 1 ? ohneX ?? offen[0] ?? p : offen[0] ?? p) : fertigZ(x) ? offen[0] ?? p : p; UHR.weg(t);
       if (g.art !== 'neu') return male();
-      if (z.zform === 'buehne' && g.schritt === 1 && !ohneX) { male(); t = UHR.nach(z.ruhig ? 300 : 900, () => { g.schritt = 2; g.dran = g.wer.find((q) => !fertigZ(eintrag(q, g.b))) ?? p; male(); if (alleFertig(z)) t = UHR.nach(1300, fertig); }); return; }
+      if (zf(z) === 'buehne' && g.schritt === 1 && !ohneX) { male(); t = UHR.nach(z.ruhig ? 300 : 900, () => { g.schritt = 2; g.dran = g.wer.find((q) => !fertigZ(eintrag(q, g.b))) ?? p; male(); if (alleFertig(z)) t = UHR.nach(1300, fertig); }); return; }
       male(); if (!offen.length) t = UHR.nach(z.ruhig ? 700 : 1500, fertig);
     };
     const fertig = () => { UHR.weg(t); const g = z.zg; for (const p of g.wer) if (!fertigZ(eintrag(p, g.b))) { if (g.solo) delete WARTET[p]; else WARTET[p] = g.b; } else delete WARTET[p];
       g.neueEcke = g.wer.find((p) => !g.eckeVorher[p] && eckeVon(p)) ?? null; if (g.neueEcke) z.eckeFrisch = g.neueEcke; const neu = traumVon(g.b).find((p) => !g.traumVorher.includes(p.id)); z.feier = neu ? neu.id : null; geh('zeugnisfertig'); };
     // Landet eine Antwort, hüpft die Figur von der Bank dorthin (Tippen) oder setzt nur auf (Ziehen)
     const setze = (p, was, gezogen) => {
-      const g = z.zg, x = holeEintrag(p, g.b), start = buehne.querySelector(`.platzhirsch[data-zfig="${p}"] .fig`)?.getBoundingClientRect(); Object.assign(x, was); if (x.x !== null && x.y === null && z.zform !== 'seil') x.y = 0.5; x.von = ''; x.tag = 'heute';
-      const teil = 'urteil' in was ? 'urteil' : z.zform === 'seil' ? Object.keys(was)[0] : 'karte'; weiter(p);
+      const g = z.zg, x = holeEintrag(p, g.b), start = buehne.querySelector(`.platzhirsch[data-zfig="${p}"] .fig`)?.getBoundingClientRect(); Object.assign(x, was); if (x.x !== null && x.y === null && zf(z) !== 'seil') x.y = 0.5; x.von = ''; x.tag = 'heute';
+      const teil = 'urteil' in was ? 'urteil' : zf(z) === 'seil' ? Object.keys(was)[0] : 'karte'; weiter(p);
       const el = buehne.querySelector(`.zwerg[data-zfig="${p}"][data-teil="${teil}"] .fig`); if (!el) return; if (z.ruhig) return void spiele(el, [{ opacity: 0 }, { opacity: 1 }], 200);
       const r = el.getBoundingClientRect(); if (!gezogen && start) spiele(el, bogen(start.left + start.width / 2 - r.left - r.width / 2, start.bottom - r.bottom, start.height / r.height, 9 * rem()), 430, { easing: 'linear' });
       spiele(el.querySelector('.wandel'), [{ transform: 'scale(1.2,.74)' }, { transform: 'scale(.92,1.1)', offset: 0.5 }, { transform: 'none' }], 340, { delay: gezogen ? 0 : 420 });
