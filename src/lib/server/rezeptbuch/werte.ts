@@ -38,7 +38,7 @@ export const druckverlaufSchema = z.strictObject({
 });
 export type Druckverlauf = z.infer<typeof druckverlaufSchema>;
 
-export const roestdatumSchema = z.iso.date();
+export const roestdatumSchema = z.iso.date('Das ist kein gültiges Datum.');
 
 export const zeitpunktAusText = z.iso.datetime().transform((text) => new Date(text));
 

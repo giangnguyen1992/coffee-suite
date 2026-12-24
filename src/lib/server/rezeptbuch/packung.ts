@@ -92,6 +92,19 @@ export function packungOeffnen({
 		.immediate();
 }
 
+export function packungLeer({ packungId, jetzt }: { packungId: number; jetzt: Date }): void {
+	datenbank()
+		.transaction(() => {
+			const { geoeffnetAm, leerAm } = packungLesen(packungId);
+			if (geoeffnetAm === null) throw new Error(`Die Packung ${packungId} ist noch zu`);
+			if (leerAm !== null) return;
+			datenbank()
+				.prepare('UPDATE packung SET leer_am = ? WHERE id = ?')
+				.run(jetzt.toISOString(), packungId);
+		})
+		.immediate();
+}
+
 export function einmahlen(eingemahlen: {
 	packungId: number;
 	grund: 'shot' | 'passt-so';
