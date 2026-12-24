@@ -3,7 +3,7 @@
   const $ = (s) => document.querySelector(s), buehne = $('#buehne'), dialog = $('#dialog'), leiste = $('#leiste'), u = new URLSearchParams(location.search), wurzel = document.documentElement;
   const FARBEN = ['himbeer', 'karamell', 'pistazie'];
   const nimm = (k, l) => (l.includes(u.get(k)) ? u.get(k) : l[0]);
-  const z = { screen: 'start', fassung: nimm('shot', ['surf', 'giess']), krone: nimm('krone', ['wurf', 'kopf']), ankunft: nimm('ankunft', ['wurf', 'tuete', 'bohnzo']), probe: 'bohne', stimmung: 'wartet', welt: nimm('welt', Object.keys(WELTEN)), farbe: nimm('farbe', FARBEN), thema: u.get('theme') ?? 'auto', ruhig: u.has('ruhig') || matchMedia('(prefers-reduced-motion: reduce)').matches };
+  const z = { screen: 'start', fassung: nimm('shot', ['surf', 'giess']), krone: nimm('krone', ['wurf', 'kopf']), ankunft: nimm('ankunft', ['wurf', 'tuete', 'bohnzo']), probe: 'bohne', stimmung: 'wartet', welt: nimm('welt', Object.keys(WELTEN)), zform: nimm('zeugnis', Object.keys(ZFORM)), gzahl: +(u.get('zahl') ?? 0), farbe: nimm('farbe', FARBEN), thema: u.get('theme') ?? 'auto', ruhig: u.has('ruhig') || matchMedia('(prefers-reduced-motion: reduce)').matches };
   UHR.tempo = +(u.get('tempo') ?? 1); UHR.halt = u.has('pause');
   let c = null, timer = 0, ruheT = 0, fertigT = 0, tipps = 0; // c = laufender Shot
 
@@ -34,7 +34,7 @@
     zuletzt = z.screen; if (z.screen === 'live') LIVE.danach();
     SCREENS.danach?.(buehne);
     for (const s of buehne.querySelectorAll('.spur .graph[data-shot]')) { const x = SHOTS.find((q) => q.id === +s.dataset.shot); const r = rezept(x.p, x.g, x.bohne), g = graph({ w: 760, h: 420, vgl: x.v === r.beste ? null : kurve(vergleich(x.p, x.g)), ziel: version(r, x.v).ertrag, schrift: 22, teile: [4, 2.4, 2] }); g.zeig(kurve(x), 99, s, false); }
-    bewege(buehne, vor, { krone: z.krone, auftauchen: z.screen === 'start' && !z.person, abtauchen: von === 'start' && z.screen === 'start', dauer: z.screen === 'ruhe' ? 1100 : 460 }); if (z.screen === 'welt') LEBEN.feiere(buehne, z);
+    bewege(buehne, vor, { krone: z.krone, auftauchen: z.screen === 'start' && !z.person, abtauchen: von === 'start' && z.screen === 'start', dauer: z.screen === 'ruhe' ? 1100 : 460 }); if (z.screen === 'welt') LEBEN.feiere(buehne, z); GESCHMACK.feiere(buehne, z);
     zeigeLeiste();
   }
   function geh(screen, mehr = {}) {
@@ -45,7 +45,7 @@
   // Nach 3 Minuten ohne Tipp ruht das Tablet, aber nie beim Shot und nie, solange ein Rezept aktiv ist (Giang, #24)
   function wach() {
     UHR.weg(ruheT); if (['shot', 'bereit', 'ruhe', 'live', 'stimmungen'].includes(z.screen) || z.status === 'laedt') return;
-    const zurueck = z.screen === 'ergebnis' || (z.screen === 'start' && z.person);
+    const zurueck = z.screen === 'ergebnis' || z.screen === 'zeugnisfertig' || (z.screen === 'start' && z.person);
     ruheT = UHR.nach(zurueck ? 60000 : 180000, () => { if (dialog.open) dialog.close(); if (zurueck) TUN.geh('start'); else geh('ruhe', { person: null, getraenk: null, status: null }); });
   }
   function frag(d, mehr = {}) { Object.assign(z, mehr); dialog.innerHTML = DIALOGE[d](z); if (!dialog.open) dialog.showModal(); }
@@ -80,7 +80,9 @@
   const gegnerVon = (x) => vergleich(x.p, x.g, x);
   const neueVersion = (r, t) => { const nr = r.versionen.length + 1; r.versionen.push(v(nr, t.ertrag, t.temp, t.was, 'neu', 'heute')); r.probieren = nr; r.steht = false; };
   const duell = (id, mehr) => geh('duell', { shot: +id, gegner: gegnerVon(SHOTS.find((x) => x.id === +id)), wahl: null, regler: { staerke: null, geschmack: null }, vorher: false, davor: null, ...mehr });
-  const oeffne = (id, tausch) => { const alt = offeneBohne(); if (alt && tausch) alt.zustand = 'leer'; Object.assign(bohne(id), { zustand: 'offen', geoeffnet: '23.12.2026' }); BOHNEN.sort((a, b) => (b.id === id) - (a.id === id)); dialog.close(); male(); };
+  const oeffne = (id, tausch) => { const alt = offeneBohne(); if (alt && tausch) { alt.zustand = 'leer'; UHR.nach(0, () => leerGemeldet(alt.id)); } Object.assign(bohne(id), { zustand: 'offen', geoeffnet: '23.12.2026' }); BOHNEN.sort((a, b) => (b.id === id) - (a.id === id)); dialog.close(); male(); };
+  // Wird eine Tüte leer, folgt das Zeugnis. Gab es schon eins für diese Packung, fragt die App nur noch „Bleibt’s dabei?“
+  const leerGemeldet = (id) => { const wer = PERSONEN.filter((p) => SHOTS.some((x) => x.p === p.id && x.bohne === id && x.urteil !== 'pech')).map((p) => p.id); if (wer.length) GESCHMACK.oeffne(id, wer, { art: wer.every((p) => fertigZ(eintrag(p, id))) ? 'bleibt' : 'neu' }); else male(); };
   const TUN = {
     geh: (s) => geh(s, s === 'duell' ? {} : s === 'start' ? { person: null, getraenk: null, status: null, pech: false, shot: null } : { shot: null, karte: null, version: null, nur: null, land: null, warLand: null }),
     person: (id) => (z.dran && z.dran !== id ? frag('uebernehmen', { will: id }) : geh('start', { person: id })),
@@ -99,7 +101,7 @@
     weiterprobieren: () => { const r = rezept(z.person ?? 'giang', z.getraenk ?? person(z.person ?? 'giang').letztes), b = version(r, r.beste); neueVersion(r, { ertrag: b.ertrag, temp: b.temp < 94 ? b.temp + 1 : b.temp - 1, was: b.temp < 94 ? '1 °C heißer' : '1 °C kühler' }); male(); },
     karte: (id) => { ankunft?.(); if (!z.ruhig) spiele(document.querySelector(id ? `.karte:has([data-tun="karte:${id}"])` : '.karte.um'), [{ transform: 'none' }, { transform: 'scale(1.07)', offset: 0.4 }, { transform: 'none' }], 560); z.karte = id || null; for (const k of document.querySelectorAll('.karte')) { const an = !!id && !!k.querySelector(`[data-tun="karte:${id}"]`); k.classList.toggle('um', an); k.querySelector('.vorn').inert = an; k.querySelector('.hinten').inert = !an; } },
     bohnenwahl: () => frag('bohnenwahl'), oeffne: (id) => (offeneBohne() ? frag('zweite', { neueBohne: id }) : oeffne(id)), tausch: (id) => oeffne(id, true), dazu: (id) => oeffne(id),
-    leer: (id) => { dialog.close(); bohne(id).zustand = 'leer'; z.karte = null; male(); }, nachgekauft: (id) => { dialog.close(); bohne(id).zustand = 'schrank'; z.karte = null; male(); },
+    leer: (id) => { dialog.close(); bohne(id).zustand = 'leer'; z.karte = null; leerGemeldet(id); }, nachgekauft: (id) => { dialog.close(); PACKUNG[id] = packungNr(id) + 1; bohne(id).zustand = 'schrank'; z.karte = null; male(); },
     verlauf: (id) => geh('verlauf', { shot: +id }), nur: (p) => { Object.assign(z, { nur: p || null, shot: null }); male(); },
     figur: () => { z.person ??= 'giang'; frag('figur'); },
     nimm: (k) => { person(z.person).figur = k; dialog.close(); male(); },
@@ -129,18 +131,19 @@
     'Springe zu …': () => {}, Start: () => TUN.geh('start'), 'Rezept ist aktiv': () => geh('bereit', { person: 'giang', getraenk: 'flat', status: null, pech: false }), 'Shot, 0 s': () => starte(0), 'Shot, 15 s': () => starte(15), 'Shot fertig': () => starte(24), Duell: frisch, 'Duell gewonnen': () => { frisch(); z.wahl = 'besser'; urteile('besser'); geh('ergebnis'); }, 'Duell verloren': () => { frisch(); z.wahl = 'schlechter'; urteile('schlechter'); geh('ergebnis'); },
     'Shot verunglückt': () => geh('bereit', { person: 'giang', getraenk: 'flat', status: null, pech: true }), 'Rezept mit Versionen': () => geh('rezept', { person: 'giang', getraenk: 'flat', version: null }), Bohnenkatalog: () => geh('katalog', { karte: null }), Weltkarte: () => TUN.geh('welt'), 'Welt: mehrere Bohnen': () => { TUN.geh('welt'); TUN.land('ET'); }, 'Welt: Mischung': () => { TUN.geh('welt'); TUN.land('BR'); }, 'Welt: noch keine Bohne': () => { TUN.geh('welt'); if (z.welt !== 'album') TUN.land('PE'); }, 'Welt: ohne Herkunft': () => { TUN.geh('welt'); TUN.land('??'); }, Verlauf: () => geh('verlauf', { shot: null, nur: null }), 'Tablet ruht': () => geh('ruhe'), 'Link von Claude': link, 'Bohnzo lädt': () => kaltstart(3600), 'Neues Land im Album': () => { link(); TUN.reiterwelt('album'); }, 'Neues Land auf der Karte': () => { link(); TUN.reiterwelt('reise'); }, 'Seite fehlt': () => geh('fehler', { fehler: '404' }), 'Server weg': () => geh('fehler', { fehler: 'server' }), Stimmungen: () => geh('stimmungen'), 'Live-Daten': () => { LIVE.beginne(z); zuletzt = ''; geh('live'); },
   };
+  Object.assign(TUN, GESCHMACK.tun({ z, geh, male, leiste: zeigeLeiste, zaehl: () => { tipps++; zeigeLeiste(); } })); Object.assign(SPRUNG, GESCHMACK.sprung({ z, geh }));
   $('#p-sprung').innerHTML = Object.keys(SPRUNG).map((k) => `<option>${k}</option>`).join('');
   $('#p-sprung').onchange = (e) => { UHR.weg(timer); z.status = null; tipps = 0; dialog.close(); SPRUNG[e.target.value](); e.target.selectedIndex = 0; };
   function zeigeLeiste() {
     wurzel.dataset.farbe = z.farbe; wurzel.toggleAttribute('data-ruhig', z.ruhig); if (z.thema === 'auto') delete wurzel.dataset.theme; else wurzel.dataset.theme = z.thema;
     $('#p-tipps').textContent = `Tipps: ${tipps}`; const q = (t) => leiste.querySelector(`[data-tun=${t}]`);
-    q('p-thema').textContent = { auto: 'Wie System', light: 'Hell', dark: 'Dunkel' }[z.thema]; q('p-tempo').textContent = `Tempo ${zahl(UHR.tempo, UHR.tempo % 1 ? 2 : 0)}×`; q('p-ruhig').textContent = z.ruhig ? 'Animation aus' : 'Animation an'; q('p-waage').hidden = z.screen !== 'bereit';
-    const n = new URLSearchParams(location.search); n.set('shot', z.fassung); n.set('krone', z.krone); n.set('ankunft', z.ankunft); n.set('welt', z.welt); n.set('farbe', z.farbe); n.set('theme', z.thema); try { history.replaceState(null, '', `?${n}`); } catch { /* file:// */ }
+    q('p-thema').textContent = { auto: 'Wie System', light: 'Hell', dark: 'Dunkel' }[z.thema]; q('p-tempo').textContent = `Tempo ${zahl(UHR.tempo, UHR.tempo % 1 ? 2 : 0)}×`; q('p-ruhig').textContent = z.ruhig ? 'Animation aus' : 'Animation an'; q('p-waage').hidden = z.screen !== 'bereit'; $('#p-form').textContent = ZFORM[z.zform]; for (const e of [leiste.querySelector('[data-tun="p-zform:-1"]'), $('#p-form'), leiste.querySelector('[data-tun="p-zform:1"]')]) e.hidden = z.screen !== 'zeugnis'; q('p-zahl').hidden = z.screen !== 'geschmack'; q('p-zahl').textContent = z.gzahl ? `${z.gzahl} Bohnen` : 'Echte Bohnen';
+    const n = new URLSearchParams(location.search); n.set('shot', z.fassung); n.set('krone', z.krone); n.set('ankunft', z.ankunft); n.set('welt', z.welt); n.set('zeugnis', z.zform); n.set('farbe', z.farbe); n.set('theme', z.thema); try { history.replaceState(null, '', `?${n}`); } catch { /* file:// */ }
   }
   addEventListener('click', (e) => { const b = e.target.closest('[data-tun]'); if (!b) return; const [t, ...a] = b.dataset.tun.split(':'); if (!leiste.contains(b) && t !== 'nix' && z.screen !== 'ruhe') { if (z.screen === 'start' && !z.person && !dialog.open) tipps = 0; tipps++; zeigeLeiste(); } TUN[t](...a); });
   // Auch ein Tipp auf die Mitte zählt als „passt so“, deshalb zusätzlich click
   for (const art of ['input', 'click']) addEventListener(art, (e) => { const k = e.target.dataset?.regler; if (!k || z.regler[k] === +e.target.value) return; z.regler[k] = +e.target.value; e.target.style.setProperty('--w', e.target.value); urteile(z.wahl); male(); });
-  addEventListener('keydown', (e) => { if (e.target.matches('input,select')) return; if (e.key === 'h') { leiste.hidden = !leiste.hidden; passe(); } });
+  addEventListener('keydown', (e) => { if (e.target.matches('input,select')) return; if (z.screen === 'zeugnis' && !e.target.closest('[data-zfig]') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) TUN['p-zform'](e.key === 'ArrowLeft' ? -1 : 1); if (e.key === 'h') { leiste.hidden = !leiste.hidden; passe(); } });
   // Ziehen an Karte und Globus. Unter 8 Pixeln bleibt es ein Tipp.
   { let q = null, gezogen = false;
     addEventListener('pointerdown', (e) => { gezogen = false; const a = e.target.closest?.('[data-zieh]'); if (a) q = { a, art: a.dataset.zieh, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, vx: 0, vy: 0, s: { ...z.schub } }; });
@@ -165,6 +168,6 @@
   });
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', (e) => { z.ruhig = e.matches; zeigeLeiste(); male(); });
   passe();
-  const s = Object.keys(SPRUNG).find((k) => k === u.get('zu')); if (s) { if (u.has('t')) starte(+u.get('t')); else SPRUNG[s](); }
   window.APP = { z, geh, male, TUN, SPRUNG, starte, frisch, link, kaltstart, zeigeLeiste, passe, leiste, dialog, shot: () => c, still: () => { UHR.leer(); ankunft?.(); c = null; } };
+  const s = Object.keys(SPRUNG).find((k) => k === u.get('zu')); if (s) { if (u.has('t')) starte(+u.get('t')); else SPRUNG[s](); }
 }

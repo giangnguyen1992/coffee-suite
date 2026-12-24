@@ -23,7 +23,7 @@ await sprung('Duell'); await k('wahl:besser'); await bis('ergebnis'); await p.wa
 await sprung('Duell'); await k('vergessen'); await bis('start'); await bild('vergessen');
 await sprung('Duell'); await k('pech'); await bis('start'); console.log('Verunglückt →', await p.textContent('.fuss p'));
 // Bohne wechseln, Figur ändern, Übernehmen
-await k('bohnenwahl'); await k('oeffne:kiruna'); await k('tausch:kiruna'); await zaehl('Bohne wechseln');
+await k('bohnenwahl'); await k('oeffne:kiruna'); await k('tausch:kiruna'); await zaehl('Bohne wechseln'); await bis('zeugnis'); await k('zspaeter'); await bis('start'); await p.waitForTimeout(500);
 await k('person:helena'); await p.waitForTimeout(400); await k('rezepte:helena'); await bis('rezept'); await p.waitForTimeout(400); await k('figur'); await k('nimm:mokka'); await zaehl('Figur ändern'); await bild('rezept'); await k('geh:start'); await p.waitForTimeout(400);
 await k('geh:verlauf'); await p.waitForTimeout(400); if (n === 'handy') { await k('verlauf:1'); } await bild('verlauf');
 }

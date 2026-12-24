@@ -4,6 +4,7 @@
      Ticket #32: Weltkarte und Sammelalbum als Reiter im Bohnenkatalog. Der verworfene Globus: ?welt=globus&zu=Weltkarte
      Ticket #24: Animationen. Alle Momente einzeln: momente.html. Fassungen hier: ?shot=surf|giess&krone=wurf|kopf&ankunft=wurf|tuete|bohnzo
      Am Mac: open index.html. Am Tablet und Handy: python3 -m http.server 4173, dann http://<IP des Macs>:4173
+     Ticket #43: Zeugnis, Geschmackskarte, „Mein Geschmack“. Drei Fassungen des Zeugnisses: ?zeugnis=tisch|buehne|seil&zu=Zeugnis
      Taste h blendet die schwarze Leiste aus. -->
 <html lang="de">
 <head>
@@ -18,6 +19,7 @@
 <link rel="stylesheet" href="stil.css">
 <link rel="stylesheet" href="weltkarte.css">
 <link rel="stylesheet" href="bewegung.css">
+<link rel="stylesheet" href="geschmack.css">
 </head>
 <body>
 <main id="buehne" tabindex="-1"></main>
@@ -26,6 +28,7 @@
   <button data-tun="p-waage" class="waage">▶ Waage: Shot beginnt</button>
   <strong id="p-tipps"></strong>
   <i></i><button data-tun="p-thema"></button><button data-tun="p-tempo"></button><button data-tun="p-ruhig"></button>
+  <i></i><button data-tun="p-zform:-1" aria-label="Vorige Fassung">←</button><strong id="p-form"></strong><button data-tun="p-zform:1" aria-label="Nächste Fassung">→</button><button data-tun="p-zahl"></button>
   <i></i><select id="p-sprung" aria-label="Springe zu"></select>
 </nav>
 <script src="uhr.js"></script>
@@ -42,6 +45,8 @@
 <script src="weltkarte.js"></script>
 <script src="leben.js"></script>
 <script src="live.js"></script>
+<script src="geschmack-daten.js"></script>
+<script src="geschmack.js"></script>
 <script src="app.js"></script>
 <script src="moment.js"></script>
 </body>
