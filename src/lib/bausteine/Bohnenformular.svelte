@@ -323,8 +323,8 @@
 					<p role="alert">{HAT_SHOTS}</p>
 				{:else}
 					<p>
-						Packungen, Rezepte und Bestellungen dazu verschwinden auch. Ein Shot, der noch nicht
-						angekommen ist, geht verloren.
+						Packungen, Rezepte, Bestellungen und das Bild dazu verschwinden auch. Ein Shot, der noch
+						nicht angekommen ist, geht verloren.
 					</p>
 				{/if}
 				{@render rueckmeldung()}

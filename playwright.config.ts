@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-import { PASSWORT } from './e2e/passwort';
+import { MCP_SCHLUESSEL, PASSWORT } from './e2e/passwort';
 import { envDateiLaden, portLesen } from './src/lib/server/umgebung';
 
 envDateiLaden();
@@ -21,7 +21,7 @@ export default defineConfig({
 			DATENBANK_PFAD: datenbank,
 			HAUSHALTSPASSWORT: PASSWORT,
 			COOKIE_SCHLUESSEL: 'ein-erfundener-Schluessel-nur-fuer-Playwright',
-			MCP_SCHLUESSEL: 'ein-erfundener-MCP-Schluessel-nur-fuer-Playwright'
+			MCP_SCHLUESSEL
 		}
 	}
 });

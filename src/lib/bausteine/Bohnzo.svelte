@@ -10,11 +10,12 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 
-	type Art = 'kaut' | 'loeffel' | 'stecker';
+	type Art = 'zu' | 'kaut' | 'loeffel' | 'stecker';
 
 	let { art }: { art: Art } = $props();
 
-	const ARTEN: Record<Art, { patzt: boolean; beiwerk: Snippet }> = {
+	const ARTEN: Record<Art, { patzt: boolean; beiwerk?: Snippet }> = {
+		zu: { patzt: false },
 		kaut: { patzt: false, beiwerk: kruemel },
 		loeffel: { patzt: true, beiwerk: loeffel },
 		stecker: { patzt: true, beiwerk: stecker }
@@ -60,7 +61,7 @@
 			<path class="oben" d={ZAEHNE_OBEN} />
 			<path class="unten" d={ZAEHNE_UNTEN} />
 		</g>
-		{@render beiwerk()}
+		{@render beiwerk?.()}
 	</g>
 </svg>
 

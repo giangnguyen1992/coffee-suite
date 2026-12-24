@@ -49,6 +49,20 @@ function schemaErgaenzen(text: string): string {
 
 export const suchen = query(() => bohnenkatalog.suchen());
 
+export const karte = query(z.int(), (id) => bohnenkatalog.karte(id));
+
+export const bildSpeichern = form(
+	z.object({ bohneId: z.int(), datei: z.instanceof(File) }),
+	async ({ bohneId, datei }) => {
+		const vorbereitung = await bohnenkatalog.bildVorbereiten(await datei.bytes());
+		if (vorbereitung.ergebnis !== 'bereit') return vorbereitung.ergebnis;
+		const { bild } = vorbereitung;
+		const ergebnis = bohnenkatalog.bildSpeichern({ bohneId, bild, jetzt: new Date() });
+		void karte(bohneId).refresh();
+		return ergebnis;
+	}
+);
+
 export const speichern = form(formular, ({ bohneId: id, ...eingegeben }) => {
 	if (id !== undefined && !bohnenkatalog.bohne(id)) return { ergebnis: 'gibt-es-nicht' as const };
 	return bohnenkatalog.speichern({ ...eingegeben, id, quelle: 'app', jetzt: new Date() });
