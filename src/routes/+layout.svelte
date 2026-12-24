@@ -3,8 +3,9 @@
 	import '@fontsource-variable/figtree';
 	import '#lib/stil/farben.css';
 	import '#lib/stil/grund.css';
-	import { navigating } from '$app/state';
+	import { navigating, page, updated } from '$app/state';
 	import Ladeanzeige from '#lib/bausteine/Ladeanzeige.svelte';
+	import NeueVersion from '#lib/bausteine/NeueVersion.svelte';
 	import { browserfehlerSchicken } from '#lib/browserfehler.ts';
 
 	let { children } = $props();
@@ -19,7 +20,9 @@
 	onunhandledrejection={({ reason }) => browserfehlerSchicken(reason)}
 />
 
-<main>{@render children()}</main>
+<main class={{ 'mit-platz': page.error && updated.current }}>{@render children()}</main>
+
+<NeueVersion />
 
 {#if navigating.to}
 	<Ladeanzeige />
@@ -29,5 +32,9 @@
 	main {
 		display: grid;
 		min-height: 100dvh;
+	}
+
+	.mit-platz {
+		padding-bottom: 10rem;
 	}
 </style>
