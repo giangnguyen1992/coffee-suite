@@ -8,6 +8,7 @@ Du brauchst Node 24 ab 24.11.0 und pnpm 11.
 pnpm install                                          # einrichten
 pnpm exec playwright install --only-shell chromium    # einmalig, für pnpm test:e2e
 pnpm dev                                              # starten, auf http://localhost:5173
+pnpm fellow                                           # die simulierte Fellow starten, an der Adresse aus FELLOW_HOST
 pnpm check                                            # prüfen: Formatierung, Linting, Typen, Svelte
 pnpm exec vp check --fix                              # Formatierung und Linting korrigieren
 pnpm test                                             # testen
@@ -51,7 +52,8 @@ Wie man deployt, eine Kopie zurückspielt und den Server einrichtet, steht in [`
 | `ORIGIN` | die Adresse von `pnpm start` ohne HTTPS davor, `http://localhost:<PORT>`. Ohne sie lehnt SvelteKit das Passwortformular mit 403 ab. | leer |
 | `SENTRY_DSN` | die Meldung unerwarteter Fehler an Sentry, nur auf dem Server | leer, dann wird nichts gemeldet |
 | `BOHNZO_ORT` | den Ort, an dem die App läuft: `server` oder gar nicht gesetzt. Das Image setzt ihn. | leer |
-| `FELLOW_HOST` | die simulierte Fellow, erst ab #55 | leer |
+| `FELLOW_HOST` | die simulierte Fellow, für die App und für `pnpm fellow`: `http://localhost:<Port>` oder `http://127.0.0.1:<Port>`, ohne Pfad | nicht gesetzt, auch nicht leer |
+| `FELLOW_EMAIL`, `FELLOW_PASSWORT` | den Login bei Fellow, gelesen erst beim ersten Aufruf an Fellow. Lokal erfundene Werte, die simulierte nimmt jeden. | dann scheitert der Aufruf |
 
 Welche Fellow die App benutzt, entscheidet der Ort, nicht die Variable:
 
@@ -67,9 +69,12 @@ Nimm ein langes Haushaltspasswort, denn nach fünf falschen Eingaben ist nur ein
 Ein zweiter Lauf daneben bekommt eigene Werte:
 
 ```sh
-PORT=5273 DATENBANK_PFAD=./daten/zweiter-lauf.sqlite pnpm dev
+FELLOW_HOST=http://localhost:4673 pnpm fellow
+PORT=5273 DATENBANK_PFAD=./daten/zweiter-lauf.sqlite FELLOW_HOST=http://localhost:4673 pnpm dev
 PLAYWRIGHT_PORT=4273 pnpm test:e2e
 ```
+
+Die simulierte Fellow vergisst beim Beenden alles.
 
 Wird beim Rebase eine Migration umnummeriert, lösche die lokale Datenbank samt ihrer Dateien `-wal` und `-shm`.
 
