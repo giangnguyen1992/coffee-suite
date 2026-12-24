@@ -1,0 +1,25 @@
+:root {
+	--milch: #fff6ea;
+	--tief: #1c1340;
+	--glieder: light-dark(#1c1340, #e9e2ff);
+	--grund: light-dark(#ffb1cc, #1a1f73);
+	--tinte: light-dark(#1c2796, #ffc4d9);
+	--boden: light-dark(#ff5f3c, #2c35a8);
+	--auf-boden: light-dark(#141c78, #fff6ea);
+	--band: light-dark(#1c2796, #0f1352);
+	--auf-band: light-dark(#fff6ea, #ffc4d9);
+	--tafel: light-dark(#fff6ea, #10144f);
+	--auf-tafel: light-dark(#1c2796, #ffe3ec);
+	--kaffee: light-dark(#6d2f1c, #8d4326);
+	--fleck: light-dark(#6d2f1c, #0d1046);
+	--haupt: #ffd53d;
+	--auf-haupt: #1c2796;
+	--neben: light-dark(#ffd3e1, #2c35a8);
+	--g1: #ffd53d;
+	--g2: #7ed3f2;
+	--g3: #fff6ea;
+	--g4: #ffa3c0;
+	--auf-g: #1c2796;
+	--kurve: light-dark(#d93a17, #fa6e4c);
+	--kurve-alt: light-dark(#6a75d8, #8790f0);
+}
