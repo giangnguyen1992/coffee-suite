@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
+import { LAENDER } from '#lib/laender.ts';
+import { bohne, suchen } from '#lib/server/bohnenkatalog/index.ts';
 import { datenbank, datenbankStarten } from '#lib/server/datenbank/index.ts';
 import { figurWaehlen, ueberblick } from '#lib/server/rezeptbuch/index.ts';
 import type { Beispielstand } from './beispielstaende';
@@ -8,12 +10,11 @@ beforeEach(() => datenbankStarten(':memory:'));
 afterEach(() => datenbank().close());
 
 const BOHNE_UND_TROPFEN = { G: 'bohne', H: 'tropfen' };
-const INHALT: Record<Beispielstand, object> = {
+const INHALT: Record<Exclude<Beispielstand, 'volles-regal'>, object> = {
 	leer: { G: null, H: null },
 	alltag: BOHNE_UND_TROPFEN,
 	'neue-packung': BOHNE_UND_TROPFEN,
 	'claude-war-da': BOHNE_UND_TROPFEN,
-	'volles-regal': BOHNE_UND_TROPFEN,
 	zeugnisse: BOHNE_UND_TROPFEN
 };
 
@@ -36,6 +37,42 @@ test('jeder Beispielstand ersetzt alles, und scheitert er, bleibt der vorige unv
 		BEGIN SELECT RAISE(ABORT, 'Kein Milchtropfen da'); END`);
 	expect(() => beispielstandLaden('alltag')).toThrow('Kein Milchtropfen da');
 	expect(inhalt()).toEqual(vorher);
+});
+
+test('„Volles Regal“ zeigt 20 Bohnen, und jeder andere Stand räumt sie wieder ab', () => {
+	for (const [stand, figuren] of Object.entries(INHALT)) {
+		beispielstandLaden('volles-regal');
+		expect(inhalt().zeilen).toMatchObject({ bohne: 20 });
+		beispielstandLaden(stand as Beispielstand);
+		expect(inhalt(), stand).toEqual({ figuren, zeilen: { person: 2 } });
+	}
+
+	beispielstandLaden('volles-regal');
+	const alle = suchen().map((gefundene) => ({ ...gefundene, ...bohne(gefundene.id) }));
+	const im = (zustand: string) => alle.filter((eine) => eine.zustand === zustand);
+	const verschiedene = (werte: string[]) => new Set(werte).size;
+	expect(['offen', 'im-schrank', 'getrunken'].map((zustand) => im(zustand).length)).toEqual([
+		2, 8, 10
+	]);
+	expect(im('offen').map(({ imSchrank }) => imSchrank)).toContain(1);
+	expect([...im('offen'), ...im('getrunken')].every(({ hatShots }) => hatShots)).toBe(true);
+	expect(ueberblick()).toMatchObject([
+		{ figur: 'bohne', bestellungen: [] },
+		{ figur: 'tropfen', bestellungen: [] }
+	]);
+
+	expect(verschiedene(alle.map(({ roestgrad }) => roestgrad))).toBe(3);
+	expect(verschiedene(alle.map(({ pastellfarbe }) => pastellfarbe))).toBe(8);
+	const laender = alle.flatMap(({ herkunft }) => herkunft);
+	const kaffeelaender = LAENDER.filter(({ erdteil }) => erdteil).map(({ land }) => land);
+	expect(verschiedene(laender)).toBeGreaterThanOrEqual(12);
+	expect(laender.some((land) => !kaffeelaender.includes(land))).toBe(true);
+	expect(alle.filter(({ herkunft }) => herkunft.length > 1).length).toBeGreaterThanOrEqual(2);
+	const ohneAngaben = alle.filter((eine) => !eine.roesterei && eine.herkunft.length === 0);
+	expect(ohneAngaben).toHaveLength(1);
+	const istAngegeben = (wert: unknown) =>
+		wert !== null && (!Array.isArray(wert) || wert.length > 0);
+	expect(alle.filter((eine) => Object.values(eine).every(istAngegeben))).toHaveLength(1);
 });
 
 function vollStellen() {
