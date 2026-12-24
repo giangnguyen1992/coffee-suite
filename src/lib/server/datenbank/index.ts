@@ -4,8 +4,8 @@ import { datenbankOeffnen } from './oeffnen';
 
 let verbindung: Database.Database | undefined;
 
-export async function datenbankStarten(): Promise<void> {
-	const neue = await datenbankOeffnen(datenbankPfadLesen());
+export async function datenbankStarten(pfad = datenbankPfadLesen()): Promise<void> {
+	const neue = await datenbankOeffnen(pfad);
 	verbindung?.close();
 	verbindung = neue;
 }

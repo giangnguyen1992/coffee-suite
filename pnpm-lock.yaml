@@ -54,6 +54,9 @@ importers:
       vite-plus:
         specifier: ^1.11.1
         version: 1.11.1(@types/node@24.19.5)(@vitest/ui@5.1.2(vitest@5.1.2))(playwright@1.66.1)(svelte@5.63.0)(typescript@6.0.3)
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
 
 packages:
 
@@ -1238,6 +1241,9 @@ packages:
   zimmerframe@1.1.5:
     resolution: {integrity: sha512-msJxIvYDYcoNL+PJsu+7qmpDWsYmAxTY+2TNYXXF0hzBzBk0BMecOqDOG/EckUoKCuKwObfbugIl8QpqHDXeFA==}
 
+  zod@4.6.7:
+    resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
+
 snapshots:
 
   '@babel/code-frame@7.29.20':
@@ -2171,3 +2177,5 @@ snapshots:
       '@yuku-toolchain/win32-x64': 0.30.1
 
   zimmerframe@1.1.5: {}
+
+  zod@4.6.7: {}
