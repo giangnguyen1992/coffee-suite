@@ -15,6 +15,22 @@ export function portLesen(name: 'PORT' | 'PLAYWRIGHT_PORT', sonst: number): numb
 	return Number(wert);
 }
 
+export function haushaltspasswortLesen(): string {
+	return geheimnisLesen('HAUSHALTSPASSWORT');
+}
+
+export function cookieSchluesselLesen(): string {
+	const schluessel = geheimnisLesen('COOKIE_SCHLUESSEL');
+	if (schluessel.length < 32) throw new Error('COOKIE_SCHLUESSEL braucht mindestens 32 Zeichen');
+	return schluessel;
+}
+
+function geheimnisLesen(name: 'HAUSHALTSPASSWORT' | 'COOKIE_SCHLUESSEL'): string {
+	const wert = process.env[name];
+	if (!wert) throw new Error(`${name} fehlt oder ist leer`);
+	return wert;
+}
+
 export async function freienPortVerlangen(port: number): Promise<void> {
 	const antworten = await Promise.all(['127.0.0.1', '::1'].map((host) => lauscht(host, port)));
 	if (antworten.includes(true)) throw new Error(`Port ${port} ist belegt`);

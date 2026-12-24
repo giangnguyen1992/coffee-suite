@@ -16,15 +16,22 @@ pnpm build                                            # bauen, nach build/
 pnpm start                                            # das gebaute Ergebnis starten, auf http://localhost:3000
 ```
 
-## Ports und Datenbank
+## Umgebung
 
 | Variable | Gilt für | Sonst |
 |---|---|---|
 | `PORT` | `pnpm dev` und `pnpm start` | 5173 und 3000 |
 | `PLAYWRIGHT_PORT` | den Server, den `pnpm test:e2e` startet | 4173 |
 | `DATENBANK_PFAD` | die SQLite-Datei von `pnpm dev` und `pnpm start` | `./daten/bohnzo.sqlite` |
+| `HAUSHALTSPASSWORT` | das Passwort, mit dem man ein Gerät freischaltet | Pflicht |
+| `COOKIE_SCHLUESSEL` | die Signatur der Cookies, mindestens 32 Zeichen, etwa aus `openssl rand -base64 32` | Pflicht |
+| `ORIGIN` | die Adresse von `pnpm start` ohne HTTPS davor, `http://localhost:<PORT>`. Ohne sie lehnt SvelteKit das Passwortformular mit 403 ab. | leer |
 
-Die Werte kommen aus der Shell oder aus einer `.env` nach dem Muster von `.env.example`, die Shell geht vor. Ein zweiter Lauf daneben bekommt eigene Werte:
+Die Werte kommen aus der Shell oder aus einer `.env` nach dem Muster von `.env.example`, die Shell geht vor. `pnpm dev` und `pnpm start` brechen ohne die beiden Pflichtwerte ab, `pnpm test:e2e` bringt eigene mit.
+
+Nimm ein langes Haushaltspasswort, denn nach fünf falschen Eingaben ist nur eine Minute Pause. Ein neues Passwort sperrt alle Geräte.
+
+Ein zweiter Lauf daneben bekommt eigene Werte:
 
 ```sh
 PORT=5273 DATENBANK_PFAD=./daten/zweiter-lauf.sqlite pnpm dev

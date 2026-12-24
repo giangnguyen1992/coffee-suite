@@ -3,9 +3,11 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig, type Plugin } from 'vite-plus';
 import { MASCHINENMODULE } from './lint/bohnzo';
 import {
+	cookieSchluesselLesen,
 	datenbankPfadLesen,
 	envDateiLaden,
 	freienPortVerlangen,
+	haushaltspasswortLesen,
 	portLesen
 } from './src/lib/server/umgebung';
 
@@ -15,6 +17,8 @@ const umgebung: Plugin = {
 	config(config, { mode }) {
 		if (mode === 'test') return;
 		envDateiLaden();
+		haushaltspasswortLesen();
+		cookieSchluesselLesen();
 		datenbankPfadLesen();
 		const port = config.server?.port ?? portLesen('PORT', 5173);
 		return { cacheDir: `node_modules/.vite/${port}`, server: { port, strictPort: true } };

@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { PASSWORT } from './e2e/passwort';
 import { envDateiLaden, portLesen } from './src/lib/server/umgebung';
 
 envDateiLaden();
@@ -14,6 +15,11 @@ export default defineConfig({
 		command: `rm -f ${datenbank}* && pnpm dev`,
 		port,
 		reuseExistingServer: false,
-		env: { PORT: String(port), DATENBANK_PFAD: datenbank }
+		env: {
+			PORT: String(port),
+			DATENBANK_PFAD: datenbank,
+			HAUSHALTSPASSWORT: PASSWORT,
+			COOKIE_SCHLUESSEL: 'ein-erfundener-Schluessel-nur-fuer-Playwright'
+		}
 	}
 });
