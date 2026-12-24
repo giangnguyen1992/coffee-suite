@@ -8,6 +8,7 @@ import {
 	envDateiLaden,
 	freienPortVerlangen,
 	haushaltspasswortLesen,
+	mcpSchluesselLesen,
 	portLesen
 } from './src/lib/server/umgebung';
 
@@ -19,6 +20,7 @@ const umgebung: Plugin = {
 		envDateiLaden();
 		haushaltspasswortLesen();
 		cookieSchluesselLesen();
+		mcpSchluesselLesen();
 		datenbankPfadLesen();
 		const port = config.server?.port ?? portLesen('PORT', 5173);
 		return { cacheDir: `node_modules/.vite/${port}`, server: { port, strictPort: true } };

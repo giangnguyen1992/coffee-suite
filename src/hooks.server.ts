@@ -6,6 +6,7 @@ import {
 	cookieSchluesselLesen,
 	freienPortVerlangen,
 	haushaltspasswortLesen,
+	mcpSchluesselLesen,
 	portLesen
 } from '#lib/server/umgebung.ts';
 import { istFreigeschaltet, zielLesen } from '#lib/server/zugang/index.ts';
@@ -13,6 +14,7 @@ import { istFreigeschaltet, zielLesen } from '#lib/server/zugang/index.ts';
 export const init: ServerInit = async () => {
 	haushaltspasswortLesen();
 	cookieSchluesselLesen();
+	mcpSchluesselLesen();
 	const port = portLesen('PORT', 3000);
 	if (!dev) await freienPortVerlangen(port);
 	await datenbankStarten();
@@ -21,6 +23,8 @@ export const init: ServerInit = async () => {
 export const handle: Handle = ({ event, resolve }) => {
 	const { url, request, route } = event;
 	const hatRemoteForm = url.searchParams.has('/remote');
+	const istMcpAufruf = route.id === '/mcp' && !event.isRemoteRequest && !event.isDataRequest;
+	if (istMcpAufruf && !hatRemoteForm) return resolve(event);
 
 	if (istFreigeschaltet(event.cookies, Date.now())) {
 		const ruftRemoteAuf = event.isRemoteRequest || (hatRemoteForm && request.method === 'POST');

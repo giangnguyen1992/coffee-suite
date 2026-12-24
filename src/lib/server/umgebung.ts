@@ -25,7 +25,22 @@ export function cookieSchluesselLesen(): string {
 	return schluessel;
 }
 
-function geheimnisLesen(name: 'HAUSHALTSPASSWORT' | 'COOKIE_SCHLUESSEL'): string {
+export function mcpSchluesselLesen(): string {
+	const schluessel = geheimnisLesen('MCP_SCHLUESSEL');
+	if (schluessel.length < 32 || !/^[A-Za-z0-9\-._~+/]+=*$/.test(schluessel)) {
+		throw new Error(
+			'MCP_SCHLUESSEL braucht mindestens 32 Zeichen aus A–Z a–z 0–9 - . _ ~ + /, am Ende auch ='
+		);
+	}
+	if (schluessel === haushaltspasswortLesen()) {
+		throw new Error('MCP_SCHLUESSEL und HAUSHALTSPASSWORT müssen verschieden sein');
+	}
+	return schluessel;
+}
+
+function geheimnisLesen(
+	name: 'HAUSHALTSPASSWORT' | 'COOKIE_SCHLUESSEL' | 'MCP_SCHLUESSEL'
+): string {
 	const wert = process.env[name];
 	if (!wert) throw new Error(`${name} fehlt oder ist leer`);
 	return wert;

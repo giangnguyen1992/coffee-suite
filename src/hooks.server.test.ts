@@ -32,8 +32,17 @@ const gesperrt: [string, Anfrage, string | 401][] = [
 		'Remote-Form über /passwort',
 		{ pfad: '/passwort?/remote=a%2Fsenden', route: '/passwort', methode: 'POST', ...seite },
 		401
-	]
+	],
+	['Remote, Route /mcp', { pfad: '/mcp', route: '/mcp', ...remote }, 401],
+	[
+		'Remote-Form über /mcp',
+		{ pfad: '/mcp?/remote=a%2Fsenden', route: '/mcp', methode: 'POST' },
+		401
+	],
+	['Datenanfrage an /mcp', { pfad: '/mcp', route: '/mcp', art: 'daten' }, '/mcp']
 ];
+
+const MCP_SCHLUESSEL = 'ein-erfundener-MCP-Schluessel-mit-ueber-32-Zeichen';
 
 const offen: [string, Anfrage][] = [
 	['/passwort', { pfad: '/passwort?ziel=%2F', route: '/passwort', ...seite }],
@@ -44,12 +53,14 @@ const offen: [string, Anfrage][] = [
 beforeEach(() => {
 	vi.stubEnv('HAUSHALTSPASSWORT', 'Bohnenkaffee');
 	vi.stubEnv('COOKIE_SCHLUESSEL', 'ein-erfundener-Schluessel-mit-ueber-32-Zeichen');
+	vi.stubEnv('MCP_SCHLUESSEL', MCP_SCHLUESSEL);
 });
 afterEach(() => vi.unstubAllEnvs());
 
-test('gesperrt kommt nur durch, was offen ist, freigeschaltet alles', async () => {
+test('gesperrt kommt nur durch, was offen ist, auch mit MCP-Schlüssel, freigeschaltet alles', async () => {
 	for (const [name, anfrage, erwartet] of gesperrt) {
 		const antwort = await schicken(anfrage);
+		expect(await schicken(anfrage, { mitSchluessel: true }), name).toEqual(antwort);
 		if (erwartet === 401) {
 			expect(antwort, name).toEqual({ status: 401, inhalt: '' });
 		} else {
@@ -74,7 +85,7 @@ test('gesperrt kommt nur durch, was offen ist, freigeschaltet alles', async () =
 
 const durchgelassen = { status: 200, inhalt: 'Kaffee' };
 
-async function schicken(anfrage: Anfrage, { mitCookie = false } = {}) {
+async function schicken(anfrage: Anfrage, { mitCookie = false, mitSchluessel = false } = {}) {
 	const url = new URL(anfrage.pfad, 'http://localhost');
 	const kekse = new Map<string, string>();
 	const cookies = {
@@ -88,7 +99,10 @@ async function schicken(anfrage: Anfrage, { mitCookie = false } = {}) {
 		cookies,
 		request: new Request(url, {
 			method: anfrage.methode ?? 'GET',
-			headers: { accept: anfrage.accept ?? '*/*' }
+			headers: {
+				accept: anfrage.accept ?? '*/*',
+				...(mitSchluessel && { authorization: `Bearer ${MCP_SCHLUESSEL}` })
+			}
 		}),
 		route: { id: anfrage.route },
 		isDataRequest: anfrage.art === 'daten',

@@ -20,7 +20,8 @@ export default defineConfig({
 			PORT: String(port),
 			DATENBANK_PFAD: datenbank,
 			HAUSHALTSPASSWORT: PASSWORT,
-			COOKIE_SCHLUESSEL: 'ein-erfundener-Schluessel-nur-fuer-Playwright'
+			COOKIE_SCHLUESSEL: 'ein-erfundener-Schluessel-nur-fuer-Playwright',
+			MCP_SCHLUESSEL: 'ein-erfundener-MCP-Schluessel-nur-fuer-Playwright'
 		}
 	}
 });
