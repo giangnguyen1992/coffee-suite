@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { datenbank, datenbankStarten } from '../datenbank';
 import {
@@ -6,6 +7,7 @@ import {
 	MINUTE,
 	nach,
 	neueBeste,
+	rezeptAn,
 	rezeptLesen,
 	spaeter,
 	startvorschlagAnlegen,
@@ -24,7 +26,16 @@ import {
 	shotEintragen,
 	type Getraenk
 } from '../rezeptbuch';
-import { bohne, loeschen, speichern, suchen } from './index';
+import {
+	bild,
+	bildSpeichern,
+	bildVorbereiten,
+	bohne,
+	karte,
+	loeschen,
+	speichern,
+	suchen
+} from './index';
 
 beforeEach(() => datenbankStarten(':memory:'));
 afterEach(() => datenbank().close());
@@ -32,6 +43,18 @@ afterEach(() => datenbank().close());
 type Eingabe = Parameters<typeof speichern>[0];
 
 const NORDLICHT: Eingabe['angaben'] = { name: 'Nordlicht', roestgrad: 'mittel' };
+const OHNE_ANGABEN = {
+	roesterei: null,
+	arabicaAnteil: null,
+	entkoffeiniert: false,
+	herkunft: [],
+	geschmackswoerter: [],
+	shoplink: null,
+	aufbereitung: null,
+	region: null,
+	varietaet: null,
+	anbauhoehe: null
+};
 const ALLES: Eingabe['angaben'] = {
 	name: 'Doppelpass',
 	roestgrad: 'hell',
@@ -61,17 +84,8 @@ test('Name und Röstgrad genügen, und alle Angaben kommen genau so zurück', ()
 	const angelegt = { quelle: 'app', angelegtAm: JETZT, hatShots: false };
 	expect(bohne(anlegen(NORDLICHT))).toEqual({
 		...NORDLICHT,
-		roesterei: null,
-		arabicaAnteil: null,
-		entkoffeiniert: false,
-		herkunft: [],
-		geschmackswoerter: [],
-		shoplink: null,
+		...OHNE_ANGABEN,
 		pastellfarbe: 'himmel',
-		aufbereitung: null,
-		region: null,
-		varietaet: null,
-		anbauhoehe: null,
 		...angelegt
 	});
 	expect(bohne(anlegen(ALLES))).toEqual({ ...ALLES, ...angelegt });
@@ -103,12 +117,15 @@ test('mit der Bohne entsteht eine Packung im Schrank, oder es entsteht keine von
 		{
 			id: bohneId,
 			...NORDLICHT,
-			roesterei: null,
-			geschmackswoerter: [],
-			herkunft: [],
+			...OHNE_ANGABEN,
 			pastellfarbe: 'himmel',
+			quelle: 'app',
 			zustand: 'im-schrank',
-			imSchrank: 1
+			imSchrank: 1,
+			roestdatum: '2026-12-01',
+			geoeffnetAm: null,
+			bildVom: null,
+			mahlgrade: []
 		}
 	]);
 	expect(zeilen('packung')).toMatchObject([{ id: packungId, roestdatum: '2026-12-01' }]);
@@ -178,17 +195,8 @@ test('eine Korrektur ersetzt alle Angaben, aber weder Packungen noch Rezepte', (
 	});
 	expect(bohne(bohneId)).toEqual({
 		...korrigiert,
-		roesterei: null,
-		arabicaAnteil: null,
-		entkoffeiniert: false,
-		herkunft: [],
-		geschmackswoerter: [],
-		shoplink: null,
+		...OHNE_ANGABEN,
 		pastellfarbe: 'minze',
-		aufbereitung: null,
-		region: null,
-		varietaet: null,
-		anbauhoehe: null,
 		quelle: 'claude',
 		angelegtAm: JETZT,
 		hatShots: false
@@ -259,6 +267,160 @@ test('das Regal nennt den Zustand jeder Bohne, und vorn steht, was zuletzt hinei
 		['Zuletzt leer', 0],
 		['Früher leer', 0]
 	]);
+});
+
+test('Regal und Karte zeigen dieselbe Packung und die fertigen Mahlgrade beider Personen', () => {
+	const { bohneId, packungId } = neueBohne(ALLES, { quelle: 'claude', roestdatum: '2026-12-01' });
+	const nachkaufen = (roestdatum: string, jetzt: Date) =>
+		packungSpeichern({ bohneId, roestdatum, jetzt });
+	const erwarten = (
+		zustand: string,
+		roestdatum: string,
+		geoeffnetAm: Date | null,
+		imSchrank = 0
+	) => {
+		expect(karte(bohneId)).toMatchObject({ zustand, roestdatum, geoeffnetAm, imSchrank });
+		expect(suchen()).toContainEqual(karte(bohneId));
+		return expect(karte(bohneId)?.mahlgrade);
+	};
+	anlegen(NORDLICHT);
+
+	const zweite = nachkaufen('2026-12-10', JETZT);
+	const dritte = nachkaufen('2026-12-20', nach(-MINUTE));
+	erwarten('im-schrank', '2026-12-10', null, 3).toEqual([]);
+
+	packungOeffnen({ packungId, jetzt: JETZT });
+	rezeptAn('H', bohneId, { getraenk: 'espresso', abstand: -0.5 });
+	const latte = rezeptAn('G', bohneId, { getraenk: 'latte', abstand: 1 });
+	rezeptAn('G', bohneId, { getraenk: 'flat-white' });
+	erwarten('offen', '2026-12-01', JETZT, 2).toEqual([]);
+	latte.eintragen(21.5);
+	erwarten('offen', '2026-12-01', JETZT, 2).toEqual([
+		{ kuerzel: 'G', name: 'Giang', getraenk: 'flat-white', mahlgrad: 20.5 },
+		{ kuerzel: 'G', name: 'Giang', getraenk: 'latte', mahlgrad: 21.5 },
+		{ kuerzel: 'H', name: 'Helena', getraenk: 'espresso', mahlgrad: 20 }
+	]);
+	expect(karte(bohneId)).toEqual({
+		...ALLES,
+		id: bohneId,
+		quelle: 'claude',
+		zustand: 'offen',
+		imSchrank: 2,
+		roestdatum: '2026-12-01',
+		geoeffnetAm: JETZT,
+		bildVom: null,
+		mahlgrade: karte(bohneId)?.mahlgrade
+	});
+
+	const leeren = (leere: number, minuten: number) => {
+		packungOeffnen({ packungId: leere, jetzt: nach(MINUTE) });
+		packungLeer({ packungId: leere, jetzt: nach(minuten * MINUTE) });
+	};
+	leeren(packungId, 5);
+	erwarten('im-schrank', '2026-12-10', null, 2).toEqual([]);
+	leeren(zweite, 9);
+	leeren(dritte, 7);
+	erwarten('getrunken', '2026-12-10', nach(MINUTE)).toEqual([]);
+
+	expect(karte(99)).toBeNull();
+});
+
+const flaeche = (width: number, height: number, background = '#d33') =>
+	sharp({ create: { width, height, channels: 4, background } });
+
+async function bereit(datei: Uint8Array) {
+	const versuch = await bildVorbereiten(datei);
+	if (versuch.ergebnis !== 'bereit') throw new Error(`Es kam ${versuch.ergebnis}`);
+	return versuch.bild;
+}
+
+test('ein Bild wird klein, aufrecht und ohne Metadaten gespeichert und ersetzt nur das eigene', async () => {
+	const bohneId = anlegen(NORDLICHT);
+	const andere = anlegen({ ...NORDLICHT, name: 'Südlicht' });
+	const speichernUndLesen = async (datei: Uint8Array, id = bohneId, jetzt = JETZT) => {
+		expect(bildSpeichern({ bohneId: id, bild: await bereit(datei), jetzt })).toBe('gespeichert');
+		const gespeichert = bild(id);
+		if (!gespeichert) throw new Error('Das Bild fehlt');
+		expect(gespeichert.medientyp).toBe('image/webp');
+		expect(karte(id)?.bildVom).toEqual(gespeichert.geaendertAm);
+		const { data, info } = await sharp(gespeichert.bild)
+			.ensureAlpha()
+			.raw()
+			.toBuffer({ resolveWithObject: true });
+		return {
+			...(await sharp(gespeichert.bild).metadata()),
+			geaendertAm: gespeichert.geaendertAm,
+			farbeBei: (x: number, y: number) => [
+				...data.subarray((y * info.width + x) * 4).subarray(0, 4)
+			]
+		};
+	};
+	expect(bild(bohneId)).toBeNull();
+
+	const tuete = await flaeche(800, 1000).png().toBuffer();
+	const freigestellt = await speichernUndLesen(
+		await flaeche(1600, 2000, '#0000')
+			.composite([{ input: tuete }])
+			.png()
+			.toBuffer(),
+		andere
+	);
+	expect(freigestellt).toMatchObject({ format: 'webp', width: 800, height: 1000, hasAlpha: true });
+	expect(freigestellt.farbeBei(400, 500)[3]).toBe(255);
+	expect(freigestellt.farbeBei(20, 20)[3]).toBe(0);
+	const bildDerAnderen = bild(andere);
+
+	const links = await flaeche(30, 40, '#00f').png().toBuffer();
+	const liegend = await flaeche(60, 40)
+		.composite([{ input: links, left: 0, top: 0 }])
+		.withExif({ IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '53/1 33/1 0/1' } })
+		.withMetadata({ orientation: 6 })
+		.jpeg()
+		.toBuffer();
+	expect(await sharp(liegend).metadata()).toMatchObject({ orientation: 6, width: 60 });
+	expect(liegend.includes('Exif')).toBe(true);
+	const aufrecht = await speichernUndLesen(liegend);
+	expect(aufrecht).toMatchObject({ format: 'webp', width: 40, height: 60, geaendertAm: JETZT });
+	const [rot = 0, , blau = 0] = aufrecht.farbeBei(20, 8);
+	expect(blau).toBeGreaterThan(rot);
+	const { exif, icc, iptc, xmp, orientation } = aufrecht;
+	expect([exif, icc, iptc, xmp, orientation]).toEqual(Array(5).fill(undefined));
+
+	const klein = await flaeche(20, 10).webp().toBuffer();
+	const zweites = await speichernUndLesen(klein);
+	expect(zweites).toMatchObject({ width: 20, height: 10, geaendertAm: nach(1) });
+	expect((await speichernUndLesen(klein, bohneId, nach(-STUNDE))).geaendertAm).toEqual(nach(2));
+	expect(bild(andere)).toEqual(bildDerAnderen);
+});
+
+test('was kein Bild oder zu groß ist, wird abgelehnt, und ohne Bohne bleibt nichts liegen', async () => {
+	const jpeg = await flaeche(400, 400).jpeg().toBuffer();
+	const svg =
+		'<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><rect width="9" height="9"/></svg>';
+	const keineBilder = {
+		SVG: Buffer.from(svg),
+		HTML: Buffer.from('<!doctype html><script>alert(1)</script>'),
+		GIF: Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64'),
+		'leere Datei': Buffer.alloc(0),
+		'halbes JPEG': jpeg.subarray(0, jpeg.length / 2)
+	};
+	for (const [art, datei] of Object.entries(keineBilder)) {
+		expect(await bildVorbereiten(datei), art).toEqual({ ergebnis: 'kein-bild' });
+	}
+
+	const aufgefuellt = (bytes: number) => Buffer.concat([jpeg, Buffer.alloc(bytes - jpeg.length)]);
+	const megabyte = 1024 * 1024;
+	const zuGross = { ergebnis: 'zu-gross' };
+	expect(await bildVorbereiten(aufgefuellt(15 * megabyte + 1))).toEqual(zuGross);
+	expect(await bildVorbereiten(await flaeche(10_000, 5001).png().toBuffer())).toEqual(zuGross);
+	await bereit(aufgefuellt(15 * megabyte));
+	await bereit(await flaeche(10_000, 5000).png().toBuffer());
+
+	const bohneId = anlegen(NORDLICHT);
+	const vorbereitet = await bereit(jpeg);
+	loeschen({ bohneId });
+	expect(bildSpeichern({ bohneId, bild: vorbereitet, jetzt: JETZT })).toBe('gibt-es-nicht');
+	expect(alleZeilen().bohne_bild).toEqual([]);
 });
 
 function alleZeilen(): Record<string, unknown[]> {
