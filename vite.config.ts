@@ -39,7 +39,7 @@ const umgebung: Plugin = {
 	}
 };
 
-export default defineConfig(({ command }) => ({
+export default defineConfig(({ command, mode }) => ({
 	plugins: [
 		umgebung,
 		sveltekit({
@@ -49,9 +49,9 @@ export default defineConfig(({ command }) => ({
 				experimental: { async: true }
 			},
 			experimental: { remoteFunctions: true },
-			extensions: command === 'serve' ? ['.svelte', '.lokal'] : ['.svelte'],
+			extensions: command === 'serve' || mode === 'messen' ? ['.svelte', '.lokal'] : ['.svelte'],
 			version: { name: process.env.BOHNZO_COMMIT || undefined, pollInterval: 5 * 60 * 1000 },
-			adapter: adapter()
+			adapter: adapter(mode === 'messen' ? { out: '.svelte-kit/messen' } : {})
 		})
 	],
 	fmt: {

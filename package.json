@@ -12,7 +12,8 @@
 		"start": "node --env-file-if-exists=.env build",
 		"check": "svelte-kit sync && vp check && svelte-check",
 		"test": "vp test",
-		"test:e2e": "playwright test"
+		"test:e2e": "playwright test",
+		"messen": "vp build --mode messen --logLevel error && node messen/messen.ts"
 	},
 	"dependencies": {
 		"@modelcontextprotocol/server": "~2.6.0",

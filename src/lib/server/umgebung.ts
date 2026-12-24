@@ -6,7 +6,7 @@ export function envDateiLaden(): void {
 	if (existsSync('.env')) process.loadEnvFile('.env');
 }
 
-export function portLesen(name: 'PORT' | 'PLAYWRIGHT_PORT', sonst: number): number {
+export function portLesen(name: 'PORT' | 'PLAYWRIGHT_PORT' | 'MESSEN_PORT', sonst: number): number {
 	const wert = process.env[name];
 	if (wert === undefined) return sonst;
 	if (!/^[1-9]\d*$/.test(wert) || Number(wert) > 65535) {

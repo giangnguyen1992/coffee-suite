@@ -12,6 +12,7 @@ daten
 test-results
 
 e2e
+messen
 docs
 *.md
 Dockerfile
