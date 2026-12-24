@@ -103,7 +103,7 @@ export async function simulierteFellowStarten(einstellungen: {
 }
 
 function senden(antwort: ServerResponse, { status, inhalt }: Antwort): void {
-	antwort.writeHead(status, { 'Content-Type': 'application/json' });
+	antwort.writeHead(status, { 'Content-Type': 'application/json', Connection: 'close' });
 	antwort.end(inhalt === undefined ? undefined : JSON.stringify(inhalt));
 }
 

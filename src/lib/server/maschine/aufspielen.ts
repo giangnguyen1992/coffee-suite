@@ -1,24 +1,28 @@
 import { CUSTOM_FOLDER } from 'fellow-es1';
 import { bereichPruefen, grenzenPruefen, type Grenzverstoss } from '#lib/maschinengrenzen.ts';
 import { fellowAdresseLesen } from '../umgebung';
-import { fellowAnmelden, type Fellow, type Profil, type Stand } from './fellow';
+import type { Fellow, Profil, Stand } from './fellow';
 import {
 	antippenMerken,
 	fellowIdLesen,
 	fellowIdMerken,
+	gemerkteIdsLesen,
 	personIdLesen,
+	profilVergessen,
 	rezeptversionMerken
 } from './gemerkt';
+import { mitFellow, type Fellowproblem } from './mitFellow';
+import { nachwirkungBeginnen, wirktNach } from './nachwirkung';
 import { entspricht, sollprofil, type Aufspieleingabe, type Sollprofil } from './profil';
 
 export type Aufspielergebnis =
 	| { ergebnis: 'aktiv'; name: string }
 	| { ergebnis: 'ausserhalb-der-grenzen'; verstoesse: Grenzverstoss[] }
-	| { ergebnis: 'nicht-erreichbar' }
-	| { ergebnis: 'keine-fellow' };
+	| { ergebnis: 'keine-fellow' }
+	| Fellowproblem;
 
-const GEDULD = 10_000;
 const ABSTAND = 500;
+const HOECHSTENS_EIGENE = 8;
 
 let letzterAufruf: Promise<unknown> = Promise.resolve();
 
@@ -35,7 +39,7 @@ export async function aufspielen(eingabe: Aufspieleingabe): Promise<Aufspielerge
 	const host = fellowAdresseLesen();
 	if (host === null) return { ergebnis: 'keine-fellow' };
 
-	return nacheinander(() => uebertragen({ ...eingabe, personId, host, soll }));
+	return nacheinander(() => anDerReihe({ ...eingabe, personId, host, soll }));
 }
 
 function nacheinander<Ergebnis>(arbeit: () => Promise<Ergebnis>): Promise<Ergebnis> {
@@ -44,32 +48,44 @@ function nacheinander<Ergebnis>(arbeit: () => Promise<Ergebnis>): Promise<Ergebn
 	return dieser;
 }
 
-async function uebertragen({
-	personId,
-	getraenk,
-	rezeptversion,
-	jetzt,
-	host,
-	soll
-}: Aufspieleingabe & {
-	personId: number;
-	host: string;
-	soll: Sollprofil;
-}): Promise<Aufspielergebnis> {
-	const ende = performance.now() + GEDULD;
-	const platz = { personId, getraenk };
-	antippenMerken(platz, jetzt);
+type Auftrag = Aufspieleingabe & { personId: number; host: string; soll: Sollprofil };
 
-	const fellow = await fellowAnmelden(host);
+async function anDerReihe(auftrag: Auftrag): Promise<Aufspielergebnis> {
+	const { host } = auftrag;
+	const immerUmschalten = wirktNach(host);
+	let hatGeschrieben = false;
+	let istBestaetigt = false;
+	antippenMerken(auftrag, auftrag.jetzt);
+	try {
+		const ergebnis = await mitFellow(host, (fellow) =>
+			uebertragen(fellow, auftrag, immerUmschalten, () => (hatGeschrieben = true))
+		);
+		istBestaetigt = ergebnis.ergebnis === 'aktiv';
+		return ergebnis;
+	} finally {
+		if (hatGeschrieben && !istBestaetigt) nachwirkungBeginnen(host);
+	}
+}
+
+async function uebertragen(
+	fellow: Fellow,
+	{ personId, getraenk, rezeptversion, jetzt, host, soll }: Auftrag,
+	immerUmschalten: boolean,
+	schreibtGleich: () => void
+): Promise<Aufspielergebnis> {
+	const platz = { personId, getraenk };
 	let stand = await fellow.lesen();
 	const gemerkte = fellowIdLesen(platz);
 	const bisheriges = profilFinden(stand, gemerkte);
 	let id = gemerkte;
 	if (id === null || !bisheriges) {
+		schreibtGleich();
+		stand = await verdraengen(fellow, stand, jetzt);
 		id = await fellow.anlegen(soll, naechsteVersion(stand, jetzt));
 		fellowIdMerken(platz, id, jetzt);
 		stand = await fellow.lesen();
 	} else if (!entspricht(bisheriges, soll)) {
+		schreibtGleich();
 		await fellow.aendern(id, soll, naechsteVersion(stand, jetzt));
 		stand = await fellow.lesen();
 	}
@@ -78,18 +94,26 @@ async function uebertragen({
 		const eigenes = profilFinden(stand, id);
 		return eigenes?.synced === true && entspricht(eigenes, soll);
 	};
-	const uebertragener = await abwarten(fellow, stand, istUebertragen, ende);
-	if (!uebertragener) return { ergebnis: 'nicht-erreichbar' };
+	stand = await abwarten(fellow, stand, istUebertragen);
 
-	if (uebertragener.aktiveId !== id) {
-		await fellow.umschalten(id, naechsteVersion(uebertragener, jetzt));
+	if (immerUmschalten || stand.aktiveId !== id) {
+		schreibtGleich();
+		if (immerUmschalten) nachwirkungBeginnen(host);
+		await fellow.umschalten(id, naechsteVersion(stand, jetzt));
 		const istAktiv = (stand: Stand) => stand.aktiveId === id && istUebertragen(stand);
-		if (!(await abwarten(fellow, await fellow.lesen(), istAktiv, ende))) {
-			return { ergebnis: 'nicht-erreichbar' };
-		}
+		await abwarten(fellow, await fellow.lesen(), istAktiv);
 	}
 	rezeptversionMerken(id, rezeptversion.id);
 	return { ergebnis: 'aktiv', name: soll.title };
+}
+
+async function verdraengen(fellow: Fellow, stand: Stand, jetzt: Date): Promise<Stand> {
+	const eigene = gemerkteIdsLesen().filter((id) => profilFinden(stand, id));
+	const aeltestes = eigene.find((id) => id !== stand.aktiveId);
+	if (eigene.length < HOECHSTENS_EIGENE || aeltestes === undefined) return stand;
+	await fellow.loeschen(aeltestes, naechsteVersion(stand, jetzt));
+	profilVergessen(aeltestes);
+	return verdraengen(fellow, await fellow.lesen(), jetzt);
 }
 
 function profilFinden({ profile }: Stand, id: string | null): Profil | undefined {
@@ -108,13 +132,10 @@ function naechsteVersion({ hoechsteVersion }: Stand, jetzt: Date): number {
 async function abwarten(
 	fellow: Fellow,
 	stand: Stand,
-	erfuellt: (stand: Stand) => boolean,
-	ende: number
-): Promise<Stand | null> {
+	erfuellt: (stand: Stand) => boolean
+): Promise<Stand> {
 	while (!erfuellt(stand)) {
-		const rest = ende - performance.now();
-		if (rest <= 0) return null;
-		await new Promise((weiter) => setTimeout(weiter, Math.min(ABSTAND, rest)));
+		await new Promise((weiter) => setTimeout(weiter, ABSTAND));
 		stand = await fellow.lesen();
 	}
 	return stand;

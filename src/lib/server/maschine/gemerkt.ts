@@ -56,6 +56,15 @@ export function fellowIdMerken({ personId, getraenk }: Platz, fellowId: string, 
 		.run(personId, getraenk, fellowId, jetzt.toISOString());
 }
 
+export function gemerkteIdsLesen(): string[] {
+	const ids = datenbank().prepare('SELECT fellow_id FROM fellow_profil ORDER BY angetippt_am');
+	return z.array(z.string()).parse(ids.pluck().all());
+}
+
+export function profilVergessen(fellowId: string): void {
+	datenbank().prepare('DELETE FROM fellow_profil WHERE fellow_id = ?').run(fellowId);
+}
+
 export function rezeptversionMerken(fellowId: string, rezeptversionId: number): void {
 	datenbank()
 		.prepare('UPDATE fellow_profil SET rezeptversion_id = ? WHERE fellow_id = ?')
