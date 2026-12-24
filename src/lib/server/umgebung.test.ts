@@ -1,5 +1,10 @@
 import { afterEach, expect, test, vi } from 'vite-plus/test';
-import { cookieSchluesselLesen, haushaltspasswortLesen, mcpSchluesselLesen } from './umgebung';
+import {
+	cookieSchluesselLesen,
+	fellowErlauben,
+	haushaltspasswortLesen,
+	mcpSchluesselLesen
+} from './umgebung';
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -45,4 +50,28 @@ test('fehlt ein Geheimnis oder taugt es nichts, nennt der Fehler nur seinen Name
 	vi.stubEnv('HAUSHALTSPASSWORT', ausOpenssl);
 	expect(mcpSchluesselLesen).toThrow('MCP_SCHLUESSEL');
 	expect(mcpSchluesselLesen).not.toThrow(ausOpenssl);
+});
+
+test('auf dem Server gibt es keine simulierte Fellow, überall sonst darf sie da sein', () => {
+	const simulierte = 'http://localhost:20512';
+
+	vi.stubEnv('BOHNZO_ORT', undefined);
+	for (const host of [undefined, '', simulierte]) {
+		vi.stubEnv('FELLOW_HOST', host);
+		expect(fellowErlauben).not.toThrow();
+	}
+
+	vi.stubEnv('BOHNZO_ORT', 'server');
+	for (const host of ['', simulierte]) {
+		vi.stubEnv('FELLOW_HOST', host);
+		expect(fellowErlauben).toThrow(/FELLOW_HOST.*BOHNZO_ORT/);
+		expect(fellowErlauben).not.toThrow(simulierte);
+	}
+	vi.stubEnv('FELLOW_HOST', undefined);
+	expect(fellowErlauben).not.toThrow();
+
+	for (const ort of ['Server', '', 'lokal']) {
+		vi.stubEnv('BOHNZO_ORT', ort);
+		expect(fellowErlauben, ort).toThrow('BOHNZO_ORT');
+	}
 });

@@ -6,6 +6,7 @@ import {
 	cookieSchluesselLesen,
 	datenbankPfadLesen,
 	envDateiLaden,
+	fellowErlauben,
 	freienPortVerlangen,
 	haushaltspasswortLesen,
 	mcpSchluesselLesen,
@@ -21,6 +22,7 @@ const umgebung: Plugin = {
 		haushaltspasswortLesen();
 		cookieSchluesselLesen();
 		mcpSchluesselLesen();
+		fellowErlauben();
 		datenbankPfadLesen();
 		const port = config.server?.port ?? portLesen('PORT', 5173);
 		return { cacheDir: `node_modules/.vite/${port}`, server: { port, strictPort: true } };
@@ -46,6 +48,7 @@ export default defineConfig(({ command }) => ({
 			},
 			experimental: { remoteFunctions: true },
 			extensions: command === 'serve' ? ['.svelte', '.lokal'] : ['.svelte'],
+			version: { name: process.env.BOHNZO_COMMIT || undefined, pollInterval: 5 * 60 * 1000 },
 			adapter: adapter()
 		})
 	],

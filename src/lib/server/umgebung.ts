@@ -46,6 +46,15 @@ function geheimnisLesen(
 	return wert;
 }
 
+export function fellowErlauben(): void {
+	const { BOHNZO_ORT: ort, FELLOW_HOST: simulierte } = process.env;
+	if (ort === undefined) return;
+	if (ort !== 'server') throw new Error(`BOHNZO_ORT heißt „server“ oder fehlt, ist aber „${ort}“`);
+	if (simulierte !== undefined) {
+		throw new Error('FELLOW_HOST darf mit BOHNZO_ORT=server nicht gesetzt sein, auch nicht leer');
+	}
+}
+
 export async function freienPortVerlangen(port: number): Promise<void> {
 	const antworten = await Promise.all(['127.0.0.1', '::1'].map((host) => lauscht(host, port)));
 	if (antworten.includes(true)) throw new Error(`Port ${port} ist belegt`);

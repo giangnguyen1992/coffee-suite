@@ -5,6 +5,7 @@ import { datenbankStarten, naechtlicheKopienPlanen } from '#lib/server/datenbank
 import {
 	cookieSchluesselLesen,
 	datenbankPfadLesen,
+	fellowErlauben,
 	freienPortVerlangen,
 	haushaltspasswortLesen,
 	mcpSchluesselLesen,
@@ -16,6 +17,7 @@ export const init: ServerInit = async () => {
 	haushaltspasswortLesen();
 	cookieSchluesselLesen();
 	mcpSchluesselLesen();
+	fellowErlauben();
 	const port = portLesen('PORT', 3000);
 	if (!dev) await freienPortVerlangen(port);
 	await datenbankStarten();
