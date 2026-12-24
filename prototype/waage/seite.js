@@ -7,6 +7,7 @@ const VORLAUF_MS = 10_000; // so viel vor dem Start kommt mit in die Aufnahme
 let verbindet = false, gewollt = false;
 let geraet, befehle, lies, wachhalter, sperre;
 let punkte = []; // [ms, Gramm, Fluss, Timer, Überlast]
+let roh = []; // [ms, Bytes als Hex], jede Notification genau so, wie sie ankam
 let aufnahme = null; // { start } solange sie läuft
 let letzte = null;
 let tara = null;
@@ -166,7 +167,10 @@ async function wachBleiben() {
 function empfangen(ereignis) {
   const jetzt = performance.now();
   const wert = ereignis.target.value;
-  for (const r of lies(new Uint8Array(wert.buffer, wert.byteOffset, wert.byteLength))) {
+  const bytes = new Uint8Array(wert.buffer, wert.byteOffset, wert.byteLength);
+  roh.push([jetzt, p.hex(bytes)]);
+  if (!aufnahme) while (roh[0][0] < jetzt - 60_000) roh.shift();
+  for (const r of lies(bytes)) {
     if (r.opcode === p.NOTIFY && r.befehl === p.GEWICHT && r.daten.length === 9) gewicht(jetzt, p.messwert(r));
     else antwort(r);
   }
@@ -253,11 +257,12 @@ async function beende() {
     beginn: beginn.toISOString(),
     spalten: ['ms ab Aufnahmestart', 'Gramm', 'Fluss g/s', 'Timer s', 'Überlast'],
     angaben: {}, punkte: kurve,
+    roh: roh.filter(([t]) => t >= start - VORLAUF_MS).map(([t, h]) => [Math.round(t - start), h]),
   };
   $('formular').reset();
   $('angaben').hidden = false;
   await speichere();
-  log('Aufnahme beendet', { id: letzte.id, punkte: kurve.length });
+  log('Aufnahme beendet', { id: letzte.id, punkte: kurve.length, roh: letzte.roh.length });
 }
 
 async function speichere() {

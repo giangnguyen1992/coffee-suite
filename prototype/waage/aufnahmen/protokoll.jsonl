@@ -323,3 +323,399 @@
 {"zeit":"2026-12-23T15:39:58.583Z","ereignis":"Takt","proSekunde":"8.8","groessteLueckeMs":124,"sichtbar":"visible"}
 {"zeit":"2026-12-23T15:39:59.431Z","ereignis":"Suche beginnt","art":"nach Trennung"}
 {"zeit":"2026-12-23T15:39:59.430Z","ereignis":"getrennt","msSeitLetztemWert":2045,"sichtbar":"visible"}
+{"zeit":"2026-12-24T08:58:13.485Z","ereignis":"Seite geladen","flag":true,"browser":"Chrome/159.0.0.0"}
+{"zeit":"2026-12-24T08:58:13.504Z","ereignis":"Verbinden fehlgeschlagen","art":"nach Neuladen, direkt","ms":3,"fehler":"NetworkError: Bluetooth Device is no longer in range."}
+{"zeit":"2026-12-24T08:58:13.504Z","ereignis":"Suche beginnt","art":"nach Neuladen"}
+{"zeit":"2026-12-24T08:58:13.571Z","ereignis":"lauscht"}
+{"zeit":"2026-12-24T08:58:23.487Z","ereignis":"lauscht"}
+{"zeit":"2026-12-24T08:58:23.577Z","ereignis":"Fokus","da":false}
+{"zeit":"2026-12-24T08:59:15.660Z","ereignis":"Fokus","da":true}
+{"zeit":"2026-12-24T08:59:15.691Z","ereignis":"lauscht"}
+{"zeit":"2026-12-24T08:59:16.770Z","ereignis":"Waage gehört","nachMs":63267,"rssi":-57,"dienste":"0000fff0-0000-1000-8000-00805f9b34fb"}
+{"zeit":"2026-12-24T08:59:20.146Z","ereignis":"verbunden","art":"nach Neuladen, mit Lauschen","ms":3376}
+{"zeit":"2026-12-24T08:59:20.207Z","ereignis":"erstes Gewicht","gramm":0}
+{"zeit":"2026-12-24T08:59:23.484Z","ereignis":"Takt","proSekunde":"10.2","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T08:59:33.484Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T08:59:39.147Z","ereignis":"Fokus","da":false}
+{"zeit":"2026-12-24T08:59:41.507Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T08:59:43.484Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":127,"sichtbar":"visible"}
+{"zeit":"2026-12-24T08:59:45.181Z","ereignis":"Fokus","da":true}
+{"zeit":"2026-12-24T08:59:53.484Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T08:59:54.142Z","ereignis":"gesendet: Tara"}
+{"zeit":"2026-12-24T08:59:54.346Z","ereignis":"Antwort Tara","op":3,"befehl":"0d","daten":"01","ok":true}
+{"zeit":"2026-12-24T08:59:54.646Z","ereignis":"Tara wirkt","ms":509,"vorher":223.7}
+{"zeit":"2026-12-24T09:00:03.484Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":129,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:00:09.038Z","ereignis":"Fokus","da":false}
+{"zeit":"2026-12-24T09:00:11.506Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:00:13.484Z","ereignis":"Takt","proSekunde":"9.9","groessteLueckeMs":240,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:00:23.484Z","ereignis":"Takt","proSekunde":"10.1","groessteLueckeMs":127,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:00:33.484Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:00:41.506Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:00:43.483Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":121,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:00:53.484Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:01:03.484Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":125,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:01:11.508Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:01:13.484Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:01:23.483Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:01:33.483Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:01:41.506Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:01:43.483Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":121,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:01:50.520Z","ereignis":"Fokus","da":true}
+{"zeit":"2026-12-24T09:01:51.699Z","ereignis":"gesendet: Tara"}
+{"zeit":"2026-12-24T09:01:51.826Z","ereignis":"Antwort Tara","op":3,"befehl":"0d","daten":"01","ok":true}
+{"zeit":"2026-12-24T09:01:52.126Z","ereignis":"Tara wirkt","ms":435,"vorher":-53.9}
+{"zeit":"2026-12-24T09:01:53.483Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:02:03.483Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":122,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:02:11.506Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:02:13.484Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":122,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:02:23.483Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:02:33.483Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":122,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:02:38.361Z","ereignis":"Fokus","da":false}
+{"zeit":"2026-12-24T09:02:41.507Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:02:41.873Z","ereignis":"Fokus","da":true}
+{"zeit":"2026-12-24T09:02:43.483Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:02:44.791Z","ereignis":"gesendet: Tara"}
+{"zeit":"2026-12-24T09:02:44.806Z","ereignis":"Tara wirkt","ms":22,"vorher":0}
+{"zeit":"2026-12-24T09:02:44.926Z","ereignis":"Antwort Tara","op":3,"befehl":"0d","daten":"01","ok":true}
+{"zeit":"2026-12-24T09:02:45.918Z","ereignis":"Aufnahme gestartet"}
+{"zeit":"2026-12-24T09:02:52.160Z","ereignis":"Fokus","da":false}
+{"zeit":"2026-12-24T09:02:53.483Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":126,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:03:00.194Z","ereignis":"Fokus","da":true}
+{"zeit":"2026-12-24T09:03:01.187Z","ereignis":"Aufnahme beendet","id":"shot-2026-12-24T09-02-45","punkte":253,"roh":253}
+{"zeit":"2026-12-24T09:03:03.483Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":181,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:03:04.214Z","ereignis":"Fokus","da":false}
+{"zeit":"2026-12-24T09:03:10.069Z","ereignis":"Fokus","da":true}
+{"zeit":"2026-12-24T09:03:11.506Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:03:13.484Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":181,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:03:23.483Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":181,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:03:33.483Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:03:41.506Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:03:43.483Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:03:53.483Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:04:03.482Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":173,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:04:11.506Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:04:13.483Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":128,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:04:23.482Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:04:33.482Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:04:41.506Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:04:43.482Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":129,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:04:53.482Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":126,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:05:03.483Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":126,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:05:11.506Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:05:13.482Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":122,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:05:23.482Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:05:33.482Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":240,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:05:41.506Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:05:43.482Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":181,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:05:53.483Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:06:03.484Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:06:11.506Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:06:13.482Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":128,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:06:23.482Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":182,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:06:33.482Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:06:41.506Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:06:43.481Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:06:53.482Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":129,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:07:03.481Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":181,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:07:11.506Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:07:13.482Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":126,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:07:23.482Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":182,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:07:33.481Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:07:41.506Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:07:43.481Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":181,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:07:53.481Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":240,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:08:03.481Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:08:11.506Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:08:13.481Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:08:23.481Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":181,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:08:33.482Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":182,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:08:41.506Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:08:43.482Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":130,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:08:53.482Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":181,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:09:03.480Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":182,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:09:11.505Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:09:13.482Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":129,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:09:23.480Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":185,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:09:33.481Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":181,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:09:41.506Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:09:43.480Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":127,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:09:53.481Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":129,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:10:03.481Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":181,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:10:11.506Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:10:13.482Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":181,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:10:23.481Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:10:33.481Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":181,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:10:41.506Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:10:43.481Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:10:53.481Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":122,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:11:03.481Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":124,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:11:11.507Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:11:13.480Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":126,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:11:23.481Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:11:33.480Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:11:41.507Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:11:43.480Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:11:53.481Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":179,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:12:03.479Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:12:11.506Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:12:13.480Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":125,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:12:23.480Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:12:33.480Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":122,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:12:41.506Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:12:43.479Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:12:53.480Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:13:03.481Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":179,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:13:11.505Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:13:13.479Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":129,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:13:23.480Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:13:33.479Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:13:41.506Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:13:43.480Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:13:53.480Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:14:03.478Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":128,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:14:11.505Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:14:13.480Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":127,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:14:23.480Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":131,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:14:33.478Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:14:41.505Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:14:43.480Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:14:53.479Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:15:03.480Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:15:11.505Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:15:13.478Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:15:23.479Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":129,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:15:33.477Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":128,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:15:41.505Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:15:43.478Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":127,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:15:53.479Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":178,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:16:03.479Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:16:11.505Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:16:13.479Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:16:23.478Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":182,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:16:33.478Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":182,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:16:41.505Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:16:43.478Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":124,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:16:43.585Z","ereignis":"Fokus","da":false}
+{"zeit":"2026-12-24T09:16:53.477Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":181,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:17:03.478Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":130,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:17:11.505Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:17:13.477Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:17:23.477Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:17:33.477Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:17:41.505Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:17:43.477Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":181,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:17:53.477Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":186,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:18:03.477Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:18:13.370Z","ereignis":"getrennt","msSeitLetztemWert":1985,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:18:13.371Z","ereignis":"Suche beginnt","art":"nach Trennung"}
+{"zeit":"2026-12-24T09:18:52.179Z","ereignis":"Fokus","da":true}
+{"zeit":"2026-12-24T09:18:52.204Z","ereignis":"lauscht"}
+{"zeit":"2026-12-24T09:18:53.477Z","ereignis":"lauscht"}
+{"zeit":"2026-12-24T09:18:58.539Z","ereignis":"Waage gehört","nachMs":45169,"rssi":-47,"dienste":"0000fff0-0000-1000-8000-00805f9b34fb"}
+{"zeit":"2026-12-24T09:19:00.045Z","ereignis":"verbunden","art":"nach Trennung, mit Lauschen","ms":1505}
+{"zeit":"2026-12-24T09:19:00.105Z","ereignis":"erstes Gewicht","gramm":0}
+{"zeit":"2026-12-24T09:19:03.476Z","ereignis":"Takt","proSekunde":"9.9","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:19:06.773Z","ereignis":"Fokus","da":false}
+{"zeit":"2026-12-24T09:19:09.728Z","ereignis":"Fokus","da":true}
+{"zeit":"2026-12-24T09:19:10.817Z","ereignis":"gesendet: Tara"}
+{"zeit":"2026-12-24T09:19:11.025Z","ereignis":"Antwort Tara","op":3,"befehl":"0d","daten":"01","ok":true}
+{"zeit":"2026-12-24T09:19:11.445Z","ereignis":"Tara wirkt","ms":634,"vorher":224.7}
+{"zeit":"2026-12-24T09:19:12.349Z","ereignis":"Fokus","da":false}
+{"zeit":"2026-12-24T09:19:13.476Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":181,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:19:17.944Z","ereignis":"Fokus","da":true}
+{"zeit":"2026-12-24T09:19:23.476Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:19:27.122Z","ereignis":"Aufnahme gestartet"}
+{"zeit":"2026-12-24T09:19:28.545Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:19:33.476Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":187,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:19:43.476Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:19:53.476Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":184,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:19:55.931Z","ereignis":"Fokus","da":false}
+{"zeit":"2026-12-24T09:19:58.485Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:19:59.828Z","ereignis":"Fokus","da":true}
+{"zeit":"2026-12-24T09:20:03.476Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":240,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:20:05.198Z","ereignis":"Aufnahme beendet","id":"shot-2026-12-24T09-19-27","punkte":481,"roh":481}
+{"zeit":"2026-12-24T09:20:07.856Z","ereignis":"Fokus","da":false}
+{"zeit":"2026-12-24T09:20:12.979Z","ereignis":"Fokus","da":true}
+{"zeit":"2026-12-24T09:20:13.476Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":181,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:20:23.476Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:20:28.485Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:20:33.475Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:20:33.630Z","ereignis":"Fokus","da":false}
+{"zeit":"2026-12-24T09:20:39.550Z","ereignis":"Fokus","da":true}
+{"zeit":"2026-12-24T09:20:43.475Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:20:47.843Z","ereignis":"Fokus","da":false}
+{"zeit":"2026-12-24T09:20:53.476Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:20:58.485Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:21:03.476Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:21:13.476Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":122,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:21:23.475Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:21:28.485Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:21:33.476Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":130,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:21:43.476Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":181,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:21:53.475Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":240,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:21:58.486Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:22:03.475Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":123,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:22:13.475Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:22:23.475Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":121,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:22:28.486Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:22:33.475Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:22:43.475Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":181,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:22:53.475Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":179,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:22:58.486Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:23:03.475Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":179,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:23:13.475Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":121,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:23:23.475Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":181,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:23:28.485Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:23:33.475Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:23:43.474Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:23:53.475Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":121,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:23:58.485Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:24:03.475Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":181,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:24:13.475Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":181,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:24:23.470Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:24:28.477Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:24:33.466Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:24:43.465Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:24:53.462Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:24:58.531Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:25:03.462Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:25:13.460Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":124,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:25:23.460Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":181,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:25:28.470Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:25:33.461Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:25:43.459Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:25:53.460Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:25:56.637Z","ereignis":"Fokus","da":true}
+{"zeit":"2026-12-24T09:25:58.469Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:25:58.502Z","ereignis":"gesendet: Tara"}
+{"zeit":"2026-12-24T09:25:58.710Z","ereignis":"Antwort Tara","op":3,"befehl":"0d","daten":"01","ok":true}
+{"zeit":"2026-12-24T09:25:59.069Z","ereignis":"Tara wirkt","ms":573,"vorher":-136.2}
+{"zeit":"2026-12-24T09:26:03.460Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:26:13.459Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:26:23.458Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":122,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:26:28.469Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:26:33.460Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:26:43.458Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:26:53.460Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:26:58.469Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:27:03.459Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":175,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:27:13.458Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":121,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:27:23.458Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:27:28.468Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:27:33.458Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":121,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:27:43.458Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":127,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:27:53.457Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:27:58.468Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:28:03.457Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":181,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:28:13.457Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":175,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:28:23.456Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:28:28.467Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:28:33.457Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:28:42.398Z","ereignis":"gesendet: Tara"}
+{"zeit":"2026-12-24T09:28:42.567Z","ereignis":"Antwort Tara","op":3,"befehl":"0d","daten":"01","ok":true}
+{"zeit":"2026-12-24T09:28:42.987Z","ereignis":"Tara wirkt","ms":595,"vorher":248.6}
+{"zeit":"2026-12-24T09:28:43.457Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":121,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:28:44.176Z","ereignis":"Aufnahme gestartet"}
+{"zeit":"2026-12-24T09:28:53.456Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:28:58.467Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:29:03.455Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:29:13.455Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":181,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:29:18.066Z","ereignis":"Aufnahme beendet","id":"shot-2026-12-24T09-28-44","punkte":438,"roh":438}
+{"zeit":"2026-12-24T09:29:23.456Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":181,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:29:28.466Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:29:33.456Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:29:35.857Z","ereignis":"Fokus","da":false}
+{"zeit":"2026-12-24T09:29:43.455Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:29:53.455Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:29:58.466Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:30:03.455Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:30:13.454Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":179,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:30:23.455Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:30:28.466Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:30:33.455Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:30:43.454Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:30:53.454Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:30:58.465Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:31:03.455Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:31:13.454Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":179,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:31:23.454Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":178,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:31:28.465Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:31:33.453Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:31:43.453Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":181,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:31:53.453Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":181,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:31:58.465Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:32:03.454Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:32:13.453Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:32:23.453Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:32:28.464Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:32:33.453Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:32:43.453Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:32:53.452Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":185,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:32:58.524Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:33:03.453Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":181,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:33:13.452Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:33:23.452Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":181,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:33:28.463Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:33:33.452Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:33:43.451Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:33:53.452Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":121,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:33:58.463Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:34:03.451Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":121,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:34:10.636Z","ereignis":"Fokus","da":true}
+{"zeit":"2026-12-24T09:34:13.451Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":125,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:34:13.608Z","ereignis":"gesendet: Tara"}
+{"zeit":"2026-12-24T09:34:13.763Z","ereignis":"Antwort Tara","op":3,"befehl":"0d","daten":"01","ok":true}
+{"zeit":"2026-12-24T09:34:14.184Z","ereignis":"Tara wirkt","ms":581,"vorher":-248.6}
+{"zeit":"2026-12-24T09:34:21.950Z","ereignis":"Fokus","da":false}
+{"zeit":"2026-12-24T09:34:23.451Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:34:27.452Z","ereignis":"Fokus","da":true}
+{"zeit":"2026-12-24T09:34:28.462Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:34:33.451Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":121,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:34:43.450Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:34:53.451Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:34:58.462Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:35:03.451Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:35:13.450Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":121,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:35:23.450Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":121,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:35:28.462Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:35:33.450Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:35:43.449Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:35:53.450Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:35:58.461Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:36:03.450Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:36:13.449Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:36:23.450Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:36:26.484Z","ereignis":"Fokus","da":false}
+{"zeit":"2026-12-24T09:36:28.461Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:36:33.449Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":181,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:36:43.449Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":181,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:36:43.819Z","ereignis":"Fokus","da":true}
+{"zeit":"2026-12-24T09:36:45.023Z","ereignis":"gesendet: Tara"}
+{"zeit":"2026-12-24T09:36:45.201Z","ereignis":"Antwort Tara","op":3,"befehl":"0d","daten":"01","ok":true}
+{"zeit":"2026-12-24T09:36:45.561Z","ereignis":"Tara wirkt","ms":545,"vorher":148.9}
+{"zeit":"2026-12-24T09:36:50.716Z","ereignis":"Aufnahme gestartet"}
+{"zeit":"2026-12-24T09:36:53.449Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":121,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:36:58.461Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:37:03.449Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":129,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:37:13.449Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:37:15.842Z","ereignis":"Fokus","da":false}
+{"zeit":"2026-12-24T09:37:21.848Z","ereignis":"Fokus","da":true}
+{"zeit":"2026-12-24T09:37:23.449Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":121,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:37:28.461Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:37:31.599Z","ereignis":"Aufnahme beendet","id":"shot-2026-12-24T09-36-50","punkte":509,"roh":509}
+{"zeit":"2026-12-24T09:37:32.849Z","ereignis":"Fokus","da":false}
+{"zeit":"2026-12-24T09:37:33.448Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":122,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:37:39.123Z","ereignis":"Fokus","da":true}
+{"zeit":"2026-12-24T09:37:43.448Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:37:52.866Z","ereignis":"Fokus","da":false}
+{"zeit":"2026-12-24T09:37:53.448Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":181,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:37:58.460Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:38:03.447Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:38:13.448Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":121,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:38:23.447Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":181,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:38:28.460Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:38:33.447Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:38:43.448Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:38:53.447Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
+{"zeit":"2026-12-24T09:38:58.460Z","ereignis":"Antwort Akku","op":1,"befehl":"05","daten":"03 64","prozent":100}
+{"zeit":"2026-12-24T09:39:03.447Z","ereignis":"Takt","proSekunde":"10.0","groessteLueckeMs":180,"sichtbar":"visible"}
