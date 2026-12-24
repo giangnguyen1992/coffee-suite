@@ -15,6 +15,7 @@ pnpm test                                             # testen
 pnpm test:e2e                                         # im Browser testen, mit eigenem Server und frischer Datenbank
 pnpm build                                            # bauen, nach build/
 pnpm start                                            # das gebaute Ergebnis starten, auf http://localhost:3000
+pnpm abgleich                                         # prüfen, ob die simulierte Fellow tut, was der Abgleich erwartet
 pnpm messen                                           # die vier Grenzwerte messen, dauert eine Minute
 ```
 
@@ -24,6 +25,8 @@ Unter `/testpult` lädt `pnpm dev` fertige Beispielstände und zeigt alle Figure
 
 Der Abschnitt „Waage“ spielt die Kurven aus `src/lib/waage/kurven/` ab, als kämen sie von einer echten Waage. „Anhalten“ schließt wieder die echte an.
 
+Der Abschnitt „Fellow“ schaltet Fehler der simulierten Fellow ein und zeigt, was die App davon merkt. Dafür läuft `pnpm fellow` daneben.
+
 Ein neues Modul ergänzt seine Beispiele in `src/testpult/laden.ts`, und zwar nur über die Aufrufe der Module. Was der Stand dann enthält, steht in `src/testpult/beispielstaende.ts`. Zeiten rechnest du relativ zu jetzt und reichst sie in die Aufrufe hinein, denn feste Zeiten veralten.
 
 Der Build enthält das Testpult nicht. Nach `pnpm build` findet dieser Befehl nichts:
@@ -31,6 +34,18 @@ Der Build enthält das Testpult nicht. Nach `pnpm build` findet dieser Befehl ni
 ```sh
 grep -ril testpult build
 ```
+
+## Abgleich
+
+Der Abgleich führt dieselben acht Prüfungen gegen die simulierte und gegen die echte Fellow aus. `pnpm abgleich` startet dafür eine eigene simulierte und braucht keine Variable. Bei einer Abweichung endet er mit Exit-Code 1.
+
+```sh
+pnpm abgleich --echt    # gegen die echte Fellow, nur von Giang
+```
+
+Gegen die echte läuft er vor der ersten Version und danach nur, wenn etwas nicht geht oder die Maschine ein Update bekam. Er legt ein Testprofil an, ändert es, schaltet kurz um, stellt das vorher aktive Profil wieder her und löscht das Testprofil, auch nach einem Fehler oder Strg+C. Währenddessen tippt niemand ein Getränk an.
+
+Vor dem ersten Mal prüfst du, ob in `~/Desktop/fellow-test/.env` die Namen `FELLOW_EMAIL` und `FELLOW_PASSWORT` stehen. Heißen sie dort anders, trag sie unter diesen Namen nach.
 
 ## Messen
 
@@ -63,6 +78,8 @@ Welche Fellow die App benutzt, entscheidet der Ort, nicht die Variable:
 |---|---|
 | `BOHNZO_ORT=server` | die echte, `FELLOW_HOST` darf nicht gesetzt sein, auch nicht leer |
 | überall sonst | nur die simulierte unter `FELLOW_HOST`. Fehlt die Variable, spricht die App mit keiner Fellow. |
+
+Die Ausnahme ist kein Teil der App: `pnpm abgleich --echt` spricht von Giangs Mac aus mit der echten, erst nach seiner Zustimmung am Terminal.
 
 Die Werte kommen aus der Shell oder aus einer `.env` nach dem Muster von `.env.example`, die Shell geht vor. `pnpm dev` und `pnpm start` brechen ohne die drei Pflichtwerte ab, `pnpm test:e2e` bringt eigene mit.
 
