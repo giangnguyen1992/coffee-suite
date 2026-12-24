@@ -3,6 +3,7 @@
 	import Knopf from '#lib/bausteine/Knopf.svelte';
 	import { FIGUREN, STIMMUNGEN, type Stimmung } from '#lib/figuren.ts';
 	import { BEISPIELSTAENDE } from './beispielstaende';
+	import Fellowpult from './Fellowpult.svelte';
 	import { laden } from './testpult.remote';
 	import Waagenpult from './Waagenpult.svelte';
 	import Waehler from './Waehler.svelte';
@@ -67,6 +68,8 @@
 	</section>
 
 	<Waagenpult />
+
+	<Fellowpult />
 
 	<section aria-labelledby="schau">
 		<h2 id="schau">Figurenschau</h2>
