@@ -45,7 +45,7 @@ In die `.env` kommt je Zeile ein `NAME=Wert`, ohne Anführungszeichen und ohne K
 | `HAUSHALTSPASSWORT` | ein langes Passwort, nicht das vom Entwickeln | Pflicht |
 | `COOKIE_SCHLUESSEL` | aus `openssl rand -base64 32` | Pflicht |
 | `MCP_SCHLUESSEL` | noch einmal aus `openssl rand -base64 32` | Pflicht |
-| `FELLOW_EMAIL`, `FELLOW_PASSWORT` | der Login bei Fellow | liest die App erst ab #55 |
+| `FELLOW_EMAIL`, `FELLOW_PASSWORT` | der Login bei Fellow | liest die App erst, wenn sie Fellow braucht |
 | `SENTRY_DSN` | aus Punkt 6. Ohne DSN lässt du die Zeile weg. | freiwillig |
 
 `ORIGIN` steht fest in der `compose.yaml`, alles andere im Image. Eine geänderte `.env` gilt nach dem nächsten Deploy, auch desselben Commits.
@@ -55,7 +55,7 @@ Welche Fellow die App benutzt, entscheidet der Ort:
 | Ort | Fellow |
 |---|---|
 | `BOHNZO_ORT=server`, steht fest im Image | die echte. `FELLOW_HOST` darf nicht gesetzt sein, sonst startet die App nicht. |
-| überall sonst | nur die simulierte unter `FELLOW_HOST`. Fehlt die Variable, spricht die App mit keiner Fellow. Baut #55. |
+| überall sonst | nur die simulierte unter `FELLOW_HOST`. Fehlt die Variable, spricht die App mit keiner Fellow. |
 
 ### 3. Secrets in GitHub, Image für den Server
 
