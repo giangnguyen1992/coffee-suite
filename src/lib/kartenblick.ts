@@ -89,44 +89,56 @@ export function liegtIn({ links, oben, rechts, unten }: Kasten, aussen: Kasten):
 export type Halt = 'oben' | 'sichtbare' | 'alle';
 
 export function entzerren(tueten: Tuete[], rahmen: Kasten, halt: Halt): Punkt[] {
-	const plaetze = new Map<Tuete, Punkt>();
+	const plaetze = new Map<Tuete, { platz: Punkt; belegt: Kasten }>();
 	const grenzenVon = ({ istFest, stelle: { x, y } }: Tuete) => {
 		const istImRahmen = liegtIn({ links: x, oben: y, rechts: x, unten: y }, rahmen);
 		if (istFest || halt === 'alle') return rahmen;
 		if (!istImRahmen) return UEBERALL;
 		return halt === 'oben' ? { ...UEBERALL, oben: rahmen.oben } : rahmen;
 	};
-	const setzen = (tuete: Tuete, grenzen: Kasten) => {
-		const belegt = [...plaetze].map(([andere, platz]) => kastenDer(andere, platz, LUFT));
-		return freierPlatz(tuete, belegt, grenzen);
+	const belegen = (tuete: Tuete, platz: Punkt) =>
+		plaetze.set(tuete, { platz, belegt: kastenDer(tuete, platz, LUFT) });
+	const freienFinden = (tuete: Tuete, grenzen: Kasten, naeherAls = Infinity) => {
+		const belegt = Array.from(plaetze.values(), (platziert) => platziert.belegt);
+		return freierPlatz(tuete, belegt, grenzen, naeherAls);
 	};
 
 	for (const tuete of tueten.toSorted((a, b) => gedraenge(b, tueten) - gedraenge(a, tueten))) {
-		const platz = setzen(tuete, grenzenVon(tuete)) ?? setzen(tuete, UEBERALL);
-		plaetze.set(tuete, platz ?? tuete.stelle);
+		const platz = freienFinden(tuete, grenzenVon(tuete)) ?? freienFinden(tuete, UEBERALL);
+		belegen(tuete, platz ?? tuete.stelle);
 	}
 
-	const last = (tuete: Tuete) => abstand(tuete.stelle, plaetze.get(tuete) ?? tuete.stelle) ** 2;
+	const last = (tuete: Tuete, platz: Punkt) => abstand(tuete.stelle, platz) ** 2;
 	const bewegliche = tueten.filter(({ istFest }) => !istFest);
 	for (let runde = 0; runde < TAUSCHRUNDEN; runde++) {
 		for (const a of bewegliche) {
 			for (const b of bewegliche) {
-				const [platzA, platzB] = [plaetze.get(a), plaetze.get(b)];
-				if (a === b || !platzA || !platzB || abstand(a.stelle, platzB) ** 2 >= last(a)) continue;
-				const bisher = last(a) + last(b);
+				const [altA, altB] = [plaetze.get(a), plaetze.get(b)];
+				if (a === b || !altA || !altB) continue;
+				const lastA = last(a, altA.platz);
+				if (last(a, altB.platz) >= lastA) continue;
+				const besserAls = lastA + last(b, altB.platz) - 1;
 				plaetze.delete(a);
 				plaetze.delete(b);
-				const neuA = setzen(a, grenzenVon(a));
-				if (neuA) plaetze.set(a, neuA);
-				const neuB = neuA && setzen(b, grenzenVon(b));
-				if (neuB) plaetze.set(b, neuB);
-				if (neuB && last(a) + last(b) < bisher - 1) continue;
-				plaetze.set(a, platzA);
-				plaetze.set(b, platzB);
+				const neuA = freienFinden(a, grenzenVon(a), Math.sqrt(Math.max(0, besserAls)));
+				if (neuA) {
+					belegen(a, neuA);
+					const neuB = freienFinden(
+						b,
+						grenzenVon(b),
+						Math.sqrt(Math.max(0, besserAls - last(a, neuA)))
+					);
+					if (neuB) {
+						belegen(b, neuB);
+						continue;
+					}
+				}
+				plaetze.set(a, altA);
+				plaetze.set(b, altB);
 			}
 		}
 	}
-	return tueten.map((tuete) => plaetze.get(tuete) ?? tuete.stelle);
+	return tueten.map((tuete) => plaetze.get(tuete)?.platz ?? tuete.stelle);
 }
 
 function gedraenge({ stelle, istFest }: Tuete, tueten: Tuete[]): number {
@@ -134,23 +146,33 @@ function gedraenge({ stelle, istFest }: Tuete, tueten: Tuete[]): number {
 	return tueten.reduce((summe, andere) => summe + 1 / (NAH + abstand(stelle, andere.stelle)), 0);
 }
 
-function freierPlatz(tuete: Tuete, belegt: Kasten[], grenzen: Kasten): Punkt | undefined {
+function freierPlatz(
+	tuete: Tuete,
+	belegt: Kasten[],
+	grenzen: Kasten,
+	naeherAls: number
+): Punkt | undefined {
 	const { breite, hoehe, stelle } = tuete;
 	const halbe = breite / 2;
 	const waagerecht = { von: grenzen.links + halbe + LUFT, bis: grenzen.rechts - halbe - LUFT };
 	const senkrecht = { von: grenzen.oben + hoehe + LUFT, bis: grenzen.unten - LUFT };
 	const xs = [stelle.x, ...belegt.flatMap(({ links, rechts }) => [links - halbe, rechts + halbe])];
 	const ys = [stelle.y, ...belegt.flatMap(({ oben, unten }) => [oben, unten + hoehe])];
-	const zeilen = einpassen(ys, senkrecht);
+	const zeilen = einpassen(ys, senkrecht, naeherAls);
 	let naechster: Punkt | undefined;
-	let weite = Infinity;
-	for (const x of einpassen(xs, waagerecht)) {
+	let weite = naeherAls;
+	for (const x of einpassen(xs, waagerecht, naeherAls)) {
 		if (Math.abs(x - stelle.x) >= weite) break;
+		const spalte = kastenDer(tuete, { x, y: 0 }, -BERUEHRUNG);
+		const imWeg = belegt.filter(
+			({ links, rechts }) => spalte.links < rechts && spalte.rechts > links
+		);
 		for (const y of zeilen) {
 			const punkt = { x, y };
 			if (abstand(punkt, stelle) >= weite) break;
-			const kasten = kastenDer(tuete, punkt, -BERUEHRUNG);
-			if (belegt.some((andere) => schneidet(kasten, andere))) continue;
+			if (imWeg.some(({ oben, unten }) => spalte.oben + y < unten && spalte.unten + y > oben)) {
+				continue;
+			}
 			naechster = punkt;
 			weite = abstand(punkt, stelle);
 		}
@@ -158,12 +180,17 @@ function freierPlatz(tuete: Tuete, belegt: Kasten[], grenzen: Kasten): Punkt | u
 	return naechster;
 }
 
-function einpassen(werte: number[], { von, bis }: { von: number; bis: number }): number[] {
+function einpassen(
+	werte: number[],
+	{ von, bis }: { von: number; bis: number },
+	naeherAls: number
+): number[] {
 	const [eigener = von, ...uebrige] = werte;
 	const erster = Math.max(von, Math.min(bis, eigener));
-	return [erster, ...uebrige.filter((wert) => wert >= von && wert <= bis)].sort(
-		(a, b) => Math.abs(a - eigener) - Math.abs(b - eigener)
+	const passende = uebrige.filter(
+		(wert) => wert >= von && wert <= bis && Math.abs(wert - eigener) < naeherAls
 	);
+	return [erster, ...passende].sort((a, b) => Math.abs(a - eigener) - Math.abs(b - eigener));
 }
 
 function kastenDer({ breite, hoehe }: Tuete, { x, y }: Punkt, luft: number): Kasten {
@@ -181,7 +208,7 @@ export function schneidet(a: Kasten, b: Kasten): boolean {
 }
 
 export function abstand(a: Punkt, b: Punkt): number {
-	return Math.hypot(a.x - b.x, a.y - b.y);
+	return Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2);
 }
 
 function mitteVon({ links, oben, rechts, unten }: Kasten): Punkt {
