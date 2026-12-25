@@ -27,6 +27,22 @@ export function ruhenderSieg(beste: { id: number; rezeptId: number }): number | 
 	return gilt || getrunkeneId === beste.id ? null : getrunkeneId;
 }
 
+export function wurdeSeitdemEntschieden(rezeptId: number, zeitpunkt: Date): boolean {
+	return jaNein.parse(
+		datenbank()
+			.prepare(
+				`SELECT EXISTS (
+					SELECT 1
+					FROM beste_wechsel JOIN rezeptversion ON rezeptversion.id = beste_wechsel.rezeptversion_id
+					WHERE rezept_id = ? AND beste_wechsel.grund <> 'start' AND ${WECHSEL_GILT}
+						AND gewechselt_am > ?
+				)`
+			)
+			.pluck()
+			.get(rezeptId, zeitpunkt.toISOString())
+	);
+}
+
 export function ruhendeVerfallenLassen(rezeptversionId: number): void {
 	datenbank()
 		.prepare(

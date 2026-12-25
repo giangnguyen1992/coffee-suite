@@ -12,6 +12,7 @@ import { geoeffnetePackung } from './packung';
 import { besteRezeptversion, rezeptversionLesen } from './rezeptversion';
 import { GUELTIG, shotSchema } from './shot';
 import { shotAuswerten } from './shotAuswerten';
+import { wurdeSeitdemEntschieden } from './wechsel';
 import { zeitpunktAusText } from './werte';
 
 type Eingabe = z.infer<typeof shotSchema>;
@@ -48,7 +49,8 @@ export function shotEintragen({ jetzt, ...eingabe }: Eingabe & { jetzt: Date }):
 			const juengster = juengsterGueltiger(rezeptId);
 			const nurVerlauf =
 				zuAlt(neuer.zeitpunkt, jetzt) || (juengster !== null && juengster > neuer.zeitpunkt);
-			const trittAn = !nurVerlauf && !istBeste;
+			const trittAn =
+				!nurVerlauf && !istBeste && !wurdeSeitdemEntschieden(rezeptId, neuer.zeitpunkt);
 			const stand =
 				trittAn && juengster
 					? vergleichsstand(besteRezeptversion(rezeptId), neuer.packungId, neuer.zeitpunkt)

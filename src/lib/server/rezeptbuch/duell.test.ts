@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { datenbank, datenbankStarten } from '../datenbank';
 import {
+	besteWaehlen,
 	duell,
 	duelle,
 	packungLeer,
@@ -12,6 +13,7 @@ import {
 	urteilen
 } from './index';
 import {
+	bestellt,
 	eingemahlen,
 	mitDuellen,
 	nichtEingemahlen,
@@ -25,6 +27,11 @@ import {
 beforeEach(() => datenbankStarten(':memory:'));
 afterEach(() => datenbank().close());
 
+const GUELTIGER = { verunglueckt: false, keinShot: false, nurVerlauf: false };
+const KURVE: [number, number][] = [
+	[0, 0],
+	[31400, 362]
+];
 const ZAEHLT = { zaehlt: true, zaehltGrund: 'vergleich-passt' };
 
 test('der Vergleichs-Shot ist der jüngste gültige der besten und steht mit dem Speichern fest', () => {
@@ -325,4 +332,129 @@ test('„duell“, „duelle“ und „ueberblick“ liefern alle Angaben und de
 	expect(duelle(seine, spaeter())[0]).toEqual(beantwortet);
 	expect(wartend()).toEqual([[vonEspresso], [vonHelena]]);
 	expect(duell('unbekannt', spaeter())).toBeNull();
+});
+
+test('ein nachgetragener Shot lässt eine beste stehen, die danach jemand gewählt hat', () => {
+	const { bohneId, giang } = nichtEingemahlen();
+	const [duenne, dichte] = [giang.versuch(17), giang.versuch(19)];
+	const bestellung = bestellt('G', bohneId, 'latte', { rezeptversionId: duenne });
+	giang.waehlen(dichte);
+
+	const nachgetragener = giang.trinken(duenne, {
+		bestellungId: bestellung.id,
+		zeitpunkt: bestellung.angetipptAm,
+		laufzeit: null,
+		quelle: 'app'
+	});
+	expect(giang.stand()).toMatchObject({ beste: { id: dichte }, vergleichsShot: null });
+	expect(shot(nachgetragener)).toMatchObject(GUELTIGER);
+	expect(duell(nachgetragener, spaeter())).toBeNull();
+
+	const naechster = giang.trinken(dichte);
+	expect(giang.stand()).toMatchObject({ beste: { id: dichte }, vergleichsShot: { id: naechster } });
+});
+
+test('ohne Entscheidung seitdem macht auch ein später erster Shot seine zur besten', () => {
+	const vorbereitet = () => {
+		const { bohneId, giang } = nichtEingemahlen();
+		const helena = mitDuellen('H', bohneId);
+		const [duenne, dichte] = [giang.versuch(17), giang.versuch(19)];
+		return { giang, helena, duenne, dichte };
+	};
+	type Lage = ReturnType<typeof vorbereitet>;
+	const nichts = () => {};
+	const faelle: [string, (lage: Lage) => void, (lage: Lage, zeitpunkt: Date) => void][] = [
+		['niemand', nichts, nichts],
+		['davor', ({ giang, dichte }) => giang.waehlen(dichte), nichts],
+		[
+			'genau dann',
+			nichts,
+			({ dichte }, zeitpunkt) => besteWaehlen({ rezeptversionId: dichte, jetzt: zeitpunkt })
+		],
+		['andere Person', nichts, ({ helena }) => helena.waehlen(helena.versuch(17))],
+		['Marke', nichts, ({ giang, dichte }) => verunglueckt(giang.trinken(dichte))]
+	];
+	for (const [fall, davor, danach] of faelle) {
+		const lage = vorbereitet();
+		davor(lage);
+		const zeitpunkt = spaeter();
+		danach(lage, zeitpunkt);
+		const erster = lage.giang.trinken(lage.duenne, { zeitpunkt });
+		expect(lage.giang.stand(), fall).toMatchObject({
+			beste: { id: lage.duenne, zurBesten: { grund: 'start' } },
+			vergleichsShot: { id: erster }
+		});
+		expect(duell(erster, spaeter()), fall).toBeNull();
+	}
+});
+
+function mitSpaeterEntscheidung(
+	entscheiden: (lage: {
+		giang: ReturnType<typeof mitDuellen>;
+		dritte: number;
+		gegner: string;
+	}) => void
+) {
+	const { giang, alte, erster } = eingemahlen();
+	const [neue, dritte] = [giang.versuch(17), giang.versuch(19)];
+	const gegner = giang.trinken(dritte);
+	const zeitpunkt = spaeter();
+	entscheiden({ giang, dritte, gegner });
+	expect(giang.besteId()).toBe(dritte);
+	const nachreichen = () =>
+		giang.trinken(neue, { zeitpunkt, werteVon: 'waage', kurve: KURVE, quelle: 'app' });
+	return { giang, alte, erster, dritte, gegner, nachreichen };
+}
+
+test('ein nachgereichter Shot tritt nicht gegen eine beste an, die erst nach ihm kam', () => {
+	const entscheidungen: Parameters<typeof mitSpaeterEntscheidung>[0][] = [
+		({ giang, dritte }) => giang.waehlen(dritte),
+		({ gegner }) => urteil(gegner, 'besser')
+	];
+	for (const entscheiden of entscheidungen) {
+		const { giang, dritte, nachreichen } = mitSpaeterEntscheidung(entscheiden);
+		const nachgereichter = nachreichen();
+		expect(duell(nachgereichter, spaeter())).toBeNull();
+		expect(giang.besteId()).toBe(dritte);
+		expect(shot(nachgereichter)).toMatchObject({ ...GUELTIGER, kurve: KURVE });
+	}
+});
+
+test('von zwei zusammen verspäteten Shots tritt der zweite gegen den ersten an', () => {
+	const { giang } = nichtEingemahlen();
+	giang.passtSo();
+	const [duenne, dichte] = [giang.versuch(17), giang.versuch(19)];
+	const [zuerst, danach] = [spaeter(), spaeter()];
+
+	const erster = giang.trinken(duenne, { zeitpunkt: zuerst });
+	const zweiter = giang.trinken(dichte, { zeitpunkt: danach });
+	expect(giang.besteId()).toBe(duenne);
+	expect(duell(zweiter, spaeter())).toMatchObject({ vergleichsShotId: erster, ...ZAEHLT });
+});
+
+test('ein Sieg, dessen Shot eine Marke trägt, hält das Duell des nachgereichten nicht auf', () => {
+	for (const marke of ['verunglueckt', 'keinShot'] as const) {
+		const { giang, alte, erster, gegner, nachreichen } = mitSpaeterEntscheidung(({ gegner: id }) =>
+			urteil(id, 'besser')
+		);
+		shotAendern({ id: gegner, [marke]: true });
+		const nachgereichter = nachreichen();
+		expect(giang.besteId(), marke).toBe(alte);
+		expect(duell(nachgereichter, spaeter()), marke).toMatchObject({
+			vergleichsShotId: erster,
+			...ZAEHLT
+		});
+	}
+});
+
+test('auch ein Shot, der nichts über die beste entscheidet, mahlt die Packung ein', () => {
+	const { giang } = nichtEingemahlen();
+	const [duenne, dichte] = [giang.versuch(17), giang.versuch(19)];
+	const zeitpunkt = spaeter();
+	giang.waehlen(dichte);
+	expect(giang.packung().eingemahlen).toBe(false);
+
+	giang.trinken(duenne, { zeitpunkt, laufzeit: 15 });
+	expect(giang.besteId()).toBe(dichte);
+	expect(giang.packung().eingemahlen).toBe(true);
 });
