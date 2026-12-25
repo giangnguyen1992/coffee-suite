@@ -1,13 +1,15 @@
-import { createContext } from 'svelte';
-import type { Shotangaben, Shotende } from '#lib/server/theke/index.ts';
+import { createContext, untrack } from 'svelte';
+import { nachtragsweg } from '#lib/nachtragsweg.svelte.ts';
+import type { Shotangaben } from '#lib/server/theke/index.ts';
 import { profilpruefung, shotAbbrechen, shotBegonnen, shotFertig } from '#lib/theke.remote.ts';
 import { erkennen, type Messpunkt } from '#lib/waage/erkennung.ts';
+import { shotMerken, shotVergessen, type GemerkterShot } from './gemerkterShot.ts';
 import { kurveZuschneiden } from './kurve.ts';
+import type { Nichtgrund } from './nichtgrund.ts';
 import { shotVerfolgen, type FertigerShot, type Shotstand } from './shotstand.ts';
 
 export type LaufenderShot = ReturnType<typeof laufenderShotErzeugen>;
 export type Werte = { ertrag: number; laufzeit: number; werteVon: 'waage' | 'hand' };
-export type Nichtgrund = Extract<Shotende, { ergebnis: 'fremd' | 'verworfen' }>;
 export type Bildschirm =
 	| { status: 'zu' }
 	| { status: 'laeuft'; angaben: Shotangaben; stand: Shotstand }
@@ -45,6 +47,24 @@ export function laufenderShotErzeugen(vorDemSchliessen: () => Promise<void>) {
 	let erledigtBis = -Infinity;
 	let letzterMesswertUm = 0;
 	let wecker: ReturnType<typeof setTimeout> | undefined;
+
+	const gezeigteId = $derived(bildschirm.status === 'zu' ? undefined : verfolgter?.shotId);
+
+	$effect(gezeigtenMerken);
+
+	function gezeigtenMerken() {
+		if (gezeigteId === undefined) return;
+		const gezeigter = untrack(gezeigterShot);
+		if (gezeigter) shotMerken(gezeigter);
+		return shotVergessen;
+	}
+
+	function gezeigterShot(): GemerkterShot | undefined {
+		if (!verfolgter || bildschirm.status === 'zu') return;
+		const { bestellungId, person, getraenk } = bildschirm.angaben;
+		const { kuerzel, name } = person;
+		return { shotId: verfolgter.shotId, bestellungId, kuerzel, name, getraenk };
+	}
 
 	function kurveLesen(kurve: readonly Messpunkt[]): void {
 		const [letzter] = kurve.at(-1) ?? [];
@@ -261,6 +281,12 @@ export function laufenderShotErzeugen(vorDemSchliessen: () => Promise<void>) {
 		fristPruefen,
 		ohneSpeichernWeiter() {
 			if (verfolgter) verschwinden(verfolgter);
+		},
+		ohneWaageWeiter() {
+			const gezeigter = gezeigterShot();
+			if (!verfolgter || !gezeigter) return;
+			verschwinden(verfolgter);
+			nachtragsweg.ohneWaage(gezeigter);
 		},
 		allesKlar() {
 			bildschirm = { status: 'zu' };

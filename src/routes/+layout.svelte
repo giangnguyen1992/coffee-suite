@@ -4,12 +4,14 @@
 	import '#lib/stil/farben.css';
 	import '#lib/stil/grund.css';
 	import { untrack } from 'svelte';
-	import { goto } from '$app/navigation';
 	import { navigating, page, updated } from '$app/state';
 	import Ladeanzeige from '#lib/bausteine/Ladeanzeige.svelte';
+	import Nachtrag from '#lib/bausteine/Nachtrag.svelte';
 	import NeueVersion from '#lib/bausteine/NeueVersion.svelte';
 	import Shotbildschirm from '#lib/bausteine/Shotbildschirm.svelte';
 	import { browserfehlerSchicken } from '#lib/browserfehler.ts';
+	import { zumStart } from '#lib/getraenkweg.svelte.ts';
+	import { nachtragsweg } from '#lib/nachtragsweg.svelte.ts';
 	import { laufenderShotErzeugen, laufenderShotSetzen } from '#lib/shot/laufenderShot.svelte.ts';
 	import { echteQuelle } from '#lib/waage/quelle.ts';
 	import { waageErzeugen, waageSetzen } from '#lib/waage/waage.svelte.ts';
@@ -20,10 +22,12 @@
 	waageSetzen(waage);
 	const shot = laufenderShotErzeugen(zumStart);
 	laufenderShotSetzen(shot);
+	const nachtrag = $derived(nachtragsweg.stand);
 	const istGesperrt = $derived(page.route.id === '/passwort');
 
 	$effect(waageAnschliessen);
 	$effect(shotVerfolgen);
+	$effect(verlorenenShotNachtragen);
 
 	function waageAnschliessen() {
 		if (istGesperrt) return;
@@ -36,8 +40,13 @@
 		untrack(() => shot.kurveLesen(kurve));
 	}
 
-	async function zumStart() {
-		if (page.route.id === '/' && page.url.search) await goto('/');
+	function verlorenenShotNachtragen() {
+		if (!istGesperrt) void nachtragsweg.nachNeuladen();
+	}
+
+	function meldungGesehen() {
+		shot.meldungGesehen();
+		nachtragsweg.meldungGesehen();
 	}
 </script>
 
@@ -49,8 +58,8 @@
 	}}
 	onunhandledrejection={({ reason }) => browserfehlerSchicken(reason)}
 	onfocus={waage.zurueckImFenster}
-	onpointerdown={shot.meldungGesehen}
-	onkeydown={shot.meldungGesehen}
+	onclick={meldungGesehen}
+	onkeydown={meldungGesehen}
 />
 <svelte:document onvisibilitychange={shot.fristPruefen} />
 
@@ -58,6 +67,9 @@
 
 <NeueVersion wartet={shot.beschaeftigt} />
 <Shotbildschirm />
+{#if nachtrag.status !== 'zu'}
+	{#key nachtrag.eingabe}<Nachtrag stand={nachtrag} />{/key}
+{/if}
 
 {#if navigating.to}
 	<Ladeanzeige />

@@ -12,6 +12,7 @@
 	import Knopf from '#lib/bausteine/Knopf.svelte';
 	import RezeptAktiv from '#lib/bausteine/RezeptAktiv.svelte';
 	import Ruhe from '#lib/bausteine/Ruhe.svelte';
+	import Sprechblase from '#lib/bausteine/Sprechblase.svelte';
 	import Uebernahmefrage from '#lib/bausteine/Uebernahmefrage.svelte';
 	import Uhrsymbol from '#lib/bausteine/Uhrsymbol.svelte';
 	import Zurueck from '#lib/bausteine/Zurueck.svelte';
@@ -26,6 +27,7 @@
 		personenadresse,
 		rezeptadresse
 	} from '#lib/getraenkweg.svelte.ts';
+	import { nachtragsweg } from '#lib/nachtragsweg.svelte.ts';
 	import { figurWaehlen } from '#lib/rezeptbuch.remote.ts';
 	import { laufenderShotHolen } from '#lib/shot/laufenderShot.svelte.ts';
 	import { stand } from '#lib/theke.remote.ts';
@@ -38,6 +40,7 @@
 	const waage = waageHolen();
 	const shot = laufenderShotHolen();
 	const anfrage = stand();
+	let gesehenerWechsel = nachtragsweg.standwechsel;
 	const kommtAusDemSpeicher = anfrage.ready;
 	const bohnenanfrage = vorraetige();
 	const [ersterStand, ersteBohnen] = await Promise.all([anfrage, bohnenanfrage]);
@@ -88,8 +91,11 @@
 	const bildschirm = $derived(
 		[ruht ? 'ruhe' : bereit ? 'bereit' : 'start', gewaehlt?.kuerzel].join(' ')
 	);
+	const gespeichertes = $derived(
+		shot.gespeicherter ? gespeichert(shot.gespeicherter) : nachtragsweg.gespeichert
+	);
 	const zeile = $derived.by((): { text: string; href?: string } | undefined => {
-		if (shot.gespeicherter) return { text: gespeichert(shot.gespeicherter) };
+		if (gespeichertes) return { text: gespeichertes };
 		if (shotLaeuft) return { text: 'Shot läuft' };
 		if (wechselnde) return huepftGerade(wechselnde);
 		if (!theke.istFrisch || !dran) return;
@@ -102,6 +108,7 @@
 		return { text, href: personenadresse(dran.kuerzel) };
 	});
 	const ansage = $derived.by(() => {
+		if (gespeichertes) return gespeichertes;
 		if (gedrueckt) return 'Rezept hüpft auf die Maschine …';
 		const { meldung, nurBeimShot } = weg.status === 'ruht' ? weg : {};
 		if (shotLaeuft) return (nurBeimShot && meldung) || 'Shot läuft';
@@ -117,6 +124,7 @@
 	$effect(zurRuheKommen);
 	$effect(shotAblaufenLassen);
 	$effect(aufEigenenShotAchten);
+	$effect(nachtraegenFolgen);
 
 	beforeNavigate(() => {
 		figurenMerken();
@@ -159,6 +167,13 @@
 			if (istZu) void nachDemShot();
 			else if (ruht) wachBleiben();
 		});
+	}
+
+	function nachtraegenFolgen() {
+		const { standwechsel } = nachtragsweg;
+		if (standwechsel === gesehenerWechsel) return;
+		gesehenerWechsel = standwechsel;
+		untrack(() => void theke.auffrischen());
 	}
 
 	async function nachDemShot() {
@@ -364,8 +379,9 @@
 							/>
 							<span class="aendern">Figur ändern</span>
 						</button>
+						{@render blase(gewaehlt)}
 					{:else}
-						{#each personen as { kuerzel, name, figur } (kuerzel)}
+						{#each personen as { kuerzel, name, figur, nachzutragende }, stelle (kuerzel)}
 							{#if figur}
 								<a
 									class="mensch"
@@ -387,6 +403,7 @@
 									<span>{name}</span>
 								</button>
 							{/if}
+							{@render blase({ kuerzel, name, nachzutragende }, stelle + 1)}
 						{/each}
 					{/if}
 				</div>
@@ -440,6 +457,21 @@
 			{/if}
 		{/snippet}
 	</Buehne>
+{/snippet}
+
+{#snippet blase(
+	person: Pick<(typeof personen)[number], 'kuerzel' | 'name' | 'nachzutragende'>,
+	spalte?: number
+)}
+	{const [aelteste] = $derived(person.nachzutragende)}
+	{#if aelteste}
+		<Sprechblase
+			nachzutragende={aelteste}
+			jetzt={new Date(theke.stand.gelesenUm)}
+			{spalte}
+			onclick={() => nachtragsweg.fragen(person, aelteste)}
+		/>
+	{/if}
 {/snippet}
 
 {#snippet umriss()}

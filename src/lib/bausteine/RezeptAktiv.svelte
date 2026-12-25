@@ -6,6 +6,7 @@
 	import Buehne from './Buehne.svelte';
 	import FigurBild from './Figur.svelte';
 	import Gefaess from './Gefaess.svelte';
+	import Shotband from './Shotband.svelte';
 	import Zurueck from './Zurueck.svelte';
 
 	type Props = { figur: NonNullable<Person['figur']>; dran: Dran; shotLaeuft: boolean };
@@ -93,7 +94,11 @@
 		</div>
 	{/snippet}
 	{#snippet band()}
-		<p role="status">{ansage}</p>
+		{#if shotLaeuft || !kenntMahlgrad(dran.mahlgrad)}
+			<p role="status">{ansage}</p>
+		{:else}
+			<Shotband {dran} {ansage} />
+		{/if}
 	{/snippet}
 </Buehne>
 

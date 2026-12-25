@@ -39,3 +39,10 @@ export function tagesname(zeitpunkt: Date, jetzt: Date): string {
 	const istDiesesJahr = tag.slice(0, 4) === heute.slice(0, 4);
 	return (istDiesesJahr ? wochentag : wochentagMitJahr).format(zeitpunkt);
 }
+
+const relativ = new Intl.RelativeTimeFormat('de-DE', { numeric: 'auto' });
+
+export function relativerTag(zeitpunkt: Date, jetzt: Date): string {
+	const abstand = Date.parse(kalendertag.format(zeitpunkt)) - Date.parse(kalendertag.format(jetzt));
+	return relativ.format(abstand / TAG, 'day');
+}

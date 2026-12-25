@@ -13,6 +13,7 @@
 
 	let { titel, hinweis, abbrechen, onclose, children, antworten }: Props = $props();
 
+	const uid = $props.id();
 	let dialog: HTMLDialogElement;
 	let ueberschrift: HTMLHeadingElement;
 
@@ -25,16 +26,16 @@
 </script>
 
 <dialog
-	aria-labelledby="rueckfrage-hinweis rueckfrage-titel"
+	aria-labelledby="{uid}-hinweis {uid}-titel"
 	{onclose}
 	{@attach (element: HTMLDialogElement) => {
 		dialog = element;
 		dialog.showModal();
 	}}
 >
-	{#if hinweis}<p id="rueckfrage-hinweis">{hinweis}</p>{/if}
+	{#if hinweis}<p id="{uid}-hinweis" class="hinweis">{hinweis}</p>{/if}
 	<h1
-		id="rueckfrage-titel"
+		id="{uid}-titel"
 		tabindex="-1"
 		{@attach (element: HTMLHeadingElement) => {
 			ueberschrift = element;
@@ -75,7 +76,7 @@
 		outline-color: var(--auf-tafel);
 	}
 
-	#rueckfrage-hinweis {
+	.hinweis {
 		width: fit-content;
 		margin-bottom: 1rem;
 		padding: 0.375rem 1rem;

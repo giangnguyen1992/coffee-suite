@@ -1,9 +1,7 @@
 <script lang="ts">
 	import { neuLadenAufhalten } from '#lib/gesperrt.ts';
-	import { GETRAENKE } from '#lib/getraenke.ts';
-	import type { Shotangaben } from '#lib/server/theke/index.ts';
 	import { druckplan } from '#lib/shot/druckplan.ts';
-	import { laufenderShotHolen, type Nichtgrund } from '#lib/shot/laufenderShot.svelte.ts';
+	import { laufenderShotHolen } from '#lib/shot/laufenderShot.svelte.ts';
 	import {
 		fertigeReihe,
 		messreihe,
@@ -11,6 +9,7 @@
 		wertBei,
 		type Messwert
 	} from '#lib/shot/messreihe.ts';
+	import { warum } from '#lib/shot/nichtgrund.ts';
 	import { waageHolen } from '#lib/waage/waage.svelte.ts';
 	import Kaffeeberg from './Kaffeeberg.svelte';
 	import Knopf from './Knopf.svelte';
@@ -88,18 +87,6 @@
 			dialog.querySelector('h1')?.focus();
 		}
 	}
-
-	function warum(grund: Nichtgrund, { person, getraenk }: Shotangaben): string {
-		if (grund.ergebnis === 'verworfen') return 'Die Bestellung dazu gibt es nicht mehr.';
-		const eigenes = `${person.kuerzel} ${GETRAENKE[getraenk]}`;
-		const ende = 'Die Bestellung ist beendet.';
-		if (grund.grund === 'andere-version') {
-			return `An der Maschine läuft eine andere Version von „${eigenes}“. ${ende}`;
-		}
-		const istUnterscheidbar = grund.name !== null && grund.name !== eigenes;
-		const anderes = istUnterscheidbar ? `„${grund.name}“` : 'ein anderes Profil';
-		return `An der Maschine läuft ${anderes} statt „${eigenes}“. ${ende}`;
-	}
 </script>
 
 <dialog
@@ -119,10 +106,11 @@
 	}}
 >
 	{#if bildschirm.status === 'zaehltNicht'}
+		{const { person, getraenk } = $derived(bildschirm.angaben)}
 		<div class="nicht">
 			<div class="tafel">
 				<h1 id="shot-titel" tabindex="-1">Dieser Shot zählt nicht</h1>
-				<p>{warum(bildschirm.grund, bildschirm.angaben)}</p>
+				<p>{warum(bildschirm.grund, { kuerzel: person.kuerzel, getraenk })}</p>
 				<Knopf onclick={shot.allesKlar}>Alles klar</Knopf>
 			</div>
 		</div>
@@ -162,7 +150,7 @@
 				<div class="spruch" role="status">
 					<h1 id="shot-titel" tabindex="-1">{spruch}</h1>
 					{#if waageIstWeg}
-						<Knopf onclick={shot.ohneSpeichernWeiter}>Ohne Waage weiter</Knopf>
+						<Knopf onclick={shot.ohneWaageWeiter}>Ohne Waage weiter</Knopf>
 					{/if}
 				</div>
 			{/if}

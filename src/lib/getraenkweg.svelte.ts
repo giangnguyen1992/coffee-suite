@@ -102,6 +102,10 @@ function istAufSeiteVon({ kuerzel }: Tipp): boolean {
 	return page.route.id === '/' && page.url.searchParams.get('person') === kuerzel;
 }
 
+export async function zumStart(): Promise<void> {
+	if (page.route.id === '/' && page.url.search) await goto('/');
+}
+
 export function personenadresse(kuerzel: string): string {
 	return `/?person=${kuerzel}`;
 }
