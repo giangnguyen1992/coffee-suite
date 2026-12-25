@@ -4,12 +4,9 @@
 	import type { Person } from '#lib/server/rezeptbuch/index.ts';
 	import type { Dran, Startquelle } from '#lib/server/theke/index.ts';
 	import { waageHolen } from '#lib/waage/waage.svelte.ts';
-	import Buehne from './Buehne.svelte';
-	import FigurBild from './Figur.svelte';
-	import Gefaess from './Gefaess.svelte';
+	import Heldenbuehne from './Heldenbuehne.svelte';
 	import Muehle from './Muehle.svelte';
 	import Shotband from './Shotband.svelte';
-	import Zurueck from './Zurueck.svelte';
 
 	type Props = {
 		figur: NonNullable<Person['figur']>;
@@ -24,6 +21,8 @@
 
 	const zahlen = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
 	const waage = waageHolen();
+	const profil = $derived(`${dran.kuerzel} ${GETRAENKE[dran.getraenk]}`);
+	const ohneUebertragen = $derived(dran.uebertragung === 'ohne-uebertragen');
 	const muehle = $derived(shotLaeuft ? null : dran.muehle);
 
 	const ansage = $derived.by(() => {
@@ -68,61 +67,54 @@
 	}
 </script>
 
-<Buehne schmal>
-	{#snippet grund()}
-		<div class="bereit">
-			<header><Zurueck href="/">Start</Zurueck></header>
-			<div class="held">
-				<FigurBild {figur} gleit={dran.kuerzel} />
-				<div class="gefaess"><Gefaess getraenk={dran.getraenk} /></div>
-			</div>
-			<div class="rezept">
-				<h1
-					tabindex="-1"
-					{@attach (element: HTMLHeadingElement) => {
-						ueberschrift = element;
-					}}
-				>
-					{dran.kuerzel}
-					{GETRAENKE[dran.getraenk]} ist aktiv
-				</h1>
-				{#if muehle && dran.mahlgrad.art === 'eingetragen' && muehle.umstellenVon !== null}
-					<p class="umstellen">
-						Mühle umstellen: {zahlen.format(muehle.umstellenVon)} → {zahlen.format(
-							dran.mahlgrad.wert
-						)}
-					</p>
-				{/if}
-				<dl>
-					<div>
-						<dt>
-							Mahlgrad{#if muehle?.ersterVorschlag}, Vorschlag{/if}
-						</dt>
-						{#if dran.mahlgrad.art === 'eingetragen'}
-							<dd class="zahl">{zahlen.format(dran.mahlgrad.wert)}</dd>
-						{:else if muehle?.ersterVorschlag}
-							<dd class="zahl vorgeschlagen">{zahlen.format(muehle.ersterVorschlag.mahlgrad)}</dd>
-						{:else}
-							<dd class="zahl">–</dd>
-							{#if !muehle}<dd class="statt">{statt(dran.mahlgrad)}</dd>{/if}
-						{/if}
-					</div>
-					<div>
-						<dt>Kaffee rein</dt>
-						<dd class="zahl">{zahlen.format(dran.dosis)}<small>&nbsp;g</small></dd>
-					</div>
-				</dl>
-				<Muehle {dran} {muehle} {theke} {shotLaeuft} fokusRetten={() => ueberschrift.focus()} />
-				<p>
-					{zahlen.format(dran.ertrag)} g in die Tasse bei {zahlen.format(dran.temperatur)} °C. Das macht
-					die Maschine von allein.
-				</p>
-				<p class="klein">
-					mit {dran.bohne}{#if dran.startquelle}<br />{woher(dran.startquelle)}{/if}
-				</p>
-			</div>
+<Heldenbuehne {figur} {dran} knapp={ohneUebertragen}>
+	<h1
+		tabindex="-1"
+		{@attach (element: HTMLHeadingElement) => {
+			ueberschrift = element;
+		}}
+	>
+		{#if ohneUebertragen}
+			Wähle am Display „{profil}“
+		{:else}
+			{profil} ist aktiv
+		{/if}
+	</h1>
+	{#if ohneUebertragen && dran.aufDerMaschine.art === 'rezept'}
+		<p class="liegt">Dort liegt noch Version {dran.aufDerMaschine.nummer}.</p>
+	{/if}
+	{#if muehle && dran.mahlgrad.art === 'eingetragen' && muehle.umstellenVon !== null}
+		<p class="umstellen">
+			Mühle umstellen: {zahlen.format(muehle.umstellenVon)} → {zahlen.format(dran.mahlgrad.wert)}
+		</p>
+	{/if}
+	<dl>
+		<div>
+			<dt>
+				Mahlgrad{#if muehle?.ersterVorschlag}, Vorschlag{/if}
+			</dt>
+			{#if dran.mahlgrad.art === 'eingetragen'}
+				<dd class="zahl">{zahlen.format(dran.mahlgrad.wert)}</dd>
+			{:else if muehle?.ersterVorschlag}
+				<dd class="zahl vorgeschlagen">{zahlen.format(muehle.ersterVorschlag.mahlgrad)}</dd>
+			{:else}
+				<dd class="zahl">–</dd>
+				{#if !muehle}<dd class="statt">{statt(dran.mahlgrad)}</dd>{/if}
+			{/if}
 		</div>
-	{/snippet}
+		<div>
+			<dt>Kaffee rein</dt>
+			<dd class="zahl">{zahlen.format(dran.dosis)}<small>&nbsp;g</small></dd>
+		</div>
+	</dl>
+	<Muehle {dran} {muehle} {theke} {shotLaeuft} fokusRetten={() => ueberschrift.focus()} />
+	<p>
+		{zahlen.format(dran.ertrag)} g in die Tasse bei {zahlen.format(dran.temperatur)} °C. Das macht die
+		Maschine von allein.
+	</p>
+	<p class="klein">
+		mit {dran.bohne}{#if dran.startquelle}<br />{woher(dran.startquelle)}{/if}
+	</p>
 	{#snippet band()}
 		{#if shotLaeuft || !kenntMahlgrad(dran.mahlgrad)}
 			<p role="status">{ansage}</p>
@@ -130,55 +122,11 @@
 			<Shotband {dran} {ansage} />
 		{/if}
 	{/snippet}
-</Buehne>
+</Heldenbuehne>
 
 <style>
-	.bereit {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		grid-template-rows: auto auto 1fr;
-		place-self: stretch;
-		justify-items: center;
-		gap: 1.25rem;
-		text-align: center;
-	}
-
-	header {
-		justify-self: start;
-	}
-
-	.held {
-		position: relative;
-
-		& > :global(.figur) {
-			height: clamp(8rem, 22dvh, 12rem);
-		}
-	}
-
-	.gefaess {
-		position: absolute;
-		right: -22%;
-		bottom: -3%;
-		height: 40%;
-		rotate: 5deg;
-
-		& > :global(svg) {
-			height: 100%;
-		}
-	}
-
-	.rezept {
-		align-self: center;
-		min-width: 0;
-		max-width: 100%;
-	}
-
-	h1 {
-		font-size: clamp(2.125rem, 1.6rem + 2.2vw, 3.5rem);
-	}
-
-	h1:focus {
-		outline: none;
+	.liegt {
+		margin-top: 0.25rem;
 	}
 
 	.umstellen {
@@ -237,25 +185,6 @@
 	}
 
 	@media (width >= 700px) {
-		.bereit {
-			grid-template-columns: minmax(0, 0.55fr) minmax(0, 1fr);
-			grid-template-rows: auto 1fr;
-			gap: 1rem clamp(1.5rem, 5vw, 4.5rem);
-			text-align: left;
-		}
-
-		header {
-			grid-column: 1 / -1;
-		}
-
-		.held {
-			align-self: center;
-
-			& > :global(.figur) {
-				height: clamp(11rem, min(28vw, 46dvh), 22rem);
-			}
-		}
-
 		.umstellen {
 			margin-inline: 0;
 		}

@@ -2,7 +2,12 @@
 	import { tick } from 'svelte';
 	import { neuLadenWennGesperrt } from '#lib/gesperrt.ts';
 	import { GETRAENKE } from '#lib/getraenke.ts';
-	import { getraenkweg, KEINE_ANTWORT, type Thekenstand } from '#lib/getraenkweg.svelte.ts';
+	import {
+		getraenkweg,
+		KEINE_ANTWORT,
+		UEBERHOLT,
+		type Thekenstand
+	} from '#lib/getraenkweg.svelte.ts';
 	import type {
 		Antwortergebnis,
 		Dran,
@@ -26,7 +31,6 @@
 	type Stand = { status: 'ruht'; letztes?: Ergebnis } | { status: 'laeuft' };
 	type Frage = { gesehen: Gesehen; vorher: string; wirkung?: string };
 
-	const UEBERHOLT = 'Das hat sich gerade geändert. Schau noch mal.';
 	const LIEF = { 'zu-schnell': 'zu schnell', 'zu-langsam': 'zu langsam' };
 	const WARUM: Record<Mitrueckgrund, string> = {
 		gealtert: 'die Bohne ist älter geworden',

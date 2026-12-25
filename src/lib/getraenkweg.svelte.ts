@@ -25,13 +25,15 @@ type Stand =
 	| { status: 'fragt'; tipp: Tipp; bestellung: Besetzt['bestellung'] };
 
 export const KEINE_ANTWORT = 'Keine Antwort. Versuch es noch einmal.';
+export const UEBERHOLT = 'Das hat sich gerade geändert. Schau noch mal.';
 
-const MELDUNGEN: Record<
-	Exclude<Antwort['ergebnis'], 'besetzt' | 'aktiv' | 'abgeloest' | 'shot-laeuft'>,
+export const MELDUNGEN: Record<
+	Exclude<
+		Antwort['ergebnis'],
+		'besetzt' | 'aktiv' | 'abgeloest' | 'shot-laeuft' | 'nicht-erreichbar' | 'login-ungueltig'
+	>,
 	string
 > = {
-	'nicht-erreichbar': 'Maschine nicht erreichbar. Tipp dein Getränk noch einmal an.',
-	'login-ungueltig': 'Fellow-Login gilt nicht mehr, Giang muss es erneuern.',
 	'keine-fellow': 'Die App spricht mit keiner Fellow.',
 	'ausserhalb-der-grenzen': 'Die Maschine nimmt dieses Rezept nicht an.',
 	'keine-offene-packung': 'Diese Packung ist nicht mehr offen.',
@@ -58,7 +60,10 @@ export const getraenkweg = {
 async function senden(tipp: Tipp, theke: Thekenstand): Promise<void> {
 	stand = { status: 'laeuft', tipp };
 	const antwort = await abschicken(tipp, theke);
-	if (antwort.ergebnis === 'aktiv' && !gemerkter() && istAufSeiteVon(tipp)) {
+	const hatEigenenBildschirm = ['aktiv', 'nicht-erreichbar', 'login-ungueltig'].includes(
+		antwort.ergebnis
+	);
+	if (hatEigenenBildschirm && !gemerkter() && istAufSeiteVon(tipp)) {
 		const adresse = rezeptadresse(tipp);
 		await goto(adresse, { replace: adresse === page.url.pathname + page.url.search });
 	}
@@ -85,6 +90,8 @@ function ausgang(antwort: Antwort, tipp: Tipp, dran: Dran | null): Stand {
 		case 'besetzt':
 			return { status: 'fragt', tipp, bestellung: antwort.bestellung };
 		case 'aktiv':
+		case 'nicht-erreichbar':
+		case 'login-ungueltig':
 			return { status: 'ruht' };
 		case 'abgeloest': {
 			const andere = dran && dran.kuerzel !== tipp.kuerzel;

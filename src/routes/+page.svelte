@@ -10,6 +10,7 @@
 	import Getraenkewahl from '#lib/bausteine/Getraenkewahl.svelte';
 	import { figurenBewegen, plaetzeMerken } from '#lib/bausteine/gleiten.ts';
 	import Knopf from '#lib/bausteine/Knopf.svelte';
+	import NichtUebertragen from '#lib/bausteine/NichtUebertragen.svelte';
 	import RezeptAktiv from '#lib/bausteine/RezeptAktiv.svelte';
 	import Ruhe from '#lib/bausteine/Ruhe.svelte';
 	import Sprechblase from '#lib/bausteine/Sprechblase.svelte';
@@ -30,6 +31,7 @@
 	import { nachtragsweg } from '#lib/nachtragsweg.svelte.ts';
 	import { figurWaehlen } from '#lib/rezeptbuch.remote.ts';
 	import { laufenderShotHolen } from '#lib/shot/laufenderShot.svelte.ts';
+	import type { Dran } from '#lib/server/theke/index.ts';
 	import { stand } from '#lib/theke.remote.ts';
 	import { waageHolen } from '#lib/waage/waage.svelte.ts';
 
@@ -74,14 +76,20 @@
 		return istBesetzt ? undefined : personen.find((person) => person.kuerzel === kuerzel);
 	});
 	const aktives = $derived(
-		theke.istFrisch && !wechselnde && dran?.uebertragung === 'aktiv' ? dran : undefined
-	);
-	const bereit = $derived(
-		aktives &&
-			aktives.kuerzel === gewaehlt?.kuerzel &&
-			aktives.getraenk === page.url.searchParams.get('getraenk')
-			? aktives
+		theke.istFrisch &&
+			!wechselnde &&
+			(dran?.uebertragung === 'aktiv' || dran?.uebertragung === 'ohne-uebertragen')
+			? dran
 			: undefined
+	);
+	const gescheitertes = $derived(
+		dran?.uebertragung === 'nicht-erreichbar' || dran?.uebertragung === 'login-ungueltig'
+			? dran
+			: undefined
+	);
+	const bereit = $derived(aktives && istAufSeinerSeite(aktives) ? aktives : undefined);
+	const nichtUebertragenes = $derived(
+		gescheitertes && istAufSeinerSeite(gescheitertes) ? gescheitertes : undefined
 	);
 	const gedrueckt = $derived(
 		weg.status === 'laeuft'
@@ -89,7 +97,10 @@
 			: undefined
 	);
 	const bildschirm = $derived(
-		[ruht ? 'ruhe' : bereit ? 'bereit' : 'start', gewaehlt?.kuerzel].join(' ')
+		[
+			ruht ? 'ruhe' : bereit ? 'bereit' : nichtUebertragenes ? 'gescheitert' : 'start',
+			gewaehlt?.kuerzel
+		].join(' ')
 	);
 	const gespeichertes = $derived(
 		shot.gespeicherter ? gespeichert(shot.gespeicherter) : nachtragsweg.gespeichert
@@ -100,8 +111,20 @@
 		if (wechselnde) return huepftGerade(wechselnde);
 		if (!theke.istFrisch || !dran) return;
 		if (aktives) {
-			const text = `${aktives.kuerzel} ${GETRAENKE[aktives.getraenk]} ist aktiv`;
+			const profil = `${aktives.kuerzel} ${GETRAENKE[aktives.getraenk]}`;
+			const text =
+				aktives.uebertragung === 'aktiv'
+					? `${profil} ist aktiv`
+					: `${aktives.name} ist dran: am Display „${profil}“ wählen`;
 			return { text, href: rezeptadresse(aktives) };
+		}
+		if (gescheitertes) {
+			const warum =
+				gescheitertes.uebertragung === 'login-ungueltig'
+					? 'das Fellow-Login gilt nicht mehr'
+					: 'die Maschine ist nicht erreichbar';
+			const text = `${gescheitertes.name} ist dran, aber ${warum}`;
+			return { text, href: rezeptadresse(gescheitertes) };
 		}
 		if (dran.uebertragung === 'uebertraegt') return huepftGerade(dran);
 		const text = `${dran.name} ist dran, aber das Rezept ist vielleicht nicht auf der Maschine`;
@@ -139,6 +162,10 @@
 		}
 		if (document.activeElement === document.body) ueberschriftFokussieren();
 	});
+
+	function istAufSeinerSeite({ kuerzel, getraenk }: Dran): boolean {
+		return kuerzel === gewaehlt?.kuerzel && getraenk === page.url.searchParams.get('getraenk');
+	}
 
 	function huepftGerade({ kuerzel, name }: { kuerzel: string; name: string }) {
 		const text = `${name} ist dran, das Rezept hüpft gerade auf die Maschine`;
@@ -310,6 +337,15 @@
 		></div>
 		{#if bereit && gewaehlt?.figur}
 			<RezeptAktiv figur={gewaehlt.figur} dran={bereit} {theke} {shotLaeuft} />
+		{:else if nichtUebertragenes && gewaehlt?.figur}
+			{const { kuerzel, getraenk, bohneId, rezeptversionId } = $derived(nichtUebertragenes)}
+			<NichtUebertragen
+				figur={gewaehlt.figur}
+				dran={nichtUebertragenes}
+				{theke}
+				{shotLaeuft}
+				nochmal={() => getraenkweg.tippen({ kuerzel, getraenk, bohneId, rezeptversionId }, theke)}
+			/>
 		{:else}
 			{@render start()}
 		{/if}

@@ -91,3 +91,23 @@ export const mahlgradZurueck = command(z.object({ gesehen }), (eingabe): theke.R
 	stand().set(mitLesezeit(frischer));
 	return ergebnis;
 });
+
+export const ohneUebertragen = command(
+	z.object({ bestellungId: z.int(), rezeptversionId: z.int() }),
+	(gesehen): theke.Weiterergebnis => {
+		const antwort = theke.ohneUebertragen({ ...gesehen, jetzt: new Date() });
+		const { stand: frischer, ...ergebnis } = antwort;
+		stand().set(mitLesezeit(frischer));
+		return ergebnis;
+	}
+);
+
+export const ohneAufzeichnung = command(
+	z.object({ bestellungId: z.int() }),
+	(gesehen): theke.Verzichtsergebnis => {
+		const antwort = theke.ohneAufzeichnung({ ...gesehen, jetzt: new Date() });
+		const { stand: frischer, ...ergebnis } = antwort;
+		stand().set(mitLesezeit(frischer));
+		return ergebnis;
+	}
+);
