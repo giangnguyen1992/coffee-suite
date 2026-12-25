@@ -123,6 +123,8 @@
 	small,
 	b {
 		display: -webkit-box;
+		margin-top: -1em;
+		padding-top: 1em;
 		overflow: hidden;
 		overflow-wrap: anywhere;
 		-webkit-box-orient: vertical;
