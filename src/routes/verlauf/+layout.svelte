@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { page } from '$app/state';
 	import FigurBild from '#lib/bausteine/Figur.svelte';
 	import Verlaufsliste from '#lib/bausteine/Verlaufsliste.svelte';
@@ -8,9 +9,18 @@
 
 	let { data, children }: LayoutProps = $props();
 
-	const gewaehlte = $derived(
-		data.personen.find(({ kuerzel }) => kuerzel === page.url.searchParams.get('person'))
+	let zuletztBekannte = untrack(ausAdresse);
+	const { personen, gewaehlte } = $derived(
+		data.personen ? (zuletztBekannte = ausAdresse()) : zuletztBekannte
 	);
+
+	function ausAdresse() {
+		const { personen } = data;
+		const gewaehlte = personen.find(
+			({ kuerzel }) => kuerzel === page.url.searchParams.get('person')
+		);
+		return { personen, gewaehlte };
+	}
 </script>
 
 <div class={['verlauf', { offen: page.params.shotId }]}>
@@ -20,7 +30,7 @@
 	</header>
 	<nav aria-label="Shots von" data-sveltekit-reset="false">
 		<a href={verlaufsadresse(undefined)} aria-current={gewaehlte ? undefined : 'page'}>Alle</a>
-		{#each data.personen as { kuerzel, name, figur } (kuerzel)}
+		{#each personen as { kuerzel, name, figur } (kuerzel)}
 			<a
 				href={verlaufsadresse(kuerzel)}
 				aria-current={kuerzel === gewaehlte?.kuerzel ? 'page' : undefined}
@@ -31,7 +41,7 @@
 		{/each}
 	</nav>
 	{#key gewaehlte?.kuerzel}
-		<Verlaufsliste personen={data.personen} person={gewaehlte}>{@render children()}</Verlaufsliste>
+		<Verlaufsliste {personen} person={gewaehlte}>{@render children()}</Verlaufsliste>
 	{/key}
 </div>
 

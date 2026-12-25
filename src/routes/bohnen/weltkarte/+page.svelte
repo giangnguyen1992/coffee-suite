@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onDestroy, tick, untrack } from 'svelte';
+	import { on } from 'svelte/events';
 	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 	import { navigating, page } from '$app/state';
 	import { ALLE, landmomenteErzeugen } from '#lib/albummomente.svelte.ts';
@@ -11,6 +12,7 @@
 	import { frischHalten } from '#lib/frischerStand.svelte.ts';
 	import { kartenflugErzeugen, nachDemBild, TREIBGUT } from '#lib/kartenflug.svelte.ts';
 	import { ERDTEILE, landname } from '#lib/laender.ts';
+	import { beiRueckkehr } from '#lib/rueckkehr.svelte.ts';
 	import type { Ort } from '#lib/server/bohnenkatalog/index.ts';
 	import type { PageProps } from './$types';
 
@@ -75,6 +77,8 @@
 	$effect(verschwundenesSchliessen);
 	$effect(inRuheVorwaermen);
 	$effect(tuetenNachreichen);
+	$effect(adresseUndEscapeFolgen);
+	beiRueckkehr(() => void auffrischen());
 	onDestroy(angleichenAbbrechen);
 
 	beforeNavigate(angleichenAbbrechen);
@@ -87,6 +91,18 @@
 	function adresseFolgen() {
 		const { hash } = page.url;
 		if (!navigating.to && adresseSteht) return untrack(() => ankerFolgen(hash));
+	}
+
+	function adresseUndEscapeFolgen() {
+		const abmelden = [
+			on(window, 'hashchange', () => {
+				if (istAngekommen) ankerFolgen(location.hash);
+			}),
+			on(window, 'keydown', ({ key }) => {
+				if (key === 'Escape') void schliessen();
+			})
+		];
+		return () => abmelden.forEach((einen) => einen());
 	}
 
 	function ankerFolgen(anker: string) {
@@ -194,21 +210,6 @@
 <svelte:head>
 	<title>Weltkarte · Bohnzo</title>
 </svelte:head>
-
-<svelte:document
-	onvisibilitychange={() => {
-		if (document.visibilityState === 'visible') void auffrischen();
-	}}
-/>
-
-<svelte:window
-	onhashchange={() => {
-		if (istAngekommen) ankerFolgen(location.hash);
-	}}
-	onkeydown={({ key }) => {
-		if (key === 'Escape') void schliessen();
-	}}
-/>
 
 <div class="seite">
 	<div class="kopf">

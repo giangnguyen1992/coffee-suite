@@ -13,9 +13,13 @@ export async function geraetFreischalten(browser: Browser): Promise<Page> {
 }
 
 export async function neuePackungLaden(page: Page): Promise<void> {
+	await beispielstandLaden(page, 'Neue Packung');
+}
+
+export async function beispielstandLaden(page: Page, name: string): Promise<void> {
 	await expect(async () => {
-		await page.getByRole('button', { name: 'Neue Packung' }).click();
-		await expect(page.getByText('„Neue Packung“ ist geladen.')).toBeVisible({ timeout: 1000 });
+		await page.getByRole('button', { name }).click();
+		await expect(page.getByText(`„${name}“ ist geladen.`)).toBeVisible({ timeout: 1000 });
 	}).toPass();
 }
 

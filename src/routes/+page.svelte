@@ -33,6 +33,7 @@
 	import { nachtragsweg } from '#lib/nachtragsweg.svelte.ts';
 	import { notzettel } from '#lib/notzettel.svelte.ts';
 	import { figurWaehlen } from '#lib/rezeptbuch.remote.ts';
+	import { beiRueckkehr } from '#lib/rueckkehr.svelte.ts';
 	import { laufenderShotHolen } from '#lib/shot/laufenderShot.svelte.ts';
 	import type { Dran } from '#lib/server/theke/index.ts';
 	import { nachreichen } from '#lib/shot/nachreichen.svelte.ts';
@@ -167,6 +168,7 @@
 	$effect(nachtraegenFolgen);
 	$effect(standMerken);
 	$effect(rueckkehrFolgen);
+	beiRueckkehr(zurueckkehren, kommtAusDemSpeicher ? undefined : angefragtUm);
 
 	beforeNavigate(() => {
 		figurenMerken();
@@ -306,7 +308,6 @@
 	}
 
 	function zurueckkehren() {
-		if (document.visibilityState !== 'visible') return;
 		void bohnen.auffrischen();
 		if (!ruht) {
 			figurenMerken();
@@ -351,7 +352,6 @@
 </svelte:head>
 
 <svelte:document
-	onvisibilitychange={zurueckkehren}
 	onfocusin={() => {
 		fokussiert = document.activeElement;
 	}}

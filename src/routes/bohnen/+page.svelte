@@ -10,6 +10,7 @@
 	import { frischHalten, karteFokussieren } from '#lib/frischerStand.svelte.ts';
 	import { gesehenAbgleichen } from '#lib/gesehen.ts';
 	import { packungswegErzeugen } from '#lib/packungsweg.svelte.ts';
+	import { beiRueckkehr } from '#lib/rueckkehr.svelte.ts';
 
 	const FAECHER = [
 		{ zustand: 'offen', titel: 'Offen' },
@@ -39,6 +40,7 @@
 	);
 
 	$effect(laenderAlsGesehenMerken);
+	beiRueckkehr(() => void frisch.auffrischen());
 
 	afterNavigate(({ from, to }) => {
 		if (from && from.route.id !== to?.route.id) void frisch.auffrischen();
@@ -66,12 +68,6 @@
 <svelte:head>
 	<title>Bohnen · Bohnzo</title>
 </svelte:head>
-
-<svelte:document
-	onvisibilitychange={() => {
-		if (document.visibilityState === 'visible') void frisch.auffrischen();
-	}}
-/>
 
 <div class="regal">
 	<Katalogkopf bind:this={kopf} rechts={bohnen.length > 0 ? neueBohne : undefined} />

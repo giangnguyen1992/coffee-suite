@@ -10,6 +10,7 @@
 	import { album } from '#lib/bohnenkatalog.remote.ts';
 	import { frischHalten } from '#lib/frischerStand.svelte.ts';
 	import { ERDTEILE, landname } from '#lib/laender.ts';
+	import { beiRueckkehr } from '#lib/rueckkehr.svelte.ts';
 	import type { Platz } from '#lib/server/bohnenkatalog/index.ts';
 
 	const anfrage = album();
@@ -44,6 +45,7 @@
 
 	$effect(zumErstenNeuenRollen);
 	$effect(leeresLandSchliessen);
+	beiRueckkehr(() => void auffrischen());
 
 	afterNavigate(({ from, to }) => {
 		if (from && from.route.id !== to?.route.id) void auffrischen();
@@ -91,12 +93,6 @@
 <svelte:head>
 	<title>Album · Bohnzo</title>
 </svelte:head>
-
-<svelte:document
-	onvisibilitychange={() => {
-		if (document.visibilityState === 'visible') void auffrischen();
-	}}
-/>
 
 <div class={['seite', { 'eine-buehne': momente.laeuft }]}>
 	<Katalogkopf bind:this={kopf}>

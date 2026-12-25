@@ -18,6 +18,7 @@
 	import { frischHalten } from '#lib/frischerStand.svelte.ts';
 	import { GETRAENKE } from '#lib/getraenke.ts';
 	import { KEINE_ANTWORT } from '#lib/getraenkweg.svelte.ts';
+	import { beiRueckkehr } from '#lib/rueckkehr.svelte.ts';
 	import type { Person } from '#lib/server/rezeptbuch/index.ts';
 	import type { Kurzeintrag } from '#lib/server/verlaufsstand.ts';
 	import { nachreichen } from '#lib/shot/nachreichen.svelte.ts';
@@ -46,6 +47,7 @@
 	let hoechstens = $state(JE_SEITE);
 	const anfrage = $derived(verlaufsliste({ kuerzel: person?.kuerzel, hoechstens }));
 	const kommtAusDemSpeicher = untrack(() => anfrage.ready);
+	const angefragtUm = kommtAusDemSpeicher ? undefined : performance.now();
 	let gesehenerWechsel = nachreichen.standwechsel;
 	const frisch = frischHalten(() => anfrage, await untrack(() => anfrage));
 
@@ -57,6 +59,7 @@
 	const tage = $derived(Map.groupBy(stand.eintraege, tagVon));
 
 	$effect(nachgereichteZeigen);
+	beiRueckkehr(() => void frisch.auffrischen(), angefragtUm);
 
 	function nachgereichteZeigen() {
 		const { standwechsel } = nachreichen;
@@ -134,12 +137,6 @@
 		if (naechster) document.getElementById(`shot-${naechster.id}`)?.focus({ preventScroll: true });
 	}
 </script>
-
-<svelte:document
-	onvisibilitychange={() => {
-		if (document.visibilityState === 'visible') void frisch.auffrischen();
-	}}
-/>
 
 <div
 	class={['liste', { verdeckt: page.params.shotId }]}
