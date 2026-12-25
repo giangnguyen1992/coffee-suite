@@ -43,6 +43,9 @@
 
 	const RUHT_NACH = 3 * 60 * 1000;
 
+	let ruht = $state(false);
+	let letzterTipp = $state(performance.now());
+
 	const waage = waageHolen();
 	const shot = laufenderShotHolen();
 	const anfrage = stand();
@@ -54,6 +57,7 @@
 	const [ersterStand, ersteBohnen] = await (kommtAusDemSpeicher && bohnenanfrage.ready
 		? erste
 		: verbindung.beobachten(erste));
+	letzterTipp = performance.now();
 	const theke = frischHalten(anfrage, ersterStand);
 	const bohnen = frischHalten(bohnenanfrage, ersteBohnen);
 
@@ -62,8 +66,6 @@
 	let vorher: ReturnType<typeof plaetzeMerken> | undefined;
 	let fokussiert: Element | null = null;
 	let suchend = $state<string>();
-	let ruht = $state(false);
-	let letzterTipp = $state(performance.now());
 	let abgelaufener = $state.raw<typeof theke.stand>();
 	let warOffen = false;
 	let warWeg = false;
