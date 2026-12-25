@@ -1,6 +1,7 @@
 import { tick } from 'svelte';
 import type { RemoteQuery } from '$app/server';
 import { neuLadenWennGesperrt } from './gesperrt.ts';
+import { verbindung } from './verbindung.svelte.ts';
 
 export type FrischerStand<Stand extends { gelesenUm: number } = { gelesenUm: number }> = ReturnType<
 	typeof frischHalten<Stand>
@@ -14,12 +15,9 @@ export function frischHalten<Stand extends { gelesenUm: number }>(
 	let stand = $state.raw(erster);
 	let istFrisch = $state(true);
 	let beobachtet = $state(false);
+	let gelesenNach = $state(-Infinity);
 	let uebernommenUm = performance.now();
 	let istDa = true;
-	let gesehener = erster;
-	let begonnene = 0;
-	let gescheiterte = 0;
-	let angekommene = 0;
 
 	$effect(() => () => {
 		istDa = false;
@@ -32,10 +30,7 @@ export function frischHalten<Stand extends { gelesenUm: number }>(
 
 	function uebernehmen() {
 		const neuer = istDa ? anfragen().current : undefined;
-		if (!neuer) return;
-		if (neuer !== gesehener) angekommene++;
-		gesehener = neuer;
-		if (neuer.gelesenUm <= stand.gelesenUm) return;
+		if (!neuer || neuer.gelesenUm <= stand.gelesenUm) return;
 		const karte = document.activeElement?.closest<HTMLElement>('[data-bohne]')?.dataset.bohne;
 		uebernommenUm = performance.now();
 		stand = neuer;
@@ -44,21 +39,20 @@ export function frischHalten<Stand extends { gelesenUm: number }>(
 	}
 
 	async function mitFrischemStand<Antwort>(aufrufen: () => Promise<Antwort>): Promise<Antwort> {
-		begonnene++;
 		const vorher = stand;
+		const begonnenUm = performance.now();
 		try {
-			const antwort = await aufrufen();
+			const antwort = await verbindung.beobachten(aufrufen());
 			uebernehmen();
+			if (stand !== vorher) gelesenNach = Math.max(gelesenNach, begonnenUm);
 			return antwort;
 		} catch (fehler) {
-			gescheiterte++;
 			if (stand === vorher) istFrisch = false;
 			throw fehler;
 		}
 	}
 
 	async function auffrischen(): Promise<void> {
-		gesehener = anfragen().current ?? gesehener;
 		try {
 			const antwort = mitFrischemStand(() => anfragen().refresh());
 			beobachtet = true;
@@ -69,8 +63,8 @@ export function frischHalten<Stand extends { gelesenUm: number }>(
 	}
 
 	function abJetzt(): () => boolean {
-		const vielleichtAeltere = begonnene - gescheiterte;
-		return () => angekommene > vielleichtAeltere;
+		const jetzt = performance.now();
+		return () => gelesenNach >= jetzt;
 	}
 
 	return {
@@ -85,6 +79,9 @@ export function frischHalten<Stand extends { gelesenUm: number }>(
 		},
 		get uebernommenUm() {
 			return uebernommenUm;
+		},
+		get gelesenNach() {
+			return gelesenNach;
 		},
 		get istDa() {
 			return istDa;

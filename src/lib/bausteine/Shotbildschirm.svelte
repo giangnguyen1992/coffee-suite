@@ -91,15 +91,15 @@
 
 <dialog
 	aria-labelledby="shot-titel"
-	closedby={bildschirm.status === 'fertig' ? 'closerequest' : 'none'}
+	closedby={['fertig', 'aufGeraet'].includes(bildschirm.status) ? 'closerequest' : 'none'}
 	oncancel={(ereignis) => {
 		ereignis.preventDefault();
-		if (bildschirm.status === 'fertig') void shot.speichern();
+		shot.tafelSchliessen();
 	}}
 	onclose={() => {
 		if (!istOffen) return;
 		dialog.showModal();
-		if (bildschirm.status === 'fertig') void shot.speichern();
+		shot.tafelSchliessen();
 	}}
 	{@attach (element: HTMLDialogElement) => {
 		dialog = element;

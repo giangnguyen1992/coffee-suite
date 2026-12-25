@@ -24,9 +24,7 @@
 	type="button"
 	tabindex="-1"
 	aria-label="Tafel schließen"
-	onclick={() => {
-		if (bildschirm.status === 'fertig') void shot.speichern();
-	}}
+	onclick={shot.tafelSchliessen}
 ></button>
 <div
 	class="tafel"
@@ -41,6 +39,9 @@
 			<Knopf onclick={shot.speichern}>Nochmal</Knopf>
 			<Knopf leise onclick={shot.ohneSpeichernWeiter}>Trotzdem weiter</Knopf>
 		</div>
+	{:else if bildschirm.status === 'aufGeraet'}
+		<p role="alert">Gespeichert auf diesem Gerät, wird nachgereicht</p>
+		<div class="antworten"><Knopf onclick={shot.tafelSchliessen}>Alles klar</Knopf></div>
 	{:else}
 		<div class="regler">
 			{#each REGLER as { wert, einheit, wort } (wert)}

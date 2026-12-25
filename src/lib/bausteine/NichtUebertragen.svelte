@@ -10,12 +10,14 @@
 		zumStart,
 		type Thekenstand
 	} from '#lib/getraenkweg.svelte.ts';
+	import { notzettel } from '#lib/notzettel.svelte.ts';
 	import type {
 		AufDerMaschine,
 		Dran,
 		Verzichtsergebnis,
 		Weiterergebnis
 	} from '#lib/server/theke/index.ts';
+	import { nachreichen } from '#lib/shot/nachreichen.svelte.ts';
 	import { ohneAufzeichnung, ohneUebertragen } from '#lib/theke.remote.ts';
 	import { waageHolen } from '#lib/waage/waage.svelte.ts';
 	import Heldenbuehne from './Heldenbuehne.svelte';
@@ -85,13 +87,15 @@
 	}
 
 	async function weitermachen(rezeptversionId: number) {
+		const bestellungId = dran.id;
 		waage.getraenkAngetippt();
-		await senden(() => ohneUebertragen({ bestellungId: dran.id, rezeptversionId }));
+		await senden(() => ohneUebertragen({ bestellungId, rezeptversionId }));
 	}
 
 	async function verzichten() {
 		const adresse = page.url.href;
-		const { ergebnis } = await senden(() => ohneAufzeichnung({ bestellungId: dran.id }));
+		const bestellungId = dran.id;
+		const { ergebnis } = await senden(() => ohneAufzeichnung({ bestellungId }));
 		if (ergebnis === 'beendet' && page.url.href === adresse) await zumStart();
 	}
 
@@ -104,8 +108,11 @@
 	}
 
 	async function abschicken(aufrufen: () => Promise<Ergebnis>): Promise<Ergebnis> {
+		const { kuerzel, getraenk } = dran;
+		if (!(await nachreichen.alle())) return { ergebnis: 'keine-antwort' };
 		try {
-			return await theke.mitFrischemStand(aufrufen);
+			const aenderung = { art: 'ohne-uebertragen', kuerzel, getraenk } as const;
+			return await notzettel.schicken(theke, aufrufen, aenderung);
 		} catch (fehler) {
 			await neuLadenWennGesperrt(fehler);
 			return { ergebnis: 'keine-antwort' };

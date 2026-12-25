@@ -16,6 +16,7 @@
 		Mitrueckgrund,
 		Rueckergebnis
 	} from '#lib/server/theke/index.ts';
+	import { notzettel } from '#lib/notzettel.svelte.ts';
 	import { mahlgradEintragen, mahlgradZurueck, passtSo } from '#lib/theke.remote.ts';
 	import Knopf from './Knopf.svelte';
 	import Mahlgradfrage from './Mahlgradfrage.svelte';
@@ -95,18 +96,20 @@
 	}
 
 	const eintragen = (mahlgrad: number, gesehen = gesehenLesen()) =>
-		senden(gesehen, (gemeint) => mahlgradEintragen({ gesehen: gemeint, mahlgrad }));
+		senden(gesehen, (gemeint) => mahlgradEintragen({ gesehen: gemeint, mahlgrad }), mahlgrad);
 	const bestaetigen = () => senden(gesehenLesen(), (gesehen) => passtSo({ gesehen }));
-	const zurueckstellen = () => senden(gesehenLesen(), (gesehen) => mahlgradZurueck({ gesehen }));
+	const zurueckstellen = () =>
+		senden(gesehenLesen(), (gesehen) => mahlgradZurueck({ gesehen }), muehle?.zurueck ?? null);
 
 	async function senden(
 		gesehen: Gesehen | undefined,
-		aufrufen: (gesehen: Gesehen) => Promise<Ergebnis>
+		aufrufen: (gesehen: Gesehen) => Promise<Ergebnis>,
+		neuer?: number | null
 	) {
 		if (gesperrt || !gesehen) return;
 		const { kuerzel, getraenk, bohneId } = dran;
 		stand = { status: 'laeuft' };
-		const letztes = await abschicken(() => aufrufen(gesehen));
+		const letztes = await abschicken(() => aufrufen(gesehen), neuer);
 		stand = { status: 'ruht', letztes };
 		if (letztes.ergebnis === 'umbestellt' && istNochDran(gesehen, letztes.rezeptversionId)) {
 			const { rezeptversionId } = letztes;
@@ -124,9 +127,15 @@
 		);
 	}
 
-	async function abschicken(aufrufen: () => Promise<Ergebnis>): Promise<Ergebnis> {
+	async function abschicken(
+		aufrufen: () => Promise<Ergebnis>,
+		neuer?: number | null
+	): Promise<Ergebnis> {
+		const { kuerzel, getraenk } = dran;
 		try {
-			return await theke.mitFrischemStand(aufrufen);
+			if (neuer === undefined) return await theke.mitFrischemStand(aufrufen);
+			const aenderung = { art: 'mahlgrad', kuerzel, getraenk, neuer } as const;
+			return await notzettel.schicken(theke, aufrufen, aenderung);
 		} catch (fehler) {
 			await neuLadenWennGesperrt(fehler);
 			return { ergebnis: 'keine-antwort' };

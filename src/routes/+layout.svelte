@@ -13,8 +13,13 @@
 	import { zumStart } from '#lib/getraenkweg.svelte.ts';
 	import { nachtragsweg } from '#lib/nachtragsweg.svelte.ts';
 	import { laufenderShotErzeugen, laufenderShotSetzen } from '#lib/shot/laufenderShot.svelte.ts';
+	import { nachreichen } from '#lib/shot/nachreichen.svelte.ts';
+	import { wartende } from '#lib/shot/wartende.svelte.ts';
+	import { verbindung } from '#lib/verbindung.svelte.ts';
 	import { echteQuelle } from '#lib/waage/quelle.ts';
 	import { waageErzeugen, waageSetzen } from '#lib/waage/waage.svelte.ts';
+
+	const PAUSE = 10_000;
 
 	let { children } = $props();
 
@@ -24,10 +29,13 @@
 	laufenderShotSetzen(shot);
 	const nachtrag = $derived(nachtragsweg.stand);
 	const istGesperrt = $derived(page.route.id === '/passwort');
+	const istGestoert = $derived(page.status >= 500);
 
 	$effect(waageAnschliessen);
 	$effect(shotVerfolgen);
 	$effect(verlorenenShotNachtragen);
+	$effect(wartendeNachreichen);
+	$effect(nachServerSehen);
 
 	function waageAnschliessen() {
 		if (istGesperrt) return;
@@ -44,9 +52,29 @@
 		if (!istGesperrt) void nachtragsweg.nachNeuladen();
 	}
 
+	function wartendeNachreichen() {
+		if (!istGesperrt && !istGestoert && !verbindung.istWeg) untrack(() => void nachreichen.alle());
+	}
+
+	function nachServerSehen() {
+		if (!verbindung.istWeg || istGestoert) return;
+		const takt = setInterval(() => {
+			if (document.visibilityState === 'visible') void verbindung.nachsehen();
+		}, PAUSE);
+		return () => clearInterval(takt);
+	}
+
+	function sichtbarkeitGewechselt() {
+		shot.fristPruefen();
+		if (document.visibilityState !== 'visible') return;
+		if (verbindung.istWeg) void verbindung.nachsehen();
+		else if (!istGesperrt) void nachreichen.alle();
+	}
+
 	function meldungGesehen() {
 		shot.meldungGesehen();
 		nachtragsweg.meldungGesehen();
+		nachreichen.meldungGesehen();
 	}
 </script>
 
@@ -58,10 +86,13 @@
 	}}
 	onunhandledrejection={({ reason }) => browserfehlerSchicken(reason)}
 	onfocus={waage.zurueckImFenster}
+	onoffline={verbindung.abgerissen}
+	ononline={() => void verbindung.nachsehen()}
+	onstorage={() => void wartende.neuLesen()}
 	onclick={meldungGesehen}
 	onkeydown={meldungGesehen}
 />
-<svelte:document onvisibilitychange={shot.fristPruefen} />
+<svelte:document onvisibilitychange={sichtbarkeitGewechselt} />
 
 <main class={{ 'mit-platz': page.error && updated.current }}>{@render children()}</main>
 

@@ -20,6 +20,7 @@
 	import { KEINE_ANTWORT } from '#lib/getraenkweg.svelte.ts';
 	import type { Person } from '#lib/server/rezeptbuch/index.ts';
 	import type { Kurzeintrag } from '#lib/server/verlaufsstand.ts';
+	import { nachreichen } from '#lib/shot/nachreichen.svelte.ts';
 	import { verlaufsliste } from '#lib/verlauf.remote.ts';
 	import { verlaufsadresse } from '#lib/verlaufsadresse.ts';
 	import FigurBild from './Figur.svelte';
@@ -45,6 +46,7 @@
 	let hoechstens = $state(JE_SEITE);
 	const anfrage = $derived(verlaufsliste({ kuerzel: person?.kuerzel, hoechstens }));
 	const kommtAusDemSpeicher = untrack(() => anfrage.ready);
+	let gesehenerWechsel = nachreichen.standwechsel;
 	const frisch = frischHalten(() => anfrage, await untrack(() => anfrage));
 
 	let liste: HTMLElement;
@@ -53,6 +55,15 @@
 
 	const stand = $derived(frisch.stand);
 	const tage = $derived(Map.groupBy(stand.eintraege, tagVon));
+
+	$effect(nachgereichteZeigen);
+
+	function nachgereichteZeigen() {
+		const { standwechsel } = nachreichen;
+		if (standwechsel === gesehenerWechsel) return;
+		gesehenerWechsel = standwechsel;
+		untrack(() => void frisch.auffrischen());
+	}
 
 	afterNavigate(({ from, to, type }) => {
 		if (!from) return;

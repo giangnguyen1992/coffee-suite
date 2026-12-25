@@ -1,20 +1,30 @@
 import { createContext, untrack } from 'svelte';
 import { nachtragsweg } from '#lib/nachtragsweg.svelte.ts';
-import type { Shotangaben } from '#lib/server/theke/index.ts';
-import { profilpruefung, shotAbbrechen, shotBegonnen, shotFertig } from '#lib/theke.remote.ts';
+import { notzettel } from '#lib/notzettel.svelte.ts';
+import type { Shotangaben, Shotende } from '#lib/server/theke/index.ts';
+import { profilpruefung, shotAbbrechen, shotBegonnen } from '#lib/theke.remote.ts';
+import { bliebOhneAntwort, verbindung } from '#lib/verbindung.svelte.ts';
 import { erkennen, type Messpunkt } from '#lib/waage/erkennung.ts';
 import { shotMerken, shotVergessen, type GemerkterShot } from './gemerkterShot.ts';
 import { kurveZuschneiden } from './kurve.ts';
+import { nachreichen, shotSchicken } from './nachreichen.svelte.ts';
 import type { Nichtgrund } from './nichtgrund.ts';
 import { shotVerfolgen, type FertigerShot, type Shotstand } from './shotstand.ts';
+import { wartende, type WartenderShot, type Werte } from './wartende.svelte.ts';
+import { SCHON_EINGETRAGEN, wertetext } from './wertetext.ts';
 
 export type LaufenderShot = ReturnType<typeof laufenderShotErzeugen>;
-export type Werte = { ertrag: number; laufzeit: number; werteVon: 'waage' | 'hand' };
 export type Bildschirm =
 	| { status: 'zu' }
 	| { status: 'laeuft'; angaben: Shotangaben; stand: Shotstand }
 	| { status: 'zuWenig'; angaben: Shotangaben; stand: Shotstand; schliesstUm: number }
-	| { status: 'fertig'; angaben: Shotangaben; stand: Shotstand; schliesstUm: number; werte: Werte }
+	| {
+			status: 'fertig' | 'aufGeraet';
+			angaben: Shotangaben;
+			stand: Shotstand;
+			schliesstUm: number;
+			werte: Werte;
+	  }
 	| { status: 'speichert' | 'gescheitert'; angaben: Shotangaben; stand: Shotstand; werte: Werte }
 	| { status: 'zaehltNicht'; angaben: Shotangaben; grund: Nichtgrund };
 
@@ -22,13 +32,14 @@ type Verfolgter = {
 	shotId: string;
 	tropfenUm: number;
 	stand: Shotstand;
-	antwort: { art: 'keine' | 'zaehlt-nicht' } | { art: 'zaehlt'; angaben: Shotangaben };
+	antwort: { art: 'keine' | 'ungewiss' | 'zaehlt-nicht' } | { art: 'zaehlt'; angaben: Shotangaben };
 	takt?: ReturnType<typeof setInterval>;
 };
 
 const ZIELMENGE = 36;
 const FENSTER_MS = 60_000;
 const FENSTER_HOECHSTENS_MS = 75_000;
+const SELBST_ZUORDNEN_MS = 2000;
 const NOCHMAL_MS = 2000;
 const MELDEN_MS = 30_000;
 const STUMM_MS = 2000;
@@ -41,7 +52,7 @@ export function laufenderShotErzeugen(vorDemSchliessen: () => Promise<void>) {
 	let bildschirm = $state.raw<Bildschirm>({ status: 'zu' });
 	let verfolgter = $state.raw<Verfolgter>();
 	let punkte = $state.raw<readonly Messpunkt[]>([]);
-	let gespeicherter = $state.raw<Werte>();
+	let meldung = $state<string>();
 	let fensterAb = -Infinity;
 	let gelesenBis = -Infinity;
 	let erledigtBis = -Infinity;
@@ -96,41 +107,64 @@ export function laufenderShotErzeugen(vorDemSchliessen: () => Promise<void>) {
 	}
 
 	function beginnen(stand: Shotstand): void {
+		const tropfenUm = Date.now() - (gelesenBis - stand.beginn);
 		const neuer: Verfolgter = {
 			shotId: crypto.randomUUID(),
-			tropfenUm: Date.now() - (gelesenBis - stand.beginn),
+			tropfenUm,
 			stand,
-			antwort: { art: 'keine' }
+			antwort: { art: notzettel.istUngewiss(tropfenUm) ? 'ungewiss' : 'keine' }
 		};
 		erledigtBis = stand.um - 1;
 		neuer.takt = setInterval(() => laeuftNochMelden(neuer), MELDEN_MS);
 		verfolgter = neuer;
-		void anmelden(neuer);
+		const vergebene = wartende.neuLesen().map(({ bestellungId }) => bestellungId);
+		if (neuer.antwort.art === 'keine') void anmelden(neuer, vergebene);
+		void nachreichen.alle();
 	}
 
-	async function anmelden(shot: Verfolgter): Promise<void> {
-		while (verfolgter === shot) {
+	async function anmelden(shot: Verfolgter, vergebene: number[]): Promise<void> {
+		while (verfolgter === shot && !wirdGespeichert()) {
+			const ohneServer = setTimeout(() => selbstZuordnen(shot), SELBST_ZUORDNEN_MS);
 			try {
-				const antwort = await shotBegonnen(meldung(shot));
+				const antwort = await verbindung.beobachten(shotBegonnen(beginnVon(shot)));
 				if (verfolgter !== shot) return;
-				if (antwort.ergebnis !== 'laeuft') {
-					shot.antwort = { art: 'zaehlt-nicht' };
+				const angaben = antwort.ergebnis === 'laeuft' ? antwort.angaben : undefined;
+				if (shot.antwort.art === 'keine') {
+					if (angaben && !vergebene.includes(angaben.bestellungId)) zuordnen(shot, angaben);
+					else shot.antwort = { art: 'zaehlt-nicht' };
+				}
+				if (angaben) await pruefungAbwarten(shot);
+				return;
+			} catch (fehler) {
+				if (bliebOhneAntwort(fehler)) selbstZuordnen(shot);
+				await new Promise((weiter) => setTimeout(weiter, NOCHMAL_MS));
+				if (shot.antwort.art === 'keine' && notzettel.istUngewiss(shot.tropfenUm)) {
+					shot.antwort = { art: 'ungewiss' };
 					return;
 				}
-				const { angaben } = antwort;
-				shot.antwort = { art: 'zaehlt', angaben };
-				bildschirm = { status: 'laeuft', angaben, stand: shot.stand };
-				return await pruefungAbwarten(shot, angaben);
-			} catch {
-				await new Promise((weiter) => setTimeout(weiter, NOCHMAL_MS));
+			} finally {
+				clearTimeout(ohneServer);
 			}
 		}
 	}
 
-	async function pruefungAbwarten(shot: Verfolgter, angaben: Shotangaben): Promise<void> {
+	function selbstZuordnen(shot: Verfolgter): void {
+		if (verfolgter !== shot || shot.antwort.art !== 'keine') return;
+		const angaben = notzettel.aufzeichenbar(shot.tropfenUm);
+		if (angaben) zuordnen(shot, angaben);
+	}
+
+	function zuordnen(shot: Verfolgter, angaben: Shotangaben): void {
+		shot.antwort = { art: 'zaehlt', angaben };
+		bildschirm = { status: 'laeuft', angaben, stand: shot.stand };
+	}
+
+	async function pruefungAbwarten(shot: Verfolgter): Promise<void> {
 		const pruefung = await profilpruefung({ shotId: shot.shotId }).catch(() => undefined);
 		const wartetAufAntwort = bildschirm.status === 'speichert';
 		if (verfolgter !== shot || wartetAufAntwort || pruefung?.ergebnis !== 'fremd') return;
+		if (shot.antwort.art !== 'zaehlt') return;
+		const { angaben } = shot.antwort;
 		clearTimeout(wecker);
 		shot.antwort = { art: 'zaehlt-nicht' };
 		bildschirm = { status: 'zaehltNicht', angaben, grund: pruefung };
@@ -141,8 +175,9 @@ export function laufenderShotErzeugen(vorDemSchliessen: () => Promise<void>) {
 		const stummSeit = performance.now() - letzterMesswertUm;
 		if (shot.antwort.art !== 'zaehlt' && stummSeit >= AUFGEBEN_MS) return abbrechen(shot);
 		const meldetSich = stummSeit < STUMM_MS || bildschirm.status === 'fertig';
-		if (shot.antwort.art === 'keine' || wirdGespeichert() || !meldetSich) return;
-		void shotBegonnen(meldung(shot)).catch(() => undefined);
+		const wirdAngemeldet = shot.antwort.art === 'zaehlt' || shot.antwort.art === 'zaehlt-nicht';
+		if (!wirdAngemeldet || wirdGespeichert() || !meldetSich) return;
+		void verbindung.beobachten(shotBegonnen(beginnVon(shot))).catch(() => undefined);
 	}
 
 	function standNehmen(shot: Verfolgter, stand: Shotstand | undefined): void {
@@ -157,13 +192,14 @@ export function laufenderShotErzeugen(vorDemSchliessen: () => Promise<void>) {
 		const { angaben } = shot.antwort;
 		switch (stand.art) {
 			case 'laeuft':
+				wartende.vergessen(shot.shotId);
 				bildschirm = { status: 'laeuft', angaben, stand };
 				return;
 			case 'zuWenig':
 				bildschirm = { status: 'zuWenig', angaben, stand, schliesstUm: Date.now() + OFFEN_MS };
 				return weckerStellen();
 			case 'fertig':
-				return tafelZeigen(angaben, stand);
+				return tafelZeigen(shot, angaben, stand);
 			case 'keinShot':
 				return verschwinden(shot);
 			default:
@@ -171,9 +207,11 @@ export function laufenderShotErzeugen(vorDemSchliessen: () => Promise<void>) {
 		}
 	}
 
-	function tafelZeigen(angaben: Shotangaben, stand: FertigerShot): void {
+	function tafelZeigen(shot: Verfolgter, angaben: Shotangaben, stand: FertigerShot): void {
 		const { ertrag, laufzeit } = stand;
 		const werte: Werte = { ertrag, laufzeit, werteVon: 'waage' };
+		nachreichen.auslassen(shot.shotId);
+		wartende.behalten(wartenderAus(shot, { angaben, stand, werte }));
 		bildschirm = { status: 'fertig', angaben, stand, werte, schliesstUm: Date.now() + OFFEN_MS };
 		weckerStellen();
 	}
@@ -187,52 +225,78 @@ export function laufenderShotErzeugen(vorDemSchliessen: () => Promise<void>) {
 	function fristPruefen(): void {
 		if (!('schliesstUm' in bildschirm)) return;
 		if (Date.now() < bildschirm.schliesstUm) return weckerStellen();
-		if (bildschirm.status === 'fertig') void speichern();
+		if (bildschirm.status !== 'zuWenig') tafelSchliessen();
 		else if (verfolgter) verschwinden(verfolgter);
 	}
 
+	function tafelSchliessen(): void {
+		if (bildschirm.status === 'fertig') void speichern();
+		else if (bildschirm.status === 'aufGeraet' && verfolgter) void zumachen(verfolgter);
+	}
+
 	async function speichern(): Promise<void> {
-		if (!verfolgter || !('werte' in bildschirm) || bildschirm.status === 'speichert') return;
+		if (!verfolgter || !('werte' in bildschirm)) return;
+		if (bildschirm.status === 'speichert' || bildschirm.status === 'aufGeraet') return;
 		clearTimeout(wecker);
+		const shot = verfolgter;
 		const { angaben, stand, werte } = bildschirm;
-		const { bestellungId, rezeptversionId, packungId, mahlgrad, dosis } = angaben;
+		const wartender = wartenderAus(shot, { angaben, stand, werte });
+		const liegtAufGeraet = wartende.behalten(wartender);
 		bildschirm = { status: 'speichert', angaben, stand, werte };
-		const ende = await shotFertig({
-			...meldung(verfolgter),
-			bestellungId,
-			rezeptversionId,
-			packungId,
-			mahlgrad,
-			dosis,
-			...werte,
-			kurve: kurveZuschneiden(punkte, stand.beginn)
-		}).catch(() => undefined);
-		switch (ende?.ergebnis) {
-			case undefined:
-				bildschirm = { status: 'gescheitert', angaben, stand, werte };
-				return;
+		try {
+			await shotSchicken(wartender, (ende) => abschliessen(shot, wartender, ende));
+		} catch {
+			if (verfolgter !== shot) return;
+			bildschirm = liegtAufGeraet
+				? { status: 'aufGeraet', angaben, stand, werte, schliesstUm: Date.now() + OFFEN_MS }
+				: { status: 'gescheitert', angaben, stand, werte };
+			weckerStellen();
+		}
+	}
+
+	async function abschliessen(
+		shot: Verfolgter,
+		wartender: WartenderShot,
+		ende: Shotende
+	): Promise<void> {
+		if (verfolgter !== shot) return nachreichen.beantwortet(wartender, ende);
+		clearTimeout(wecker);
+		wartende.vergessen(shot.shotId);
+		notzettel.bestellungErledigt(wartender.bestellungId);
+		switch (ende.ergebnis) {
 			case 'fremd':
 			case 'verworfen':
 				erledigen();
-				bildschirm = { status: 'zaehltNicht', angaben, grund: ende };
+				if ('angaben' in bildschirm) {
+					bildschirm = { status: 'zaehltNicht', angaben: bildschirm.angaben, grund: ende };
+				}
 				return;
 			case 'gespeichert':
+				meldung = `Shot gespeichert: ${wertetext(wartender)}`;
+				return zumachen(shot);
 			case 'schon-da':
-				await vorDemSchliessen();
-				gespeicherter = werte;
-				erledigen();
-				bildschirm = { status: 'zu' };
-				return;
+				meldung = SCHON_EINGETRAGEN;
+				return zumachen(shot);
 			default:
 				ende satisfies never;
 		}
 	}
 
+	async function zumachen(shot: Verfolgter): Promise<void> {
+		clearTimeout(wecker);
+		await vorDemSchliessen();
+		if (verfolgter !== shot) return;
+		erledigen();
+		bildschirm = { status: 'zu' };
+		void nachreichen.alle();
+	}
+
 	function aendern(wert: 'ertrag' | 'laufzeit', richtung: 1 | -1): void {
-		if (bildschirm.status !== 'fertig') return;
+		if (bildschirm.status !== 'fertig' || !verfolgter) return;
 		const bisher = bildschirm.werte[wert];
 		const naechster = richtung === 1 ? Math.floor(bisher) + 1 : Math.max(1, Math.ceil(bisher) - 1);
 		const werte: Werte = { ...bildschirm.werte, [wert]: naechster, werteVon: 'hand' };
+		wartende.behalten(wartenderAus(verfolgter, { ...bildschirm, werte }));
 		bildschirm = { ...bildschirm, werte, schliesstUm: Date.now() + OFFEN_MS };
 		weckerStellen();
 	}
@@ -245,6 +309,7 @@ export function laufenderShotErzeugen(vorDemSchliessen: () => Promise<void>) {
 
 	function abbrechen({ shotId }: Verfolgter): void {
 		erledigen();
+		wartende.vergessen(shotId);
 		void shotAbbrechen({ shotId }).catch(() => undefined);
 	}
 
@@ -252,14 +317,35 @@ export function laufenderShotErzeugen(vorDemSchliessen: () => Promise<void>) {
 		clearInterval(verfolgter?.takt);
 		verfolgter = undefined;
 		erledigtBis = gelesenBis;
+		nachreichen.auslassen(undefined);
 	}
 
 	function wirdGespeichert(): boolean {
-		return bildschirm.status === 'speichert' || bildschirm.status === 'gescheitert';
+		return ['speichert', 'aufGeraet', 'gescheitert'].includes(bildschirm.status);
 	}
 
-	function meldung({ shotId, tropfenUm }: Verfolgter) {
+	function beginnVon({ shotId, tropfenUm }: Verfolgter) {
 		return { shotId, tropfenVor: Math.max(0, Date.now() - tropfenUm) };
+	}
+
+	function wartenderAus(
+		{ shotId, tropfenUm }: Verfolgter,
+		{ angaben, stand, werte }: { angaben: Shotangaben; stand: Shotstand; werte: Werte }
+	): WartenderShot {
+		const { bestellungId, rezeptversionId, packungId, mahlgrad, dosis, getraenk } = angaben;
+		return {
+			shotId,
+			tropfenUm,
+			kuerzel: angaben.person.kuerzel,
+			getraenk,
+			bestellungId,
+			rezeptversionId,
+			packungId,
+			mahlgrad,
+			dosis,
+			...werte,
+			kurve: kurveZuschneiden(punkte, stand.beginn)
+		};
 	}
 
 	return {
@@ -269,8 +355,8 @@ export function laufenderShotErzeugen(vorDemSchliessen: () => Promise<void>) {
 		get punkte() {
 			return punkte;
 		},
-		get gespeicherter() {
-			return gespeicherter;
+		get meldung() {
+			return meldung;
 		},
 		get beschaeftigt() {
 			return verfolgter !== undefined || bildschirm.status !== 'zu';
@@ -278,6 +364,7 @@ export function laufenderShotErzeugen(vorDemSchliessen: () => Promise<void>) {
 		kurveLesen,
 		aendern,
 		speichern,
+		tafelSchliessen,
 		fristPruefen,
 		ohneSpeichernWeiter() {
 			if (verfolgter) verschwinden(verfolgter);
@@ -290,9 +377,10 @@ export function laufenderShotErzeugen(vorDemSchliessen: () => Promise<void>) {
 		},
 		allesKlar() {
 			bildschirm = { status: 'zu' };
+			void nachreichen.alle();
 		},
 		meldungGesehen() {
-			gespeicherter = undefined;
+			meldung = undefined;
 		}
 	};
 }

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
 	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
+	import type { RemoteQuery } from '$app/server';
 	import { page } from '$app/state';
 	import Auswahl from '#lib/bausteine/Auswahl.svelte';
 	import Bohnensymbol from '#lib/bausteine/Bohnensymbol.svelte';
@@ -11,6 +12,7 @@
 	import { figurenBewegen, plaetzeMerken } from '#lib/bausteine/gleiten.ts';
 	import Knopf from '#lib/bausteine/Knopf.svelte';
 	import NichtUebertragen from '#lib/bausteine/NichtUebertragen.svelte';
+	import Notzettel from '#lib/bausteine/Notzettel.svelte';
 	import RezeptAktiv from '#lib/bausteine/RezeptAktiv.svelte';
 	import Ruhe from '#lib/bausteine/Ruhe.svelte';
 	import Sprechblase from '#lib/bausteine/Sprechblase.svelte';
@@ -29,23 +31,29 @@
 		rezeptadresse
 	} from '#lib/getraenkweg.svelte.ts';
 	import { nachtragsweg } from '#lib/nachtragsweg.svelte.ts';
+	import { notzettel } from '#lib/notzettel.svelte.ts';
 	import { figurWaehlen } from '#lib/rezeptbuch.remote.ts';
 	import { laufenderShotHolen } from '#lib/shot/laufenderShot.svelte.ts';
 	import type { Dran } from '#lib/server/theke/index.ts';
+	import { nachreichen } from '#lib/shot/nachreichen.svelte.ts';
+	import { wartende } from '#lib/shot/wartende.svelte.ts';
 	import { stand } from '#lib/theke.remote.ts';
+	import { verbindung } from '#lib/verbindung.svelte.ts';
 	import { waageHolen } from '#lib/waage/waage.svelte.ts';
 
 	const RUHT_NACH = 3 * 60 * 1000;
 
-	const zahlen = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
-
 	const waage = waageHolen();
 	const shot = laufenderShotHolen();
 	const anfrage = stand();
-	let gesehenerWechsel = nachtragsweg.standwechsel;
+	let gesehenerWechsel = standwechsel();
 	const kommtAusDemSpeicher = anfrage.ready;
+	const angefragtUm = kommtAusDemSpeicher ? -Infinity : performance.now();
 	const bohnenanfrage = vorraetige();
-	const [ersterStand, ersteBohnen] = await Promise.all([anfrage, bohnenanfrage]);
+	const erste = Promise.all([ausDemSpeicher(anfrage), ausDemSpeicher(bohnenanfrage)]);
+	const [ersterStand, ersteBohnen] = await (kommtAusDemSpeicher && bohnenanfrage.ready
+		? erste
+		: verbindung.beobachten(erste));
 	const theke = frischHalten(anfrage, ersterStand);
 	const bohnen = frischHalten(bohnenanfrage, ersteBohnen);
 
@@ -58,6 +66,7 @@
 	let letzterTipp = $state(performance.now());
 	let abgelaufener = $state.raw<typeof theke.stand>();
 	let warOffen = false;
+	let warWeg = false;
 
 	const weg = $derived(getraenkweg.stand);
 	const personen = $derived(theke.stand.personen);
@@ -98,13 +107,19 @@
 	);
 	const bildschirm = $derived(
 		[
-			ruht ? 'ruhe' : bereit ? 'bereit' : nichtUebertragenes ? 'gescheitert' : 'start',
+			ruht
+				? 'ruhe'
+				: verbindung.istWeg
+					? 'notzettel'
+					: bereit
+						? 'bereit'
+						: nichtUebertragenes
+							? 'gescheitert'
+							: 'start',
 			gewaehlt?.kuerzel
 		].join(' ')
 	);
-	const gespeichertes = $derived(
-		shot.gespeicherter ? gespeichert(shot.gespeicherter) : nachtragsweg.gespeichert
-	);
+	const gespeichertes = $derived(shot.meldung ?? nachtragsweg.gespeichert ?? nachreichen.meldung);
 	const zeile = $derived.by((): { text: string; href?: string } | undefined => {
 		if (gespeichertes) return { text: gespeichertes };
 		if (shotLaeuft) return { text: 'Shot läuft' };
@@ -148,6 +163,8 @@
 	$effect(shotAblaufenLassen);
 	$effect(aufEigenenShotAchten);
 	$effect(nachtraegenFolgen);
+	$effect(standMerken);
+	$effect(rueckkehrFolgen);
 
 	beforeNavigate(() => {
 		figurenMerken();
@@ -172,8 +189,12 @@
 		return { text, href: personenadresse(kuerzel) };
 	}
 
-	function gespeichert({ ertrag, laufzeit }: { ertrag: number; laufzeit: number }): string {
-		return `Shot gespeichert: ${zahlen.format(ertrag)} g in ${zahlen.format(laufzeit)} s`;
+	function ausDemSpeicher<Stand>(anfrage: RemoteQuery<Stand>): PromiseLike<Stand> {
+		return anfrage.ready ? Promise.resolve(anfrage.current) : anfrage;
+	}
+
+	function standwechsel(): number {
+		return nachtragsweg.standwechsel + nachreichen.standwechsel;
 	}
 
 	function shotAblaufenLassen() {
@@ -197,10 +218,29 @@
 	}
 
 	function nachtraegenFolgen() {
-		const { standwechsel } = nachtragsweg;
-		if (standwechsel === gesehenerWechsel) return;
-		gesehenerWechsel = standwechsel;
+		const wechsel = standwechsel();
+		if (wechsel === gesehenerWechsel) return;
+		gesehenerWechsel = wechsel;
 		untrack(() => void theke.auffrischen());
+	}
+
+	function standMerken() {
+		notzettel.merken(theke.stand, Math.max(theke.gelesenNach, angefragtUm));
+	}
+
+	function rueckkehrFolgen() {
+		if (verbindung.istWeg) {
+			warWeg = true;
+		} else if (warWeg) {
+			warWeg = false;
+			untrack(() => void nachDemAusfall());
+		}
+	}
+
+	async function nachDemAusfall() {
+		void bohnen.auffrischen();
+		await nachreichen.alle();
+		await theke.auffrischen();
 	}
 
 	async function nachDemShot() {
@@ -293,6 +333,10 @@
 		suchend = undefined;
 	}
 
+	function wartetNicht({ bestellungId }: { bestellungId: number }): boolean {
+		return !wartende.alle.some((shot) => shot.bestellungId === bestellungId);
+	}
+
 	async function begruessen(kuerzel: string) {
 		if (page.url.searchParams.get('person') !== kuerzel) await goto(personenadresse(kuerzel));
 		await tick();
@@ -335,7 +379,9 @@
 				abgang = element;
 			}}
 		></div>
-		{#if bereit && gewaehlt?.figur}
+		{#if verbindung.istWeg}
+			<Notzettel stand={theke.stand} />
+		{:else if bereit && gewaehlt?.figur}
 			<RezeptAktiv figur={gewaehlt.figur} dran={bereit} {theke} {shotLaeuft} />
 		{:else if nichtUebertragenes && gewaehlt?.figur}
 			{const { kuerzel, getraenk, bohneId, rezeptversionId } = $derived(nichtUebertragenes)}
@@ -365,7 +411,7 @@
 	{/key}
 {/if}
 
-{#if weg.status === 'fragt'}
+{#if weg.status === 'fragt' && !verbindung.istWeg}
 	{const { tipp, bestellung } = $derived(weg)}
 	{const andere = $derived(personen.find(({ kuerzel }) => kuerzel === bestellung.kuerzel))}
 	{#if andere}
@@ -499,7 +545,7 @@
 	person: Pick<(typeof personen)[number], 'kuerzel' | 'name' | 'nachzutragende'>,
 	spalte?: number
 )}
-	{const [aelteste] = $derived(person.nachzutragende)}
+	{const [aelteste] = $derived(person.nachzutragende.filter(wartetNicht))}
 	{#if aelteste}
 		<Sprechblase
 			nachzutragende={aelteste}

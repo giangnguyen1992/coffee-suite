@@ -35,7 +35,7 @@ function schreiben(moment: Moment, kennungen: string[]): void {
 	localStorage.setItem(schluessel(moment), JSON.stringify([...new Set(kennungen)]));
 }
 
-function entziffern(text: string | null): unknown {
+export function entziffern(text: string | null): unknown {
 	try {
 		return JSON.parse(text ?? 'null');
 	} catch {

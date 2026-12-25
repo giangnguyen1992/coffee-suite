@@ -7,6 +7,7 @@ import { gabKeinen, nachtragen, verlorenenShotAbbrechen } from './nachtragen.rem
 import type { Person } from './server/rezeptbuch/index.ts';
 import type { Absage, Dran, Nachtragsergebnis, Nachzutragende } from './server/theke/index.ts';
 import { gemerktenShotLesen, shotVergessen, type GemerkterShot } from './shot/gemerkterShot.ts';
+import { wartende } from './shot/wartende.svelte.ts';
 
 export type Eingabe = GemerkterShot &
 	(
@@ -56,6 +57,7 @@ export const nachtragsweg = {
 		if (!gemerkter) return;
 		shotVergessen();
 		const { shotId, bestellungId } = gemerkter;
+		if (wartende.neuLesen().some((wartender) => wartender.shotId === shotId)) return;
 		const antwort = await verlorenenShotAbbrechen({ shotId, bestellungId }).catch(() => undefined);
 		standwechsel++;
 		if (antwort?.istNochOffen === false) return;

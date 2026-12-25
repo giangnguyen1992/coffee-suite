@@ -2,9 +2,12 @@ import { goto } from '$app/navigation';
 import { page } from '$app/state';
 import type { FrischerStand } from './frischerStand.svelte.ts';
 import { neuLadenWennGesperrt } from './gesperrt.ts';
+import { notzettel } from './notzettel.svelte.ts';
 import type { Getraenk } from './server/rezeptbuch/index.ts';
 import type { Dran, Tippergebnis } from './server/theke/index.ts';
+import { nachreichen } from './shot/nachreichen.svelte.ts';
 import { antippen } from './theke.remote.ts';
+import { bliebOhneAntwort } from './verbindung.svelte.ts';
 
 export type Thekenstand = FrischerStand<
 	Awaited<ReturnType<typeof import('./theke.remote.ts').stand>>
@@ -73,9 +76,11 @@ async function senden(tipp: Tipp, theke: Thekenstand): Promise<void> {
 }
 
 async function abschicken(tipp: Tipp, theke: Thekenstand): Promise<Antwort> {
+	if (!(await nachreichen.alle())) return { ergebnis: 'keine-antwort' };
 	try {
-		return await theke.mitFrischemStand(() => antippen(tipp));
+		return await notzettel.schicken(theke, () => antippen(tipp), { art: 'tipp', ...tipp });
 	} catch (fehler) {
+		if (bliebOhneAntwort(fehler)) stand = { status: 'laeuft', tipp };
 		await neuLadenWennGesperrt(fehler);
 		return { ergebnis: 'keine-antwort' };
 	}
