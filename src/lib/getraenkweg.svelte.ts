@@ -1,0 +1,106 @@
+import { goto } from '$app/navigation';
+import { page } from '$app/state';
+import type { FrischerStand } from './frischerStand.svelte.ts';
+import { neuLadenWennGesperrt } from './gesperrt.ts';
+import type { Getraenk } from './server/rezeptbuch/index.ts';
+import type { Dran, Tippergebnis } from './server/theke/index.ts';
+import { antippen } from './theke.remote.ts';
+
+export type Thekenstand = FrischerStand<
+	Awaited<ReturnType<typeof import('./theke.remote.ts').stand>>
+>;
+
+type Tipp = { kuerzel: string; getraenk: Getraenk; bohneId: number; uebernehmen?: number };
+type Antwort = Tippergebnis | { ergebnis: 'keine-antwort' };
+type Besetzt = Extract<Tippergebnis, { ergebnis: 'besetzt' }>;
+type Stand =
+	| { status: 'ruht'; meldung?: string }
+	| { status: 'laeuft'; tipp: Tipp; naechster?: Tipp }
+	| { status: 'fragt'; tipp: Tipp; bestellung: Besetzt['bestellung'] };
+
+export const KEINE_ANTWORT = 'Keine Antwort. Versuch es noch einmal.';
+
+const MELDUNGEN: Record<Exclude<Antwort['ergebnis'], 'besetzt' | 'aktiv' | 'abgeloest'>, string> = {
+	'nicht-erreichbar': 'Maschine nicht erreichbar. Tipp dein Getränk noch einmal an.',
+	'login-ungueltig': 'Fellow-Login gilt nicht mehr, Giang muss es erneuern.',
+	'keine-fellow': 'Die App spricht mit keiner Fellow.',
+	'ausserhalb-der-grenzen': 'Die Maschine nimmt dieses Rezept nicht an.',
+	'keine-offene-packung': 'Diese Packung ist nicht mehr offen.',
+	'keine-antwort': KEINE_ANTWORT
+};
+
+let stand = $state.raw<Stand>({ status: 'ruht' });
+
+export const getraenkweg = {
+	get stand() {
+		return stand;
+	},
+	tippen(tipp: Tipp, theke: Thekenstand): void {
+		if (stand.status !== 'laeuft') return void senden(tipp, theke);
+		const { tipp: laufender } = stand;
+		const naechster = istDerselbe(tipp, laufender) ? undefined : tipp;
+		stand = { status: 'laeuft', tipp: laufender, naechster };
+	},
+	verlassen(): void {
+		if (stand.status !== 'laeuft') stand = { status: 'ruht' };
+	}
+};
+
+async function senden(tipp: Tipp, theke: Thekenstand): Promise<void> {
+	stand = { status: 'laeuft', tipp };
+	const antwort = await abschicken(tipp, theke);
+	if (antwort.ergebnis === 'aktiv' && !gemerkter() && istAufSeiteVon(tipp)) {
+		await goto(rezeptadresse(tipp));
+	}
+	const naechster = gemerkter();
+	if (naechster) return senden(naechster, theke);
+	stand = istAufSeiteVon(tipp) ? ausgang(antwort, tipp, theke.stand.dran) : { status: 'ruht' };
+}
+
+async function abschicken(tipp: Tipp, theke: Thekenstand): Promise<Antwort> {
+	try {
+		return await theke.mitFrischemStand(() => antippen(tipp));
+	} catch (fehler) {
+		await neuLadenWennGesperrt(fehler);
+		return { ergebnis: 'keine-antwort' };
+	}
+}
+
+function gemerkter(): Tipp | undefined {
+	return stand.status === 'laeuft' ? stand.naechster : undefined;
+}
+
+function ausgang(antwort: Antwort, tipp: Tipp, dran: Dran | null): Stand {
+	switch (antwort.ergebnis) {
+		case 'besetzt':
+			return { status: 'fragt', tipp, bestellung: antwort.bestellung };
+		case 'aktiv':
+			return { status: 'ruht' };
+		case 'abgeloest': {
+			const andere = dran && dran.kuerzel !== tipp.kuerzel;
+			return { status: 'ruht', meldung: andere ? `${dran.name} hat übernommen.` : undefined };
+		}
+		default:
+			return { status: 'ruht', meldung: MELDUNGEN[antwort.ergebnis] };
+	}
+}
+
+function istDerselbe(einer: Tipp, anderer: Tipp): boolean {
+	return (
+		einer.kuerzel === anderer.kuerzel &&
+		einer.getraenk === anderer.getraenk &&
+		einer.bohneId === anderer.bohneId
+	);
+}
+
+function istAufSeiteVon({ kuerzel }: Tipp): boolean {
+	return page.route.id === '/' && page.url.searchParams.get('person') === kuerzel;
+}
+
+export function personenadresse(kuerzel: string): string {
+	return `/?person=${kuerzel}`;
+}
+
+export function rezeptadresse({ kuerzel, getraenk }: Pick<Tipp, 'kuerzel' | 'getraenk'>): string {
+	return `${personenadresse(kuerzel)}&getraenk=${getraenk}`;
+}

@@ -7,11 +7,18 @@
 	import Packungsfrage from './Packungsfrage.svelte';
 	import Packungswahl from './Packungswahl.svelte';
 
-	let { frisch }: { frisch: FrischerStand<Awaited<ReturnType<typeof vorraetige>>> } = $props();
+	type Props = {
+		frisch: FrischerStand<Awaited<ReturnType<typeof vorraetige>>>;
+		offene: { name: string }[];
+		ongeschlossen: () => void;
+	};
+
+	let { frisch, offene, ongeschlossen }: Props = $props();
 
 	let name: HTMLButtonElement;
 	let wahl = $state<Packungswahl>();
 	let waehlt = $state(false);
+	let warOffen = false;
 
 	const weg = packungswegErzeugen({
 		frisch: untrack(() => frisch),
@@ -19,12 +26,18 @@
 		fokusRetten: () => (wahl ? wahl.fokusRetten() : name.focus())
 	});
 	const offen = $derived.by(() => {
-		const namen = frisch.stand.bohnen
-			.filter(({ zustand }) => zustand === 'offen')
-			.map((bohne) => bohne.name);
+		const namen = offene.map((bohne) => bohne.name);
 		if (namen.length === 0) return 'Keine Bohne offen';
 		return namen.length > 2 ? `${namen.length} Bohnen offen` : namen.join(' und ');
 	});
+
+	$effect(schliessenMelden);
+
+	function schliessenMelden() {
+		const istOffen = waehlt || weg.stand.status !== 'ruht';
+		if (warOffen && !istOffen) ongeschlossen();
+		warOffen = istOffen;
+	}
 
 	async function fertigWaehlen() {
 		waehlt = false;

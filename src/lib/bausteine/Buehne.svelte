@@ -1,14 +1,14 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 
-	type Props = { grund: Snippet; children?: Snippet; band?: Snippet };
+	type Props = { grund: Snippet; children?: Snippet; band?: Snippet; schmal?: boolean };
 
-	let { grund, children, band }: Props = $props();
+	let { grund, children, band, schmal = false }: Props = $props();
 </script>
 
 <div class="buehne">
 	<div class="grund">{@render grund()}</div>
-	<div class="theke">{@render children?.()}</div>
+	<div class={['theke', { schmal }]}>{@render children?.()}</div>
 	<div class="band">
 		<svg
 			class="guss"
@@ -43,10 +43,16 @@
 		color: var(--auf-boden);
 	}
 
+	.schmal {
+		min-height: 0.6875rem;
+		padding-block: 0;
+	}
+
 	.band {
 		position: relative;
+		display: grid;
 		overflow: clip;
-		height: clamp(5.5rem, 3.8rem + 7vw, 9.375rem);
+		min-height: clamp(5.5rem, 3.8rem + 7vw, 9.375rem);
 		background: var(--band);
 	}
 
@@ -63,7 +69,6 @@
 		position: relative;
 		display: grid;
 		align-content: end;
-		height: 100%;
 		padding: 0 var(--rand) clamp(0.875rem, 0.4rem + 1.9vw, 2.125rem);
 		color: var(--auf-band);
 		font-size: var(--groesse-knopf);

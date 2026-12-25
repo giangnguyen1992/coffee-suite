@@ -6,7 +6,9 @@
 	import FigurKoerper from './FigurKoerper.svelte';
 	import { lageLesen, wechselSpielen, type Wechsel } from './figurwechsel';
 
-	let { figur, stimmung = 'wartet' }: { figur: Figur; stimmung?: Stimmung } = $props();
+	type Props = { figur: Figur; stimmung?: Stimmung; gleit?: string };
+
+	let { figur, stimmung = 'wartet', gleit }: Props = $props();
 
 	const uid = $props.id();
 	const takt = Number(uid.replace(/\D/g, ''));
@@ -44,6 +46,7 @@
 	class={['figur', stimmung]}
 	viewBox="0 0 220 236"
 	aria-hidden="true"
+	data-gleit={gleit}
 	style:--takt={takt}
 	{@attach (svg: SVGSVGElement) => {
 		bild = svg;
@@ -63,7 +66,9 @@
 
 <style>
 	.figur {
+		position: relative;
 		display: block;
+		transform-origin: 50% 100%;
 		overflow: visible;
 		pointer-events: none;
 	}

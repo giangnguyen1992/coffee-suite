@@ -11,7 +11,9 @@ export function frischHalten<Stand extends { gelesenUm: number }>(
 	erster: Stand
 ) {
 	let stand = $state.raw(erster);
+	let istFrisch = $state(true);
 	let beobachtet = $state(false);
+	let uebernommenUm = performance.now();
 	let istDa = true;
 	let gesehener = erster;
 	let begonnene = 0;
@@ -34,18 +36,22 @@ export function frischHalten<Stand extends { gelesenUm: number }>(
 		gesehener = neuer;
 		if (neuer.gelesenUm <= stand.gelesenUm) return;
 		const karte = document.activeElement?.closest<HTMLElement>('[data-bohne]')?.dataset.bohne;
+		uebernommenUm = performance.now();
 		stand = neuer;
+		istFrisch = true;
 		if (karte) void fokusAufKarteHalten(Number(karte));
 	}
 
 	async function mitFrischemStand<Antwort>(aufrufen: () => Promise<Antwort>): Promise<Antwort> {
 		begonnene++;
+		const vorher = stand;
 		try {
 			const antwort = await aufrufen();
 			uebernehmen();
 			return antwort;
 		} catch (fehler) {
 			gescheiterte++;
+			if (stand === vorher) istFrisch = false;
 			throw fehler;
 		}
 	}
@@ -70,6 +76,12 @@ export function frischHalten<Stand extends { gelesenUm: number }>(
 		anfrage,
 		get stand() {
 			return stand;
+		},
+		get istFrisch() {
+			return istFrisch;
+		},
+		get uebernommenUm() {
+			return uebernommenUm;
 		},
 		get istDa() {
 			return istDa;

@@ -7,77 +7,198 @@
 	import Bohnenwechsel from '#lib/bausteine/Bohnenwechsel.svelte';
 	import Buehne from '#lib/bausteine/Buehne.svelte';
 	import FigurBild from '#lib/bausteine/Figur.svelte';
+	import Getraenkewahl from '#lib/bausteine/Getraenkewahl.svelte';
+	import { figurenBewegen, plaetzeMerken } from '#lib/bausteine/gleiten.ts';
 	import Knopf from '#lib/bausteine/Knopf.svelte';
+	import RezeptAktiv from '#lib/bausteine/RezeptAktiv.svelte';
+	import Ruhe from '#lib/bausteine/Ruhe.svelte';
+	import Uebernahmefrage from '#lib/bausteine/Uebernahmefrage.svelte';
 	import Zurueck from '#lib/bausteine/Zurueck.svelte';
 	import { vorraetige } from '#lib/bohnenkatalog.remote.ts';
 	import type { Figur } from '#lib/figuren.ts';
 	import { frischHalten } from '#lib/frischerStand.svelte.ts';
 	import { neuLadenWennGesperrt } from '#lib/gesperrt.ts';
-	import { figurWaehlen, ueberblick } from '#lib/rezeptbuch.remote.ts';
+	import { GETRAENKE } from '#lib/getraenke.ts';
+	import {
+		getraenkweg,
+		KEINE_ANTWORT,
+		personenadresse,
+		rezeptadresse
+	} from '#lib/getraenkweg.svelte.ts';
+	import { figurWaehlen } from '#lib/rezeptbuch.remote.ts';
+	import { stand } from '#lib/theke.remote.ts';
+	import { waageHolen } from '#lib/waage/waage.svelte.ts';
 
-	const anfrage = ueberblick();
+	const RUHT_NACH = 3 * 60 * 1000;
+
+	const waage = waageHolen();
+	const anfrage = stand();
+	const kommtAusDemSpeicher = anfrage.ready;
 	const bohnenanfrage = vorraetige();
 	const [ersterStand, ersteBohnen] = await Promise.all([anfrage, bohnenanfrage]);
-	let stand = $state.raw(ersterStand);
+	const theke = frischHalten(anfrage, ersterStand);
 	const bohnen = frischHalten(bohnenanfrage, ersteBohnen);
-	const personen = $derived(stand.personen);
-	let suchend = $state<string>();
-	let begruessung: HTMLHeadingElement | undefined;
 
+	let szene: HTMLElement;
+	let abgang: HTMLElement;
+	let vorher: ReturnType<typeof plaetzeMerken> | undefined;
+	let fokussiert: Element | null = null;
+	let suchend = $state<string>();
+	let ruht = $state(false);
+	let letzterTipp = $state(performance.now());
+
+	const weg = $derived(getraenkweg.stand);
+	const personen = $derived(theke.stand.personen);
+	const offeneBohnen = $derived(theke.stand.offeneBohnen);
+	const dran = $derived(theke.stand.dran);
 	const gewaehlt = $derived(
 		personen.find(({ kuerzel, figur }) => figur && kuerzel === page.url.searchParams.get('person'))
 	);
 	const sucht = $derived(personen.find(({ kuerzel }) => kuerzel === suchend));
-
-	$effect(juengerenStandUebernehmen);
-
-	beforeNavigate(auswahlSchliessen);
-	afterNavigate(({ from, to }) => {
-		if (from && from.route.id !== to?.route.id) void auffrischen();
+	const wechselnde = $derived.by(() => {
+		if (weg.status !== 'laeuft') return;
+		const { kuerzel, uebernehmen } = weg.tipp;
+		const istBesetzt = dran && dran.kuerzel !== kuerzel && dran.id !== uebernehmen;
+		return istBesetzt ? undefined : personen.find((person) => person.kuerzel === kuerzel);
+	});
+	const aktives = $derived(
+		theke.istFrisch && !wechselnde && dran?.uebertragung === 'aktiv' ? dran : undefined
+	);
+	const bereit = $derived(
+		aktives &&
+			aktives.kuerzel === gewaehlt?.kuerzel &&
+			aktives.getraenk === page.url.searchParams.get('getraenk')
+			? aktives
+			: undefined
+	);
+	const gedrueckt = $derived(
+		weg.status === 'laeuft'
+			? [weg.naechster, weg.tipp].find((tipp) => tipp?.kuerzel === gewaehlt?.kuerzel)?.getraenk
+			: undefined
+	);
+	const bildschirm = $derived(
+		[ruht ? 'ruhe' : bereit ? 'bereit' : 'start', gewaehlt?.kuerzel].join(' ')
+	);
+	const zeile = $derived.by(() => {
+		if (wechselnde) return huepftGerade(wechselnde);
+		if (!theke.istFrisch || !dran) return;
+		if (aktives) {
+			const text = `${aktives.kuerzel} ${GETRAENKE[aktives.getraenk]} ist aktiv`;
+			return { text, href: rezeptadresse(aktives) };
+		}
+		if (dran.uebertragung === 'uebertraegt') return huepftGerade(dran);
+		const text = `${dran.name} ist dran, aber das Rezept ist vielleicht nicht auf der Maschine`;
+		return { text, href: personenadresse(dran.kuerzel) };
+	});
+	const ansage = $derived.by(() => {
+		if (gedrueckt) return 'Rezept hüpft auf die Maschine …';
+		if (offeneBohnen.length === 0) return 'Mach erst eine Packung auf';
+		if (weg.status === 'ruht' && weg.meldung) return weg.meldung;
+		if (!theke.istFrisch) return KEINE_ANTWORT;
+		const andere = dran && dran.kuerzel !== gewaehlt?.kuerzel ? `${dran.name} ist dran. ` : '';
+		return `${andere}Tipp dein Getränk an`;
 	});
 
-	async function auffrischen(): Promise<boolean> {
-		void bohnen.auffrischen();
-		try {
-			await anfrage.refresh();
-			juengerenStandUebernehmen();
-			return true;
-		} catch (fehler) {
-			await neuLadenWennGesperrt(fehler);
-			return false;
+	$effect(bildschirmWechseln);
+	$effect(verlorenenFokusSuchen);
+	$effect(zurRuheKommen);
+
+	beforeNavigate(() => {
+		figurenMerken();
+		auswahlSchliessen();
+		getraenkweg.verlassen();
+	});
+	afterNavigate(({ from, to }) => {
+		if (!from) return;
+		if (from.route.id !== to?.route.id) {
+			void bohnen.auffrischen();
+			if (kommtAusDemSpeicher) void theke.auffrischen();
 		}
+		if (document.activeElement === document.body) ueberschriftFokussieren();
+	});
+
+	function huepftGerade({ kuerzel, name }: { kuerzel: string; name: string }) {
+		const text = `${name} ist dran, das Rezept hüpft gerade auf die Maschine`;
+		return { text, href: personenadresse(kuerzel) };
+	}
+
+	function figurenMerken() {
+		vorher = plaetzeMerken(szene);
+	}
+
+	function bildschirmWechseln() {
+		void bildschirm;
+		if (!vorher) return;
+		scrollTo(0, 0);
+		figurenBewegen(szene, abgang, vorher);
+		vorher = undefined;
+	}
+
+	function verlorenenFokusSuchen() {
+		void [bildschirm, theke.stand];
+		void fokusRetten();
+	}
+
+	async function fokusRetten() {
+		await tick();
+		if (!fokussiert || fokussiert.isConnected || document.activeElement !== document.body) return;
+		const mensch = fokussiert.closest<HTMLElement>('.mensch')?.dataset.kuerzel;
+		const selbe = document.querySelector<HTMLElement>(`.mensch[data-kuerzel="${mensch}"]`);
+		if (selbe) selbe.focus();
+		else ueberschriftFokussieren();
+	}
+
+	function ueberschriftFokussieren() {
+		szene.querySelector('h1')?.focus();
+	}
+
+	function zurRuheKommen() {
+		if (ruht || weg.status === 'laeuft') return;
+		const freiAb = dran ? theke.uebernommenUm + dran.freiIn : 0;
+		const ruhtAb = Math.max(letzterTipp + RUHT_NACH, freiAb);
+		const wecker = setTimeout(() => void einschlafen(), ruhtAb - performance.now());
+		return () => clearTimeout(wecker);
+	}
+
+	async function einschlafen() {
+		figurenMerken();
+		for (const dialog of document.querySelectorAll('dialog')) dialog.close();
+		ruht = true;
+		if (page.url.search) await goto('/', { replace: true, reset: false });
+	}
+
+	function wachBleiben() {
+		letzterTipp = performance.now();
+		if (!ruht) return;
+		figurenMerken();
+		ruht = false;
+		void theke.auffrischen();
+	}
+
+	function zurueckkehren() {
+		if (document.visibilityState !== 'visible') return;
+		void bohnen.auffrischen();
+		if (!ruht) {
+			figurenMerken();
+			void theke.auffrischen();
+		}
+		wachBleiben();
 	}
 
 	async function waehlen(kuerzel: string, figur: Figur) {
 		try {
-			const urteil = await figurWaehlen({ kuerzel, figur });
-			juengerenStandUebernehmen();
-			return urteil;
+			return await theke.mitFrischemStand(() => figurWaehlen({ kuerzel, figur }));
 		} catch (fehler) {
 			await neuLadenWennGesperrt(fehler);
-			const istFrisch = await auffrischen();
+			await theke.auffrischen();
 			const gehoertIhr = personen.some((p) => p.kuerzel === kuerzel && p.figur === figur);
-			return istFrisch && gehoertIhr ? 'gewaehlt' : 'keine-antwort';
+			return theke.istFrisch && gehoertIhr ? 'gewaehlt' : 'keine-antwort';
 		}
-	}
-
-	function juengerenStandUebernehmen() {
-		const neuer = anfrage.current;
-		if (!neuer || neuer.gelesenUm <= stand.gelesenUm) return;
-		const fokussiert = document.activeElement?.closest<HTMLElement>('.mensch')?.dataset.kuerzel;
-		stand = neuer;
-		void fokusHalten(fokussiert);
-	}
-
-	async function fokusHalten(kuerzel: string | undefined) {
-		await tick();
-		if (!kuerzel || document.activeElement !== document.body) return;
-		document.querySelector<HTMLElement>(`.mensch[data-kuerzel="${kuerzel}"]`)?.focus();
 	}
 
 	function auswahlOeffnen(kuerzel: string) {
 		suchend = kuerzel;
-		void auffrischen();
+		void theke.auffrischen();
 	}
 
 	function auswahlSchliessen() {
@@ -85,12 +206,10 @@
 	}
 
 	async function begruessen(kuerzel: string) {
-		if (page.url.searchParams.get('person') !== kuerzel) await goto(adresse(kuerzel));
+		if (page.url.searchParams.get('person') !== kuerzel) await goto(personenadresse(kuerzel));
 		await tick();
-		if (document.activeElement === document.body) begruessung?.focus();
+		if (document.activeElement === document.body) ueberschriftFokussieren();
 	}
-
-	const adresse = (kuerzel: string) => `/?person=${kuerzel}`;
 </script>
 
 <svelte:head>
@@ -98,80 +217,44 @@
 </svelte:head>
 
 <svelte:document
-	onvisibilitychange={() => {
-		if (document.visibilityState === 'visible') void auffrischen();
+	onvisibilitychange={zurueckkehren}
+	onfocusin={() => {
+		fokussiert = document.activeElement;
+	}}
+	onpointerdown={() => {
+		if (!ruht) wachBleiben();
+	}}
+	onclick={() => {
+		if (ruht) wachBleiben();
+	}}
+	onkeydown={(ereignis) => {
+		if (ruht) ereignis.preventDefault();
+		wachBleiben();
 	}}
 />
 
-<Buehne>
-	{#snippet grund()}
-		<div class={['start', { gewaehlt }]}>
-			<header>
-				{#if gewaehlt}
-					<Zurueck href="/">Start</Zurueck>
-					<h1
-						tabindex="-1"
-						{@attach (element: HTMLHeadingElement) => {
-							begruessung = element;
-						}}
-					>
-						Hallo, {gewaehlt.name}!
-					</h1>
-				{:else}
-					<h1>Wer hat Durst?</h1>
-					<Bohnenwechsel frisch={bohnen} />
-				{/if}
-			</header>
-			<div class="leute">
-				{#if gewaehlt?.figur}
-					{const kuerzel = $derived(gewaehlt.kuerzel)}
-					<button
-						class="mensch"
-						type="button"
-						data-kuerzel={kuerzel}
-						onclick={() => auswahlOeffnen(kuerzel)}
-					>
-						<FigurBild figur={gewaehlt.figur} />
-						<span class="aendern">Figur ändern</span>
-					</button>
-				{:else}
-					{#each personen as { kuerzel, name, figur } (kuerzel)}
-						{#if figur}
-							<a class="mensch" data-kuerzel={kuerzel} href={adresse(kuerzel)}>
-								<FigurBild {figur} />
-								<span>{name}</span>
-							</a>
-						{:else}
-							<button
-								class="mensch"
-								type="button"
-								data-kuerzel={kuerzel}
-								onclick={() => auswahlOeffnen(kuerzel)}
-							>
-								{@render umriss()}
-								<span>{name}</span>
-							</button>
-						{/if}
-					{/each}
-				{/if}
-			</div>
-		</div>
-	{/snippet}
-
-	{#snippet band()}
-		{#if !gewaehlt}
-			<div class="ansage">
-				<p>Tipp deine Figur an</p>
-				<Knopf href="/bohnen" leise>
-					<span class="mit-symbol">
-						<Bohnensymbol />
-						Bohnen
-					</span>
-				</Knopf>
-			</div>
+<div
+	class="szene"
+	{@attach (element: HTMLElement) => {
+		szene = element;
+	}}
+>
+	<div class="wach" inert={ruht}>
+		<div
+			class="abgang"
+			aria-hidden="true"
+			{@attach (element: HTMLElement) => {
+				abgang = element;
+			}}
+		></div>
+		{#if bereit && gewaehlt?.figur}
+			<RezeptAktiv figur={gewaehlt.figur} dran={bereit} />
+		{:else}
+			{@render start()}
 		{/if}
-	{/snippet}
-</Buehne>
+	</div>
+	{#if ruht}<Ruhe {personen} />{/if}
+</div>
 
 {#if sucht}
 	{#key sucht.kuerzel}
@@ -185,6 +268,126 @@
 	{/key}
 {/if}
 
+{#if weg.status === 'fragt'}
+	{const { tipp, bestellung } = $derived(weg)}
+	{const andere = $derived(personen.find(({ kuerzel }) => kuerzel === bestellung.kuerzel))}
+	{#if andere}
+		<Uebernahmefrage
+			person={andere}
+			{bestellung}
+			uebernehmen={() => getraenkweg.tippen({ ...tipp, uebernehmen: bestellung.id }, theke)}
+			warten={getraenkweg.verlassen}
+		/>
+	{/if}
+{/if}
+
+{#snippet start()}
+	<Buehne>
+		{#snippet grund()}
+			<div class={['start', { gewaehlt, eng: offeneBohnen.length > 1 }]}>
+				<header>
+					{#if gewaehlt}
+						<Zurueck href="/">Start</Zurueck>
+						<h1 tabindex="-1">Was gibt’s, {gewaehlt.name}?</h1>
+					{:else}
+						<h1 tabindex="-1">Wer hat Durst?</h1>
+					{/if}
+					{#if !gewaehlt || offeneBohnen.length === 0}
+						<Bohnenwechsel
+							frisch={bohnen}
+							offene={offeneBohnen}
+							ongeschlossen={() => {
+								if (!ruht) void theke.auffrischen();
+							}}
+						/>
+					{/if}
+				</header>
+				<div class="leute">
+					{#if gewaehlt?.figur}
+						{const kuerzel = $derived(gewaehlt.kuerzel)}
+						<button
+							class="mensch"
+							type="button"
+							data-kuerzel={kuerzel}
+							onclick={() => auswahlOeffnen(kuerzel)}
+						>
+							<FigurBild
+								figur={gewaehlt.figur}
+								stimmung={gedrueckt ? 'laeuft' : 'wartet'}
+								gleit={kuerzel}
+							/>
+							<span class="aendern">Figur ändern</span>
+						</button>
+					{:else}
+						{#each personen as { kuerzel, name, figur } (kuerzel)}
+							{#if figur}
+								<a
+									class="mensch"
+									data-kuerzel={kuerzel}
+									href={personenadresse(kuerzel)}
+									onclick={() => void theke.auffrischen()}
+								>
+									<FigurBild {figur} gleit={kuerzel} />
+									<span>{name}</span>
+								</a>
+							{:else}
+								<button
+									class="mensch"
+									type="button"
+									data-kuerzel={kuerzel}
+									onclick={() => auswahlOeffnen(kuerzel)}
+								>
+									{@render umriss()}
+									<span>{name}</span>
+								</button>
+							{/if}
+						{/each}
+					{/if}
+				</div>
+			</div>
+		{/snippet}
+
+		{#if gewaehlt}
+			{#key gewaehlt.kuerzel}
+				<div class="tresen">
+					<Getraenkewahl
+						person={gewaehlt}
+						bohnen={offeneBohnen}
+						{gedrueckt}
+						tippen={(getraenk, bohneId) => {
+							waage.getraenkAngetippt();
+							getraenkweg.tippen({ kuerzel: gewaehlt.kuerzel, getraenk, bohneId }, theke);
+						}}
+					/>
+				</div>
+			{/key}
+		{/if}
+
+		{#snippet band()}
+			{#if gewaehlt}
+				<p class="hinweis" role="status">{ansage}</p>
+			{:else}
+				<div class={['ansage', { hinweis: zeile }]}>
+					{#if zeile}
+						<a class="zeile" href={zeile.href} onclick={() => void theke.auffrischen()}>
+							{zeile.text}
+						</a>
+					{/if}
+					<p>Tipp deine Figur an</p>
+					<div class="bohnen">
+						<Knopf href="/bohnen" leise>
+							<span class="mit-symbol">
+								<Bohnensymbol />
+								Bohnen
+							</span>
+						</Knopf>
+					</div>
+				</div>
+			{/if}
+		{/snippet}
+	</Buehne>
+{/snippet}
+
 {#snippet umriss()}
 	<svg class="umriss" viewBox="0 0 220 236" aria-hidden="true">
 		<ellipse cx="110" cy="128" rx="82" ry="96" stroke-dasharray="8 20" />
@@ -193,13 +396,40 @@
 {/snippet}
 
 <style>
-	.start {
+	.szene,
+	.wach {
+		display: grid;
+		min-width: 0;
+	}
+
+	.wach {
 		--schild: clamp(3rem, 2.3rem + 2.8vw, 4.5rem);
+		position: relative;
+		isolation: isolate;
+	}
+
+	.wach[inert] :global(.figur) {
+		visibility: hidden;
+	}
+
+	.abgang {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		overflow: clip;
+		pointer-events: none;
+	}
+
+	.start {
 		display: grid;
 		grid-template-rows: auto 1fr;
 		place-self: stretch;
 		min-width: 0;
 		gap: 1.5rem;
+	}
+
+	.start.gewaehlt {
+		gap: 0.75rem;
 	}
 
 	header {
@@ -230,8 +460,16 @@
 	}
 
 	.gewaehlt .leute {
-		--hoehe: clamp(8rem, min(75vw, 40dvh), 24rem);
+		--hoehe: clamp(8rem, min(44vw, 25dvh), 16rem);
 		grid-template-columns: 1fr;
+	}
+
+	.gewaehlt.eng .leute {
+		--hoehe: clamp(7rem, min(40vw, 17dvh), 13rem);
+	}
+
+	.tresen {
+		padding-top: calc(var(--schild) - 0.75rem);
 	}
 
 	.mensch {
@@ -268,12 +506,42 @@
 		}
 	}
 
-	.ansage {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.5rem;
+	.hinweis {
+		padding-top: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem);
 		text-wrap: balance;
+	}
+
+	.ansage {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		align-items: center;
+		gap: 0.25rem 0.5rem;
+		text-wrap: balance;
+	}
+
+	.zeile {
+		grid-column: 1 / -1;
+		align-content: center;
+		min-height: 3rem;
+		color: inherit;
+		text-decoration-thickness: 0.125em;
+		text-underline-offset: 0.2em;
+
+		&:focus-visible {
+			outline-color: currentColor;
+			outline-offset: 0;
+		}
+	}
+
+	@media (width >= 700px) {
+		.zeile {
+			grid-column: auto;
+			font-size: 0.8em;
+		}
+
+		.hinweis .bohnen {
+			grid-area: 1 / 2 / span 2;
+		}
 	}
 
 	.mit-symbol {

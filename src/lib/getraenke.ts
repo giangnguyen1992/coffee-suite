@@ -6,3 +6,5 @@ export const GETRAENKE: Record<Getraenk, string> = {
 	latte: 'Latte',
 	espresso: 'Espresso'
 };
+
+export const REIHENFOLGE: Getraenk[] = ['flat-white', 'cappuccino', 'latte', 'espresso'];

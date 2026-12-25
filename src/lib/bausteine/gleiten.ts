@@ -1,0 +1,117 @@
+import { prefersReducedMotion } from 'svelte/motion';
+import { STIMMUNGEN, type Stimmung } from '#lib/figuren.ts';
+import { lageLesen, wechselSpielen } from './figurwechsel.ts';
+
+interface Platz {
+	bild: SVGSVGElement;
+	ort: DOMRect;
+	lage: DOMMatrix;
+	stimmung: Stimmung;
+	istHinterDerTheke: boolean;
+}
+
+type Plaetze = Map<string, Platz>;
+
+const GLEITEN = 460;
+const ZUSAMMENRUECKEN = 1100;
+const ABTAUCHEN = 380;
+
+export function plaetzeMerken(buehne: Element): Plaetze {
+	const bilder = [...buehne.querySelectorAll<SVGSVGElement>('[data-gleit]')];
+	return new Map(
+		bilder.map((bild) => [
+			bild.dataset.gleit ?? '',
+			{
+				bild,
+				ort: bild.getBoundingClientRect(),
+				lage: lageLesen(bild),
+				stimmung: STIMMUNGEN.find((eine) => bild.classList.contains(eine)) ?? 'wartet',
+				istHinterDerTheke: bild.style.zIndex === '-1'
+			}
+		])
+	);
+}
+
+export function figurenBewegen(buehne: Element, abgang: Element, vorher: Plaetze): void {
+	if (prefersReducedMotion.current) return;
+	const jetzt = plaetzeMerken(buehne);
+	for (const [name, platz] of jetzt) {
+		const alter = vorher.get(name);
+		if (alter?.bild === platz.bild) continue;
+		if (alter && abgang.contains(alter.bild)) alter.bild.remove();
+		if (alter) gleiten(platz, alter);
+		else if (platz.stimmung === 'schlaeft') einblenden(platz.bild);
+		else auftauchen(platz);
+	}
+	for (const [name, alter] of vorher) {
+		if (!jetzt.has(name)) abtauchen(alter, abgang);
+	}
+}
+
+function gleiten({ bild, ort, stimmung }: Platz, alter: Platz): void {
+	const x = alter.ort.left + alter.ort.width / 2 - (ort.left + ort.width / 2);
+	const y = alter.ort.bottom - ort.bottom;
+	const groesse = alter.ort.height / ort.height;
+	const duration = stimmung === 'schlaeft' ? ZUSAMMENRUECKEN : GLEITEN;
+	const hoehe = Math.min(60, Math.hypot(x, y) * 0.16);
+	if (alter.istHinterDerTheke) hinterDieTheke(bild, duration);
+	bild.animate(
+		[{ transform: `translate(${x}px, ${y}px) scale(${groesse})` }, { transform: 'none' }],
+		{ duration, easing: 'ease-in-out' }
+	);
+	bild.animate(
+		[
+			{ transform: 'none', easing: 'ease-out' },
+			{ transform: `translateY(${-hoehe}px)`, easing: 'ease-in' },
+			{ transform: 'none' }
+		],
+		{ duration, composite: 'add' }
+	);
+	wechselSpielen(bild, { von: alter.stimmung, nach: stimmung, lage: alter.lage });
+}
+
+function einblenden(bild: SVGSVGElement): void {
+	bild.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ZUSAMMENRUECKEN });
+}
+
+function auftauchen({ bild }: Platz): void {
+	hinterDieTheke(bild, GLEITEN);
+	bild.animate(
+		[
+			{ transform: 'translateY(101%)' },
+			{ transform: 'translateY(-7%)', offset: 0.7 },
+			{ transform: 'none' }
+		],
+		{ duration: GLEITEN, easing: 'cubic-bezier(0.3, 0.8, 0.4, 1)' }
+	);
+}
+
+function abtauchen({ bild, ort }: Platz, abgang: Element): void {
+	const geist = bild.cloneNode(true);
+	if (!(geist instanceof SVGSVGElement)) return;
+	const rahmen = abgang.getBoundingClientRect();
+	Object.assign(geist.style, {
+		position: 'absolute',
+		left: `${ort.left - rahmen.left}px`,
+		top: `${ort.top - rahmen.top}px`,
+		width: `${ort.width}px`,
+		height: `${ort.height}px`
+	});
+	abgang.append(geist);
+	hinterDieTheke(geist, ABTAUCHEN);
+	const weg = geist.animate(
+		[
+			{ transform: 'none' },
+			{ transform: 'translateY(-7%)', offset: 0.22 },
+			{ transform: 'translateY(130%)' }
+		],
+		{ duration: ABTAUCHEN, easing: 'ease-in', fill: 'forwards' }
+	);
+	const entfernen = () => geist.remove();
+	weg.finished.then(entfernen, entfernen);
+}
+
+function hinterDieTheke(bild: SVGSVGElement, dauer: number): void {
+	bild.style.zIndex = '-1';
+	setTimeout(() => bild.style.removeProperty('z-index'), dauer);
+}
