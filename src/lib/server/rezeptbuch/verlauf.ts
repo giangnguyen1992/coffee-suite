@@ -1,7 +1,14 @@
 import type { z } from 'zod';
 import { datenbank } from '../datenbank';
 import { auffaelligLesen, bleibtAussenVor } from './auffaellig';
-import { eintraegeLesen, GUELTIG, kurveSchema, type GespeicherterShot } from './shot';
+import {
+	eintraegeLesen,
+	GUELTIG,
+	juengsteLesen,
+	kurveSchema,
+	OHNE_GRENZE,
+	type GespeicherterShot
+} from './shot';
 import { jsonAusText } from './werte';
 import type { Auffaellig } from './zeitregel';
 
@@ -12,8 +19,15 @@ export function shot(id: string): Shot | null {
 	return mitKurve(eintraegeLesen('shot.id = ?', id)[0]);
 }
 
-export function verlauf(): Eintrag[] {
-	return eintraegeLesen('shot.kein_shot = 0').map(mitAuffaellig);
+export function verlauf({
+	kuerzel,
+	hoechstens = OHNE_GRENZE
+}: { kuerzel?: string; hoechstens?: number } = {}): Eintrag[] {
+	return vonPerson(kuerzel, 'shot.kein_shot = 0', hoechstens);
+}
+
+export function herausgenommene({ kuerzel }: { kuerzel?: string } = {}): Eintrag[] {
+	return vonPerson(kuerzel, 'shot.kein_shot = 1');
 }
 
 export function vergleichsShot(besteRezeptversionId: number): Shot | null {
@@ -22,6 +36,18 @@ export function vergleichsShot(besteRezeptversionId: number): Shot | null {
 			({ id }) => !bleibtAussenVor(id)
 		)
 	);
+}
+
+function vonPerson(
+	kuerzel: string | undefined,
+	bedingung: string,
+	hoechstens = OHNE_GRENZE
+): Eintrag[] {
+	const eintraege =
+		kuerzel === undefined
+			? juengsteLesen(hoechstens, bedingung)
+			: juengsteLesen(hoechstens, `${bedingung} AND kuerzel = ?`, kuerzel);
+	return eintraege.map(mitAuffaellig);
 }
 
 function mitAuffaellig(gespeicherter: GespeicherterShot): Eintrag {

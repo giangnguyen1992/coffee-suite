@@ -13,11 +13,19 @@ const vorschlaege = z.object({
 export type Vorschlag = z.infer<typeof vorschlaege>;
 
 export function offenerVorschlag(packungId: number): Vorschlag | null {
+	return vorschlagLesen(packungId, ohneMarke('mahlgrad_vorschlag.shot_id'));
+}
+
+export function offenerOderRuhender(packungId: number): Vorschlag | null {
+	return vorschlagLesen(packungId, 'TRUE');
+}
+
+function vorschlagLesen(packungId: number, bedingung: string): Vorschlag | null {
 	const zeile = datenbank()
 		.prepare(
 			`SELECT id, striche, herkunft, begruendung, shot_id AS shotId
 			FROM mahlgrad_vorschlag WHERE packung_id = ? AND zustand = 'offen'
-				AND ${ohneMarke('mahlgrad_vorschlag.shot_id')}`
+				AND ${bedingung}`
 		)
 		.get(packungId);
 	return zeile ? vorschlaege.parse(zeile) : null;

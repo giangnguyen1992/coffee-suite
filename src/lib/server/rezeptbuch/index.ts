@@ -53,7 +53,7 @@ export {
 export type { Tipp } from './tippfindung';
 export { shotAendern, type Shotaenderung } from './marken';
 export { zaehlenLassen } from './zaehlenLassen';
-export { shot, verlauf, type Eintrag, type Shot } from './verlauf';
+export { herausgenommene, shot, verlauf, type Eintrag, type Shot } from './verlauf';
 
 export type Person = ReturnType<typeof ueberblick>[number];
 

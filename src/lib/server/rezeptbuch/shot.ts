@@ -21,6 +21,8 @@ export function ohneMarke(shotSpalte: string): string {
 	return `NOT EXISTS (SELECT 1 FROM shot WHERE shot.id = ${shotSpalte} AND NOT (${GUELTIG}))`;
 }
 
+export const OHNE_GRENZE = -1;
+
 const messwert = z.number().positive().nullable();
 
 export const kurveSchema = z.array(z.tuple([z.int().nonnegative(), z.int()])).min(1);
@@ -67,6 +69,14 @@ export function eintraegeLesen(
 	bedingung: string,
 	...werte: (string | number)[]
 ): GespeicherterShot[] {
+	return juengsteLesen(OHNE_GRENZE, bedingung, ...werte);
+}
+
+export function juengsteLesen(
+	hoechstens: number,
+	bedingung: string,
+	...werte: (string | number)[]
+): GespeicherterShot[] {
 	return eintraege.parse(
 		datenbank()
 			.prepare(
@@ -79,8 +89,9 @@ export function eintraegeLesen(
 				JOIN rezeptversion ON rezeptversion.id = shot.rezeptversion_id
 				JOIN rezept ON rezept.id = rezept_id
 				JOIN person ON person.id = person_id
-				WHERE ${bedingung} ORDER BY zeitpunkt DESC, shot.rowid DESC`
+				WHERE ${bedingung} ORDER BY zeitpunkt DESC, shot.rowid DESC
+				LIMIT ?`
 			)
-			.all(...werte)
+			.all(...werte, hoechstens)
 	);
 }

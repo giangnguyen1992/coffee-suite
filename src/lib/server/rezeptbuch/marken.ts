@@ -2,7 +2,8 @@ import { isDeepStrictEqual } from 'node:util';
 import { datenbank } from '../datenbank';
 import { duell } from './duell';
 import { istEntschieden } from './duellregel';
-import { packungLesen } from './packung';
+import { korrekturSchema, werteBerichtigen, type Korrektur } from './korrektur';
+import { offenePackung, packungLesen } from './packung';
 import { rezept } from './rezept';
 import { rezeptversionLesen } from './rezeptversion';
 import { eintraegeLesen, GUELTIG, shotVerlangen } from './shot';
@@ -19,13 +20,15 @@ export function shotAendern({
 	id,
 	keinShot,
 	verunglueckt,
-	jetzt = new Date()
+	jetzt = new Date(),
+	...werte
 }: {
 	id: string;
 	keinShot?: boolean;
 	verunglueckt?: boolean;
 	jetzt?: Date;
-}): Shotaenderung {
+} & Korrektur): Shotaenderung {
+	const korrektur = korrekturSchema.parse(werte);
 	return datenbank()
 		.transaction((): Shotaenderung => {
 			const bisheriger = shotVerlangen(id);
@@ -37,6 +40,7 @@ export function shotAendern({
 					Number(verunglueckt ?? bisheriger.verunglueckt),
 					id
 				);
+			werteBerichtigen(id, korrektur);
 			const nachher = standLesen(id, jetzt);
 			return {
 				beste: geaendert(vorher.beste, nachher.beste),
@@ -56,6 +60,7 @@ function standLesen(shotId: string, jetzt: Date) {
 	const gelesenes = rezept(wahl, jetzt);
 	if (!gelesenes) throw new Error(`Der Shot ${shotId} gehört zu keinem Rezept`);
 	const { beste, alsNaechstes, vergleichsShot } = gelesenes;
+	const offene = offenePackung(wahl.bohneId);
 	const folge = duell(shotId, jetzt)?.folge ?? null;
 	const istGueltig = eintraegeLesen(`shot.id = ? AND ${GUELTIG}`, shotId).length > 0;
 	return {
@@ -67,7 +72,7 @@ function standLesen(shotId: string, jetzt: Date) {
 		vergleichsShotId: vergleichsShot?.id ?? null,
 		ueblicheLaufzeit: ueblicheLaufzeit(rezeptversionId),
 		eingemahlen: packungLesen(packungId).eingemahlenAm !== null,
-		vorschlagOffen: offenerVorschlag(packungId) !== null,
+		vorschlagOffen: offene !== null && offenerVorschlag(offene) !== null,
 		duellEntschieden: istGueltig && istEntschieden(folge)
 	};
 }

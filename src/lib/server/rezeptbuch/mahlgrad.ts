@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { SHOTWERTE } from '#lib/shotwerte.ts';
 import { datenbank } from '../datenbank';
 import { aenderungVerlangen, grundwertAendern, letzteAenderung, mitAbstand } from './grundwert';
 import { einmahlen, geoeffnetePackung, packungLesen } from './packung';
@@ -9,7 +10,8 @@ import { ueblicheLaufzeitSetzen } from './ueblicheLaufzeit';
 import { offenenBeenden, offenerVorschlag, vorschlagVerlangen } from './vorschlag';
 import { quelleSchema, type Quelle } from './werte';
 
-const mahlgradSchema = z.number().min(0).max(100).multipleOf(0.5);
+const { von, bis, schritt } = SHOTWERTE.mahlgrad;
+const mahlgradSchema = z.number().min(von).max(bis).multipleOf(schritt);
 const antwortSchema = z.enum(['annehmen', 'passt-so']);
 
 export type Mahlgradergebnis =
