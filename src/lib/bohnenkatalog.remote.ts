@@ -58,6 +58,8 @@ export const vorraetige = query(() => mitLesezeit({ bohnen: bohnenkatalog.vorrae
 
 export const karte = query(z.int(), (id) => mitLesezeit({ bohne: bohnenkatalog.karte(id) }));
 
+export const album = query(() => mitLesezeit({ plaetze: bohnenkatalog.album() }));
+
 const frischenStandMitschicken = () =>
 	Promise.all([
 		requested(suchen, 1).refreshAll(),

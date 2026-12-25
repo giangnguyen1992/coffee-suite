@@ -2,12 +2,13 @@
 	import { tick } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
 	import Bohnenkarte from '#lib/bausteine/Bohnenkarte.svelte';
+	import Katalogkopf from '#lib/bausteine/Katalogkopf.svelte';
 	import Knopf from '#lib/bausteine/Knopf.svelte';
 	import Packungsfrage from '#lib/bausteine/Packungsfrage.svelte';
 	import Packungsknoepfe from '#lib/bausteine/Packungsknoepfe.svelte';
-	import Zurueck from '#lib/bausteine/Zurueck.svelte';
 	import { suchen } from '#lib/bohnenkatalog.remote.ts';
 	import { frischHalten, karteFokussieren } from '#lib/frischerStand.svelte.ts';
+	import { gesehenAbgleichen } from '#lib/gesehen.ts';
 	import { packungswegErzeugen } from '#lib/packungsweg.svelte.ts';
 
 	const FAECHER = [
@@ -20,13 +21,13 @@
 	const frisch = frischHalten(anfrage, await anfrage);
 	const bohnen = $derived(frisch.stand.bohnen);
 	let umgedrehte = $state<number>();
-	let ueberschrift: HTMLHeadingElement;
+	let kopf: Katalogkopf;
 	const weg = packungswegErzeugen({
 		frisch,
 		onerledigt: (bohneId) => void vornZeigen(bohneId),
 		fokusRetten(bohneId) {
 			karteFokussieren(bohneId);
-			if (document.activeElement === document.body) ueberschrift.focus();
+			if (document.activeElement === document.body) kopf.fokussieren();
 		}
 	});
 
@@ -37,10 +38,17 @@
 		})).filter(({ inhalt }) => inhalt.length > 0)
 	);
 
+	$effect(laenderAlsGesehenMerken);
+
 	afterNavigate(({ from, to }) => {
 		if (from && from.route.id !== to?.route.id) void frisch.auffrischen();
 		if (from && to?.url.hash) fokusZeigen(to.url.hash.slice(1), { preventScroll: true });
 	});
+
+	function laenderAlsGesehenMerken() {
+		const laender = bohnen.flatMap(({ herkunft }) => herkunft);
+		gesehenAbgleichen('album', laender);
+	}
 
 	function fokusZeigen(id: string, optionen?: FocusOptions) {
 		const karte = document.getElementById(id);
@@ -66,20 +74,7 @@
 />
 
 <div class="regal">
-	<header>
-		<Zurueck href="/">Start</Zurueck>
-		<h1
-			tabindex="-1"
-			{@attach (element: HTMLHeadingElement) => {
-				ueberschrift = element;
-			}}
-		>
-			Bohnen
-		</h1>
-		{#if bohnen.length > 0}
-			<div class="rechts"><Knopf href="/bohnen/neu">Neue Bohne</Knopf></div>
-		{/if}
-	</header>
+	<Katalogkopf bind:this={kopf} rechts={bohnen.length > 0 ? neueBohne : undefined} />
 
 	{#each faecher as { zustand, titel, inhalt } (zustand)}
 		<section aria-labelledby="fach-{zustand}">
@@ -111,6 +106,8 @@
 	{/each}
 </div>
 
+{#snippet neueBohne()}<Knopf href="/bohnen/neu">Neue Bohne</Knopf>{/snippet}
+
 <Packungsfrage {weg} />
 
 <style>
@@ -121,22 +118,6 @@
 		gap: 2rem 3.125rem;
 		min-width: 0;
 		padding: 1.5rem var(--rand) 4rem;
-	}
-
-	header {
-		display: flex;
-		flex: 1 0 100%;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.5rem clamp(1rem, 0.2rem + 3.3vw, 3rem);
-	}
-
-	h1:focus {
-		outline: none;
-	}
-
-	.rechts {
-		margin-left: auto;
 	}
 
 	h2 {
