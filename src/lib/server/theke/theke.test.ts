@@ -107,6 +107,9 @@ test('das beste Rezept gilt erst als aktiv, wenn Fellow es bestätigt, und höch
 		bohneId,
 		rezeptversionId,
 		muehle: expect.objectContaining({ eingemahlen: false }),
+		nummer: 3,
+		angaben: null,
+		schreibenIstOffen: false,
 		freiIn: 30 * MINUTE,
 		mahlgrad: { art: 'eingetragen', wert: 21.5 },
 		dosis: 17,
@@ -124,10 +127,16 @@ test('das beste Rezept gilt erst als aktiv, wenn Fellow es bestätigt, und höch
 	expect(stand(FRUEH).dran?.uebertragung).toBe('uebertraegt');
 	const antwort = await imZeitraffer(tipp);
 	expect(antwort).toMatchObject({ ergebnis: 'aktiv', stand: stand(FRUEH) });
-	expect(antwort.stand.dran).toEqual({ ...dran, uebertragung: 'aktiv' });
+	const angaben = expect.objectContaining({ mahlgrad: 21.5 });
+	expect(antwort.stand.dran).toEqual({ ...dran, uebertragung: 'aktiv', angaben });
 	expect(await aufDerMaschine()).toMatchObject({ title: 'G Flat White', dose: 17 });
 
-	expect(stand(um(29)).dran).toEqual({ ...dran, uebertragung: 'aktiv', freiIn: MINUTE });
+	expect(stand(um(29)).dran).toEqual({
+		...dran,
+		uebertragung: 'aktiv',
+		angaben,
+		freiIn: MINUTE
+	});
 	expect(stand(um(30)).dran).toBeNull();
 
 	vi.resetModules();

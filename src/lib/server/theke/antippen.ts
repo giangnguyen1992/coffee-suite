@@ -39,7 +39,7 @@ async function bestellenUndAufspielen({ uebernehmen, ...tipp }: Tipp): Promise<T
 
 	const bestellte = rezeptversion(bestellung.rezeptversionId);
 	if (!bestellte) throw new Error(`Der Bestellung ${bestellung.id} fehlt ihr Rezept`);
-	uebertragungBeginnen(bestellung);
+	uebertragungBeginnen(bestellung, jetzt);
 	try {
 		const eingabe = { kuerzel, getraenk, bohne: bohne.name, rezeptversion: bestellte, jetzt };
 		const laeuftShot = () => laufenderShot(jetzt) !== null;

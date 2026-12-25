@@ -18,13 +18,9 @@ export {
 	type Verzichtsergebnis,
 	type Weiterergebnis
 } from './ohneUebertragen';
-export {
-	profilpruefung,
-	shotAbbrechen,
-	shotBegonnen,
-	shotFertig,
-	type Shotangaben,
-	type Shotende
-} from './shot';
+export { profilpruefung, shotAbbrechen, shotBegonnen, shotFertig, type Shotende } from './shot';
+export type { Notzettel } from './notzettel';
+export type { Shotangaben } from './shotangaben';
+export { shotmeldungSchema, type Shotmeldung } from './shotmeldung';
 export { stand, type Dran, type OffeneBohne, type Stand } from './stand';
 export type { Startquelle } from './startquelle';

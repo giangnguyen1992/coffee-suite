@@ -1,11 +1,12 @@
 import {
 	bestellungBeenden,
-	rezept,
 	rezeptversion,
+	shot,
 	shotEintragen,
 	type Bestellung,
 	type Shotergebnis
 } from '../rezeptbuch';
+import { wurdeAbgeloest } from './abloesung';
 import {
 	gemeldeterShot,
 	istLaufender,
@@ -15,31 +16,19 @@ import {
 } from './laufenderShot';
 import { eingetragenerMahlgrad, mahlgradLesen } from './mahlgrad';
 import { profilPruefen, pruefungMerken, type Fremd, type Pruefergebnis } from './pruefung';
+import { shotangaben, vergleichLesen, type Shotangaben } from './shotangaben';
+import type { Shotmeldung } from './shotmeldung';
 import { aktiveBestellung, stand, type Stand } from './stand';
 import { uebertragungVon } from './uebertragung';
 
-type Eingetragener = Parameters<typeof shotEintragen>[0];
 export type Shotbeginn =
 	| { ergebnis: 'laeuft'; angaben: Shotangaben }
 	| { ergebnis: 'ohne-bestellung' | 'ohne-mahlgrad' | 'beendet' };
-export type Shotangaben = ReturnType<typeof angabenLesen>;
 export type Shotende =
 	| { ergebnis: Extract<Shotergebnis['ergebnis'], 'gespeichert' | 'schon-da'> }
 	| { ergebnis: 'verworfen' }
 	| Fremd;
-type Fertiger = Pick<
-	Eingetragener,
-	| 'rezeptversionId'
-	| 'packungId'
-	| 'bestellungId'
-	| 'mahlgrad'
-	| 'dosis'
-	| 'ertrag'
-	| 'laufzeit'
-	| 'werteVon'
-	| 'kurve'
-	| 'jetzt'
-> & { shotId: string; tropfenVor: number };
+type Fertiger = Shotmeldung & { jetzt: Date };
 
 export function shotBegonnen({
 	shotId,
@@ -90,11 +79,16 @@ async function speichern({ shotId, tropfenVor, ...fertiger }: Fertiger): Promise
 	return ende;
 
 	function eintragen(): Shotende {
-		if (!rezeptversion(fertiger.rezeptversionId)) return { ergebnis: 'verworfen' };
+		const { rezeptversionId, bestellungId, jetzt } = fertiger;
+		if (!rezeptversion(rezeptversionId)) return { ergebnis: 'verworfen' };
+		const zeitpunkt = vorMillisekunden(tropfenVor, jetzt);
+		if (!shot(shotId) && bestellungId !== null && wurdeAbgeloest(bestellungId, zeitpunkt)) {
+			return { ergebnis: 'verworfen' };
+		}
 		const { ergebnis } = shotEintragen({
 			...fertiger,
 			id: shotId,
-			zeitpunkt: vorMillisekunden(tropfenVor, fertiger.jetzt),
+			zeitpunkt,
 			sekundenDisplay: null,
 			quelle: 'app'
 		});
@@ -115,31 +109,11 @@ function zuordnen(bestellung: ReturnType<typeof bestellungVor>, jetzt: Date): Sh
 	if (!bestellte) throw new Error(`Der Bestellung ${bestellung.id} fehlt ihr Rezept`);
 	const mahlgrad = eingetragenerMahlgrad(mahlgradLesen(bestellung, bestellte));
 	if (mahlgrad === null) return { ergebnis: 'ohne-mahlgrad' };
-	return { ergebnis: 'laeuft', angaben: angabenLesen(bestellung, bestellte, mahlgrad, jetzt) };
-}
-
-function angabenLesen(
-	bestellung: NonNullable<ReturnType<typeof aktiveBestellung>>,
-	{ dosis, ertrag, druckverlauf }: NonNullable<ReturnType<typeof rezeptversion>>,
-	mahlgrad: number,
-	jetzt: Date
-) {
-	const { id, kuerzel, name, figur, getraenk, rezeptversionId, packungId } = bestellung;
-	const vergleichsShot = rezept(bestellung, jetzt)?.vergleichsShot;
-	return {
-		bestellungId: id,
-		person: { kuerzel, name, figur },
-		getraenk,
-		rezeptversionId,
-		packungId,
-		mahlgrad,
-		dosis,
-		ertrag,
-		druckverlauf,
-		vergleich: vergleichsShot?.kurve
-			? { kurve: vergleichsShot.kurve, ertrag: vergleichsShot.ertrag }
-			: null
+	const angaben = {
+		...shotangaben(bestellung, bestellte, mahlgrad),
+		vergleich: vergleichLesen(bestellung, jetzt)
 	};
+	return { ergebnis: 'laeuft', angaben };
 }
 
 async function pruefen(

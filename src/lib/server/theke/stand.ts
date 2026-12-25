@@ -1,21 +1,26 @@
-import { freiIn, rezeptversion, ueberblick, type Bestellung } from '../rezeptbuch';
+import { zuletztAufgespielt } from '../maschine';
+import { freiIn, rezeptversion, ueberblick } from '../rezeptbuch';
 import { aufDerMaschine } from './aufDerMaschine';
 import { bohnenname, offeneBohnen } from './bohnen';
 import { laufenderShot } from './laufenderShot';
 import { letzteBohneId, letztesGetraenk } from './letzte';
-import { mahlgradLesen } from './mahlgrad';
+import { eingetragenerMahlgrad, mahlgradLesen } from './mahlgrad';
 import { muehleLesen } from './muehle';
 import { nachzutragendeVon } from './nachzutragende';
+import { naechsteVersionen, notzettelFuer } from './notzettel';
+import { shotangaben, type Shotangaben } from './shotangaben';
 import { startquelle } from './startquelle';
 import { uebertragungVon } from './uebertragung';
 
 export type { OffeneBohne } from './bohnen';
 export type Stand = ReturnType<typeof stand>;
 export type Dran = NonNullable<Stand['dran']>;
+export type AktiveBestellung = NonNullable<ReturnType<typeof aktiveBestellung>>;
 
 export function stand(jetzt: Date) {
 	const offene = offeneBohnen();
-	const personen = ueberblick(jetzt).map((person) => ({
+	const alle = ueberblick(jetzt);
+	const personen = alle.map((person) => ({
 		...person,
 		letztesGetraenk: letztesGetraenk(person.kuerzel),
 		letzteBohneId: letzteBohneId(person.kuerzel, offene),
@@ -26,7 +31,9 @@ export function stand(jetzt: Date) {
 		personen,
 		offeneBohnen: offene,
 		dran: aktive && dranLesen(aktive, jetzt),
-		shot: laufenderShot(jetzt)
+		shot: laufenderShot(jetzt),
+		notzettel: alle.map(notzettelFuer),
+		naechsteVersionen: naechsteVersionen(alle, offene, jetzt)
 	};
 }
 
@@ -38,12 +45,20 @@ export function aktiveBestellung(jetzt: Date) {
 	return null;
 }
 
-function dranLesen(aktive: Bestellung & { name: string }, jetzt: Date) {
+function dranLesen(aktive: AktiveBestellung, jetzt: Date) {
 	const { id, kuerzel, name, getraenk, bohneId, rezeptversionId, angetipptAm } = aktive;
 	const bestellte = rezeptversion(rezeptversionId);
 	const bohne = bohnenname(bohneId);
 	if (!bestellte || bohne === null) throw new Error(`Der Bestellung ${id} fehlt ihr Rezept`);
-	const { dosis, ertrag, temperatur } = bestellte;
+	const { nummer, dosis, ertrag, temperatur } = bestellte;
+	const uebertragung = uebertragungVon(aktive);
+	const mahlgrad = mahlgradLesen(aktive, bestellte);
+	const istBereit = uebertragung === 'aktiv' || uebertragung === 'ohne-uebertragen';
+	const eingetragener = istBereit ? eingetragenerMahlgrad(mahlgrad) : null;
+	const angaben: Shotangaben | null =
+		eingetragener === null
+			? null
+			: { ...shotangaben(aktive, bestellte, eingetragener), vergleich: null };
 	return {
 		id,
 		kuerzel,
@@ -52,14 +67,17 @@ function dranLesen(aktive: Bestellung & { name: string }, jetzt: Date) {
 		bohne,
 		bohneId,
 		rezeptversionId,
-		uebertragung: uebertragungVon(aktive),
+		nummer,
+		uebertragung,
 		aufDerMaschine: aufDerMaschine(aktive),
+		schreibenIstOffen: zuletztAufgespielt(aktive)?.schreibenIstOffen ?? false,
 		freiIn: freiIn(angetipptAm, jetzt),
-		mahlgrad: mahlgradLesen(aktive, bestellte),
+		mahlgrad,
 		dosis,
 		ertrag,
 		temperatur,
 		startquelle: startquelle(bestellte, jetzt),
-		muehle: muehleLesen(aktive, bestellte)
+		muehle: muehleLesen(aktive, bestellte),
+		angaben
 	};
 }
