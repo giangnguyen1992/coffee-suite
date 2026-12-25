@@ -4,7 +4,7 @@ set -euo pipefail
 NAME=${1:-bohnzo-probe}
 BAU=$NAME-bau
 NACHBAR=$NAME-nachbar
-FAELLE=(image grenzen reihe migration absturz stumm erster kopien stand abbruch)
+FAELLE=(image grenzen reihe migration absturz stumm erster kopien stand abbruch haertung)
 
 cd "$(git rev-parse --show-toplevel)"
 QUELLE=$PWD
@@ -432,6 +432,33 @@ fall_abbruch() {
 		sleep 1
 	done
 	echo 'AK19 Ein abgebrochener Aufruf läuft zu Ende, ein zweiter währenddessen lehnt ab'
+}
+
+fall_haertung() {
+	server_aufsetzen haertung "$GRUND"
+	deploy "$GRUND"
+	gleich 'Was die App beschreiben kann' "$(docker exec "$APP" find / -xdev ! -type l -writable 2>/dev/null)" /app/daten
+	gleich 'Capabilities und NoNewPrivs' \
+		"$(docker exec "$APP" cat /proc/1/status | sed -nE 's/^(Cap.*|NoNewPrivs):\s*//p' | sort --unique | xargs)" '0000000000000000 1'
+	gleich 'Speicher, Swap und Prozesse' "$(docker exec "$APP" cat /sys/fs/cgroup/{memory.max,memory.swap.max,pids.max} | xargs)" '1073741824 0 256'
+
+	gleich 'Die Zeilen einer großen Sortierung' "$(in_app "
+		const zahlen = 'WITH RECURSIVE zahl(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM zahl WHERE n < 300000)';
+		console.log(db.prepare(zahlen + ' SELECT n, randomblob(100) AS inhalt FROM zahl ORDER BY inhalt').all().length)")" 300000
+
+	tar -c package.json src/lib/bildgrenzen.ts src/lib/server/bohnenkatalog/bildVorbereiten.ts |
+		docker exec --interactive "$APP" tar -x -C /app/daten
+	gleich 'Ein gedrehtes Foto mit 50 Megapixeln' "$(in_app "
+		import sharp from 'sharp';
+		import { HOECHSTENS_PIXEL } from '/app/daten/src/lib/bildgrenzen.ts';
+		import { bildVorbereiten } from '/app/daten/src/lib/server/bohnenkatalog/bildVorbereiten.ts';
+		const quer = { width: 10000, height: HOECHSTENS_PIXEL / 10000, channels: 3, background: 'sienna' };
+		const foto = await sharp({ create: quer }).withMetadata({ orientation: 6 }).png().toBuffer();
+		const { ergebnis, bild } = await bildVorbereiten(foto);
+		const { width, height } = await sharp(bild.bytes).metadata();
+		console.log(ergebnis, width, height)")" 'bereit 500 1000'
+	laeuft "$GRUND"
+	echo 'Beschreibbar ist nur /app/daten, keine Rechte, 1 GB ohne Swap, 256 Prozesse, SQLite und sharp kommen damit aus'
 }
 
 [[ $NAME =~ ^[a-z0-9][a-z0-9-]*$ ]] || verstoss 'Der Name besteht aus a bis z, 0 bis 9 und „-“ und beginnt nicht mit „-“'
