@@ -3,8 +3,10 @@ import {
 	geoAzimuthalEqualArea,
 	geoCentroid,
 	geoDistance,
+	geoNaturalEarth1,
 	geoPath,
-	type GeoContext
+	type GeoContext,
+	type GeoProjection
 } from 'd3-geo';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { merge } from 'topojson-client';
@@ -15,11 +17,37 @@ type Punkt = [x: number, y: number];
 type Ring = Punkt[];
 
 const ZIEL = new URL('../src/lib/server/bohnenkatalog/umrisse.json', import.meta.url);
+const KARTENZIEL = new URL('../src/lib/server/bohnenkatalog/weltkarte.json', import.meta.url);
 const BLATT = 120;
 const RAND = 8;
 const PUNKTABSTAND = 2;
 const KLEINSTER_ANTEIL = 0.015;
 const WEITESTER_SPRUNG = 6 * (Math.PI / 180);
+const KARTENBREITE = 1000;
+const KARTENMITTE = 11;
+const KARTENPUNKTABSTAND = 1.2;
+const KLEINSTE_INSEL = 0.00008;
+const INSELRADIUS = 3;
+const INNEN = 0.6;
+const RASTER = 60;
+
+const STELLEN_VON_HAND: Partial<Record<string, Punkt>> = {
+	AQ: [11, -66],
+	BQ: [-68.3, 12.2],
+	BV: [3.4, -54.4],
+	CC: [96.8, -12.2],
+	CX: [105.6, -10.5],
+	GF: [-53.1, 4],
+	GI: [-5.4, 36.1],
+	GP: [-61.6, 16.2],
+	MQ: [-61, 14.7],
+	RE: [55.5, -21.1],
+	SJ: [16, 78.5],
+	TK: [-171.8, -9.2],
+	TV: [179.2, -8.5],
+	UM: [-160, 5.9],
+	YT: [45.2, -12.8]
+};
 
 const punkt = z.tuple([z.number(), z.number()]);
 const bogen = z.number().array();
@@ -44,11 +72,10 @@ const weltatlas = z.object({
 	})
 });
 
-const quelle = new URL(import.meta.resolve('world-atlas/countries-50m.json'));
-const welt = weltatlas.parse(JSON.parse(readFileSync(quelle, 'utf8')));
-const flaechen = Map.groupBy(welt.objects.countries.geometries, ({ id }) =>
-	id === undefined ? undefined : new Intl.Locale(`und-${id}`).region
-);
+type Welt = z.infer<typeof weltatlas>;
+type Gebiete = Parameters<typeof merge>[1];
+
+const [feineWelt, flaechen] = weltLesen('50m');
 
 const umrisse = LAENDER.flatMap(({ land, name, erdteil }) => {
 	const eigene = flaechen.get(land);
@@ -60,7 +87,106 @@ const umrisse = LAENDER.flatMap(({ land, name, erdteil }) => {
 writeFileSync(ZIEL, `${JSON.stringify(Object.fromEntries(umrisse), null, '\t')}\n`);
 console.log(`${umrisse.length} von ${LAENDER.length} Ländern haben einen Umriss`);
 
-function aussenringe(eigene: Parameters<typeof merge>[1]): Ring[] {
+const [grobeWelt, grobeFlaechen] = weltLesen('110m');
+const weltprojektion = geoNaturalEarth1()
+	.rotate([-KARTENMITTE, 0])
+	.precision(0)
+	.fitWidth(KARTENBREITE, { type: 'Sphere' });
+
+const landmasse = aussenringe(
+	[...grobeFlaechen].flatMap(([land, gebiete]) => (land === 'AQ' ? [] : gebiete)),
+	grobeWelt
+).filter((ring) => flaeche(ring) > KLEINSTE_INSEL);
+
+const laender = LAENDER.map(({ land, name, erdteil }) => {
+	const vonHand = STELLEN_VON_HAND[land];
+	const eigene = vonHand ? undefined : grobeFlaechen.get(land);
+	if (erdteil && !eigene) throw new Error(`Die Weltkarte führt ${name} nicht`);
+	if (eigene) {
+		const ringe = ohneFerneGebiete(aussenringe(eigene, grobeWelt));
+		const kasten = kastenUm(ringeZeichnen(ringe, weltprojektion, 0).flat());
+		return [land, { flaeche: aufDerKarte(ringe), stelle: mitteFinden(ringe), kasten }];
+	}
+	const kleine = flaechen.get(land);
+	if (!vonHand && !kleine) throw new Error(`${name} hat keine Stelle auf der Weltkarte`);
+	const stelle = vonHand
+		? alsStelle(weltprojektion(vonHand))
+		: mitteFinden(aussenringe(kleine ?? []).toSorted((a, b) => flaeche(b) - flaeche(a)));
+	const insel = [-INSELRADIUS, INSELRADIUS].map((r): Punkt => [stelle.x + r, stelle.y + r]);
+	return [land, { flaeche: null, stelle, kasten: kastenUm(insel) }];
+});
+
+const weltkarte = { landmasse: aufDerKarte(landmasse), laender: Object.fromEntries(laender) };
+writeFileSync(KARTENZIEL, `${JSON.stringify(weltkarte, null, '\t')}\n`);
+
+function weltLesen(massstab: '50m' | '110m') {
+	const quelle = new URL(import.meta.resolve(`world-atlas/countries-${massstab}.json`));
+	const welt = weltatlas.parse(JSON.parse(readFileSync(quelle, 'utf8')));
+	const flaechen = Map.groupBy(welt.objects.countries.geometries, ({ id }) =>
+		id === undefined ? undefined : new Intl.Locale(`und-${id}`).region
+	);
+	return [welt, flaechen] as const;
+}
+
+function aufDerKarte(ringe: Ring[]): string {
+	return ringeZeichnen(ringe, weltprojektion, KARTENPUNKTABSTAND).map(sparsamAbrunden).join('');
+}
+
+function mitteFinden([groesster]: Ring[]) {
+	if (!groesster) throw new Error('Ein Land ohne Fläche hat keine Mitte');
+	const [ring] = ringeZeichnen([groesster], weltprojektion, 0);
+	const schwerpunkt = weltprojektion(geoCentroid({ type: 'Polygon', coordinates: [groesster] }));
+	if (!ring || !schwerpunkt) return alsStelle(schwerpunkt);
+	const { links, oben, rechts, unten } = kastenUm(ring);
+	const gitter = Array.from({ length: RASTER ** 2 }, (_, i): Punkt => {
+		const [spalte, zeile] = [(i % RASTER) / RASTER, Math.floor(i / RASTER) / RASTER];
+		return [links + (rechts - links) * spalte, oben + (unten - oben) * zeile];
+	});
+	const innere = [schwerpunkt, ...gitter]
+		.map((punkt) => ({ punkt, tiefe: tiefeIn(ring, punkt) }))
+		.filter(({ tiefe }) => tiefe > 0);
+	const tiefste = Math.max(...innere.map(({ tiefe }) => tiefe));
+	const [mitte] = innere
+		.filter(({ tiefe }) => tiefe >= tiefste * INNEN)
+		.toSorted((a, b) => weite(a.punkt, schwerpunkt) - weite(b.punkt, schwerpunkt));
+	return alsStelle(mitte?.punkt ?? schwerpunkt);
+}
+
+function kastenUm(punkte: Punkt[]) {
+	const xs = punkte.map(([x]) => x);
+	const ys = punkte.map(([, y]) => y);
+	return {
+		links: Math.floor(Math.min(...xs)),
+		oben: Math.floor(Math.min(...ys)),
+		rechts: Math.ceil(Math.max(...xs)),
+		unten: Math.ceil(Math.max(...ys))
+	};
+}
+
+function tiefeIn(ring: Ring, [x, y]: Punkt): number {
+	let innen = false;
+	let naechste = Infinity;
+	ring.forEach(([ax, ay], i) => {
+		const [bx, by] = ring[(i + 1) % ring.length] ?? [ax, ay];
+		if (ay > y !== by > y && x < ax + ((y - ay) / (by - ay)) * (bx - ax)) innen = !innen;
+		const laenge = (bx - ax) ** 2 + (by - ay) ** 2;
+		const anteil = laenge && ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / laenge;
+		const t = Math.min(1, Math.max(0, anteil));
+		naechste = Math.min(naechste, weite([x, y], [ax + t * (bx - ax), ay + t * (by - ay)]));
+	});
+	return innen ? naechste : -naechste;
+}
+
+function weite(a: Punkt, b: Punkt): number {
+	return Math.hypot(a[0] - b[0], a[1] - b[1]);
+}
+
+function alsStelle(punkt: Punkt | null) {
+	if (!punkt) throw new Error('Die Stelle liegt nicht auf der Karte');
+	return { x: Number(punkt[0].toFixed(1)), y: Number(punkt[1].toFixed(1)) };
+}
+
+function aussenringe(eigene: Gebiete, welt: Welt = feineWelt): Ring[] {
 	return merge(welt, eigene).coordinates.map(([aussen]) => punkt.array().parse(aussen));
 }
 
@@ -103,6 +229,10 @@ function zeichnen(ringe: Ring[]): string {
 			],
 			geometrie
 		);
+	return ringeZeichnen(ringe, projektion, PUNKTABSTAND).map(abrunden).join('');
+}
+
+function ringeZeichnen(ringe: Ring[], projektion: GeoProjection, abstand: number): Ring[] {
 	const gezeichnete: Ring[] = [];
 	const stift: GeoContext = {
 		beginPath() {},
@@ -110,13 +240,19 @@ function zeichnen(ringe: Ring[]): string {
 		lineTo(x, y) {
 			const ring = gezeichnete.at(-1);
 			const letzter = ring?.at(-1);
-			if (letzter && Math.hypot(x - letzter[0], y - letzter[1]) > PUNKTABSTAND) ring?.push([x, y]);
+			if (letzter && Math.hypot(x - letzter[0], y - letzter[1]) > abstand) ring?.push([x, y]);
 		},
 		closePath() {},
 		arc() {}
 	};
-	geoPath(projektion, stift)(geometrie);
-	return gezeichnete.map(abrunden).join('');
+	geoPath(
+		projektion,
+		stift
+	)({
+		type: 'MultiPolygon',
+		coordinates: ringe.map((ring) => [ring])
+	});
+	return gezeichnete;
 }
 
 function abrunden(ring: Ring): string {
@@ -126,6 +262,31 @@ function abrunden(ring: Ring): string {
 	});
 	if (ring.length < 3) return '';
 	return `M${mitten.at(-1)}${ring.map((ecke, i) => `Q${stelle(ecke)} ${mitten[i]}`).join('')}Z`;
+}
+
+function sparsamAbrunden(ring: Ring): string {
+	if (ring.length < 3) return '';
+	const zehntel = ring.map(([x, y]): Punkt => [Math.round(x * 10), Math.round(y * 10)]);
+	const [letzte = [0, 0]] = zehntel.slice(-1);
+	const mitten = zehntel.map((ecke, i) =>
+		mitteZwischen(ecke, zehntel[i + 1] ?? zehntel[0] ?? ecke)
+	);
+	const anfang = mitteZwischen(letzte, zehntel[0] ?? letzte);
+	const kurven = zehntel.map((ecke, i) => {
+		const von = mitten[i - 1] ?? anfang;
+		return `q${schritt(von, ecke)} ${schritt(von, mitten[i] ?? ecke)}`;
+	});
+	return `M${schritt([0, 0], anfang)}${kurven.join('')}Z`.replaceAll(' -', '-');
+}
+
+function mitteZwischen(a: Punkt, b: Punkt): Punkt {
+	return [Math.round((a[0] + b[0]) / 2), Math.round((a[1] + b[1]) / 2)];
+}
+
+function schritt(von: Punkt, nach: Punkt): string {
+	return [nach[0] - von[0], nach[1] - von[1]]
+		.map((zehntel) => String(zehntel / 10).replace(/^(-?)0\./, '$1.'))
+		.join(' ');
 }
 
 function stelle([x, y]: Punkt): string {
