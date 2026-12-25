@@ -7,9 +7,10 @@ export type FrischerStand<Stand extends { gelesenUm: number } = { gelesenUm: num
 >;
 
 export function frischHalten<Stand extends { gelesenUm: number }>(
-	anfrage: RemoteQuery<Stand>,
+	quelle: RemoteQuery<Stand> | (() => RemoteQuery<Stand>),
 	erster: Stand
 ) {
+	const anfragen = () => (typeof quelle === 'function' ? quelle() : quelle);
 	let stand = $state.raw(erster);
 	let istFrisch = $state(true);
 	let beobachtet = $state(false);
@@ -30,8 +31,8 @@ export function frischHalten<Stand extends { gelesenUm: number }>(
 	}
 
 	function uebernehmen() {
-		const neuer = anfrage.current;
-		if (!istDa || !neuer) return;
+		const neuer = istDa ? anfragen().current : undefined;
+		if (!neuer) return;
 		if (neuer !== gesehener) angekommene++;
 		gesehener = neuer;
 		if (neuer.gelesenUm <= stand.gelesenUm) return;
@@ -57,9 +58,9 @@ export function frischHalten<Stand extends { gelesenUm: number }>(
 	}
 
 	async function auffrischen(): Promise<void> {
-		gesehener = anfrage.current ?? gesehener;
+		gesehener = anfragen().current ?? gesehener;
 		try {
-			const antwort = mitFrischemStand(() => anfrage.refresh());
+			const antwort = mitFrischemStand(() => anfragen().refresh());
 			beobachtet = true;
 			await antwort;
 		} catch (fehler) {
@@ -73,7 +74,9 @@ export function frischHalten<Stand extends { gelesenUm: number }>(
 	}
 
 	return {
-		anfrage,
+		get anfrage() {
+			return anfragen();
+		},
 		get stand() {
 			return stand;
 		},

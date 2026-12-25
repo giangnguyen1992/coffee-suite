@@ -13,6 +13,7 @@
 	import RezeptAktiv from '#lib/bausteine/RezeptAktiv.svelte';
 	import Ruhe from '#lib/bausteine/Ruhe.svelte';
 	import Uebernahmefrage from '#lib/bausteine/Uebernahmefrage.svelte';
+	import Uhrsymbol from '#lib/bausteine/Uhrsymbol.svelte';
 	import Zurueck from '#lib/bausteine/Zurueck.svelte';
 	import { vorraetige } from '#lib/bohnenkatalog.remote.ts';
 	import type { Figur } from '#lib/figuren.ts';
@@ -428,6 +429,12 @@
 								Bohnen
 							</span>
 						</Knopf>
+						<Knopf href="/verlauf" leise>
+							<span class="mit-symbol">
+								<Uhrsymbol />
+								Verlauf
+							</span>
+						</Knopf>
 					</div>
 				</div>
 			{/if}
@@ -588,6 +595,23 @@
 
 		.hinweis .bohnen {
 			grid-area: 1 / 2 / span 2;
+		}
+	}
+
+	.bohnen {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem;
+	}
+
+	@media (width < 700px) {
+		.ansage {
+			padding-top: 1.75rem;
+		}
+
+		.bohnen {
+			grid-column: 1 / -1;
+			justify-content: space-between;
 		}
 	}
 

@@ -1,0 +1,83 @@
+import { bohne } from './bohnenkatalog';
+import {
+	duell,
+	herausgenommene,
+	rezeptversion,
+	shot,
+	verlauf,
+	type Eintrag,
+	type Shot
+} from './rezeptbuch';
+
+export type Verlaufsstand = ReturnType<typeof verlaufsstand>;
+export type Kurzeintrag = Verlaufsstand['eintraege'][number];
+export type Shotdetails = NonNullable<ReturnType<typeof shotdetails>>;
+
+export function verlaufsstand(
+	{ kuerzel, hoechstens }: { kuerzel?: string; hoechstens: number },
+	jetzt: Date
+) {
+	const gelesene = verlauf({ kuerzel, hoechstens: hoechstens + 1 });
+	const bohnennamen = new Map<number, string>();
+	const verkuerzen = ({ bohneId, ...eintrag }: Eintrag) => {
+		const name = bohnennamen.get(bohneId) ?? bohnenname(bohneId);
+		bohnennamen.set(bohneId, name);
+		const { id, kuerzel, getraenk, zeitpunkt, ertrag, laufzeit, sekundenDisplay } = eintrag;
+		return { id, kuerzel, getraenk, zeitpunkt, ertrag, laufzeit, sekundenDisplay, bohne: name };
+	};
+	return {
+		eintraege: gelesene.slice(0, hoechstens).map(verkuerzen),
+		hatAeltere: gelesene.length > hoechstens,
+		herausgenommene: herausgenommene({ kuerzel }).map(verkuerzen),
+		jetzt,
+		gelesenUm: lesezeit()
+	};
+}
+
+export function shotdetails(id: string, jetzt: Date) {
+	const gesuchter = shot(id);
+	if (!gesuchter) return null;
+	const { kuerzel, getraenk, zeitpunkt, ertrag, laufzeit, sekundenDisplay } = gesuchter;
+	const { mahlgrad, keinShot, kurve } = gesuchter;
+	return {
+		id,
+		kuerzel,
+		getraenk,
+		zeitpunkt,
+		ertrag,
+		laufzeit,
+		sekundenDisplay,
+		mahlgrad,
+		keinShot,
+		kurve,
+		bohne: bohnenname(gesuchter.bohneId),
+		zielmenge: rezeptVon(gesuchter).ertrag,
+		druckverlauf: rezeptVon(gesuchter).druckverlauf,
+		vergleich: vergleichZu(id, jetzt),
+		jetzt,
+		gelesenUm: lesezeit()
+	};
+}
+
+function vergleichZu(id: string, jetzt: Date) {
+	const vergleichsShot = shot(duell(id, jetzt)?.vergleichsShotId ?? '');
+	if (!vergleichsShot?.kurve || vergleichsShot.keinShot) return null;
+	const { zeitpunkt, kurve } = vergleichsShot;
+	return { zeitpunkt, kurve, zielmenge: rezeptVon(vergleichsShot).ertrag };
+}
+
+function rezeptVon({ id, rezeptversionId }: Shot) {
+	const getrunkene = rezeptversion(rezeptversionId);
+	if (!getrunkene) throw new Error(`Dem Shot ${id} fehlt seine Rezeptversion`);
+	return getrunkene;
+}
+
+function bohnenname(id: number): string {
+	const gesuchte = bohne(id);
+	if (!gesuchte) throw new Error(`Die Bohne ${id} gibt es nicht`);
+	return gesuchte.name;
+}
+
+function lesezeit(): number {
+	return performance.timeOrigin + performance.now();
+}

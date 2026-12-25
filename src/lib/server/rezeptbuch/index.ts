@@ -51,6 +51,7 @@ export {
 	type Annahmeergebnis
 } from './tipp';
 export type { Tipp } from './tippfindung';
+export { korrekturSchema, type Korrektur } from './korrektur';
 export { shotAendern, type Shotaenderung } from './marken';
 export { zaehlenLassen } from './zaehlenLassen';
 export { herausgenommene, shot, verlauf, type Eintrag, type Shot } from './verlauf';

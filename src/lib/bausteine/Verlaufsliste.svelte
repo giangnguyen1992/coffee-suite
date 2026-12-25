@@ -1,0 +1,348 @@
+<script module lang="ts">
+	import { createContext } from 'svelte';
+	import type { FrischerStand } from '#lib/frischerStand.svelte.ts';
+	import type { Verlaufsstand } from '#lib/server/verlaufsstand.ts';
+
+	const [verlaufHolen, verlaufSetzen] = createContext<{
+		readonly frisch: FrischerStand<Verlaufsstand>;
+	}>();
+
+	export { verlaufHolen };
+</script>
+
+<script lang="ts">
+	import { tick, untrack, type Snippet } from 'svelte';
+	import { afterNavigate } from '$app/navigation';
+	import { page } from '$app/state';
+	import { tagesname, uhrzeit } from '#lib/datum.ts';
+	import { frischHalten } from '#lib/frischerStand.svelte.ts';
+	import { GETRAENKE } from '#lib/getraenke.ts';
+	import { KEINE_ANTWORT } from '#lib/getraenkweg.svelte.ts';
+	import type { Person } from '#lib/server/rezeptbuch/index.ts';
+	import type { Kurzeintrag } from '#lib/server/verlaufsstand.ts';
+	import { verlaufsliste } from '#lib/verlauf.remote.ts';
+	import { verlaufsadresse } from '#lib/verlaufsadresse.ts';
+	import FigurBild from './Figur.svelte';
+	import Knopf from './Knopf.svelte';
+
+	type Trinkende = Pick<Person, 'kuerzel' | 'name' | 'figur'>;
+	type Props = { personen: Trinkende[]; person: Trinkende | undefined; children: Snippet };
+	type Nachladen = { status: 'ruht'; meldung?: string } | { status: 'laeuft' };
+
+	let { personen, person, children }: Props = $props();
+
+	const JE_SEITE = 50;
+	const zahl = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
+
+	const uid = $props.id();
+	const direktGeoeffneter = untrack(() => page.params.shotId);
+	verlaufSetzen({
+		get frisch() {
+			return frisch;
+		}
+	});
+
+	let hoechstens = $state(JE_SEITE);
+	const anfrage = $derived(verlaufsliste({ kuerzel: person?.kuerzel, hoechstens }));
+	const kommtAusDemSpeicher = untrack(() => anfrage.ready);
+	const frisch = frischHalten(() => anfrage, await untrack(() => anfrage));
+
+	let liste: HTMLElement;
+	let rechts: HTMLElement;
+	let nachladen = $state.raw<Nachladen>({ status: 'ruht' });
+
+	const stand = $derived(frisch.stand);
+	const tage = $derived(Map.groupBy(stand.eintraege, tagVon));
+
+	afterNavigate(({ from, to, type }) => {
+		if (!from) return;
+		if (to?.params?.shotId) {
+			if (type !== 'popstate') detailsOben();
+			return;
+		}
+		const istSelbeListe = personIn(from.url) === personIn(to?.url);
+		const geschlossener = istSelbeListe ? from.params?.shotId : undefined;
+		if (geschlossener || kommtAusDemSpeicher) void frisch.auffrischen();
+		if (geschlossener) void eintragZeigen(geschlossener);
+	});
+
+	function personIn(adresse: URL | null | undefined): string | null | undefined {
+		return adresse?.searchParams.get('person');
+	}
+
+	function tagVon({ zeitpunkt }: Kurzeintrag): string {
+		return tagesname(zeitpunkt, stand.jetzt);
+	}
+
+	function werteVon({ ertrag, laufzeit, sekundenDisplay }: Kurzeintrag): string {
+		const gramm = ertrag === null ? undefined : `${zahl.format(ertrag)} g`;
+		if (laufzeit !== null) {
+			return [gramm, `${zahl.format(laufzeit)} s`].filter(Boolean).join(' in ');
+		}
+		const display =
+			sekundenDisplay === null ? undefined : `${zahl.format(sekundenDisplay)} s am Display`;
+		return [gramm, display].filter(Boolean).join(', ') || 'ohne Werte';
+	}
+
+	function detailsOben() {
+		rechts.scrollTop = 0;
+		if (!liste.checkVisibility()) scrollTo(0, 0);
+	}
+
+	async function eintragZeigen(shotId: string) {
+		if (document.activeElement !== document.body) return;
+		let eintrag = document.getElementById(`shot-${shotId}`);
+		while (!eintrag && shotId !== direktGeoeffneter && stand.hatAeltere) {
+			if (!(await mehrLaden())) return;
+			await tick();
+			if (page.params.shotId) return;
+			eintrag = document.getElementById(`shot-${shotId}`);
+		}
+		const zugeklappter = eintrag?.closest('details');
+		if (zugeklappter) zugeklappter.open = true;
+		eintrag?.focus({ preventScroll: true });
+		eintrag?.scrollIntoView({ block: 'nearest' });
+	}
+
+	async function mehrLaden(): Promise<boolean> {
+		hoechstens += JE_SEITE;
+		await frisch.auffrischen();
+		if (!frisch.istFrisch) hoechstens -= JE_SEITE;
+		return frisch.istDa && frisch.istFrisch;
+	}
+
+	async function aeltereZeigen() {
+		if (nachladen.status === 'laeuft') return;
+		nachladen = { status: 'laeuft' };
+		const letzter = stand.eintraege.length;
+		const hatGeklappt = await mehrLaden();
+		if (!frisch.istDa) return;
+		nachladen = { status: 'ruht', meldung: hatGeklappt ? undefined : KEINE_ANTWORT };
+		await tick();
+		const naechster = stand.eintraege[letzter];
+		if (naechster) document.getElementById(`shot-${naechster.id}`)?.focus({ preventScroll: true });
+	}
+</script>
+
+<svelte:document
+	onvisibilitychange={() => {
+		if (document.visibilityState === 'visible') void frisch.auffrischen();
+	}}
+/>
+
+<div
+	class={['liste', { verdeckt: page.params.shotId }]}
+	{@attach (element: HTMLElement) => {
+		liste = element;
+	}}
+>
+	{#each tage as [tag, eintraege], i (tag)}
+		<section aria-labelledby="{uid}-{i}">
+			<h2 id="{uid}-{i}">{tag}</h2>
+			<ul>
+				{#each eintraege as eintrag (eintrag.id)}{@render zeile(eintrag)}{/each}
+			</ul>
+		</section>
+	{:else}
+		<p>{person ? `Von ${person.name} steht hier kein Shot.` : 'Hier steht noch kein Shot.'}</p>
+	{/each}
+	{#if stand.hatAeltere}
+		<div>
+			<Knopf klein leise gesperrt={nachladen.status === 'laeuft'} onclick={aeltereZeigen}>
+				Ältere zeigen
+			</Knopf>
+		</div>
+	{/if}
+	<div class="meldung" role="status">
+		{#if nachladen.status === 'ruht' && nachladen.meldung}<p>{nachladen.meldung}</p>{/if}
+	</div>
+	{#if stand.herausgenommene.length > 0}
+		<details>
+			<summary>Herausgenommen ({stand.herausgenommene.length})</summary>
+			<ul>
+				{#each stand.herausgenommene as eintrag (eintrag.id)}{@render zeile(eintrag, true)}{/each}
+			</ul>
+		</details>
+	{/if}
+</div>
+<div
+	class="rechts"
+	{@attach (element: HTMLElement) => {
+		rechts = element;
+	}}
+>
+	{@render children()}
+</div>
+
+{#snippet zeile(eintrag: Kurzeintrag, mitTag = false)}
+	{const trinkende = $derived(personen.find(({ kuerzel }) => kuerzel === eintrag.kuerzel))}
+	<li>
+		<a
+			id="shot-{eintrag.id}"
+			href={verlaufsadresse(person?.kuerzel, eintrag.id)}
+			aria-current={eintrag.id === page.params.shotId ? 'page' : undefined}
+			data-sveltekit-reset="false"
+		>
+			<span class="figurplatz">
+				{#if trinkende?.figur}<FigurBild figur={trinkende.figur} />{/if}
+			</span>
+			<span class="text">
+				<b>{GETRAENKE[eintrag.getraenk]}<span class="wort">, {trinkende?.name}</span></b>
+				<span>
+					{#if mitTag}{tagVon(eintrag)},{/if}
+					{uhrzeit(eintrag.zeitpunkt)}, {eintrag.bohne}, {werteVon(eintrag)}
+				</span>
+			</span>
+		</a>
+	</li>
+{/snippet}
+
+<style>
+	.liste {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		align-content: start;
+		gap: 1.5rem;
+		min-width: 0;
+
+		& :global(:is(.haltung, .lid)) {
+			animation: none;
+		}
+	}
+
+	h2,
+	summary {
+		margin: 0 0 0.375rem;
+		font: 700 clamp(1.375rem, 1.2rem + 0.8vw, 1.75rem) / 1.1 var(--kopf);
+	}
+
+	ul {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	a {
+		display: flex;
+		align-items: center;
+		gap: 1rem;
+		min-height: 4.75rem;
+		padding: 0.5rem 1rem;
+		border-radius: 1.5rem;
+		color: inherit;
+		text-decoration: none;
+		scroll-margin: 2rem;
+		touch-action: manipulation;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	a:focus-visible {
+		outline-offset: -0.3125rem;
+	}
+
+	a:is([aria-current], :active) {
+		--glieder: var(--auf-tafel);
+		background: var(--tafel);
+		color: var(--auf-tafel);
+	}
+
+	.figurplatz {
+		flex: none;
+		width: 3rem;
+	}
+
+	.text {
+		display: grid;
+		min-width: 0;
+		overflow-wrap: anywhere;
+
+		& b {
+			font-size: 1.1em;
+			font-weight: 800;
+		}
+
+		& > span {
+			font-size: 0.9em;
+		}
+	}
+
+	.wort {
+		position: absolute;
+		overflow: hidden;
+		width: 1px;
+		height: 1px;
+		clip-path: inset(50%);
+	}
+
+	.meldung:empty {
+		display: none;
+	}
+
+	.meldung p {
+		width: fit-content;
+		padding: 0.375rem 1rem;
+		border-radius: 1rem;
+		background: var(--haupt);
+		color: var(--auf-haupt);
+	}
+
+	summary {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		width: fit-content;
+		min-height: 3rem;
+		list-style: none;
+		cursor: pointer;
+		touch-action: manipulation;
+
+		&::-webkit-details-marker {
+			display: none;
+		}
+
+		&::before {
+			content: '';
+			width: 0.5em;
+			height: 0.5em;
+			margin-inline: 0.125em 0.25em;
+			border: solid currentColor;
+			border-width: 0 0.16em 0.16em 0;
+			rotate: -45deg;
+		}
+	}
+
+	details[open] > summary::before {
+		rotate: 45deg;
+	}
+
+	summary:focus-visible {
+		outline: 0.3125rem solid var(--tinte);
+		outline-offset: 0.25rem;
+	}
+
+	.rechts {
+		min-width: 0;
+	}
+
+	@media (width < 1000px) {
+		.verdeckt {
+			display: none;
+		}
+	}
+
+	@media (width >= 1000px) {
+		.liste {
+			grid-area: 3 / 1;
+		}
+
+		.rechts {
+			grid-area: 2 / 2 / span 2;
+			position: sticky;
+			top: 1.5rem;
+			align-self: start;
+			max-height: calc(100dvh - 3rem);
+			overflow-y: auto;
+			border-radius: 2.25rem;
+		}
+	}
+</style>

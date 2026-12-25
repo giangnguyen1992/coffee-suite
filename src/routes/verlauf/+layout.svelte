@@ -1,0 +1,109 @@
+<script lang="ts">
+	import { page } from '$app/state';
+	import FigurBild from '#lib/bausteine/Figur.svelte';
+	import Verlaufsliste from '#lib/bausteine/Verlaufsliste.svelte';
+	import Zurueck from '#lib/bausteine/Zurueck.svelte';
+	import { verlaufsadresse } from '#lib/verlaufsadresse.ts';
+	import type { LayoutProps } from './$types';
+
+	let { data, children }: LayoutProps = $props();
+
+	const gewaehlte = $derived(
+		data.personen.find(({ kuerzel }) => kuerzel === page.url.searchParams.get('person'))
+	);
+</script>
+
+<div class={['verlauf', { offen: page.params.shotId }]}>
+	<header>
+		<Zurueck href="/">Start</Zurueck>
+		<h1>Verlauf</h1>
+	</header>
+	<nav aria-label="Shots von" data-sveltekit-reset="false">
+		<a href={verlaufsadresse(undefined)} aria-current={gewaehlte ? undefined : 'page'}>Alle</a>
+		{#each data.personen as { kuerzel, name, figur } (kuerzel)}
+			<a
+				href={verlaufsadresse(kuerzel)}
+				aria-current={kuerzel === gewaehlte?.kuerzel ? 'page' : undefined}
+			>
+				{#if figur}<FigurBild {figur} />{/if}
+				{name}
+			</a>
+		{/each}
+	</nav>
+	{#key gewaehlte?.kuerzel}
+		<Verlaufsliste personen={data.personen} person={gewaehlte}>{@render children()}</Verlaufsliste>
+	{/key}
+</div>
+
+<style>
+	.verlauf {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		align-content: start;
+		gap: 1.25rem;
+		min-width: 0;
+		padding: 1.5rem var(--rand) 4rem;
+	}
+
+	header {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem clamp(1rem, 0.2rem + 3.3vw, 3rem);
+	}
+
+	nav {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+
+		& :global(.figur) {
+			height: 2rem;
+		}
+
+		& :global(:is(.haltung, .lid)) {
+			animation: none;
+		}
+	}
+
+	nav a {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-height: 3.25rem;
+		padding: 0 1.125rem;
+		border: 0.125rem solid color-mix(in oklab, var(--tinte), transparent 50%);
+		border-radius: 3rem;
+		color: inherit;
+		font-weight: 800;
+		text-decoration: none;
+		touch-action: manipulation;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	[aria-current] {
+		--glieder: var(--grund);
+		border-color: var(--tinte);
+		background: var(--tinte);
+		color: var(--grund);
+	}
+
+	@media (width < 1000px) {
+		.offen > :is(header, nav) {
+			display: none;
+		}
+	}
+
+	@media (width >= 1000px) {
+		.verlauf {
+			grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+			grid-template-rows: auto auto 1fr;
+			column-gap: 2.25rem;
+			padding-bottom: 1.5rem;
+		}
+
+		header {
+			grid-column: 1 / -1;
+		}
+	}
+</style>
