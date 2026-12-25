@@ -17,7 +17,7 @@ export const BEISPIELSTAENDE = [
 		heute:
 			'Giang ist die Bohne, Helena der Milchtropfen. Von Nordlicht ist eine neue Packung offen, ' +
 			'noch nicht eingemahlen: Sie steht wieder auf 21, die vorige war zuletzt bei 20. ' +
-			'Kiruna liegt im Schrank.',
+			'Giangs jüngster Flat White hat eine Kurve. Kiruna liegt im Schrank.',
 		spaeter: 'Mitrücken steht an.'
 	},
 	{

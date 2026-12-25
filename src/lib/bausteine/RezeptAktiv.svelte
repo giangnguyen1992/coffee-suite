@@ -2,14 +2,31 @@
 	import { GETRAENKE } from '#lib/getraenke.ts';
 	import type { Person } from '#lib/server/rezeptbuch/index.ts';
 	import type { Dran, Startquelle } from '#lib/server/theke/index.ts';
+	import { waageHolen } from '#lib/waage/waage.svelte.ts';
 	import Buehne from './Buehne.svelte';
 	import FigurBild from './Figur.svelte';
 	import Gefaess from './Gefaess.svelte';
 	import Zurueck from './Zurueck.svelte';
 
-	let { figur, dran }: { figur: NonNullable<Person['figur']>; dran: Dran } = $props();
+	type Props = { figur: NonNullable<Person['figur']>; dran: Dran; shotLaeuft: boolean };
+
+	let { figur, dran, shotLaeuft }: Props = $props();
 
 	const zahlen = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
+	const waage = waageHolen();
+
+	const ansage = $derived.by(() => {
+		if (shotLaeuft) return 'Shot läuft';
+		if (!kenntMahlgrad(dran.mahlgrad)) return 'Ohne Mahlgrad zeichne ich den Shot nicht auf.';
+		const vonSelbst =
+			waage.zustand.verbindung === 'verbunden' ? ' Die Waage merkt es von selbst.' : '';
+		return `Mahlen, einspannen, an der Maschine starten.${vonSelbst}`;
+	});
+
+	function kenntMahlgrad(mahlgrad: Dran['mahlgrad']): boolean {
+		if (mahlgrad.art === 'packung-leer') return mahlgrad.wert !== null;
+		return mahlgrad.art === 'eingetragen';
+	}
 
 	function statt(mahlgrad: Exclude<Dran['mahlgrad'], { art: 'eingetragen' }>): string {
 		switch (mahlgrad.art) {
@@ -76,7 +93,7 @@
 		</div>
 	{/snippet}
 	{#snippet band()}
-		<p role="status">Mahlen, einspannen, an der Maschine starten.</p>
+		<p role="status">{ansage}</p>
 	{/snippet}
 </Buehne>
 

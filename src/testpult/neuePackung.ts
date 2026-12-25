@@ -28,6 +28,7 @@ const KIRUNA: Angaben = {
 	pastellfarbe: 'rosa'
 };
 const TAG = 24 * 60 * 60 * 1000;
+const JUENGSTER = 14;
 const GIANG = { kuerzel: 'G', getraenk: 'flat-white' } as const;
 
 export function neuePackungAnlegen(jetzt: Date): void {
@@ -47,6 +48,14 @@ export function neuePackungAnlegen(jetzt: Date): void {
 		packungId,
 		andere: [{ packungId: vorige, istLeer: true }],
 		jetzt: vorTagen(1)
+	});
+}
+
+function kurveMit(ertrag: number, laufzeit: number): [number, number][] {
+	const [davor, versiegt, danach] = [10, 0.3, 6];
+	return Array.from({ length: (davor + laufzeit + danach) * 10 }, (_, stelle) => {
+		const anteil = Math.min(1, (stelle / 10 - davor) / (laufzeit + versiegt));
+		return [stelle * 100, anteil < 0 ? 0 : Math.max(3, Math.round(ertrag * 10 * anteil))];
 	});
 }
 
@@ -83,7 +92,7 @@ function einmahlenUndMitruecken(
 			laufzeit,
 			sekundenDisplay: laufzeit + 8,
 			werteVon: 'hand',
-			kurve: null,
+			kurve: tage === JUENGSTER ? kurveMit(36, laufzeit) : null,
 			quelle: 'app',
 			jetzt: vorTagen(tage)
 		});
@@ -110,6 +119,6 @@ function einmahlenUndMitruecken(
 	trinken(24, 28, id);
 	antworten('passt-so', 24);
 	trinken(15, 20);
-	trinken(14, 20);
+	trinken(JUENGSTER, 20);
 	antworten('annehmen', 14);
 }

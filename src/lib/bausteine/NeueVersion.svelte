@@ -1,14 +1,18 @@
 <script lang="ts">
 	import { updated } from '$app/state';
 	import Knopf from './Knopf.svelte';
+
+	let { wartet }: { wartet: boolean } = $props();
+
+	const istDa = $derived(updated.current && !wartet);
 </script>
 
 <div class="platz">
-	<div class={{ toast: updated.current }}>
+	<div class={{ toast: istDa }}>
 		<div role="status">
-			{#if updated.current}<p>Neue Version</p>{/if}
+			{#if istDa}<p>Neue Version</p>{/if}
 		</div>
-		{#if updated.current}
+		{#if istDa}
 			<Knopf onclick={() => location.reload()}>Neu laden</Knopf>
 		{/if}
 	</div>

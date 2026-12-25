@@ -3,12 +3,11 @@
 	import Knopf from '#lib/bausteine/Knopf.svelte';
 	import Patzer from '#lib/bausteine/Patzer.svelte';
 	import ServerFehler from '#lib/bausteine/ServerFehler.svelte';
-
-	const neuLaden = () => location.reload();
+	import { neuLaden } from '#lib/gesperrt.ts';
 </script>
 
 {#if page.status === 401}
-	<div {@attach neuLaden}></div>
+	<div {@attach () => void neuLaden()}></div>
 {:else if page.status >= 500}
 	<ServerFehler />
 {:else}

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import Auswahl from '#lib/bausteine/Auswahl.svelte';
@@ -26,12 +26,16 @@
 		rezeptadresse
 	} from '#lib/getraenkweg.svelte.ts';
 	import { figurWaehlen } from '#lib/rezeptbuch.remote.ts';
+	import { laufenderShotHolen } from '#lib/shot/laufenderShot.svelte.ts';
 	import { stand } from '#lib/theke.remote.ts';
 	import { waageHolen } from '#lib/waage/waage.svelte.ts';
 
 	const RUHT_NACH = 3 * 60 * 1000;
 
+	const zahlen = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
+
 	const waage = waageHolen();
+	const shot = laufenderShotHolen();
 	const anfrage = stand();
 	const kommtAusDemSpeicher = anfrage.ready;
 	const bohnenanfrage = vorraetige();
@@ -46,11 +50,15 @@
 	let suchend = $state<string>();
 	let ruht = $state(false);
 	let letzterTipp = $state(performance.now());
+	let abgelaufener = $state.raw<typeof theke.stand>();
+	let warOffen = false;
 
 	const weg = $derived(getraenkweg.stand);
 	const personen = $derived(theke.stand.personen);
 	const offeneBohnen = $derived(theke.stand.offeneBohnen);
-	const dran = $derived(theke.stand.dran);
+	const shotIstVorbei = $derived(theke.stand === abgelaufener);
+	const shotLaeuft = $derived(theke.stand.shot !== null && !shotIstVorbei);
+	const dran = $derived(shotIstVorbei ? null : theke.stand.dran);
 	const gewaehlt = $derived(
 		personen.find(({ kuerzel, figur }) => figur && kuerzel === page.url.searchParams.get('person'))
 	);
@@ -79,7 +87,9 @@
 	const bildschirm = $derived(
 		[ruht ? 'ruhe' : bereit ? 'bereit' : 'start', gewaehlt?.kuerzel].join(' ')
 	);
-	const zeile = $derived.by(() => {
+	const zeile = $derived.by((): { text: string; href?: string } | undefined => {
+		if (shot.gespeicherter) return { text: gespeichert(shot.gespeicherter) };
+		if (shotLaeuft) return { text: 'Shot läuft' };
 		if (wechselnde) return huepftGerade(wechselnde);
 		if (!theke.istFrisch || !dran) return;
 		if (aktives) {
@@ -92,8 +102,10 @@
 	});
 	const ansage = $derived.by(() => {
 		if (gedrueckt) return 'Rezept hüpft auf die Maschine …';
+		const { meldung, nurBeimShot } = weg.status === 'ruht' ? weg : {};
+		if (shotLaeuft) return (nurBeimShot && meldung) || 'Shot läuft';
 		if (offeneBohnen.length === 0) return 'Mach erst eine Packung auf';
-		if (weg.status === 'ruht' && weg.meldung) return weg.meldung;
+		if (meldung && !nurBeimShot) return meldung;
 		if (!theke.istFrisch) return KEINE_ANTWORT;
 		const andere = dran && dran.kuerzel !== gewaehlt?.kuerzel ? `${dran.name} ist dran. ` : '';
 		return `${andere}Tipp dein Getränk an`;
@@ -102,6 +114,8 @@
 	$effect(bildschirmWechseln);
 	$effect(verlorenenFokusSuchen);
 	$effect(zurRuheKommen);
+	$effect(shotAblaufenLassen);
+	$effect(aufEigenenShotAchten);
 
 	beforeNavigate(() => {
 		figurenMerken();
@@ -120,6 +134,37 @@
 	function huepftGerade({ kuerzel, name }: { kuerzel: string; name: string }) {
 		const text = `${name} ist dran, das Rezept hüpft gerade auf die Maschine`;
 		return { text, href: personenadresse(kuerzel) };
+	}
+
+	function gespeichert({ ertrag, laufzeit }: { ertrag: number; laufzeit: number }): string {
+		return `Shot gespeichert: ${zahlen.format(ertrag)} g in ${zahlen.format(laufzeit)} s`;
+	}
+
+	function shotAblaufenLassen() {
+		const dieser = theke.stand;
+		if (!dieser.shot) return;
+		const vergangen = performance.now() - theke.uebernommenUm;
+		const wecker = setTimeout(() => {
+			abgelaufener = dieser;
+		}, dieser.shot.giltNoch - vergangen);
+		return () => clearTimeout(wecker);
+	}
+
+	function aufEigenenShotAchten() {
+		const istZu = shot.bildschirm.status === 'zu';
+		untrack(() => {
+			if (istZu !== warOffen) return;
+			warOffen = !istZu;
+			if (istZu) void nachDemShot();
+			else if (ruht) wachBleiben();
+		});
+	}
+
+	async function nachDemShot() {
+		letzterTipp = performance.now();
+		void theke.auffrischen();
+		await tick();
+		if (document.activeElement === document.body) ueberschriftFokussieren();
 	}
 
 	function figurenMerken() {
@@ -153,7 +198,7 @@
 	}
 
 	function zurRuheKommen() {
-		if (ruht || weg.status === 'laeuft') return;
+		if (ruht || weg.status === 'laeuft' || shot.beschaeftigt || shotLaeuft) return;
 		const freiAb = dran ? theke.uebernommenUm + dran.freiIn : 0;
 		const ruhtAb = Math.max(letzterTipp + RUHT_NACH, freiAb);
 		const wecker = setTimeout(() => void einschlafen(), ruhtAb - performance.now());
@@ -248,7 +293,7 @@
 			}}
 		></div>
 		{#if bereit && gewaehlt?.figur}
-			<RezeptAktiv figur={gewaehlt.figur} dran={bereit} />
+			<RezeptAktiv figur={gewaehlt.figur} dran={bereit} {shotLaeuft} />
 		{:else}
 			{@render start()}
 		{/if}
@@ -368,7 +413,9 @@
 				<p class="hinweis" role="status">{ansage}</p>
 			{:else}
 				<div class={['ansage', { hinweis: zeile }]}>
-					{#if zeile}
+					{#if zeile && !zeile.href}
+						<p class="zeile" role="status">{zeile.text}</p>
+					{:else if zeile}
 						<a class="zeile" href={zeile.href} onclick={() => void theke.auffrischen()}>
 							{zeile.text}
 						</a>

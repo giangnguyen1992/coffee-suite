@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { neuLaden } from '#lib/gesperrt.ts';
 	import Knopf from './Knopf.svelte';
 	import Patzer from './Patzer.svelte';
 
@@ -20,7 +21,7 @@
 
 	async function versuchen() {
 		const antwortet = await serverAntwortet();
-		if (antwortet) location.reload();
+		if (antwortet) await neuLaden();
 		return antwortet;
 	}
 
