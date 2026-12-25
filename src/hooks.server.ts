@@ -14,6 +14,8 @@ import {
 } from '#lib/server/umgebung.ts';
 import { istFreigeschaltet, zielLesen } from '#lib/server/zugang/index.ts';
 
+const HOECHSTENS_BYTE = 4096;
+
 export const init: ServerInit = async () => {
 	haushaltspasswortLesen();
 	cookieSchluesselLesen();
@@ -43,7 +45,10 @@ export const handle: Handle = ({ event, resolve }) => {
 
 	if (event.isRemoteRequest) return new Response(null, { status: 401 });
 	const istOffen = route.id === '/passwort' || route.id === '/healthz';
-	if (istOffen && !hatRemoteForm) return resolve(event);
+	const nenntAktion = [...url.searchParams.keys()].some((name) => name.startsWith('/'));
+	if (istOffen && !nenntAktion) {
+		return istZuGross(request) ? new Response(null, { status: 413 }) : resolve(event);
+	}
 	if (event.isDataRequest || istSeitenaufruf(request)) {
 		redirect(303, `/passwort?ziel=${encodeURIComponent(url.pathname + url.search)}`);
 	}
@@ -55,6 +60,11 @@ export const handleError: HandleServerError = ({ kind, error, event }) => {
 	console.error(error);
 	melden(error, { ort: event.route.id ?? event.url.pathname, methode: event.request.method });
 };
+
+function istZuGross({ body, headers }: Request): boolean {
+	const laenge = headers.get('content-length');
+	return laenge === null ? body !== null : Number(laenge) > HOECHSTENS_BYTE;
+}
 
 function istSeitenaufruf({ method, headers }: Request): boolean {
 	const willSeite = headers.get('accept')?.includes('text/html') ?? false;

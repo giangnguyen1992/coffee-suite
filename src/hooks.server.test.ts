@@ -9,12 +9,14 @@ type Anfrage = {
 	methode?: string;
 	accept?: string;
 	art?: 'daten' | 'remote';
+	laenge?: number;
+	body?: ReadableStream<Uint8Array>;
 };
 
 const seite = { accept: 'text/html,application/xhtml+xml,*/*;q=0.8' };
 const remote = { art: 'remote', methode: 'POST' } as const;
 
-const gesperrt: [string, Anfrage, string | 401][] = [
+const gesperrt: [string, Anfrage, string | 401, object?][] = [
 	['Start', { pfad: '/', route: '/', ...seite }, '/'],
 	['Start per HEAD', { pfad: '/', route: '/', methode: 'HEAD', ...seite }, '/'],
 	[
@@ -32,6 +34,12 @@ const gesperrt: [string, Anfrage, string | 401][] = [
 		'Remote-Form über /passwort',
 		{ pfad: '/passwort?/remote=a%2Fsenden', route: '/passwort', methode: 'POST', ...seite },
 		401
+	],
+	[
+		'Aktion an /passwort',
+		{ pfad: '/passwort?ziel=%2F&/default', route: '/passwort', methode: 'POST', ...seite },
+		401,
+		{ status: 303, ort: '/' }
 	],
 	['Remote, Route /mcp', { pfad: '/mcp', route: '/mcp', ...remote }, 401],
 	[
@@ -58,7 +66,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 
 test('gesperrt kommt nur durch, was offen ist, auch mit MCP-Schlüssel, freigeschaltet alles', async () => {
-	for (const [name, anfrage, erwartet] of gesperrt) {
+	for (const [name, anfrage, erwartet, mitCookie = durchgelassen] of gesperrt) {
 		const antwort = await schicken(anfrage);
 		expect(await schicken(anfrage, { mitSchluessel: true }), name).toEqual(antwort);
 		if (erwartet === 401) {
@@ -69,7 +77,7 @@ test('gesperrt kommt nur durch, was offen ist, auch mit MCP-Schlüssel, freigesc
 				ort: `/passwort?ziel=${encodeURIComponent(erwartet)}`
 			});
 		}
-		expect(await schicken(anfrage, { mitCookie: true }), name).toEqual(durchgelassen);
+		expect(await schicken(anfrage, { mitCookie: true }), name).toEqual(mitCookie);
 	}
 
 	for (const [name, anfrage] of offen) {
@@ -81,6 +89,21 @@ test('gesperrt kommt nur durch, was offen ist, auch mit MCP-Schlüssel, freigesc
 		status: 303,
 		ort: '/bohnen/7?von=claude'
 	});
+});
+
+test('ohne Freischaltung nimmt /passwort höchstens 4096 angekündigte Byte, sonst kommt ungelesen 413', async () => {
+	const lesen = vi.fn();
+	const absenden = (angaben: Pick<Anfrage, 'laenge' | 'body'>) =>
+		schicken({ pfad: '/passwort', route: '/passwort', methode: 'POST', ...angaben });
+	const strom = () => new ReadableStream({ pull: lesen }, { highWaterMark: 0 });
+	const zuGross = { status: 413, inhalt: '' };
+
+	expect(await absenden({ laenge: 4096, body: strom() })).toEqual(durchgelassen);
+	expect(await absenden({ laenge: 4097, body: strom() })).toEqual(zuGross);
+	expect(await absenden({ laenge: 1_000_000, body: strom() })).toEqual(zuGross);
+	expect(await absenden({ body: strom() })).toEqual(zuGross);
+	expect(await absenden({})).toEqual(durchgelassen);
+	expect(lesen).not.toHaveBeenCalled();
 });
 
 const durchgelassen = { status: 200, inhalt: 'Kaffee' };
@@ -101,8 +124,11 @@ async function schicken(anfrage: Anfrage, { mitCookie = false, mitSchluessel = f
 			method: anfrage.methode ?? 'GET',
 			headers: {
 				accept: anfrage.accept ?? '*/*',
-				...(mitSchluessel && { authorization: `Bearer ${MCP_SCHLUESSEL}` })
-			}
+				...(mitSchluessel && { authorization: `Bearer ${MCP_SCHLUESSEL}` }),
+				...(anfrage.laenge && { 'content-length': String(anfrage.laenge) })
+			},
+			body: anfrage.body,
+			...(anfrage.body && { duplex: 'half' })
 		}),
 		route: { id: anfrage.route },
 		isDataRequest: anfrage.art === 'daten',
