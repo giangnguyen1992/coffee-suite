@@ -17,6 +17,7 @@ pnpm build                                            # bauen, nach build/
 pnpm start                                            # das gebaute Ergebnis starten, auf http://localhost:3000
 pnpm abgleich                                         # prüfen, ob die simulierte Fellow tut, was der Abgleich erwartet
 pnpm messen                                           # die vier Grenzwerte messen, dauert eine Minute
+pnpm umrisse                                          # die Umrisse der Länder neu zeichnen, aus Natural Earth
 ```
 
 ## Testpult
