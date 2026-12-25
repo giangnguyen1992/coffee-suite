@@ -5,14 +5,25 @@
 	import Schriftzug from '#lib/bausteine/Schriftzug.svelte';
 	import type { PageProps } from './$types';
 
-	const MELDUNGEN = {
-		falsch: 'Das war es nicht. Versuch es noch einmal.',
-		gesperrt: 'Zu oft falsch. In spätestens einer Minute geht es weiter.'
-	};
-
 	let { form }: PageProps = $props();
 
 	let laeuft = $state(false);
+
+	function meldung(ergebnis: NonNullable<PageProps['form']>): string {
+		switch (ergebnis.urteil) {
+			case 'falsch':
+				return 'Das war es nicht. Versuch es noch einmal.';
+			case 'unlesbar':
+				return 'Das kam nicht richtig an. Versuch es noch einmal.';
+			case 'gesperrt': {
+				const { minuten } = ergebnis;
+				const dauer = minuten === 1 ? 'einer Minute' : `${minuten} Minuten`;
+				return `Zu oft falsch. In spätestens ${dauer} geht es weiter.`;
+			}
+			default:
+				return ergebnis satisfies never;
+		}
+	}
 </script>
 
 <svelte:head>
@@ -47,7 +58,7 @@
 		<label for="passwort">Haushaltspasswort</label>
 		<div id="meldung" role="alert">
 			{#key form}
-				{#if form}<p class="meldung">{MELDUNGEN[form.urteil]}</p>{/if}
+				{#if form}<p class="meldung">{meldung(form)}</p>{/if}
 			{/key}
 		</div>
 		<input

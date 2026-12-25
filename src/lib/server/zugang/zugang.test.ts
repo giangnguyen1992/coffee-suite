@@ -1,42 +1,75 @@
+import { createTransport } from '@sentry/node';
 import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
+import { meldungenStarten } from '../meldung';
 import { freischalten, istFreigeschaltet, passwortPruefen } from './index';
 
-const SEKUNDE = 1000;
-const STUNDE = 3600 * SEKUNDE;
-const TAG = 24 * STUNDE;
+const MINUTE = 60 * 1000;
+const TAG = 24 * 60 * MINUTE;
 const START = Date.UTC(2026, 11, 24, 8);
 
 beforeEach(() => {
 	vi.stubEnv('HAUSHALTSPASSWORT', 'Bohnenkaffee');
 	vi.stubEnv('COOKIE_SCHLUESSEL', 'ein-erfundener-Schluessel-mit-ueber-32-Zeichen');
 });
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+	vi.unstubAllEnvs();
+	vi.restoreAllMocks();
+	meldungenStarten();
+});
 
-test('nach fünf falschen Eingaben ist 60 Sekunden Schluss, auch für die richtige', async () => {
-	const falschEingeben = (anzahl: number, jetzt: number) =>
-		Array.from({ length: anzahl }, () => passwortPruefen('Tee', jetzt));
+test('jede weitere Sperre dauert länger, bis das Passwort stimmt oder 24 Stunden Ruhe war', () => {
+	let uhr = START;
+	const falschEingeben = (anzahl: number) =>
+		Array.from({ length: anzahl }, () => passwortPruefen('Tee', uhr));
+	const viermalFalsch = Array(4).fill({ urteil: 'falsch' });
+	const sperren = (minuten: number) => {
+		expect(falschEingeben(5)).toEqual([...viermalFalsch, { urteil: 'gesperrt', minuten }]);
+		uhr += minuten * MINUTE;
+	};
 
-	expect(falschEingeben(4, START)).toEqual(Array(4).fill('falsch'));
-	expect(passwortPruefen('Tee', START)).toBe('gesperrt');
-	expect(passwortPruefen('Bohnenkaffee', START)).toBe('gesperrt');
-	expect(passwortPruefen('Bohnenkaffee', START + 59 * SEKUNDE)).toBe('gesperrt');
-	expect(passwortPruefen('Bohnenkaffee', START + 60 * SEKUNDE)).toBe('richtig');
+	for (const minuten of [1, 2, 4, 8, 15, 15]) {
+		sperren(minuten);
+		expect(passwortPruefen('Bohnenkaffee', uhr - 1)).toEqual({ urteil: 'gesperrt', minuten: 1 });
+	}
+	uhr += TAG - 1;
+	sperren(15);
+	expect(falschEingeben(4)).toEqual(viermalFalsch);
+	uhr += TAG;
+	expect(falschEingeben(1)).toEqual([{ urteil: 'gesperrt', minuten: 1 }]);
+	uhr += MINUTE;
 
-	const spaeter = START + STUNDE;
-	expect(falschEingeben(4, spaeter)).toEqual(Array(4).fill('falsch'));
-	expect(passwortPruefen('Bohnenkaffee', spaeter)).toBe('richtig');
-	expect(falschEingeben(4, spaeter)).toEqual(Array(4).fill('falsch'));
-	expect(passwortPruefen('Bohnenkaffee', spaeter)).toBe('richtig');
+	sperren(2);
+	expect(falschEingeben(4)).toEqual(viermalFalsch);
+	expect(passwortPruefen('Bohnenkaffee', uhr)).toEqual({ urteil: 'richtig' });
+	sperren(1);
+	sperren(2);
+	sperren(4);
+	uhr -= 2 * MINUTE;
+	expect(falschEingeben(1)).toEqual([{ urteil: 'gesperrt', minuten: 2 }]);
+	uhr -= 1;
+	expect(falschEingeben(1)).toEqual([{ urteil: 'gesperrt', minuten: 3 }]);
+});
 
-	const gleichzeitig = await Promise.all(
-		Array.from({ length: 10 }, async () => passwortPruefen('Tee', spaeter))
-	);
-	expect(gleichzeitig.filter((urteil) => urteil === 'falsch')).toHaveLength(4);
-	expect(gleichzeitig.filter((urteil) => urteil === 'gesperrt')).toHaveLength(6);
+test('von mehreren Sperren hintereinander wird nur die erste gemeldet, ohne Passwort und Eingabe', () => {
+	vi.stubEnv('SENTRY_DSN', 'https://d8f9e1a597f8@o45116.ingest.de.sentry.io/45116255');
+	const imLog = vi.spyOn(console, 'error').mockImplementation(() => {});
+	const senden = vi.fn(async (_anfrage: { body: unknown }) => ({ statusCode: 200 }));
+	meldungenStarten((optionen) => createTransport(optionen, senden));
+	let uhr = START + 30 * TAG;
+	const sperren = () => {
+		for (let versuch = 1; versuch <= 5; versuch++) passwortPruefen('Kräutertee', uhr);
+		uhr += 15 * MINUTE;
+	};
 
-	const nachDerPause = spaeter + 60 * SEKUNDE;
-	expect(falschEingeben(4, nachDerPause)).toEqual(Array(4).fill('falsch'));
-	expect(passwortPruefen('Bohnenkaffee', nachDerPause)).toBe('richtig');
+	for (let sperre = 1; sperre <= 3; sperre++) sperren();
+	expect(passwortPruefen('Bohnenkaffee', uhr)).toEqual({ urteil: 'richtig' });
+	sperren();
+
+	expect(imLog).toHaveBeenCalledOnce();
+	expect(senden).toHaveBeenCalledOnce();
+	const gemeldet = `${String(imLog.mock.lastCall)} ${String(senden.mock.lastCall?.[0].body)}`;
+	expect(gemeldet).toMatch(/(Fünf falsche Eingaben.*){2}/s);
+	expect(gemeldet).not.toMatch(/Kräutertee|Bohnenkaffee/);
 });
 
 test('das Cookie gilt 365 Tage, wird nach 24 Stunden erneuert und lässt sich nicht fälschen', () => {

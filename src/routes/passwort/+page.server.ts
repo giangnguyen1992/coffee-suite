@@ -10,9 +10,12 @@ export const load: PageServerLoad = ({ setHeaders }) => {
 
 export const actions = {
 	default: async ({ request, cookies, url }) => {
-		const eingabe = (await request.formData()).get('passwort');
-		const urteil = passwortPruefen(typeof eingabe === 'string' ? eingabe : '', Date.now());
-		if (urteil !== 'richtig') return fail(STATUS[urteil], { urteil });
+		const formular = await request.formData().catch(() => null);
+		if (!formular) return fail(400, { urteil: 'unlesbar' } as const);
+
+		const eingabe = formular.get('passwort');
+		const ergebnis = passwortPruefen(typeof eingabe === 'string' ? eingabe : '', Date.now());
+		if (ergebnis.urteil !== 'richtig') return fail(STATUS[ergebnis.urteil], ergebnis);
 
 		freischalten(cookies, Date.now());
 		redirect(303, zielLesen(url.searchParams.get('ziel')));
