@@ -2,12 +2,16 @@
 	import { tick, untrack } from 'svelte';
 	import { BILDFORMATE, HOECHSTENS_BYTES, ZU_GROSS } from '#lib/bildgrenzen.ts';
 	import { bildSpeichern, karte } from '#lib/bohnenkatalog.remote.ts';
+	import { frischHalten, karteFokussieren } from '#lib/frischerStand.svelte.ts';
 	import { neuLadenWennGesperrt } from '#lib/gesperrt.ts';
+	import { packungswegErzeugen } from '#lib/packungsweg.svelte.ts';
 	import type { Gefundene } from '#lib/server/bohnenkatalog/index.ts';
 	import { bildAusZwischenablage, eingefuegteDatei } from '#lib/zwischenablage.ts';
 	import Ankunft from './Ankunft.svelte';
 	import Bohnenkarte from './Bohnenkarte.svelte';
 	import Knopf from './Knopf.svelte';
+	import Packungsfrage from './Packungsfrage.svelte';
+	import Packungsknoepfe from './Packungsknoepfe.svelte';
 	import Zurueck from './Zurueck.svelte';
 
 	type Stand = { status: 'offen'; meldung?: string } | { status: 'liest' } | { status: 'laeuft' };
@@ -23,14 +27,24 @@
 	const uid = $props.id();
 	const formular = bildSpeichern.for(uid);
 	const { bohneId, datei } = formular.fields;
-	const anfrage = untrack(() => karte(geladene.id));
+	const frisch = untrack(() => frischHalten(karte(geladene.id), { bohne: geladene, gelesenUm: 0 }));
+	const weg = packungswegErzeugen({
+		frisch,
+		onerledigt: (bohneId) => void vornZeigen(bohneId),
+		fokusRetten: karteFokussieren
+	});
 
 	let auswahl: HTMLInputElement;
-	let bohne = $state.raw(untrack(() => geladene));
 	let umgedreht = $state(false);
 	let stand = $state.raw<Stand>({ status: 'offen' });
 
+	let zuletztVorhandene = untrack(() => geladene);
+	const bohne = $derived((zuletztVorhandene = frisch.stand.bohne ?? zuletztVorhandene));
 	const beschaeftigt = $derived(stand.status !== 'offen');
+	const meldung = $derived.by(() => {
+		if (frisch.stand.bohne === null) return GIBT_ES_NICHT;
+		return stand.status === 'offen' ? stand.meldung : undefined;
+	});
 	const ansage = $derived.by(() => {
 		switch (bohne.zustand) {
 			case 'offen':
@@ -46,18 +60,10 @@
 		}
 	});
 
-	async function auffrischen() {
-		try {
-			await anfrage.refresh();
-			juengstenStandZeigen();
-		} catch (fehler) {
-			if (auswahl.isConnected) await neuLadenWennGesperrt(fehler);
-		}
-	}
-
-	function juengstenStandZeigen() {
-		if (anfrage.current === null && !beschaeftigt) melden(GIBT_ES_NICHT);
-		bohne = anfrage.current ?? bohne;
+	async function vornZeigen(bohneId: number) {
+		umgedreht = false;
+		await tick();
+		document.getElementById(`bohne-${bohneId}`)?.focus();
 	}
 
 	function melden(meldung: string) {
@@ -92,13 +98,13 @@
 
 	async function einreichen(einreichung: Einreichung) {
 		try {
-			await einreichung.submit().updates();
+			await frisch.mitFrischemStand(() => einreichung.submit().updates());
 			auswerten(einreichung.result);
 		} catch (fehler) {
 			if (!auswahl.isConnected) return;
 			await neuLadenWennGesperrt(fehler);
 			melden(KEINE_ANTWORT);
-			void auffrischen();
+			void frisch.auffrischen();
 		} finally {
 			einreichung.element.reset();
 		}
@@ -109,7 +115,7 @@
 			case 'gespeichert':
 				stand = { status: 'offen' };
 				umgedreht = false;
-				return juengstenStandZeigen();
+				return;
 			case 'zu-gross':
 				return melden(ZU_GROSS);
 			case 'kein-bild':
@@ -130,13 +136,14 @@
 
 <svelte:document
 	onvisibilitychange={() => {
-		if (document.visibilityState === 'visible') void auffrischen();
+		if (document.visibilityState === 'visible') void frisch.auffrischen();
 	}}
 />
 
 <svelte:window
 	onpaste={(ereignis) => {
-		if (!beschaeftigt) void hochladen(eingefuegteDatei(ereignis));
+		if (beschaeftigt || document.querySelector('dialog[open]')) return;
+		void hochladen(eingefuegteDatei(ereignis));
 	}}
 />
 
@@ -156,7 +163,9 @@
 				onumdrehen={(gewendet) => {
 					umgedreht = gewendet;
 				}}
-			/>
+			>
+				{#snippet knoepfe()}<Packungsknoepfe {bohne} {weg} />{/snippet}
+			</Bohnenkarte>
 		</Ankunft>
 	</div>
 
@@ -172,8 +181,8 @@
 		<div class="rueckmeldung" role="status">
 			{#if stand.status === 'laeuft'}
 				<p>Das Bild wird gespeichert.</p>
-			{:else if stand.status === 'offen' && stand.meldung}
-				<p>{stand.meldung}</p>
+			{:else if stand.status === 'offen' && meldung}
+				<p>{meldung}</p>
 			{/if}
 		</div>
 	</div>
@@ -192,6 +201,8 @@
 		/>
 	</form>
 </div>
+
+<Packungsfrage {weg} />
 
 <style>
 	.seite {

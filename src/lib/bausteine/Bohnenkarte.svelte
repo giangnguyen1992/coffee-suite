@@ -5,9 +5,9 @@
 	import { GETRAENKE } from '#lib/getraenke.ts';
 	import { landname } from '#lib/laender.ts';
 	import type { Gefundene } from '#lib/server/bohnenkatalog/index.ts';
+	import Bohnenbild from './Bohnenbild.svelte';
 	import Knopf from './Knopf.svelte';
 	import Roestgrad from './Roestgrad.svelte';
-	import Tuete from './Tuete.svelte';
 
 	type Props = {
 		bohne: Gefundene;
@@ -23,14 +23,10 @@
 	let vorn: HTMLElement;
 	let hinten: HTMLElement;
 	let zurueck: HTMLElement;
-	let nichtLadbar = $state<string>();
 	let selbstGewendet = false;
 
 	const istOffen = $derived(bohne.zustand === 'offen');
 	const nenntVorrat = $derived(bohne.imSchrank > (istOffen ? 0 : 1));
-	const bildadresse = $derived(
-		bohne.bildVom && `/bohnen/${bohne.id}/bild?v=${bohne.bildVom.getTime()}`
-	);
 	const angaben = $derived(
 		[
 			{
@@ -97,7 +93,7 @@
 	}
 </script>
 
-<article class={['karte', { umgedreht, gross }]} {@attach imDrehenUmdrehen}>
+<article class={['karte', { umgedreht, gross }]} data-bohne={bohne.id} {@attach imDrehenUmdrehen}>
 	<div
 		class="dreh"
 		{@attach (element: HTMLElement) => {
@@ -114,25 +110,9 @@
 				vorn = element;
 			}}
 		>
-			<span class="bild" style:background="var(--pastell-{bohne.pastellfarbe})">
-				{#if bildadresse && bildadresse !== nichtLadbar}
-					<img
-						src={bildadresse}
-						alt=""
-						loading={gross || istOffen ? undefined : 'lazy'}
-						fetchpriority={gross ? 'high' : undefined}
-						onerror={() => (nichtLadbar = bildadresse)}
-					/>
-				{:else}
-					<Tuete
-						name={bohne.name}
-						roesterei={bohne.roesterei}
-						roestgrad={bohne.roestgrad}
-						schlaeft={bohne.zustand === 'getrunken'}
-					/>
-				{/if}
+			<Bohnenbild {bohne} laden={gross ? 'zuerst' : istOffen ? undefined : 'lazy'}>
 				{#if istOffen}<strong class="aufkleber">offen</strong>{/if}
-			</span>
+			</Bohnenbild>
 			<span class="schild">
 				{#if bohne.roesterei}<span>{bohne.roesterei}</span>{/if}
 				<b>{bohne.name}</b>
@@ -222,6 +202,7 @@
 	}
 
 	.vorn {
+		--bildecken: 1.875rem 1.875rem 0 0;
 		display: flex;
 		flex-direction: column;
 		padding: 0;
@@ -232,28 +213,6 @@
 		touch-action: manipulation;
 		scroll-margin: 2rem;
 		-webkit-tap-highlight-color: transparent;
-	}
-
-	.bild {
-		position: relative;
-		width: 100%;
-		aspect-ratio: 4 / 5;
-		border-radius: 1.875rem 1.875rem 0 0;
-	}
-
-	img {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-		border-radius: inherit;
-		object-fit: cover;
-	}
-
-	@media (prefers-color-scheme: dark) {
-		img {
-			filter: brightness(0.9);
-		}
 	}
 
 	.aufkleber {
@@ -359,7 +318,7 @@
 	.knoepfe {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.5rem;
+		gap: 1rem 0.5rem;
 		margin-top: auto;
 		padding-top: 0.25rem;
 	}

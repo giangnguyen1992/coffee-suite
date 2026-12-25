@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { command, form, query } from '$app/server';
+import { command, form, query, requested } from '$app/server';
 import * as bohnenkatalog from '#lib/server/bohnenkatalog/index.ts';
 import * as rezeptbuch from '#lib/server/rezeptbuch/index.ts';
 
@@ -47,9 +47,23 @@ function schemaErgaenzen(text: string): string {
 	return link === '' || hatSchema ? link : `https://${link}`;
 }
 
-export const suchen = query(() => bohnenkatalog.suchen());
+const mitLesezeit = <Stand extends object>(stand: Stand) => ({
+	...stand,
+	gelesenUm: performance.timeOrigin + performance.now()
+});
 
-export const karte = query(z.int(), (id) => bohnenkatalog.karte(id));
+export const suchen = query(() => mitLesezeit({ bohnen: bohnenkatalog.suchen() }));
+
+export const vorraetige = query(() => mitLesezeit({ bohnen: bohnenkatalog.vorraetige() }));
+
+export const karte = query(z.int(), (id) => mitLesezeit({ bohne: bohnenkatalog.karte(id) }));
+
+const frischenStandMitschicken = () =>
+	Promise.all([
+		requested(suchen, 1).refreshAll(),
+		requested(vorraetige, 1).refreshAll(),
+		requested(karte, 1).refreshAll()
+	]);
 
 export const bildSpeichern = form(
 	z.object({ bohneId: z.int(), datei: z.instanceof(File) }),
@@ -70,12 +84,36 @@ export const speichern = form(formular, ({ bohneId: id, ...eingegeben }) => {
 
 export const packungSpeichern = command(
 	z.object({ bohneId: z.int(), roestdatum: rezeptbuch.roestdatumSchema.optional() }),
-	(packung) => {
+	async (packung) => {
+		await frischenStandMitschicken();
 		if (!bohnenkatalog.bohne(packung.bohneId)) return 'gibt-es-nicht';
 		rezeptbuch.packungSpeichern({ ...packung, jetzt: new Date() });
 		return 'gespeichert';
 	}
 );
+
+const packungEinerBohne = z.object({ bohneId: z.int(), packungId: z.int() });
+
+export const packungOeffnen = command(
+	packungEinerBohne.extend({
+		andere: z.array(z.object({ packungId: z.int(), istLeer: z.boolean() }))
+	}),
+	async ({ bohneId, ...packung }) => {
+		await frischenStandMitschicken();
+		if (!bohnenkatalog.bohne(bohneId)) return { ergebnis: 'gibt-es-nicht' as const };
+		const ergebnis = rezeptbuch.packungOeffnen({ ...packung, jetzt: new Date() });
+		if (ergebnis !== 'andere-offen') return { ergebnis };
+		const vorraetige = bohnenkatalog.vorraetige();
+		return { ergebnis, offene: vorraetige.filter(({ zustand }) => zustand === 'offen') };
+	}
+);
+
+export const packungLeer = command(packungEinerBohne, async ({ bohneId, packungId }) => {
+	await frischenStandMitschicken();
+	if (!bohnenkatalog.bohne(bohneId)) return 'gibt-es-nicht';
+	rezeptbuch.packungLeer({ packungId, jetzt: new Date() });
+	return 'leer';
+});
 
 export const loeschen = command(z.int(), (bohneId) =>
 	bohnenkatalog.bohne(bohneId) ? bohnenkatalog.loeschen({ bohneId }) : 'gibt-es-nicht'

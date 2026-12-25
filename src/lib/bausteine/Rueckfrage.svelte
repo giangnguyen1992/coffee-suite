@@ -4,13 +4,14 @@
 
 	type Props = {
 		titel: string;
+		hinweis?: string;
 		abbrechen: string;
 		onclose: () => void;
 		children: Snippet;
 		antworten?: Snippet;
 	};
 
-	let { titel, abbrechen, onclose, children, antworten }: Props = $props();
+	let { titel, hinweis, abbrechen, onclose, children, antworten }: Props = $props();
 
 	let dialog: HTMLDialogElement;
 	let ueberschrift: HTMLHeadingElement;
@@ -24,13 +25,14 @@
 </script>
 
 <dialog
-	aria-labelledby="rueckfrage-titel"
+	aria-labelledby="rueckfrage-hinweis rueckfrage-titel"
 	{onclose}
 	{@attach (element: HTMLDialogElement) => {
 		dialog = element;
 		dialog.showModal();
 	}}
 >
+	{#if hinweis}<p id="rueckfrage-hinweis">{hinweis}</p>{/if}
 	<h1
 		id="rueckfrage-titel"
 		tabindex="-1"
@@ -73,9 +75,19 @@
 		outline-color: var(--auf-tafel);
 	}
 
+	#rueckfrage-hinweis {
+		width: fit-content;
+		margin-bottom: 1rem;
+		padding: 0.375rem 1rem;
+		border-radius: 1rem;
+		background: var(--haupt);
+		color: var(--auf-haupt);
+	}
+
 	h1 {
 		margin-bottom: 1rem;
 		font-size: clamp(1.625rem, 1.2rem + 1.7vw, 2.5rem);
+		hyphens: auto;
 		overflow-wrap: anywhere;
 	}
 
