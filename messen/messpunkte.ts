@@ -3,7 +3,8 @@ import { bildabstaende, bildabstaendeSolange, tippen, tippenBisEsWirkt } from '.
 
 export const VOLLES_REGAL = 'Volles Regal';
 const NEUE_PACKUNG = 'Neue Packung';
-export const STAENDE = [VOLLES_REGAL, NEUE_PACKUNG] as const;
+const ALLTAG = 'Alltag';
+export const STAENDE = [VOLLES_REGAL, NEUE_PACKUNG, ALLTAG] as const;
 export type Stand = (typeof STAENDE)[number];
 
 export type Stelle = {
@@ -42,6 +43,13 @@ const WELTKARTE = '/bohnen/weltkarte';
 const KARTENTUETE = 'button[data-land]';
 const LANDTAFEL = { selektor: '[aria-labelledby="landtafel-titel"]' };
 const FLUGZEIT = 900;
+
+const VERLAUF = '/verlauf';
+const EINTRAG = '.liste a';
+const GEWAEHLTER_EINTRAG = { selektor: '.liste a:is([aria-current], :active)' };
+const DETAILS = { selektor: 'article h2' };
+const KURVEN = '.kurven input';
+const ABGELESEN = { selektor: '.ablesung', text: 'g/s' };
 
 const SHOT = 'dialog[open]';
 const NADEL = `${SHOT} .nadel`;
@@ -87,6 +95,16 @@ export const GRENZWERTE: Grenzwert[] = [
 					await page.goto(WELTKARTE, { waitUntil: 'commit' });
 					const { selektor } = LANDTAFEL;
 					const gezeigt = await tippenBisEsWirkt(page, KARTENTUETE, LANDTAFEL, selektor);
+					return (gezeigt - aufruf) / 1000;
+				}
+			},
+			{
+				gemessenAn: 'Aufruf des Verlaufs, bis ein Tipp Details öffnet',
+				stand: ALLTAG,
+				async messen(page) {
+					const aufruf = Date.now();
+					await page.goto(VERLAUF, { waitUntil: 'commit' });
+					const gezeigt = await tippenBisEsWirkt(page, EINTRAG, DETAILS, DETAILS.selektor);
 					return (gezeigt - aufruf) / 1000;
 				}
 			}
@@ -160,6 +178,23 @@ export const GRENZWERTE: Grenzwert[] = [
 				async messen(page) {
 					await shotAbspielen(page, 'Zehnmal so schnell');
 					return dauer(await tippen(page, MEHR_GRAMM, EIN_GRAMM_MEHR));
+				}
+			},
+			{
+				gemessenAn: 'ein Eintrag im Verlauf, bis er hervorgehoben ist',
+				stand: ALLTAG,
+				async messen(page) {
+					await page.goto(VERLAUF, { waitUntil: 'networkidle' });
+					return dauer(await tippen(page, EINTRAG, GEWAEHLTER_EINTRAG));
+				}
+			},
+			{
+				gemessenAn: 'die Kurven eines Shots, bis der Wert abgelesen ist',
+				stand: ALLTAG,
+				async messen(page) {
+					await page.goto(VERLAUF, { waitUntil: 'networkidle' });
+					await tippen(page, EINTRAG, DETAILS);
+					return dauer(await tippen(page, KURVEN, ABGELESEN));
 				}
 			}
 		]
