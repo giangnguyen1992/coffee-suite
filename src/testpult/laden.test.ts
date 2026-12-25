@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { LAENDER } from '#lib/laender.ts';
 import { bohne, suchen } from '#lib/server/bohnenkatalog/index.ts';
 import { datenbank, datenbankStarten } from '#lib/server/datenbank/index.ts';
-import { figurWaehlen, ueberblick } from '#lib/server/rezeptbuch/index.ts';
+import { figurWaehlen, rezept, ueberblick } from '#lib/server/rezeptbuch/index.ts';
 import type { Beispielstand } from './beispielstaende';
 import { beispielstandLaden } from './laden';
 
@@ -10,10 +10,9 @@ beforeEach(() => datenbankStarten(':memory:'));
 afterEach(() => datenbank().close());
 
 const BOHNE_UND_TROPFEN = { G: 'bohne', H: 'tropfen' };
-const INHALT: Record<Exclude<Beispielstand, 'volles-regal'>, object> = {
+const INHALT: Record<Exclude<Beispielstand, 'neue-packung' | 'volles-regal'>, object> = {
 	leer: { G: null, H: null },
 	alltag: BOHNE_UND_TROPFEN,
-	'neue-packung': BOHNE_UND_TROPFEN,
 	'claude-war-da': BOHNE_UND_TROPFEN,
 	zeugnisse: BOHNE_UND_TROPFEN
 };
@@ -75,6 +74,40 @@ test('„Volles Regal“ zeigt 20 Bohnen, und jeder andere Stand räumt sie wied
 	const istAngegeben = (wert: unknown) =>
 		wert !== null && (!Array.isArray(wert) || wert.length > 0);
 	expect(alle.filter((eine) => Object.values(eine).every(istAngegeben))).toHaveLength(1);
+});
+
+test('„Neue Packung“ ist offen, aber nicht eingemahlen, und jeder andere Stand räumt sie ab', async () => {
+	for (const [stand, figuren] of Object.entries(INHALT)) {
+		await beispielstandLaden('neue-packung');
+		expect(inhalt().zeilen).toMatchObject({ bohne: 2, packung: 3 });
+		await beispielstandLaden(stand as Beispielstand);
+		expect(inhalt(), stand).toEqual({ figuren, zeilen: { person: 2 } });
+	}
+
+	await beispielstandLaden('neue-packung');
+	const frisch = inhalt();
+	await beispielstandLaden('volles-regal');
+	await beispielstandLaden('neue-packung');
+	expect(inhalt()).toEqual(frisch);
+	expect(frisch.figuren).toEqual(BOHNE_UND_TROPFEN);
+	expect(ueberblick().map(({ bestellungen, duelle }) => [bestellungen, duelle])).toEqual([
+		[[], []],
+		[[], []]
+	]);
+
+	const [nordlicht, kiruna] = suchen();
+	expect(nordlicht).toMatchObject({ name: 'Nordlicht', zustand: 'offen', imSchrank: 0 });
+	expect(kiruna).toMatchObject({ name: 'Kiruna', zustand: 'im-schrank', imSchrank: 1 });
+	expect(
+		rezept({ kuerzel: 'G', bohneId: nordlicht?.id ?? 0, getraenk: 'flat-white' })
+	).toMatchObject({
+		beste: { mahlgrad: 21 },
+		packung: {
+			id: nordlicht?.offenePackungId,
+			eingemahlen: false,
+			letzteAenderung: { von: 20, auf: 21, grund: 'neue-packung' }
+		}
+	});
 });
 
 async function vollStellen() {

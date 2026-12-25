@@ -14,8 +14,11 @@ export const BEISPIELSTAENDE = [
 	{
 		stand: 'neue-packung',
 		name: 'Neue Packung',
-		heute: 'Giang ist die Bohne, Helena der Milchtropfen.',
-		spaeter: 'Eine Packung, die noch nicht eingemahlen ist. Mitrücken steht an.'
+		heute:
+			'Giang ist die Bohne, Helena der Milchtropfen. Von Nordlicht ist eine neue Packung offen, ' +
+			'noch nicht eingemahlen: Sie steht wieder auf 21, die vorige war zuletzt bei 20. ' +
+			'Kiruna liegt im Schrank.',
+		spaeter: 'Mitrücken steht an.'
 	},
 	{
 		stand: 'claude-war-da',
