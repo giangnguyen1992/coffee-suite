@@ -97,9 +97,9 @@ test('„Neue Packung“ ist offen, aber nicht eingemahlen, und jeder andere Sta
 	await beispielstandLaden('neue-packung');
 	expect(inhalt()).toEqual(frisch);
 	expect(frisch.figuren).toEqual(BOHNE_UND_TROPFEN);
-	expect(ueberblick().map(({ bestellungen, duelle }) => [bestellungen, duelle])).toEqual([
-		[[], []],
-		[[], []]
+	expect(ueberblick()).toMatchObject([
+		{ bestellungen: [], duelle: [] },
+		{ bestellungen: [{ getraenk: 'cappuccino', zustand: 'nachtragen' }], duelle: [] }
 	]);
 
 	const [nordlicht, kiruna] = suchen();

@@ -27,7 +27,8 @@ const KIRUNA: Angaben = {
 	geschmackswoerter: ['Jasmin', 'Pfirsich', 'Honig'],
 	pastellfarbe: 'rosa'
 };
-const TAG = 24 * 60 * 60 * 1000;
+const STUNDE = 60 * 60 * 1000;
+const TAG = 24 * STUNDE;
 const JUENGSTER = 14;
 const GIANG = { kuerzel: 'G', getraenk: 'flat-white' } as const;
 
@@ -48,6 +49,12 @@ export function neuePackungAnlegen(jetzt: Date): void {
 		packungId,
 		andere: [{ packungId: vorige, istLeer: true }],
 		jetzt: vorTagen(1)
+	});
+	bestellen({
+		kuerzel: 'H',
+		getraenk: 'cappuccino',
+		bohneId,
+		jetzt: new Date(jetzt.getTime() - 2 * STUNDE)
 	});
 }
 

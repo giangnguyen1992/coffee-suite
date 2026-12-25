@@ -21,6 +21,10 @@ export async function neuePackungLaden(page: Page): Promise<void> {
 
 export async function giangsFlatWhiteAntippen(page: Page): Promise<void> {
 	await page.goto('/');
+	await flatWhiteFuerGiangAntippen(page);
+}
+
+export async function flatWhiteFuerGiangAntippen(page: Page): Promise<void> {
 	await page.getByRole('link', { name: 'Giang' }).click();
 	await expect(async () => {
 		await page.getByRole('button', { name: 'Flat White' }).click({ timeout: 1000 });
