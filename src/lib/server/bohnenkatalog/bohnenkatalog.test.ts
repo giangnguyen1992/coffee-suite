@@ -34,7 +34,8 @@ import {
 	karte,
 	loeschen,
 	speichern,
-	suchen
+	suchen,
+	vorraetige
 } from './index';
 
 beforeEach(() => datenbankStarten(':memory:'));
@@ -124,6 +125,8 @@ test('mit der Bohne entsteht eine Packung im Schrank, oder es entsteht keine von
 			imSchrank: 1,
 			roestdatum: '2026-12-01',
 			geoeffnetAm: null,
+			offenePackungId: null,
+			naechstePackungId: packungId,
 			bildVom: null,
 			mahlgrade: []
 		}
@@ -277,25 +280,37 @@ test('Regal und Karte zeigen dieselbe Packung und die fertigen Mahlgrade beider 
 		zustand: string,
 		roestdatum: string,
 		geoeffnetAm: Date | null,
-		imSchrank = 0
+		packungen: { offene?: number; naechste?: number; imSchrank?: number } = {}
 	) => {
-		expect(karte(bohneId)).toMatchObject({ zustand, roestdatum, geoeffnetAm, imSchrank });
+		const { offene = null, naechste = null, imSchrank = 0 } = packungen;
+		expect(karte(bohneId)).toMatchObject({
+			zustand,
+			roestdatum,
+			geoeffnetAm,
+			imSchrank,
+			offenePackungId: offene,
+			naechstePackungId: naechste
+		});
 		expect(suchen()).toContainEqual(karte(bohneId));
+		expect(vorraetige()).toEqual(suchen().filter((eine) => eine.zustand !== 'getrunken'));
 		return expect(karte(bohneId)?.mahlgrade);
 	};
-	anlegen(NORDLICHT);
+	const zwischendurch = anlegen(NORDLICHT, { jetzt: nach(MINUTE / 2) });
 
-	const zweite = nachkaufen('2026-12-10', JETZT);
+	const zweite = nachkaufen('2026-12-10', nach(MINUTE));
 	const dritte = nachkaufen('2026-12-20', nach(-MINUTE));
-	erwarten('im-schrank', '2026-12-10', null, 3).toEqual([]);
+	const vierte = nachkaufen('2026-12-15', JETZT);
+	erwarten('im-schrank', '2026-12-20', null, { naechste: dritte, imSchrank: 4 }).toEqual([]);
+	expect(suchen().map(({ id }) => id)).toEqual([bohneId, zwischendurch]);
 
 	packungOeffnen({ packungId, jetzt: JETZT });
+	const offen = { offene: packungId, naechste: dritte, imSchrank: 3 };
 	rezeptAn('H', bohneId, { getraenk: 'espresso', abstand: -0.5 });
 	const latte = rezeptAn('G', bohneId, { getraenk: 'latte', abstand: 1 });
 	rezeptAn('G', bohneId, { getraenk: 'flat-white' });
-	erwarten('offen', '2026-12-01', JETZT, 2).toEqual([]);
+	erwarten('offen', '2026-12-01', JETZT, offen).toEqual([]);
 	latte.eintragen(21.5);
-	erwarten('offen', '2026-12-01', JETZT, 2).toEqual([
+	erwarten('offen', '2026-12-01', JETZT, offen).toEqual([
 		{ kuerzel: 'G', name: 'Giang', getraenk: 'flat-white', mahlgrad: 20.5 },
 		{ kuerzel: 'G', name: 'Giang', getraenk: 'latte', mahlgrad: 21.5 },
 		{ kuerzel: 'H', name: 'Helena', getraenk: 'espresso', mahlgrad: 20 }
@@ -305,9 +320,11 @@ test('Regal und Karte zeigen dieselbe Packung und die fertigen Mahlgrade beider 
 		id: bohneId,
 		quelle: 'claude',
 		zustand: 'offen',
-		imSchrank: 2,
+		imSchrank: 3,
 		roestdatum: '2026-12-01',
 		geoeffnetAm: JETZT,
+		offenePackungId: packungId,
+		naechstePackungId: dritte,
 		bildVom: null,
 		mahlgrade: karte(bohneId)?.mahlgrade
 	});
@@ -317,9 +334,11 @@ test('Regal und Karte zeigen dieselbe Packung und die fertigen Mahlgrade beider 
 		packungLeer({ packungId: leere, jetzt: nach(minuten * MINUTE) });
 	};
 	leeren(packungId, 5);
-	erwarten('im-schrank', '2026-12-10', null, 2).toEqual([]);
-	leeren(zweite, 9);
+	erwarten('im-schrank', '2026-12-20', null, { naechste: dritte, imSchrank: 3 }).toEqual([]);
 	leeren(dritte, 7);
+	erwarten('im-schrank', '2026-12-15', null, { naechste: vierte, imSchrank: 2 }).toEqual([]);
+	leeren(zweite, 9);
+	leeren(vierte, 8);
 	erwarten('getrunken', '2026-12-10', nach(MINUTE)).toEqual([]);
 
 	expect(karte(99)).toBeNull();

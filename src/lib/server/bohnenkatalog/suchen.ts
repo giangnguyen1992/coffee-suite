@@ -17,6 +17,8 @@ const gefundene = z.array(
 		imSchrank: z.number(),
 		roestdatum: roestdatumSchema.nullable(),
 		geoeffnetAm: zeitpunktAusText.nullable(),
+		offenePackungId: z.number().nullable(),
+		naechstePackungId: z.number().nullable(),
 		bildVom: zeitpunktAusText.nullable()
 	})
 );
@@ -30,10 +32,17 @@ const rezepte = z.array(
 	})
 );
 
+const IM_SCHRANK = `FROM packung
+	WHERE bohne_id = bohne.id AND geoeffnet_am IS NULL AND leer_am IS NULL`;
+
 export type Gefundene = ReturnType<typeof suchen>[number];
 
 export function suchen() {
 	return lesen('TRUE');
+}
+
+export function vorraetige(): Gefundene[] {
+	return lesen('coalesce(offene.id, naechste.id) IS NOT NULL');
 }
 
 export function karte(id: number): Gefundene | null {
@@ -45,26 +54,28 @@ function lesen(bedingung: string, ...werte: number[]) {
 		.prepare(
 			`SELECT bohne.id, name, roestgrad, roesterei, arabica_anteil AS arabicaAnteil, entkoffeiniert,
 				geschmackswoerter, shoplink, pastellfarbe, aufbereitung, region, varietaet, anbauhoehe,
-				quelle, ${HERKUNFT}, roestdatum, geoeffnet_am AS geoeffnetAm, geaendert_am AS bildVom,
+				quelle, ${HERKUNFT}, gezeigte.roestdatum, gezeigte.geoeffnet_am AS geoeffnetAm,
+				offene.id AS offenePackungId, naechste.id AS naechstePackungId, geaendert_am AS bildVom,
 				CASE
-					WHEN gezeigte.id IS NULL OR leer_am IS NOT NULL THEN 'getrunken'
-					WHEN geoeffnet_am IS NOT NULL THEN 'offen'
-					ELSE 'im-schrank'
+					WHEN offene.id IS NOT NULL THEN 'offen'
+					WHEN naechste.id IS NOT NULL THEN 'im-schrank'
+					ELSE 'getrunken'
 				END AS zustand,
-				(
-					SELECT count(*) FROM packung
-					WHERE bohne_id = bohne.id AND geoeffnet_am IS NULL AND leer_am IS NULL
-				) AS imSchrank
+				(SELECT count(*) ${IM_SCHRANK}) AS imSchrank
 			FROM bohne
 			LEFT JOIN bohne_bild ON bohne_bild.bohne_id = bohne.id
-			LEFT JOIN packung AS gezeigte ON gezeigte.id = (
-				SELECT id FROM packung WHERE bohne_id = bohne.id
-				ORDER BY leer_am IS NULL DESC, geoeffnet_am IS NOT NULL DESC,
-					coalesce(leer_am, angelegt_am) DESC, id DESC
-				LIMIT 1
+			LEFT JOIN packung AS offene ON offene.bohne_id = bohne.id
+				AND offene.geoeffnet_am IS NOT NULL AND offene.leer_am IS NULL
+			LEFT JOIN packung AS naechste ON naechste.id = (
+				SELECT id ${IM_SCHRANK} ORDER BY angelegt_am, id LIMIT 1
 			)
+			LEFT JOIN packung AS gezeigte ON gezeigte.id = coalesce(offene.id, naechste.id, (
+				SELECT id FROM packung WHERE bohne_id = bohne.id ORDER BY leer_am DESC, id DESC LIMIT 1
+			))
 			WHERE ${bedingung}
-			ORDER BY coalesce(leer_am, geoeffnet_am, gezeigte.angelegt_am) DESC, bohne.id DESC`
+			ORDER BY coalesce(
+				gezeigte.leer_am, gezeigte.geoeffnet_am, (SELECT max(angelegt_am) ${IM_SCHRANK})
+			) DESC, bohne.id DESC`
 		)
 		.all(...werte);
 	return gefundene.parse(zeilen).map((bohne) => ({

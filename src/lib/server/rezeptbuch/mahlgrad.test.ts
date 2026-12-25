@@ -144,11 +144,13 @@ test('eine nachgekaufte Packung startet, wo die vorige eingemahlen war, sonst be
 	giang.passtSo();
 	for (const laufzeit of [30, 20, 20]) giang.shot(laufzeit);
 	expect(giang.stellen(20)).toBe('eingetragen');
-	leeren(alte);
-	expect(giang.stand()).toMatchObject({ beste: { mahlgrad: null }, packung: null });
-
-	const oeffnen = (packungId: number) => packungOeffnen({ packungId, jetzt: spaeter() });
-	expect(oeffnen(imSchrank)).toBe('geoeffnet');
+	const wechseln = () =>
+		packungOeffnen({
+			packungId: imSchrank,
+			andere: [{ packungId: alte, istLeer: true }],
+			jetzt: spaeter()
+		});
+	expect(wechseln()).toBe('geoeffnet');
 	expect(giang.mahlgrad()).toBe(22);
 	expect(giang.packung()).toMatchObject({
 		eingemahlen: false,
@@ -157,11 +159,13 @@ test('eine nachgekaufte Packung startet, wo die vorige eingemahlen war, sonst be
 	expect(() => giang.zurueck()).toThrow('neue-packung');
 
 	giang.stellen(19.5);
-	expect(oeffnen(imSchrank)).toBe('geoeffnet');
+	expect(wechseln()).toBe('geoeffnet');
 	expect(giang.mahlgrad()).toBe(19.5);
 
 	leeren(imSchrank);
-	oeffnen(packungSpeichern({ bohneId, jetzt: spaeter() }));
+	expect(giang.stand()).toMatchObject({ beste: { mahlgrad: null }, packung: null });
+	const neueste = packungSpeichern({ bohneId, jetzt: spaeter() });
+	packungOeffnen({ packungId: neueste, jetzt: spaeter() });
 	expect(giang.mahlgrad()).toBe(19.5);
 });
 

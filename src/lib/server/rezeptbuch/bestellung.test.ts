@@ -3,7 +3,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { datenbank, datenbankStarten } from '../datenbank';
-import { bestellungBeenden, rezept, shotEintragen, ueberblick } from './index';
+import {
+	bestellungBeenden,
+	packungLeer,
+	rezept,
+	shotEintragen,
+	ueberblick
+} from './index';
 import {
 	bestellt,
 	JETZT,
@@ -11,6 +17,7 @@ import {
 	nach,
 	neueBeste,
 	offeneBohne,
+	rezeptLesen,
 	STUNDE,
 	tippen,
 	VON_HAND
@@ -145,4 +152,28 @@ test('„Gab keinen“ beendet die aktive und jede wartende Bestellung, sonst ke
 	});
 	expect(beenden(giangs.id)).toBe('shot');
 	expect(() => beenden(999)).toThrow('999');
+});
+
+test('wird die Packung leer gemeldet, läuft die Bestellung weiter, und ihr Shot zählt', () => {
+	const letzterKaffee = () => {
+		const { bohneId, packungId } = offeneBohne();
+		const bestellung = bestellt('G', bohneId, 'latte');
+		packungLeer({ packungId, jetzt: nach(MINUTE) });
+		expect(offen(nach(MINUTE)).G).toEqual([[bestellung.id, 'aktiv']]);
+		return bestellung;
+	};
+
+	const { id: bestellungId, bohneId, packungId, rezeptversionId } = letzterKaffee();
+	const fertig = nach(2 * MINUTE);
+	const shot = { ...VON_HAND, bestellungId, packungId, rezeptversionId, zeitpunkt: fertig };
+	expect(shotEintragen({ ...shot, id: 'letzter', jetzt: fertig }).ergebnis).toBe('gespeichert');
+	expect(offen(fertig).G).toEqual([]);
+	expect(rezeptLesen('G', bohneId, 'latte').vergleichsShot?.id).toBe('letzter');
+
+	const verdraengte = letzterKaffee();
+	const neue = bestellt('G', offeneBohne().bohneId, 'latte', { jetzt: fertig });
+	expect(offen(fertig).G).toEqual([
+		[verdraengte.id, 'nachtragen'],
+		[neue.id, 'aktiv']
+	]);
 });

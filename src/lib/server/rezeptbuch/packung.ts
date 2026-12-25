@@ -11,6 +11,8 @@ const packungen = z.object({
 	eingemahlenShotId: z.string().nullable()
 });
 
+const offenePackungenSchema = z.array(z.object({ id: z.number(), bohneId: z.number() }));
+
 export function packungLesen(id: number) {
 	const zeile = datenbank()
 		.prepare(
@@ -45,6 +47,21 @@ export function offenePackung(bohneId: number): number | null {
 		.parse(id ?? null);
 }
 
+function offenePackungen() {
+	return offenePackungenSchema.parse(
+		datenbank()
+			.prepare(
+				`SELECT id, bohne_id AS bohneId FROM packung
+				WHERE geoeffnet_am IS NOT NULL AND leer_am IS NULL`
+			)
+			.all()
+	);
+}
+
+function gibtEs(packungId: number): boolean {
+	return datenbank().prepare('SELECT 1 FROM packung WHERE id = ?').get(packungId) !== undefined;
+}
+
 export function bohneVerlangen(id: number): void {
 	if (!datenbank().prepare('SELECT 1 FROM bohne WHERE id = ?').get(id)) {
 		throw new Error(`Die Bohne ${id} gibt es nicht`);
@@ -71,18 +88,31 @@ export function packungSpeichern(eingabe: {
 
 export function packungOeffnen({
 	packungId,
+	andere,
 	jetzt
 }: {
 	packungId: number;
+	andere?: { packungId: number; istLeer: boolean }[];
 	jetzt: Date;
-}): 'geoeffnet' | 'andere-offen' {
+}): 'geoeffnet' | 'andere-offen' | 'ueberholt' {
+	const leere = (andere ?? []).filter(({ istLeer }) => istLeer).map((eine) => eine.packungId);
+	if (leere.includes(packungId)) {
+		throw new Error(`Die Packung ${packungId} kann nicht zugleich leer und offen sein`);
+	}
 	return datenbank()
 		.transaction(() => {
-			const { bohneId, leerAm } = packungLesen(packungId);
-			if (leerAm !== null) throw new Error(`Die Packung ${packungId} ist schon leer`);
-			const offene = offenePackung(bohneId);
-			if (offene === packungId) return 'geoeffnet';
-			if (offene !== null) return 'andere-offen';
+			const { bohneId, geoeffnetAm, leerAm } = packungLesen(packungId);
+			if (leerAm !== null) return 'ueberholt';
+			const istZu = geoeffnetAm === null;
+			if (istZu) {
+				const offene = offenePackungen();
+				const vonDerselbenBohne = offene.find((eine) => eine.bohneId === bohneId);
+				if (vonDerselbenBohne && !leere.includes(vonDerselbenBohne.id)) return 'andere-offen';
+				const genannte = andere?.map((eine) => eine.packungId);
+				if (genannte && !offene.every(({ id }) => genannte.includes(id))) return 'andere-offen';
+			}
+			for (const id of leere) if (gibtEs(id)) packungLeer({ packungId: id, jetzt });
+			if (!istZu) return 'geoeffnet';
 			datenbank()
 				.prepare('UPDATE packung SET geoeffnet_am = ? WHERE id = ?')
 				.run(jetzt.toISOString(), packungId);

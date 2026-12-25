@@ -5,6 +5,7 @@ import {
 	mahlgradEintragen,
 	mahlgradZurueck,
 	mitrueckenBeantworten,
+	packungLeer,
 	packungOeffnen,
 	packungSpeichern,
 	rezept,
@@ -153,9 +154,7 @@ export function verunglueckt(shotId: string): void {
 }
 
 export function leeren(packungId: number): void {
-	datenbank()
-		.prepare('UPDATE packung SET leer_am = ? WHERE id = ?')
-		.run(spaeter().toISOString(), packungId);
+	packungLeer({ packungId, jetzt: spaeter() });
 }
 
 export function rezeptAn(
