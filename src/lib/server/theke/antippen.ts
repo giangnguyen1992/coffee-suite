@@ -1,0 +1,49 @@
+import { aufspielen, type Aufspielergebnis } from '../maschine';
+import { bestellen, rezeptversion, type Bestellung, type Getraenk } from '../rezeptbuch';
+import { bohnenname, offeneBohnen } from './bohnen';
+import { aktiveBestellung, stand, type Stand } from './stand';
+import { istDieselbe, uebertragungBeenden, uebertragungBeginnen } from './uebertragung';
+
+export type Tippergebnis =
+	| { ergebnis: 'besetzt'; bestellung: Bestellung }
+	| { ergebnis: Aufspielergebnis['ergebnis'] | 'keine-offene-packung' | 'abgeloest' };
+
+type Tipp = {
+	kuerzel: string;
+	getraenk: Getraenk;
+	bohneId: number;
+	uebernehmen?: number;
+	jetzt: Date;
+};
+
+export async function antippen(tipp: Tipp): Promise<Tippergebnis & { stand: Stand }> {
+	const ergebnis = await bestellenUndAufspielen(tipp);
+	return { ...ergebnis, stand: stand(tipp.jetzt) };
+}
+
+async function bestellenUndAufspielen({ uebernehmen, ...tipp }: Tipp): Promise<Tippergebnis> {
+	const { kuerzel, getraenk, bohneId, jetzt } = tipp;
+	const bohne = offeneBohnen().find(({ id }) => id === bohneId);
+	if (!bohne) return { ergebnis: 'keine-offene-packung' };
+	const gibtAb = aktiveBestellung(jetzt)?.id === uebernehmen;
+	const versuch = bestellen({ ...tipp, uebernehmen: gibtAb ? uebernehmen : undefined });
+	if (versuch.ergebnis === 'keine-offene-packung') return versuch;
+	const { bestellung } = versuch;
+	if (versuch.ergebnis === 'besetzt') return { ergebnis: 'besetzt', bestellung };
+
+	const bestellte = rezeptversion(bestellung.rezeptversionId);
+	if (!bestellte) throw new Error(`Der Bestellung ${bestellung.id} fehlt ihr Rezept`);
+	uebertragungBeginnen(bestellung);
+	try {
+		const eingabe = { kuerzel, getraenk, bohne: bohne.name, rezeptversion: bestellte, jetzt };
+		const { ergebnis } = await aufspielen(eingabe);
+		uebertragungBeenden(bestellung, ergebnis);
+		if (bohnenname(bohneId) === null) return { ergebnis: 'keine-offene-packung' };
+		const aktive = aktiveBestellung(jetzt);
+		return { ergebnis: aktive && istDieselbe(aktive, bestellung) ? ergebnis : 'abgeloest' };
+	} catch (fehler) {
+		uebertragungBeenden(bestellung, 'ungewiss');
+		if (bohnenname(bohneId) === null) return { ergebnis: 'keine-offene-packung' };
+		throw fehler;
+	}
+}

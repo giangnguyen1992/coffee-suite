@@ -22,5 +22,9 @@ export function istBeantwortbar(
 export function zustandUm(jetzt: Date, gespeichert: Zustand, angetipptAm: Date): Zustand {
 	if (gespeichert !== 'aktiv' && gespeichert !== 'nachtragen') return gespeichert;
 	if (zuAlt(angetipptAm, jetzt)) return 'verfallen';
-	return jetzt.getTime() - angetipptAm.getTime() >= FREI_AB ? 'nachtragen' : gespeichert;
+	return freiIn(angetipptAm, jetzt) <= 0 ? 'nachtragen' : gespeichert;
+}
+
+export function freiIn(angetipptAm: Date, jetzt: Date): number {
+	return FREI_AB - (jetzt.getTime() - angetipptAm.getTime());
 }

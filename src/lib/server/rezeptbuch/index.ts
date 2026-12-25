@@ -70,3 +70,5 @@ export function ueberblick(jetzt = new Date()) {
 			.map(({ shotId, bohneId, getraenk, zeitpunkt }) => ({ shotId, bohneId, getraenk, zeitpunkt }))
 	}));
 }
+
+export { freiIn } from './fristen';
