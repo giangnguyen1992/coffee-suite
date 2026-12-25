@@ -45,6 +45,15 @@ export const BEISPIELSTAENDE = [
 		name: 'Zeugnisse',
 		heute: 'Giang ist die Bohne, Helena der Milchtropfen.',
 		spaeter: 'Zehn Bohnen mit Zeugnissen.'
+	},
+	{
+		stand: 'bohne-gealtert',
+		name: 'Bohne gealtert',
+		heute:
+			'Giang ist die Bohne, Helena der Milchtropfen. Nordlicht ist offen und eingemahlen. ' +
+			'Giangs Flat White steht auf 21, Helenas auf 24. Die letzten zwei Shots liefen zu schnell, ' +
+			'deshalb steht ein Vorschlag da: einen Strich feiner für beide.',
+		spaeter: 'Nichts, der Stand ist vollständig.'
 	}
 ] as const;
 

@@ -1,0 +1,84 @@
+import { speichern } from '#lib/server/bohnenkatalog/index.ts';
+import {
+	bestellen,
+	mahlgradEintragen,
+	packungOeffnen,
+	shotEintragen
+} from '#lib/server/rezeptbuch/index.ts';
+
+const TAG = 24 * 60 * 60 * 1000;
+const UEBLICH = 12;
+const ZU_SCHNELL = 8.5;
+
+export function gealterteBohneAnlegen(jetzt: Date): void {
+	const vorTagen = (tage: number) => new Date(jetzt.getTime() - tage * TAG);
+	const { bohneId, packungId } = nordlichtKaufen(vorTagen(30));
+	packungOeffnen({ packungId, jetzt: vorTagen(25) });
+
+	const bestellt = (kuerzel: string, tage: number, rezeptversionId?: number) => {
+		const wahl = { kuerzel, bohneId, getraenk: 'flat-white', rezeptversionId } as const;
+		const versuch = bestellen({ ...wahl, jetzt: vorTagen(tage) });
+		if (versuch.ergebnis !== 'bestellt') throw new Error(`Es kam ${versuch.ergebnis}`);
+		return versuch.bestellung;
+	};
+	const eintragen = (kuerzel: string, rezeptversionId: number, mahlgrad: number, tage: number) => {
+		const eingabe = { rezeptversionId, packungId, vorschlagId: null, kuerzel, mahlgrad };
+		return mahlgradEintragen({ ...eingabe, quelle: 'app', jetzt: vorTagen(tage) });
+	};
+	const trinken = (
+		rezeptversionId: number,
+		mahlgrad: number,
+		laufzeit: number,
+		tage: number,
+		bestellungId: number | null = null
+	) =>
+		shotEintragen({
+			id: `bohne-gealtert-${tage}`,
+			rezeptversionId,
+			packungId,
+			bestellungId,
+			zeitpunkt: vorTagen(tage),
+			mahlgrad,
+			dosis: 18,
+			ertrag: 36,
+			laufzeit,
+			sekundenDisplay: laufzeit + 8,
+			werteVon: 'hand',
+			kurve: null,
+			quelle: 'app',
+			jetzt: vorTagen(tage)
+		});
+
+	const giangs = bestellt('G', 25);
+	eintragen('G', giangs.rezeptversionId, 21, 25);
+	trinken(giangs.rezeptversionId, 21, UEBLICH, 24, giangs.id);
+
+	const { rezeptversionId: erste } = bestellt('H', 23);
+	const eigene = eintragen('H', erste, 24, 23);
+	if (eigene.ergebnis !== 'nur-dieses-rezept') throw new Error(`Es kam ${eigene.ergebnis}`);
+	const helenas = bestellt('H', 23, eigene.rezeptversionId);
+	trinken(helenas.rezeptversionId, 24, UEBLICH, 22, helenas.id);
+
+	trinken(giangs.rezeptversionId, 21, ZU_SCHNELL, 2);
+	trinken(helenas.rezeptversionId, 24, ZU_SCHNELL, 1);
+}
+
+function nordlichtKaufen(jetzt: Date) {
+	const versuch = speichern({
+		angaben: {
+			name: 'Nordlicht',
+			roesterei: 'Kutterkaffee',
+			roestgrad: 'mittel',
+			herkunft: ['BR', 'ET'],
+			geschmackswoerter: ['Kakao', 'Haselnuss', 'Kirsche'],
+			pastellfarbe: 'himmel'
+		},
+		roestdatum: new Date(jetzt.getTime() - 5 * TAG).toISOString().slice(0, 10),
+		quelle: 'app',
+		jetzt
+	});
+	if (versuch.ergebnis !== 'gespeichert' || versuch.packungId === undefined) {
+		throw new Error('Nordlicht steht schon im Regal');
+	}
+	return { bohneId: versuch.bohneId, packungId: versuch.packungId };
+}

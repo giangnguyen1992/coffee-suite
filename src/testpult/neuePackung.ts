@@ -123,9 +123,9 @@ function einmahlenUndMitruecken(
 		quelle: 'app',
 		jetzt: vorTagen(25)
 	});
-	trinken(24, 28, id);
+	trinken(24, 12, id);
 	antworten('passt-so', 24);
-	trinken(15, 20);
-	trinken(JUENGSTER, 20);
+	trinken(15, 8.5);
+	trinken(JUENGSTER, 8.5);
 	antworten('annehmen', 14);
 }

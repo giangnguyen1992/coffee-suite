@@ -1,6 +1,7 @@
 import { figurWaehlen } from '#lib/server/rezeptbuch/index.ts';
 import { alltagAnlegen } from './alltag';
 import type { Beispielstand } from './beispielstaende';
+import { gealterteBohneAnlegen } from './bohneGealtert';
 import { leerenUndFuellen } from './leeren';
 import { neuePackungAnlegen } from './neuePackung';
 import { fotosVorbereiten, regalFuellen } from './vollesRegal';
@@ -27,7 +28,11 @@ const VORBEREITUNGEN: Record<Beispielstand, () => Fuellung | Promise<Fuellung>> 
 			regalFuellen(fotos, new Date());
 		};
 	},
-	zeugnisse: nurFiguren
+	zeugnisse: nurFiguren,
+	'bohne-gealtert': () => () => {
+		figurenVerteilen();
+		gealterteBohneAnlegen(new Date());
+	}
 };
 
 export async function beispielstandLaden(stand: Beispielstand): Promise<void> {

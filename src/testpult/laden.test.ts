@@ -6,8 +6,10 @@ import { datenbank, datenbankStarten } from '#lib/server/datenbank/index.ts';
 import {
 	figurWaehlen,
 	herausgenommene,
+	mahlgradEintragen,
 	rezept,
 	shot,
+	shotEintragen,
 	ueberblick,
 	verlauf
 } from '#lib/server/rezeptbuch/index.ts';
@@ -18,7 +20,10 @@ beforeEach(() => datenbankStarten(':memory:'));
 afterEach(() => datenbank().close());
 
 const BOHNE_UND_TROPFEN = { G: 'bohne', H: 'tropfen' };
-const INHALT: Record<Exclude<Beispielstand, 'alltag' | 'neue-packung' | 'volles-regal'>, object> = {
+const INHALT: Record<
+	Exclude<Beispielstand, 'alltag' | 'neue-packung' | 'volles-regal' | 'bohne-gealtert'>,
+	object
+> = {
 	leer: { G: null, H: null },
 	'claude-war-da': BOHNE_UND_TROPFEN,
 	zeugnisse: BOHNE_UND_TROPFEN
@@ -195,3 +200,55 @@ function inhalt() {
 		zeilen: Object.fromEntries(zeilen.filter(([, anzahl]) => anzahl !== 0))
 	};
 }
+
+test('„Neue Packung“ lässt sich mit zwei Kurven einmahlen, und bei „Bohne gealtert“ steht das Mitrücken an', async () => {
+	const flatWhite = (kuerzel: string) => {
+		const wahl = { kuerzel, bohneId: suchen()[0]?.id ?? 0, getraenk: 'flat-white' } as const;
+		const { beste, packung } = rezept(wahl) ?? {};
+		if (!beste || !packung) throw new Error(`${kuerzel} hat keinen Flat White mit Nordlicht`);
+		return { beste, packung };
+	};
+
+	await beispielstandLaden('neue-packung');
+	const trinken = (id: string, ertrag: number, laufzeit: number) => {
+		const { beste, packung } = flatWhite('G');
+		const jetzt = new Date();
+		shotEintragen({
+			id,
+			rezeptversionId: beste.id,
+			packungId: packung.id,
+			bestellungId: null,
+			zeitpunkt: jetzt,
+			mahlgrad: beste.mahlgrad ?? 0,
+			dosis: beste.dosis,
+			ertrag,
+			laufzeit,
+			sekundenDisplay: null,
+			werteVon: 'waage',
+			kurve: null,
+			quelle: 'app',
+			jetzt
+		});
+	};
+	trinken('schnelle-kurve', 44, 7.8);
+	const { beste, packung } = flatWhite('G');
+	expect(packung).toMatchObject({ eingemahlen: false, vorschlag: { begruendung: 'zu-schnell' } });
+	mahlgradEintragen({
+		rezeptversionId: beste.id,
+		packungId: packung.id,
+		vorschlagId: packung.vorschlag?.id ?? null,
+		kuerzel: 'G',
+		mahlgrad: packung.vorschlag?.auf ?? 0,
+		quelle: 'app',
+		jetzt: new Date()
+	});
+	trinken('normale-kurve', 35.6, 11.8);
+	expect(flatWhite('G').packung).toMatchObject({ eingemahlen: true, vorschlag: null });
+
+	await beispielstandLaden('bohne-gealtert');
+	const zahlen = (kuerzel: string) => flatWhite(kuerzel).packung.vorschlag;
+	expect(flatWhite('G').packung.eingemahlen).toBe(true);
+	expect(zahlen('G')).toMatchObject({ begruendung: 'zu-schnell', von: 21, auf: 20 });
+	expect(zahlen('H')).toMatchObject({ begruendung: 'zu-schnell', von: 24, auf: 23 });
+	expect(ueberblick().flatMap(({ bestellungen }) => bestellungen)).toEqual([]);
+});
