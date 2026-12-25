@@ -1,9 +1,10 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
+import { einmahlungLesen, type Einmahlung } from './einmahlung';
 import { grundwertBeimEinmahlen, letzteAenderung, mitAbstand, type Aenderung } from './grundwert';
 import { einmahlen, packungLesen } from './packung';
 import { GUELTIG } from './shot';
-import { ueblicheLaufzeit, ueblicheLaufzeitSetzen } from './ueblicheLaufzeit';
+import { HAT_GEPASST, ueblicheLaufzeit, ueblicheLaufzeitSetzen } from './ueblicheLaufzeit';
 import { offenenBeenden, vorschlagen } from './vorschlag';
 import { jaNein, zeitpunktAusText } from './werte';
 import { zeitBeurteilen, type Urteil } from './zeitregel';
@@ -23,8 +24,13 @@ const messbare = z.array(
 
 type Vergleichbarer = z.infer<typeof messbare>[number];
 
-export function shotAuswerten(shotId: string, packungId: number, jetzt: Date): void {
-	const { eingemahlenAm, leerAm } = packungLesen(packungId);
+export function shotAuswerten(
+	shotId: string,
+	packungId: number,
+	einmahlungDavor: Einmahlung | null,
+	jetzt: Date
+): void {
+	const { leerAm } = packungLesen(packungId);
 	const letzte = letzteAenderung(packungId);
 	if (leerAm !== null || !letzte) return;
 	const [shot, ...davor] = vergleichbareLesen(packungId, letzte.auf);
@@ -33,7 +39,7 @@ export function shotAuswerten(shotId: string, packungId: number, jetzt: Date): v
 	const urteil = zeitBeurteilen({
 		shot,
 		uebliche: ueblicheLaufzeit(shot.rezeptversionId),
-		eingemahlen: eingemahlenAm !== null
+		eingemahlen: einmahlungDavor !== null
 	});
 	if (urteil.zeit === 'ohne-urteil') {
 		ueblicheLaufzeitSetzen(shotId, 'erster', jetzt);
@@ -41,10 +47,10 @@ export function shotAuswerten(shotId: string, packungId: number, jetzt: Date): v
 	}
 	offenenBeenden(packungId, 'erledigt');
 
-	const urteile = urteileDavor(davor, packungId, letzte.auf);
-	const frischVerstellt = istFrischVerstellt(eingemahlenAm, letzte, urteile);
+	const urteile = urteileDavor(davor, packungId, einmahlungDavor, letzte.auf);
+	const frischVerstellt = istFrischVerstellt(einmahlungDavor, letzte, urteile);
 	if (urteil.zeit === 'passt') {
-		if (eingemahlenAm === null) {
+		if (einmahlungDavor === null) {
 			einmahlen({ packungId, grund: 'shot', shotId, jetzt });
 			ueblicheLaufzeitSetzen(shotId, 'einmahlen', jetzt);
 		} else if (frischVerstellt) {
@@ -54,7 +60,7 @@ export function shotAuswerten(shotId: string, packungId: number, jetzt: Date): v
 	}
 	const { zeit: begruendung, striche } = urteil;
 	const voriges = urteile.find(({ zeit }) => zeit !== 'ohne-urteil');
-	if (eingemahlenAm === null || frischVerstellt || voriges?.zeit === begruendung) {
+	if (einmahlungDavor === null || frischVerstellt || voriges?.zeit === begruendung) {
 		vorschlagen({ packungId, shotId, striche, begruendung, jetzt });
 	}
 }
@@ -62,30 +68,36 @@ export function shotAuswerten(shotId: string, packungId: number, jetzt: Date): v
 export function istMitgerueckt(packungId: number): boolean {
 	const letzte = letzteAenderung(packungId);
 	if (!letzte) return false;
-	const urteile = urteileDavor(vergleichbareLesen(packungId, letzte.auf), packungId, letzte.auf);
-	return istFrischVerstellt(packungLesen(packungId).eingemahlenAm, letzte, urteile);
+	const einmahlung = einmahlungLesen(packungId);
+	const davor = vergleichbareLesen(packungId, letzte.auf);
+	const urteile = urteileDavor(davor, packungId, einmahlung, letzte.auf);
+	return istFrischVerstellt(einmahlung, letzte, urteile);
 }
 
 function istFrischVerstellt(
-	eingemahlenAm: Date | null,
+	einmahlung: Einmahlung | null,
 	letzte: Aenderung,
 	urteile: Urteil[]
 ): boolean {
 	return (
-		eingemahlenAm !== null &&
-		letzte.geaendertAm > eingemahlenAm &&
+		einmahlung !== null &&
+		letzte.geaendertAm > einmahlung.am &&
 		!urteile.some(({ zeit }) => zeit === 'passt')
 	);
 }
 
-function urteileDavor(davor: Vergleichbarer[], packungId: number, grundwert: number): Urteil[] {
-	const { eingemahlenAm, eingemahlenShotId } = packungLesen(packungId);
+function urteileDavor(
+	davor: Vergleichbarer[],
+	packungId: number,
+	einmahlung: Einmahlung | null,
+	grundwert: number
+): Urteil[] {
 	const ohneShotBestaetigt =
-		eingemahlenAm !== null &&
-		eingemahlenShotId === null &&
-		grundwertBeimEinmahlen(packungId) === grundwert;
+		einmahlung !== null &&
+		einmahlung.shotId === null &&
+		grundwertBeimEinmahlen(packungId, einmahlung.am) === grundwert;
 	if (!ohneShotBestaetigt) return davor.map(damaligesUrteil);
-	const seitdem = davor.filter(({ zeitpunkt }) => zeitpunkt > eingemahlenAm);
+	const seitdem = davor.filter(({ zeitpunkt }) => zeitpunkt > einmahlung.am);
 	return [...seitdem.map(damaligesUrteil), { zeit: 'passt' }];
 }
 
@@ -103,8 +115,7 @@ function vergleichbareLesen(packungId: number, grundwert: number): Vergleichbare
 		.prepare(
 			`SELECT shot.id, rezeptversion_id AS rezeptversionId, zeitpunkt, mahlgrad,
 				mahlgrad_abstand AS mahlgradAbstand, ertrag, laufzeit,
-				EXISTS (SELECT 1 FROM uebliche_laufzeit WHERE shot_id = shot.id AND grund <> 'erster')
-					AS hatGepasst
+				${HAT_GEPASST} AS hatGepasst
 			FROM shot JOIN rezeptversion ON rezeptversion.id = rezeptversion_id
 			WHERE packung_id = ? AND ertrag IS NOT NULL AND laufzeit IS NOT NULL AND ${GUELTIG}
 			ORDER BY zeitpunkt DESC, shot.rowid DESC`

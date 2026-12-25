@@ -3,6 +3,10 @@ import { datenbank } from '../datenbank';
 import { GUELTIG } from './shot';
 import type { Messung } from './zeitregel';
 
+export const HAT_GEPASST = `EXISTS (
+	SELECT 1 FROM uebliche_laufzeit WHERE shot_id = shot.id AND uebliche_laufzeit.grund <> 'erster'
+)`;
+
 const messungen = z.object({ laufzeit: z.number(), ertrag: z.number() });
 
 export function ueblicheLaufzeit(rezeptversionId: number, vorShotId?: string): Messung | null {

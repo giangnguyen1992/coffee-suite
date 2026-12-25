@@ -25,6 +25,7 @@ export type Herkunft = z.infer<typeof herkunftSchema>;
 
 export const wechselgrundSchema = z.enum(['start', 'duell', 'von-hand', 'neues-ziel']);
 export type Wechselgrund = z.infer<typeof wechselgrundSchema>;
+export const gespeicherterWechselgrundSchema = z.enum([...wechselgrundSchema.options, 'verfallen']);
 
 export const quelleSchema = z.enum(['app', 'claude']);
 export type Quelle = z.infer<typeof quelleSchema>;

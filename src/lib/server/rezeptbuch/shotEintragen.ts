@@ -1,9 +1,11 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
+import { auffaelligLesen } from './auffaellig';
 import { besteWechseln } from './beste';
 import { bestellungLesen, zustandSetzen } from './bestellung';
 import { duellAnlegen, vergleichsstand } from './duell';
-import { mengeBeruecksichtigen } from './duellregel';
+import { laufzeitBeruecksichtigen, mengeBeruecksichtigen } from './duellregel';
+import { einmahlungLesen } from './einmahlung';
 import { zuAlt } from './fristen';
 import { ertragVon, mengeBeurteilen } from './mengenregel';
 import { geoeffnetePackung } from './packung';
@@ -49,17 +51,20 @@ export function shotEintragen({ jetzt, ...eingabe }: Eingabe & { jetzt: Date }):
 			const trittAn = !nurVerlauf && !istBeste;
 			const stand =
 				trittAn && juengster
-					? mengeBeruecksichtigen(
-							vergleichsstand(besteRezeptversion(rezeptId), neuer.packungId, neuer.zeitpunkt),
-							mengeBeurteilen(neuer.ertrag, ertragVon(getrunkene))
-						)
+					? vergleichsstand(besteRezeptversion(rezeptId), neuer.packungId, neuer.zeitpunkt)
 					: null;
+			const einmahlungDavor = einmahlungLesen(neuer.packungId);
 			zeileSpeichern(neuer, nurVerlauf);
 			kurveErgaenzen(neuer.id, neuer.kurve);
 			if (bestellung) zustandSetzen(bestellung.id, 'shot');
-			if (stand) duellAnlegen(neuer.id, stand);
-			else if (trittAn) besteWechseln(neuer.rezeptversionId, 'start', jetzt, { shotId: neuer.id });
-			shotAuswerten(neuer.id, neuer.packungId, jetzt);
+			if (stand) {
+				const nachLaufzeit = laufzeitBeruecksichtigen(stand, auffaelligLesen(neuer.id));
+				const menge = mengeBeurteilen(neuer.ertrag, ertragVon(getrunkene));
+				duellAnlegen(neuer.id, mengeBeruecksichtigen(nachLaufzeit, menge));
+			} else if (trittAn) {
+				besteWechseln(neuer.rezeptversionId, 'start', jetzt, { shotId: neuer.id });
+			}
+			shotAuswerten(neuer.id, neuer.packungId, einmahlungDavor, jetzt);
 			return { ergebnis: 'gespeichert', shotId: neuer.id };
 		})
 		.immediate();

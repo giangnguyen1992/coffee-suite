@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
+import { ohneMarke } from './shot';
 
 const vorschlaege = z.object({
 	id: z.number(),
@@ -15,7 +16,8 @@ export function offenerVorschlag(packungId: number): Vorschlag | null {
 	const zeile = datenbank()
 		.prepare(
 			`SELECT id, striche, herkunft, begruendung, shot_id AS shotId
-			FROM mahlgrad_vorschlag WHERE packung_id = ? AND zustand = 'offen'`
+			FROM mahlgrad_vorschlag WHERE packung_id = ? AND zustand = 'offen'
+				AND ${ohneMarke('mahlgrad_vorschlag.shot_id')}`
 		)
 		.get(packungId);
 	return zeile ? vorschlaege.parse(zeile) : null;

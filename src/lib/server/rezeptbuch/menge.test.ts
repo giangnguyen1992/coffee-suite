@@ -81,7 +81,7 @@ test('verfehlte Menge entscheidet kein Duell, bei „besser“ kann sie das neue
 	const angenommen = giang.probieren();
 	if (angenommen.ergebnis !== 'angenommen') throw new Error('Der Tipp war überholt');
 	const { rezeptversionId: neue } = angenommen;
-	const shotId = giang.trinken(neue, { ertrag: 23 });
+	const shotId = giang.trinken(neue, verfehlt(23, 22));
 	expect(() => uebernehmen(shotId)).toThrow(shotId);
 	expect(urteil(shotId, 'besser').duell).toMatchObject({
 		zaehlt: false,
@@ -126,7 +126,7 @@ test('verfehlte Menge entscheidet kein Duell, bei „besser“ kann sie das neue
 
 	giang.regeln(1, 0, shotId);
 	expect(uebernehmen(shotId)).toEqual({ ergebnis: 'gespeichert', rezeptversionId });
-	giang.trinken();
+	giang.trinken(rezeptversionId, { laufzeit: 22 });
 	expect(giang.tipp()).toMatchObject({ ertrag: 25, um: 2, grund: 'zu-kraeftig' });
 
 	const zuDuenn = mitTipps({ verhaeltnis: 4.5 });

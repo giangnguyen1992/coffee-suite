@@ -25,7 +25,7 @@ export { hatShots, packungenLoeschen } from './packungenLoeschen';
 export { figurSchema, figurWaehlen } from './person';
 export { rezept } from './rezept';
 export { rezeptversion, rezeptversionen } from './rezeptversion';
-export { shot, shotAendern, shotSchema, verlauf, type Eintrag, type Shot } from './shot';
+export { shotSchema } from './shot';
 export { shotEintragen, type Shotergebnis } from './shotEintragen';
 export {
 	druckverlaufSchema,
@@ -51,6 +51,9 @@ export {
 	type Annahmeergebnis
 } from './tipp';
 export type { Tipp } from './tippfindung';
+export { shotAendern, type Shotaenderung } from './marken';
+export { zaehlenLassen } from './zaehlenLassen';
+export { shot, verlauf, type Eintrag, type Shot } from './verlauf';
 
 export type Person = ReturnType<typeof ueberblick>[number];
 

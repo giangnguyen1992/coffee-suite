@@ -1,11 +1,13 @@
 import { istBeantwortbar } from './fristen';
 import type { Menge } from './mengenregel';
+import type { Auffaellig } from './zeitregel';
 
 const VERGLEICH_ALT_NACH = 7 * 24 * 60 * 60 * 1000;
 
 export const ZAEHLT_GRUENDE = [
 	'neue-packung',
 	'mitgerueckt',
+	'auffaellig',
 	'menge-verfehlt',
 	'vergleich-alt',
 	'vergleich-passt'
@@ -16,16 +18,19 @@ export const DUELLURTEILE = ['besser', 'gleich', 'schlechter', 'weiss-nicht-mehr
 
 export type Duellurteil = (typeof DUELLURTEILE)[number];
 type Zaehltgrund = (typeof ZAEHLT_GRUENDE)[number];
+type Vergleichsgrund = Exclude<Zaehltgrund, 'auffaellig' | 'menge-verfehlt'>;
 export type EntschiedeneFolge = (typeof ENTSCHIEDENE_FOLGEN)[number];
 export type Folge = (typeof FOLGEN)[number];
-export type Duellzustand = 'offen' | 'aenderbar' | 'entschieden' | 'verfallen';
+export type Duellzustand = 'offen' | 'auffaellig' | 'aenderbar' | 'entschieden' | 'verfallen';
 
-export type Vergleichsstand<Grund = Exclude<Zaehltgrund, 'menge-verfehlt'>> =
+interface MitDuell<Grund> {
+	grund: Grund;
+	duell: { vergleichsShotId: string; zaehlt: boolean };
+}
+
+export type Vergleichsstand<Grund = Vergleichsgrund> =
 	| { grund: 'nicht-eingemahlen' | 'kein-vergleich'; duell: null }
-	| {
-			grund: Grund;
-			duell: { vergleichsShotId: string; zaehlt: boolean };
-	  };
+	| MitDuell<Grund>;
 
 export type Duellstand = Vergleichsstand<Zaehltgrund>;
 
@@ -53,14 +58,32 @@ export function vergleichBeurteilen({
 		return { grund: 'neue-packung', duell: { vergleichsShotId, zaehlt: false } };
 	}
 	if (mitgerueckt) return { grund: 'mitgerueckt', duell: { vergleichsShotId, zaehlt: false } };
+	return alterBeurteilen(zeitpunkt, vergleichsShot);
+}
+
+export function alterBeurteilen(
+	zeitpunkt: Date,
+	vergleichsShot: { id: string; zeitpunkt: Date }
+): MitDuell<Vergleichsgrund> {
 	const alter = zeitpunkt.getTime() - vergleichsShot.zeitpunkt.getTime();
 	return {
 		grund: alter > VERGLEICH_ALT_NACH ? 'vergleich-alt' : 'vergleich-passt',
-		duell: { vergleichsShotId, zaehlt: true }
+		duell: { vergleichsShotId: vergleichsShot.id, zaehlt: true }
 	};
 }
 
-export function mengeBeruecksichtigen(stand: Vergleichsstand, menge: Menge): Duellstand {
+export function laufzeitBeruecksichtigen(
+	stand: Vergleichsstand,
+	auffaellig: Auffaellig | null
+): Duellstand {
+	if (auffaellig === null || !stand.duell?.zaehlt) return stand;
+	return { grund: 'auffaellig', duell: { ...stand.duell, zaehlt: false } };
+}
+
+export function mengeBeruecksichtigen<Stand extends Duellstand>(
+	stand: Stand,
+	menge: Menge
+): Stand | MitDuell<'menge-verfehlt'> {
 	if (menge === 'getroffen' || !stand.duell?.zaehlt) return stand;
 	return { grund: 'menge-verfehlt', duell: { ...stand.duell, zaehlt: false } };
 }
@@ -80,11 +103,22 @@ export function folgeVon(zaehlt: boolean, urteil: Duellurteil): Folge {
 	}
 }
 
+export function istEntschieden(folge: Folge | null): boolean {
+	return ENTSCHIEDENE_FOLGEN.some((entschiedene) => entschiedene === folge);
+}
+
 export function duellzustandUm(
 	jetzt: Date,
-	duell: { zeitpunkt: Date; urteil: Duellurteil | null; shotGueltig: boolean; ueberholt: boolean }
+	duell: {
+		zeitpunkt: Date;
+		zaehltGrund: Zaehltgrund;
+		urteil: Duellurteil | null;
+		shotGueltig: boolean;
+		ueberholt: boolean;
+	}
 ): Duellzustand {
 	const beantwortbar = istBeantwortbar(jetzt, duell);
-	if (duell.urteil === null) return beantwortbar ? 'offen' : 'verfallen';
-	return beantwortbar ? 'aenderbar' : 'entschieden';
+	if (duell.urteil !== null) return beantwortbar ? 'aenderbar' : 'entschieden';
+	if (!beantwortbar) return 'verfallen';
+	return duell.zaehltGrund === 'auffaellig' ? 'auffaellig' : 'offen';
 }

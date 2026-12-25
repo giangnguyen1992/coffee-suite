@@ -12,6 +12,7 @@ import {
 	rezept,
 	reglerSetzen,
 	rezeptversion,
+	shotAendern,
 	shotEintragen,
 	tippAblegen,
 	tippAblehnen,
@@ -157,7 +158,7 @@ export const VON_HAND = {
 } as const;
 
 export function verunglueckt(shotId: string): void {
-	datenbank().prepare('UPDATE shot SET verunglueckt = 1 WHERE id = ?').run(shotId);
+	shotAendern({ id: shotId, verunglueckt: true });
 }
 
 export function leeren(packungId: number): void {

@@ -10,6 +10,8 @@ export type Urteil =
 	| { zeit: 'zu-schnell' | 'zu-langsam'; striche: number }
 	| { zeit: 'ohne-urteil' };
 
+export type Auffaellig = 'zu-schnell' | 'zu-langsam';
+
 const KUERZESTE = { laufzeit: 9, ertrag: 36 };
 const LAENGSTE = { laufzeit: 20, ertrag: 36 };
 
@@ -30,6 +32,12 @@ export function zeitBeurteilen({
 	if (anteilAn(KUERZESTE, shot) < 1) return verstellen(anteilAn(KUERZESTE, shot));
 	if (anteilAn(LAENGSTE, shot) > 1) return verstellen(anteilAn(LAENGSTE, shot));
 	return { zeit: 'passt' };
+}
+
+export function auffaelligkeitBeurteilen(shot: Messung, uebliche: Messung): Auffaellig | null {
+	const anteil = anteilAn(uebliche, shot);
+	if (anteil < 0.7) return 'zu-schnell';
+	return anteil > 1.3 ? 'zu-langsam' : null;
 }
 
 function anteilAn(soll: Messung, { laufzeit, ertrag }: Messung): number {

@@ -5,7 +5,8 @@ import { besteWechseln } from './beste';
 import { duellVerlangen } from './duell';
 import { rezeptversionLesen } from './rezeptversion';
 import { rezeptversionAnlegen } from './rezeptversionAnlegen';
-import { shot } from './shot';
+import { shot } from './verlauf';
+import { ruhendeVerfallenLassen } from './wechsel';
 import { ohneRechenrest } from './werte';
 
 export type Zielergebnis =
@@ -45,6 +46,7 @@ export function neuesZielUebernehmen({
 				herkunft: 'neues-ziel',
 				jetzt
 			});
+			ruhendeVerfallenLassen(rezeptversionId);
 			const duellId = folgeSpeichern(shotId);
 			besteWechseln(ziel.rezeptversionId, 'neues-ziel', jetzt, { shotId, duellId });
 			return { ergebnis: 'gespeichert', rezeptversionId: ziel.rezeptversionId };
@@ -57,9 +59,7 @@ function uebernommenes(shotId: string): number {
 		.number()
 		.parse(
 			datenbank()
-				.prepare(
-					`SELECT rezeptversion_id FROM beste_wechsel WHERE shot_id = ? AND grund = 'neues-ziel'`
-				)
+				.prepare('SELECT rezeptversion_id FROM beste_wechsel WHERE shot_id = ?')
 				.pluck()
 				.get(shotId)
 		);

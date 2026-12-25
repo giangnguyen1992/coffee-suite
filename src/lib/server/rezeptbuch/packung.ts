@@ -1,14 +1,13 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
+import { einmahlungLesen } from './einmahlung';
 import { grundwertUebernehmen } from './grundwert';
-import { roestdatumSchema, zeitpunktAusText } from './werte';
+import { roestdatumSchema } from './werte';
 
 const packungen = z.object({
 	bohneId: z.number(),
 	geoeffnetAm: z.string().nullable(),
-	leerAm: z.string().nullable(),
-	eingemahlenAm: zeitpunktAusText.nullable(),
-	eingemahlenShotId: z.string().nullable()
+	leerAm: z.string().nullable()
 });
 
 const offenePackungenSchema = z.array(z.object({ id: z.number(), bohneId: z.number() }));
@@ -16,13 +15,12 @@ const offenePackungenSchema = z.array(z.object({ id: z.number(), bohneId: z.numb
 export function packungLesen(id: number) {
 	const zeile = datenbank()
 		.prepare(
-			`SELECT bohne_id AS bohneId, geoeffnet_am AS geoeffnetAm, leer_am AS leerAm,
-				eingemahlen_am AS eingemahlenAm, eingemahlen_shot_id AS eingemahlenShotId
+			`SELECT bohne_id AS bohneId, geoeffnet_am AS geoeffnetAm, leer_am AS leerAm
 			FROM packung WHERE id = ?`
 		)
 		.get(id);
 	if (!zeile) throw new Error(`Die Packung ${id} gibt es nicht`);
-	return packungen.parse(zeile);
+	return { ...packungen.parse(zeile), eingemahlenAm: einmahlungLesen(id)?.am ?? null };
 }
 
 export function geoeffnetePackung(id: number, bohneId: number) {

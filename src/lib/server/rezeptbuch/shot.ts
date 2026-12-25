@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
-import { getraenkSchema, jaNein, jsonAusText, quelleSchema, zeitpunktAusText } from './werte';
+import { getraenkSchema, jaNein, quelleSchema, RECHENREST, zeitpunktAusText } from './werte';
 
 export const GUELTIG = 'shot.verunglueckt = 0 AND shot.kein_shot = 0 AND shot.nur_verlauf = 0';
 
@@ -10,6 +10,16 @@ export const UEBERHOLT = `EXISTS (
 	WHERE spaetere.rezept_id = rezeptversion.rezept_id AND spaeterer.kein_shot = 0
 		AND (spaeterer.zeitpunkt, spaeterer.rowid) > (shot.zeitpunkt, shot.rowid)
 )`;
+
+export const MIT_EINGESTELLTEM_MAHLGRAD = `abs(shot.mahlgrad - rezeptversion.mahlgrad_abstand - (
+	SELECT auf FROM mahlgrad_aenderung
+	WHERE mahlgrad_aenderung.packung_id = shot.packung_id AND geaendert_am <= shot.zeitpunkt
+	ORDER BY geaendert_am DESC, mahlgrad_aenderung.id DESC LIMIT 1
+)) < ${RECHENREST}`;
+
+export function ohneMarke(shotSpalte: string): string {
+	return `NOT EXISTS (SELECT 1 FROM shot WHERE shot.id = ${shotSpalte} AND NOT (${GUELTIG}))`;
+}
 
 const messwert = z.number().positive().nullable();
 
@@ -45,43 +55,18 @@ const eintraege = z.array(
 	})
 );
 
-export type Eintrag = z.infer<typeof eintraege>[number];
-export type Shot = Eintrag & { kurve: z.infer<typeof kurveSchema> | null };
+export type GespeicherterShot = z.infer<typeof eintraege>[number];
 
-export function shot(id: string): Shot | null {
-	return mitKurve(eintraegeLesen('shot.id = ?', id)[0]);
+export function shotVerlangen(id: string): GespeicherterShot {
+	const [gesuchter] = eintraegeLesen('shot.id = ?', id);
+	if (!gesuchter) throw new Error(`Den Shot ${id} gibt es nicht`);
+	return gesuchter;
 }
 
-export function verlauf(): Eintrag[] {
-	return eintraegeLesen('shot.kein_shot = 0');
-}
-
-export function vergleichsShot(besteRezeptversionId: number): Shot | null {
-	return mitKurve(
-		eintraegeLesen(`shot.rezeptversion_id = ? AND ${GUELTIG}`, besteRezeptversionId)[0]
-	);
-}
-
-export function shotAendern({ id, keinShot }: { id: string; keinShot: boolean }): void {
-	const { changes } = datenbank()
-		.prepare('UPDATE shot SET kein_shot = ? WHERE id = ?')
-		.run(Number(keinShot), id);
-	if (changes === 0) throw new Error(`Den Shot ${id} gibt es nicht`);
-}
-
-function mitKurve(eintrag: Eintrag | undefined): Shot | null {
-	if (!eintrag) return null;
-	const punkte = datenbank()
-		.prepare('SELECT punkte FROM kurve WHERE shot_id = ?')
-		.pluck()
-		.get(eintrag.id);
-	return {
-		...eintrag,
-		kurve: punkte === undefined ? null : jsonAusText(kurveSchema).parse(punkte)
-	};
-}
-
-export function eintraegeLesen(bedingung: string, ...werte: (string | number)[]): Eintrag[] {
+export function eintraegeLesen(
+	bedingung: string,
+	...werte: (string | number)[]
+): GespeicherterShot[] {
 	return eintraege.parse(
 		datenbank()
 			.prepare(

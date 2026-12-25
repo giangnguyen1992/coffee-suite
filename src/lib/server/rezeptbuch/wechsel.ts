@@ -1,0 +1,41 @@
+import { z } from 'zod';
+import { datenbank } from '../datenbank';
+import { ohneMarke } from './shot';
+import { gespeicherterWechselgrundSchema, jaNein } from './werte';
+
+const VERFALLEN = gespeicherterWechselgrundSchema.enum.verfallen;
+
+const RUHT_NICHT = `(beste_wechsel.grund = 'start' OR ${ohneMarke('beste_wechsel.shot_id')})`;
+
+export const WECHSEL_GILT = `(beste_wechsel.grund <> '${VERFALLEN}' AND ${RUHT_NICHT})`;
+
+const wechsel = z.object({ getrunkeneId: z.number().nullable(), gilt: jaNein });
+
+export function ruhenderSieg(beste: { id: number; rezeptId: number }): number | null {
+	const { getrunkeneId, gilt } = wechsel.parse(
+		datenbank()
+			.prepare(
+				`SELECT shot.rezeptversion_id AS getrunkeneId, ${WECHSEL_GILT} AS gilt
+				FROM beste_wechsel
+				JOIN rezeptversion ON rezeptversion.id = beste_wechsel.rezeptversion_id
+				LEFT JOIN shot ON shot.id = beste_wechsel.shot_id
+				WHERE rezept_id = ? AND beste_wechsel.grund <> '${VERFALLEN}'
+				ORDER BY gewechselt_am DESC, beste_wechsel.id DESC LIMIT 1`
+			)
+			.get(beste.rezeptId)
+	);
+	return gilt || getrunkeneId === beste.id ? null : getrunkeneId;
+}
+
+export function ruhendeVerfallenLassen(rezeptversionId: number): void {
+	datenbank()
+		.prepare(
+			`UPDATE beste_wechsel SET grund = '${VERFALLEN}'
+			WHERE NOT ${RUHT_NICHT} AND rezeptversion_id IN (
+				SELECT andere.id
+				FROM rezeptversion AS eine JOIN rezeptversion AS andere USING (rezept_id)
+				WHERE eine.id = ?
+			)`
+		)
+		.run(rezeptversionId);
+}

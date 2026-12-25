@@ -73,7 +73,7 @@ test('ein Shot behält alle Angaben und zählt für die Rezeptversion, mit der e
 		shotId: 'waage'
 	});
 	const person = { kuerzel: 'G', bohneId, getraenk: 'latte' };
-	const marken = { verunglueckt: false, keinShot: false, nurVerlauf: false };
+	const marken = { verunglueckt: false, keinShot: false, nurVerlauf: false, auffaellig: null };
 	expect(shot('waage')).toEqual({
 		...vonWaage,
 		...person,

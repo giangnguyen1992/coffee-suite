@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
+import { einmahlungLesen } from './einmahlung';
 import { offenenBeenden, offenerVorschlag } from './vorschlag';
 import { jaNein, ohneRechenrest, quelleSchema, zeitpunktAusText, type Quelle } from './werte';
 
@@ -16,12 +17,14 @@ const aenderungen = z.object({
 	geaendertAm: zeitpunktAusText
 });
 
-const packungenMitGrundwert = z.object({
-	packungId: z.number(),
-	bohneId: z.number(),
-	gleicherRoestgrad: jaNein,
-	grundwert: z.number()
-});
+const packungenMitGrundwert = z.array(
+	z.object({
+		packungId: z.number(),
+		bohneId: z.number(),
+		gleicherRoestgrad: jaNein,
+		grundwert: z.number()
+	})
+);
 
 export type Aenderung = z.infer<typeof aenderungen>;
 
@@ -64,10 +67,9 @@ interface NeuerGrundwert {
 export function grundwertAendern(neuer: NeuerGrundwert): void {
 	const von = letzteAenderung(neuer.packungId)?.auf ?? null;
 	const vorschlag = offenerVorschlag(neuer.packungId);
-	if (vorschlag && von !== null) {
-		const getroffen = neuer.auf === mitAbstand(von, vorschlag.striche);
-		offenenBeenden(neuer.packungId, getroffen ? 'angenommen' : 'erledigt');
-	}
+	const getroffen =
+		vorschlag !== null && von !== null && neuer.auf === mitAbstand(von, vorschlag.striche);
+	offenenBeenden(neuer.packungId, getroffen ? 'angenommen' : 'erledigt');
 	aenderungSpeichern(von, neuer);
 }
 
@@ -83,14 +85,14 @@ function aenderungSpeichern(von: number | null, { jetzt, ...neuer }: NeuerGrundw
 }
 
 export function grundwertUebernehmen(bohneId: number, packungId: number, jetzt: Date): void {
-	const vorige = packungMitGrundwert(
+	const [vorige] = packungenMitGrundwertLesen(
 		bohneId,
 		'packung.bohne_id = @bohneId ORDER BY geoeffnet_am DESC, packung.id DESC'
 	);
 	if (!vorige) return;
 	aenderungSpeichern(vorige.grundwert, {
 		packungId,
-		auf: grundwertBeimEinmahlen(vorige.packungId),
+		auf: grundwertBeimEinmahlen(vorige.packungId, einmahlungLesen(vorige.packungId)?.am ?? null),
 		kuerzel: null,
 		quelle: 'app',
 		grund: 'neue-packung',
@@ -99,30 +101,36 @@ export function grundwertUebernehmen(bohneId: number, packungId: number, jetzt: 
 	});
 }
 
-export function grundwertBeimEinmahlen(packungId: number): number {
+export function grundwertBeimEinmahlen(packungId: number, eingemahlenAm: Date | null): number {
 	return z.number().parse(
 		datenbank()
 			.prepare(
-				`SELECT auf FROM mahlgrad_aenderung JOIN packung ON packung.id = packung_id
-				WHERE packung_id = ?
-				ORDER BY geaendert_am <= eingemahlen_am DESC, geaendert_am DESC, mahlgrad_aenderung.id DESC
-				LIMIT 1`
+				`SELECT auf FROM mahlgrad_aenderung WHERE packung_id = ?
+				ORDER BY geaendert_am <= ? DESC, geaendert_am DESC, id DESC LIMIT 1`
 			)
 			.pluck()
-			.get(packungId)
+			.get(packungId, eingemahlenAm?.toISOString() ?? null)
 	);
 }
 
 export function vorlageFinden(bohneId: number) {
-	return packungMitGrundwert(
+	const [juengste] = packungenMitGrundwertLesen(
 		bohneId,
-		`eingemahlen_am IS NOT NULL
-		ORDER BY gleicherRoestgrad DESC, eingemahlen_am DESC, packung.id DESC`
-	);
+		'eingemahlen_am IS NOT NULL ORDER BY packung.id DESC'
+	)
+		.flatMap((packung) => {
+			const einmahlung = einmahlungLesen(packung.packungId);
+			return einmahlung ? [{ ...packung, am: einmahlung.am.getTime() }] : [];
+		})
+		.sort(
+			(eine, andere) =>
+				Number(andere.gleicherRoestgrad) - Number(eine.gleicherRoestgrad) || andere.am - eine.am
+		);
+	return juengste ?? null;
 }
 
-function packungMitGrundwert(bohneId: number, auswahl: string) {
-	const zeile = datenbank()
+function packungenMitGrundwertLesen(bohneId: number, auswahl: string) {
+	const zeilen = datenbank()
 		.prepare(
 			`SELECT packung.id AS packungId, andere.id AS bohneId,
 				andere.roestgrad = eigene.roestgrad AS gleicherRoestgrad,
@@ -131,8 +139,8 @@ function packungMitGrundwert(bohneId: number, auswahl: string) {
 			FROM packung
 			JOIN bohne AS andere ON andere.id = packung.bohne_id
 			JOIN bohne AS eigene ON eigene.id = @bohneId
-			WHERE grundwert IS NOT NULL AND ${auswahl} LIMIT 1`
+			WHERE grundwert IS NOT NULL AND ${auswahl}`
 		)
-		.get({ bohneId });
-	return zeile ? packungenMitGrundwert.parse(zeile) : null;
+		.all({ bohneId });
+	return packungenMitGrundwert.parse(zeilen);
 }

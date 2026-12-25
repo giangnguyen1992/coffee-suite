@@ -96,6 +96,7 @@ test('der erste gültige Shot eines Rezepts macht seine Rezeptversion zur besten
 		expect(duell(erster, spaeter())).toBeNull();
 
 		shotAendern({ id: erster, keinShot: true });
+		expect(giang.besteId()).toBe(duenne);
 		const naechster = giang.trinken(dichte, { ertrag: null });
 		expect(giang.besteId()).toBe(dichte);
 		expect(duell(naechster, spaeter())).toBeNull();
@@ -226,14 +227,14 @@ test('nach einer neuen Packung zählt ein Duell erst, wenn die beste damit richt
 test('nach dem Mitrücken zählt ein Duell erst, wenn ein Shot von irgendwem gepasst hat', () => {
 	const { giang, helena } = eingemahlen();
 	helena.trinken();
-	for (const laufzeit of [20, 20]) giang.trinken(giang.besteId(), { laufzeit });
+	for (const laufzeit of [22, 22]) giang.trinken(giang.besteId(), { laufzeit });
 	expect(giang.annehmen()).toBe('beantwortet');
 	const neue = giang.versuch(17);
 	const antreten = () => duell(giang.trinken(neue, { laufzeit: null }), spaeter());
 
 	const zaehltNicht = { zaehlt: false, zaehltGrund: 'mitgerueckt' };
 	expect(antreten()).toMatchObject(zaehltNicht);
-	helena.trinken(helena.besteId(), { laufzeit: 20 });
+	helena.trinken(helena.besteId(), { laufzeit: 22 });
 	expect(antreten()).toMatchObject(zaehltNicht);
 	expect(giang.stand().alsNaechstes).toMatchObject({ grund: 'mitgerueckt' });
 	helena.trinken();
@@ -294,6 +295,7 @@ test('„duell“, „duelle“ und „ueberblick“ liefern alle Angaben und de
 		zeitpunkt,
 		vergleichsShotId: erster,
 		...ZAEHLT,
+		zaehltDoch: false,
 		urteil: null,
 		beantwortetAm: null,
 		folge: null,

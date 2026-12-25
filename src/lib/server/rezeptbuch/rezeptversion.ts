@@ -5,6 +5,7 @@ import { ertragVon } from './mengenregel';
 import { offenePackung, packungLesen } from './packung';
 import { ueblicheLaufzeit } from './ueblicheLaufzeit';
 import { offenerVorschlag, type Vorschlag } from './vorschlag';
+import { WECHSEL_GILT } from './wechsel';
 import {
 	druckverlaufSchema,
 	getraenkSchema,
@@ -107,12 +108,13 @@ export function gespeicherteLesen(
 					rezeptversion.id = (
 						SELECT rezeptversion_id
 						FROM beste_wechsel JOIN rezeptversion AS gewechselte ON gewechselte.id = rezeptversion_id
-						WHERE gewechselte.rezept_id = rezept.id
+						WHERE gewechselte.rezept_id = rezept.id AND ${WECHSEL_GILT}
 						ORDER BY gewechselt_am DESC, beste_wechsel.id DESC LIMIT 1
 					) AS istBeste,
 					(
 						SELECT json_object('grund', grund, 'gewechseltAm', gewechselt_am)
-						FROM beste_wechsel WHERE rezeptversion_id = rezeptversion.id
+						FROM beste_wechsel
+						WHERE rezeptversion_id = rezeptversion.id AND ${WECHSEL_GILT}
 						ORDER BY gewechselt_am DESC, beste_wechsel.id DESC LIMIT 1
 					) AS zurBesten
 				FROM rezeptversion

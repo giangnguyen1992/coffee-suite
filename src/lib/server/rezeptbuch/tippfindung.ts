@@ -9,6 +9,7 @@ import { gespeicherteLesen, type Gespeicherte } from './rezeptversion';
 import { GUELTIG } from './shot';
 import { artVon } from './startwerte';
 import { tippNachRegeln, type EntschiedenesDuell, type Regelergebnis } from './tippregel';
+import { WECHSEL_GILT } from './wechsel';
 
 const FOLGEN = ENTSCHIEDENE_FOLGEN.map((folge) => `'${folge}'`).join(', ');
 const ENTSCHIEDEN = `${GUELTIG} AND folge IN (${FOLGEN})`;
@@ -49,7 +50,8 @@ export function stehenderTippVonClaude(beste: Gespeicherte): Claudetipp | null {
 				OR EXISTS (
 					SELECT 1 FROM beste_wechsel JOIN rezeptversion AS andere ON andere.id = rezeptversion_id
 					WHERE andere.rezept_id = tipp.rezept_id AND andere.id <> tipp.id
-						AND grund IN ('duell', 'neues-ziel') AND gewechselt_am > tipp.angelegt_am
+						AND grund IN ('duell', 'neues-ziel') AND ${WECHSEL_GILT}
+						AND gewechselt_am > tipp.angelegt_am
 				)
 			)`
 		)
@@ -118,7 +120,7 @@ function siegLesen(besteId: number, versionen: Gespeicherte[]) {
 				FROM beste_wechsel
 				LEFT JOIN duell ON duell.id = duell_id
 				LEFT JOIN shot AS verglichener ON verglichener.id = vergleichs_shot_id
-				WHERE beste_wechsel.rezeptversion_id = ?
+				WHERE beste_wechsel.rezeptversion_id = ? AND ${WECHSEL_GILT}
 				ORDER BY gewechselt_am DESC, beste_wechsel.id DESC LIMIT 1`
 				)
 				.pluck()
