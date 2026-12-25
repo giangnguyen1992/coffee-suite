@@ -29,6 +29,7 @@
 	let tafel = $state<Landtafel>();
 	let istAngekommen = $state(false);
 	let sindTuetenDa = $state(!navigating.to);
+	let probe = $state.raw<Ort>();
 	let adresseSteht = true;
 	let wartenBeenden: (() => void) | undefined;
 
@@ -72,6 +73,7 @@
 
 	$effect(adresseFolgen);
 	$effect(verschwundenesSchliessen);
+	$effect(inRuheVorwaermen);
 	$effect(tuetenNachreichen);
 	onDestroy(angleichenAbbrechen);
 
@@ -162,6 +164,23 @@
 		return nachDemBild(() => (sindTuetenDa = true));
 	}
 
+	function inRuheVorwaermen() {
+		const vorwaermen = () => untrack(() => void tafelProben());
+		if (!('requestIdleCallback' in window)) {
+			const wecker = setTimeout(vorwaermen);
+			return () => clearTimeout(wecker);
+		}
+		const ruhe = requestIdleCallback(vorwaermen);
+		return () => cancelIdleCallback(ruhe);
+	}
+
+	async function tafelProben() {
+		if (!anfang || flug.offen) return;
+		probe = { ...anfang, bohnen: anfang.bohnen.map((bohne) => ({ ...bohne, bildVom: null })) };
+		await tick();
+		probe = undefined;
+	}
+
 	async function auffrischen() {
 		const hatteFokus = document.activeElement !== document.body;
 		await frisch.auffrischen();
@@ -215,6 +234,16 @@
 			onoeffnen={oeffnen}
 		/>
 	</div>
+	{#if probe}
+		<div class="probe" inert>
+			<Landtafel
+				ort={probe}
+				titelId="landtafel-probe"
+				onspringen={oeffnen}
+				onschliessen={() => void schliessen()}
+			/>
+		</div>
+	{/if}
 	{#if offener}
 		<Landtafel
 			bind:this={tafel}
@@ -261,6 +290,12 @@
 		position: relative;
 		grid-area: 2 / 1;
 		container-type: size;
+	}
+
+	.probe {
+		position: absolute;
+		visibility: hidden;
+		contain: strict;
 	}
 
 	.seite > :global(aside) {

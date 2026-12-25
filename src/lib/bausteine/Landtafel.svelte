@@ -9,11 +9,12 @@
 
 	type Props = {
 		ort: Ort;
+		titelId?: string;
 		onspringen: (land: string) => void;
 		onschliessen: () => void;
 	};
 
-	let { ort, onspringen, onschliessen }: Props = $props();
+	let { ort, titelId = 'landtafel-titel', onspringen, onschliessen }: Props = $props();
 
 	let ueberschrift: HTMLHeadingElement;
 	let umgedrehte = $state<{ land: string; bohneId: number }>();
@@ -45,14 +46,14 @@
 </script>
 
 <aside
-	aria-labelledby="landtafel-titel"
+	aria-labelledby={titelId}
 	style:--breite="{tafelbreite(ort.bohnen.length)}rem"
 	{@attach laenderlinksAbfangen}
 >
 	<header>
 		<div class="titel">
 			<h2
-				id="landtafel-titel"
+				id={titelId}
 				tabindex="-1"
 				{@attach (element: HTMLHeadingElement) => {
 					ueberschrift = element;
