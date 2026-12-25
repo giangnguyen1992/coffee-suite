@@ -3,12 +3,16 @@
 	import { on } from 'svelte/events';
 	import Bohnzo from './Bohnzo.svelte';
 
-	let { children, onabbruch }: { children: Snippet; onabbruch: () => void } = $props();
+	type Props = { children: Snippet; onlandung: () => void; onabbruch: () => void };
+
+	let { children, onlandung, onabbruch }: Props = $props();
 
 	let fliegt = $state(true);
 
 	const landen = () => {
+		if (!fliegt) return;
 		fliegt = false;
+		onlandung();
 	};
 
 	function aufLandungWarten(flug: HTMLElement) {

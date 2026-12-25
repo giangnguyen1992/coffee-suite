@@ -6,5 +6,5 @@
 </script>
 
 {#key data.bohne.id}
-	<Kartenseite geladene={data.bohne} />
+	<Kartenseite geladen={data} />
 {/key}

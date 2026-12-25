@@ -3,15 +3,18 @@
 	import { BILDFORMATE, HOECHSTENS_BYTES, ZU_GROSS } from '#lib/bildgrenzen.ts';
 	import { bildSpeichern, karte } from '#lib/bohnenkatalog.remote.ts';
 	import { frischHalten, karteFokussieren } from '#lib/frischerStand.svelte.ts';
+	import { gesehenAbgleichen } from '#lib/gesehen.ts';
 	import { neuLadenWennGesperrt } from '#lib/gesperrt.ts';
+	import { landname } from '#lib/laender.ts';
 	import { packungswegErzeugen } from '#lib/packungsweg.svelte.ts';
-	import type { Gefundene } from '#lib/server/bohnenkatalog/index.ts';
+	import type { Gefundene, Kartenstand } from '#lib/server/bohnenkatalog/index.ts';
 	import { bildAusZwischenablage, eingefuegteDatei } from '#lib/zwischenablage.ts';
 	import Ankunft from './Ankunft.svelte';
 	import Bohnenkarte from './Bohnenkarte.svelte';
 	import Knopf from './Knopf.svelte';
 	import Packungsfrage from './Packungsfrage.svelte';
 	import Packungsknoepfe from './Packungsknoepfe.svelte';
+	import Umriss from './Umriss.svelte';
 	import Zurueck from './Zurueck.svelte';
 
 	type Stand = { status: 'offen'; meldung?: string } | { status: 'liest' } | { status: 'laeuft' };
@@ -22,12 +25,14 @@
 	const NICHTS_KOPIERT = 'In der Zwischenablage ist kein Bild.';
 	const VERBOTEN = 'Der Browser erlaubt das Einfügen nicht. Lade das Bild stattdessen hoch.';
 
-	let { geladene }: { geladene: Gefundene } = $props();
+	const LISTE = new Intl.ListFormat('de');
+
+	let { geladen }: { geladen: Kartenstand & { bohne: Gefundene } } = $props();
 
 	const uid = $props.id();
 	const formular = bildSpeichern.for(uid);
 	const { bohneId, datei } = formular.fields;
-	const frisch = untrack(() => frischHalten(karte(geladene.id), { bohne: geladene, gelesenUm: 0 }));
+	const frisch = untrack(() => frischHalten(karte(geladen.bohne.id), { ...geladen, gelesenUm: 0 }));
 	const weg = packungswegErzeugen({
 		frisch,
 		onerledigt: (bohneId) => void vornZeigen(bohneId),
@@ -35,10 +40,14 @@
 	});
 
 	let auswahl: HTMLInputElement;
+	let ueberschrift: HTMLHeadingElement;
+	let albumlink: HTMLAnchorElement | undefined;
 	let umgedreht = $state(false);
+	let ankunft = $state<'unterwegs' | 'gelandet' | 'abgebrochen'>('unterwegs');
+	let neueLaender = $state.raw<Kartenstand['laender']>([]);
 	let stand = $state.raw<Stand>({ status: 'offen' });
 
-	let zuletztVorhandene = untrack(() => geladene);
+	let zuletztVorhandene = untrack(() => geladen.bohne);
 	const bohne = $derived((zuletztVorhandene = frisch.stand.bohne ?? zuletztVorhandene));
 	const beschaeftigt = $derived(stand.status !== 'offen');
 	const meldung = $derived.by(() => {
@@ -59,6 +68,21 @@
 				return bohne.zustand satisfies never;
 		}
 	});
+
+	$effect(gesehenPruefen);
+
+	function gesehenPruefen() {
+		const { bohne, laender, gesammelte } = frisch.stand;
+		const ungesehen = gesehenAbgleichen('album', gesammelte);
+		const linkHatFokus = document.activeElement === albumlink;
+		neueLaender = bohne ? laender.filter(({ land }) => ungesehen.includes(land)) : [];
+		if (linkHatFokus) void fokusHalten();
+	}
+
+	async function fokusHalten() {
+		await tick();
+		if (document.activeElement === document.body) ueberschrift.focus();
+	}
 
 	async function vornZeigen(bohneId: number) {
 		umgedreht = false;
@@ -136,7 +160,9 @@
 
 <svelte:document
 	onvisibilitychange={() => {
-		if (document.visibilityState === 'visible') void frisch.auffrischen();
+		if (document.visibilityState !== 'visible') return;
+		gesehenPruefen();
+		void frisch.auffrischen();
 	}}
 />
 
@@ -152,7 +178,11 @@
 
 	<div class="platz">
 		<Ankunft
+			onlandung={() => {
+				ankunft = 'gelandet';
+			}}
 			onabbruch={() => {
+				ankunft = 'abgebrochen';
 				umgedreht = true;
 			}}
 		>
@@ -165,25 +195,58 @@
 				}}
 			>
 				{#snippet knoepfe()}<Packungsknoepfe {bohne} {weg} />{/snippet}
+				{#snippet sticker()}
+					{#if neueLaender[0]}
+						<span class={['landsticker', ankunft]}>
+							<Umriss umriss={neueLaender[0].umriss} art="sticker" />
+						</span>
+					{/if}
+				{/snippet}
 			</Bohnenkarte>
 		</Ankunft>
 	</div>
 
 	<div class="ansage">
-		<h1>{ansage.titel}</h1>
-		{#if ansage.text}<p>{ansage.text}</p>{/if}
+		<div class="titel">
+			<h1
+				tabindex="-1"
+				{@attach (element: HTMLHeadingElement) => {
+					ueberschrift = element;
+				}}
+			>
+				{ansage.titel}
+			</h1>
+			{#if ansage.text}<p>{ansage.text}</p>{/if}
+		</div>
 		<div class="knoepfe">
 			<Knopf gesperrt={beschaeftigt} onclick={() => auswahl.click()}>
 				{bohne.bildVom ? 'Neues Bild hochladen' : 'Bild hochladen'}
 			</Knopf>
 			<Knopf leise gesperrt={beschaeftigt} onclick={einfuegen}>Bild einfügen</Knopf>
 		</div>
-		<div class="rueckmeldung" role="status">
-			{#if stand.status === 'laeuft'}
-				<p>Das Bild wird gespeichert.</p>
-			{:else if stand.status === 'offen' && meldung}
-				<p>{meldung}</p>
+		<div class="darunter">
+			{#if neueLaender[0]}
+				<a
+					href="/bohnen/album#land-{neueLaender[0].land}"
+					{@attach (element: HTMLAnchorElement) => {
+						albumlink = element;
+					}}
+				>
+					<span class="bild">
+						<b>Neu im Album: {LISTE.format(neueLaender.map(({ land }) => landname(land)))}</b>
+						<span class="stand">
+							{frisch.stand.gesammelte.length} von {frisch.stand.plaetze} Ländern, ansehen
+						</span>
+					</span>
+				</a>
 			{/if}
+			<div class="rueckmeldung" role="status">
+				{#if stand.status === 'laeuft'}
+					<p>Das Bild wird gespeichert.</p>
+				{:else if stand.status === 'offen' && meldung}
+					<p>{meldung}</p>
+				{/if}
+			</div>
 		</div>
 	</div>
 
@@ -246,14 +309,119 @@
 		margin-top: 0.75rem;
 	}
 
-	.rueckmeldung {
-		min-height: 6rem;
+	.titel,
+	.darunter {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		align-content: start;
+		justify-items: inherit;
+		gap: 0.75rem;
+	}
 
-		& p {
-			padding: 0.375rem 1rem;
-			border-radius: 1rem;
-			background: var(--haupt);
-			color: var(--auf-haupt);
+	.darunter {
+		min-height: 6rem;
+	}
+
+	.rueckmeldung p {
+		padding: 0.375rem 1rem;
+		border-radius: 1rem;
+		background: var(--haupt);
+		color: var(--auf-haupt);
+	}
+
+	h1:focus {
+		outline: none;
+	}
+
+	a {
+		margin-top: 0.5rem;
+		border-radius: 0.375rem 1.875rem 1.875rem;
+		text-decoration: none;
+		touch-action: manipulation;
+	}
+
+	.bild {
+		display: grid;
+		padding: 0.625rem 1.5rem 0.75rem;
+		border-radius: inherit;
+		background: var(--haupt);
+		color: var(--auf-haupt);
+		font-size: clamp(1rem, 0.8rem + 0.7vw, 1.375rem);
+		line-height: 1.25;
+		pointer-events: none;
+
+		& b {
+			font: 700 1.3em / 1.15 var(--kopf);
+			hyphens: auto;
+			overflow-wrap: anywhere;
+		}
+
+		& .stand {
+			text-decoration: underline;
+			text-underline-offset: 0.25em;
+		}
+	}
+
+	.landsticker {
+		--sticker: light-dark(var(--boden), #ff7a5c);
+		position: absolute;
+		top: -1rem;
+		left: -0.75rem;
+		width: 7rem;
+		rotate: -9deg;
+		pointer-events: none;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.unterwegs {
+			opacity: 0;
+		}
+
+		.gelandet {
+			animation: aufklatschen 0.46s backwards;
+		}
+
+		.bild {
+			animation: aufploppen 0.32s ease-out;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.landsticker,
+		.bild {
+			animation: einblenden 0.25s;
+		}
+	}
+
+	@keyframes aufklatschen {
+		0% {
+			transform: translate(-2.5rem, -5.6rem) rotate(-38deg) scale(2.5);
+			opacity: 0;
+		}
+		25% {
+			transform: translate(-1.9rem, -4.4rem) rotate(-30deg) scale(2.2);
+			opacity: 1;
+			animation-timing-function: ease-in;
+		}
+		70% {
+			transform: rotate(3deg) scale(0.92);
+		}
+	}
+
+	@keyframes aufploppen {
+		0% {
+			transform: scale(0.6);
+			opacity: 0;
+		}
+		70% {
+			transform: scale(1.06);
+			opacity: 1;
+		}
+	}
+
+	@keyframes einblenden {
+		from {
+			opacity: 0;
 		}
 	}
 
@@ -272,14 +440,29 @@
 		}
 
 		.ansage {
-			align-self: center;
+			grid-template-rows: 1fr auto auto 6rem 1fr;
 			justify-items: start;
 			text-align: left;
 		}
 
+		.titel {
+			grid-row: 2;
+		}
+
 		.knoepfe {
+			grid-row: 3;
 			justify-content: start;
 			margin-top: 1.5rem;
+		}
+
+		.darunter {
+			grid-row: 4 / 6;
+		}
+
+		.landsticker {
+			top: -1.5rem;
+			left: -2.75rem;
+			width: 10rem;
 		}
 	}
 </style>

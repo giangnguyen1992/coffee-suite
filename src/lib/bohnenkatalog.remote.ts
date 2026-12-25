@@ -56,7 +56,7 @@ export const suchen = query(() => mitLesezeit({ bohnen: bohnenkatalog.suchen() }
 
 export const vorraetige = query(() => mitLesezeit({ bohnen: bohnenkatalog.vorraetige() }));
 
-export const karte = query(z.int(), (id) => mitLesezeit({ bohne: bohnenkatalog.karte(id) }));
+export const karte = query(z.int(), (id) => mitLesezeit(bohnenkatalog.kartenstand(id)));
 
 export const album = query(() => mitLesezeit({ plaetze: bohnenkatalog.album() }));
 

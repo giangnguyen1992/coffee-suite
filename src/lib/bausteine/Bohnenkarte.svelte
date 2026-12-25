@@ -15,9 +15,10 @@
 		onumdrehen: (umgedreht: boolean) => void;
 		gross?: boolean;
 		knoepfe?: Snippet;
+		sticker?: Snippet;
 	};
 
-	let { bohne, umgedreht, onumdrehen, gross = false, knoepfe }: Props = $props();
+	let { bohne, umgedreht, onumdrehen, gross = false, knoepfe, sticker }: Props = $props();
 
 	let dreh: HTMLElement;
 	let vorn: HTMLElement;
@@ -122,6 +123,7 @@
 				{/if}
 				{#if nenntVorrat}<span class="vorrat">{bohne.imSchrank} im Schrank</span>{/if}
 			</span>
+			{@render sticker?.()}
 		</button>
 
 		<div
