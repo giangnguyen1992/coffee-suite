@@ -1,4 +1,4 @@
-FROM node:24-bookworm-slim AS pakete
+FROM node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS pakete
 WORKDIR /app
 RUN apt-get update \
 	&& apt-get install -y --no-install-recommends python3 make g++ \
@@ -15,7 +15,7 @@ RUN BOHNZO_COMMIT="$COMMIT" pnpm build
 FROM pakete AS laufzeit
 RUN pnpm install --prod --frozen-lockfile
 
-FROM node:24-bookworm-slim
+FROM node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
 WORKDIR /app
 ENV NODE_ENV=production \
 	HOST=0.0.0.0 \
