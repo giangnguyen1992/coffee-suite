@@ -1,16 +1,9 @@
-<script module lang="ts">
-	const SPRITZER = Array.from({ length: 13 }, (_, i) => {
-		const winkel = -Math.PI * (0.06 + (0.88 * i) / 12);
-		const weite = 7 + ((i * 5) % 7) * 0.625;
-		return { x: Math.cos(winkel) * weite, y: Math.sin(winkel) * weite, drehung: i * 80 };
-	});
-</script>
-
 <script lang="ts">
 	import type { Attachment } from 'svelte/attachments';
 	import type { Moment } from '#lib/albummomente.svelte.ts';
 	import { landname } from '#lib/laender.ts';
 	import type { Platz } from '#lib/server/bohnenkatalog/index.ts';
+	import Bohnenspritzer from './Bohnenspritzer.svelte';
 	import Tuete from './Tuete.svelte';
 	import Umriss from './Umriss.svelte';
 
@@ -54,13 +47,7 @@
 				</span>
 				{#if platz.bohnen.length > 1}<span class="anzahl">{platz.bohnen.length}</span>{/if}
 				{#if moment === 'laeuft' || moment === 'gefeiert'}<strong>Neu!</strong>{/if}
-				{#if moment === 'laeuft'}
-					<span class="spritzer">
-						{#each SPRITZER as { x, y, drehung } (drehung)}
-							<i style:--x="{x}rem" style:--y="{y}rem" style:--drehung="{drehung}deg"></i>
-						{/each}
-					</span>
-				{/if}
+				{#if moment === 'laeuft'}<span class="spritzer"><Bohnenspritzer /></span>{/if}
 			</span>
 			<b>{name}</b>
 		</button>
@@ -178,24 +165,6 @@
 		left: 50%;
 	}
 
-	i {
-		position: absolute;
-		width: 0.9375rem;
-		height: 1.3125rem;
-		margin: -0.625rem;
-		border-radius: 50%;
-		background: var(--milch);
-		opacity: 0;
-
-		&:nth-child(3n) {
-			background: #a34a24;
-		}
-
-		&:nth-child(3n + 1) {
-			background: var(--haupt);
-		}
-	}
-
 	.versteckt {
 		position: absolute;
 		width: 1px;
@@ -245,10 +214,6 @@
 
 			& strong {
 				animation: aufkleben 0.38s 1.37s ease-out backwards;
-			}
-
-			& i {
-				animation: spritzen 0.62s 0.95s ease-out;
 			}
 		}
 	}
@@ -316,22 +281,6 @@
 		}
 		60% {
 			transform: rotate(8deg) scale(1.25);
-		}
-	}
-
-	@keyframes spritzen {
-		0% {
-			transform: scale(0.3);
-			opacity: 1;
-		}
-		55% {
-			transform: translate(var(--x), var(--y)) rotate(var(--drehung));
-			opacity: 1;
-		}
-		100% {
-			transform: translate(calc(var(--x) * 1.25), calc(var(--y) + 5.6rem))
-				rotate(calc(var(--drehung) * 1.75)) scale(0.6);
-			opacity: 0;
 		}
 	}
 

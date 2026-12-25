@@ -26,11 +26,11 @@
 
 	@media (prefers-reduced-motion: no-preference) {
 		.neue {
-			animation: hereinspringen 0.46s 1.15s ease-out backwards;
+			animation: hereinspringen 0.46s var(--zaehler-ab, 1.15s) ease-out backwards;
 		}
 
 		.alte {
-			animation: hinausspringen 0.2s 1.15s ease-in backwards;
+			animation: hinausspringen 0.2s var(--zaehler-ab, 1.15s) ease-in backwards;
 		}
 	}
 

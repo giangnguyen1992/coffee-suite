@@ -1,10 +1,13 @@
 import { untrack } from 'svelte';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
-import { alsGesehenEintragen, gesehenAbgleichen } from './gesehen.ts';
+import { alsGesehenEintragen, gesehenAbgleichen, type Moment as Feier } from './gesehen.ts';
 import type { Platz } from './server/bohnenkatalog/index.ts';
 
 export type Moment = 'wartet' | 'laeuft' | 'gefeiert';
+type Kaffeeland = Pick<Platz, 'land' | 'erdteil' | 'bohnen'>;
 type Zaehlung = Platz['erdteil'] | typeof ALLE;
+type Ablauf = { feier: Feier; dauer: number; abstand: number; beimBeginn?: (land: string) => void };
+type Lage = { plaetze: Kaffeeland[]; darfFeiern: (land: string) => boolean };
 
 export const ALLE = 'alle';
 const DAUER = 2300;
@@ -15,19 +18,50 @@ const WEITESTER_NACHBAR = 480;
 export const istRuhig = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function albummomenteErzeugen(lesen: () => { plaetze: Platz[]; istFrei: boolean }) {
+	const sichtbare = new SvelteSet<string>();
+	let beobachter: IntersectionObserver | undefined;
+
+	const momente = landmomenteErzeugen(
+		{ feier: 'album', dauer: DAUER, abstand: ABSTAND, beimBeginn: nachbarnWackeln },
+		() => {
+			const { plaetze, istFrei } = lesen();
+			return { plaetze, darfFeiern: (land) => istFrei && sichtbare.has(`land-${land}`) };
+		}
+	);
+
+	function sichtbareMerken(eintraege: IntersectionObserverEntry[]) {
+		for (const { target, isIntersecting } of eintraege) {
+			if (isIntersecting) sichtbare.add(target.id);
+			else sichtbare.delete(target.id);
+		}
+	}
+
+	return Object.assign(momente, {
+		beobachten(platz: HTMLElement) {
+			beobachter ??= new IntersectionObserver(sichtbareMerken, { threshold: 0.6 });
+			beobachter.observe(platz);
+			return () => {
+				beobachter?.unobserve(platz);
+				sichtbare.delete(platz.id);
+			};
+		}
+	});
+}
+
+export function landmomenteErzeugen(
+	{ feier, dauer, abstand, beimBeginn }: Ablauf,
+	lesen: () => Lage
+) {
 	const momente = new SvelteMap<string, Moment>();
 	const spruenge = new SvelteMap<Zaehlung, number>();
-	const sichtbare = new SvelteSet<string>();
 	let erstesNeues = $state<string>();
 	let holtLuft = $state(false);
-	let beobachter: IntersectionObserver | undefined;
 
 	const gesammelte = $derived(lesen().plaetze.filter(({ bohnen }) => bohnen.length > 0));
 	const naechster = $derived.by(() => {
-		if (holtLuft || !lesen().istFrei) return;
-		return gesammelte.find(
-			({ land }) => momente.get(land) === 'wartet' && sichtbare.has(`land-${land}`)
-		);
+		const { darfFeiern } = lesen();
+		if (holtLuft) return;
+		return gesammelte.find(({ land }) => momente.get(land) === 'wartet' && darfFeiern(land));
 	});
 
 	$effect(neueFinden);
@@ -44,7 +78,7 @@ export function albummomenteErzeugen(lesen: () => { plaetze: Platz[]; istFrei: b
 	}
 
 	function einreihen(laender: string[]) {
-		const neue = gesehenAbgleichen('album', laender);
+		const neue = gesehenAbgleichen(feier, laender);
 		for (const [land, moment] of momente) {
 			const istUeberholt = moment === 'wartet' && !neue.includes(land);
 			if (istUeberholt || !laender.includes(land)) momente.delete(land);
@@ -56,27 +90,20 @@ export function albummomenteErzeugen(lesen: () => { plaetze: Platz[]; istFrei: b
 		erstesNeues = dazugekommene[0];
 	}
 
-	function feiern({ land, erdteil }: Platz) {
-		if (!alsGesehenEintragen('album', land)) return void momente.delete(land);
+	function feiern({ land, erdteil }: Kaffeeland) {
+		if (!alsGesehenEintragen(feier, land)) return void momente.delete(land);
 		const wartende = gesammelte.filter((platz) => momente.get(platz.land) === 'wartet');
 		const inDerTafel = wartende.filter((platz) => platz.erdteil === erdteil);
 		if (!spruenge.has(ALLE)) spruenge.set(ALLE, wartende.length);
 		if (!spruenge.has(erdteil)) spruenge.set(erdteil, inDerTafel.length);
 		momente.set(land, 'laeuft');
-		if (!istRuhig()) nachbarnWackeln(land);
+		if (!istRuhig()) beimBeginn?.(land);
 
 		holtLuft = true;
-		setTimeout(() => (holtLuft = false), ABSTAND);
+		setTimeout(() => (holtLuft = false), abstand);
 		setTimeout(() => {
 			if (momente.has(land)) momente.set(land, 'gefeiert');
-		}, DAUER);
-	}
-
-	function sichtbareMerken(eintraege: IntersectionObserverEntry[]) {
-		for (const { target, isIntersecting } of eintraege) {
-			if (isIntersecting) sichtbare.add(target.id);
-			else sichtbare.delete(target.id);
-		}
+		}, dauer);
 	}
 
 	return {
@@ -90,14 +117,6 @@ export function albummomenteErzeugen(lesen: () => { plaetze: Platz[]; istFrei: b
 		},
 		gezeigt() {
 			erstesNeues = undefined;
-		},
-		beobachten(platz: HTMLElement) {
-			beobachter ??= new IntersectionObserver(sichtbareMerken, { threshold: 0.6 });
-			beobachter.observe(platz);
-			return () => {
-				beobachter?.unobserve(platz);
-				sichtbare.delete(platz.id);
-			};
 		}
 	};
 }

@@ -1,9 +1,11 @@
-type Moment = 'album';
+const MOMENTE = ['album', 'weltkarte'] as const;
+
+export type Moment = (typeof MOMENTE)[number];
 
 export function gesehenAbgleichen(moment: Moment, vorhandene: string[]): string[] {
 	try {
+		for (const einer of MOMENTE) schreiben(einer, lesen(einer) ?? vorhandene);
 		const gesehene = lesen(moment) ?? vorhandene;
-		schreiben(moment, gesehene);
 		return vorhandene.filter((kennung) => !gesehene.includes(kennung));
 	} catch {
 		return [];
