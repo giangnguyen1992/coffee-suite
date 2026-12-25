@@ -237,6 +237,7 @@ fall_image() {
 	keks=$(curl --silent --dump-header - --output /dev/null --header "Origin: $ADRESSE" --header 'Accept: text/html' \
 		--data-urlencode "passwort=$PASSWORT" "$url/passwort" | sed -n 's/^set-cookie: \([^;]*\).*/\1/ip')
 	gleich 'Der Start, freigeschaltet' "$(status --header "Cookie: $keks" "$url/")" 200
+	gleich 'Das Regal, freigeschaltet' "$(status --header "Cookie: $keks" "$url/bohnen")" 200
 	gleich '/testpult, freigeschaltet' "$(status --header "Cookie: $keks" "$url/testpult")" 404
 	echo 'AK15 Das Image startet, /healthz antwortet, nichts vom Testpult, keine .env, kein .git'
 }
