@@ -1,0 +1,313 @@
+import { SvelteMap } from 'svelte/reactivity';
+import { on } from 'svelte/events';
+import { istRuhig } from './albummomente.svelte.ts';
+import {
+	blickAuf,
+	entzerren,
+	istSchmal,
+	liegtIn,
+	rahmenFuer,
+	type Kasten,
+	type Mass,
+	type Punkt,
+	type Ziel
+} from './kartenblick.ts';
+import type { Ort } from './server/bohnenkatalog/index.ts';
+
+export const TREIBGUT = 'treibgut';
+
+const FLUGZEIT = 900;
+const NACHZIEHEN = 400;
+const ZUGWEITE = 8;
+const SCHRITT = 90;
+const SPIELRAUM = 60;
+const FUSS = 0.5;
+const VERGROESSERT = 1.3;
+const KLEINES_LAND = 120;
+const NIRGENDS = { x: 0, y: 0 };
+const PFEILE: Partial<Record<string, Punkt>> = {
+	ArrowLeft: { x: SCHRITT, y: 0 },
+	ArrowRight: { x: -SCHRITT, y: 0 },
+	ArrowUp: { x: 0, y: SCHRITT },
+	ArrowDown: { x: 0, y: -SCHRITT }
+};
+
+export type Kartenflug = ReturnType<typeof kartenflugErzeugen>;
+
+type Reise =
+	| { art: 'welt'; mitte: string }
+	| { art: 'erdteil'; erdteil: Ort['erdteil'] }
+	| { art: 'ort'; land: string };
+
+export function kartenflugErzeugen(orte: () => Ort[], anfang: string) {
+	const groessen = new SvelteMap<string, { breite: number; hoehe: number }>();
+	let mass = $state.raw<Mass>();
+	let reise = $state.raw<Reise>({ art: 'welt', mitte: anfang });
+	let schub = $state.raw<Punkt>(NIRGENDS);
+	let gleitet = $state(false);
+	let istUnterwegs = $state(false);
+	let ankunft: ReturnType<typeof setTimeout> | undefined;
+	let schiebe: HTMLElement;
+	let tuetenbeobachter: ResizeObserver | undefined;
+
+	const ziel = $derived.by((): Ziel => {
+		const alle = orte();
+		const finden = (land: string) => alle.find((ort) => ort.land === land);
+		switch (reise.art) {
+			case 'welt':
+				return { art: 'welt', mitte: (finden(reise.mitte) ?? alle[0])?.stelle ?? NIRGENDS };
+			case 'erdteil': {
+				const { erdteil } = reise;
+				return { art: 'erdteil', orte: alle.filter((ort) => ort.erdteil === erdteil) };
+			}
+			case 'ort': {
+				const ort = finden(reise.land);
+				if (!ort) return { art: 'welt', mitte: NIRGENDS };
+				return { art: 'ort', ort, istMischung: verwandte(ort).length > 0 };
+			}
+			default:
+				return reise satisfies never;
+		}
+	});
+	const rahmen = $derived(mass && rahmenFuer(ziel, mass));
+	const blick = $derived(mass && blickAuf(ziel, mass));
+	const offen = $derived(ziel.art === 'ort' ? ziel.ort.land : undefined);
+	const tueten = $derived.by(() => {
+		const lagen = new Map<string, Punkt & { breite: number; hoehe: number; mal: number }>();
+		if (!mass || !blick || !rahmen) return lagen;
+		const fuss = FUSS * mass.rem;
+		const gemessene = orte().flatMap(({ land, stelle, kasten, bohnen }) => {
+			const groesse = groessen.get(land);
+			if (!groesse || bohnen.length === 0) return [];
+			const mal = land === offen ? VERGROESSERT : 1;
+			const istKlein = (kasten.unten - kasten.oben) * blick.k < KLEINES_LAND;
+			const y = land === offen && istKlein ? kasten.oben * blick.k : stelle.y * blick.k + fuss;
+			const auf = { x: stelle.x * blick.k + blick.x, y: y + blick.y };
+			const { breite, hoehe } = groesse;
+			const tuete = { breite: breite * mal, hoehe: hoehe * mal, stelle: auf };
+			return [{ land, mal, ...tuete, istFest: land === offen }];
+		});
+		const zeigtAlles = ziel.art === 'welt' && !istSchmal(mass);
+		const halt = ziel.art === 'ort' ? 'oben' : zeigtAlles ? 'alle' : 'sichtbare';
+		entzerren(gemessene, rahmen, halt).forEach((punkt, i) => {
+			const tuete = gemessene[i];
+			if (tuete) lagen.set(tuete.land, { ...tuete, ...punkt });
+		});
+		return lagen;
+	});
+
+	function losgehen() {
+		clearTimeout(ankunft);
+		istUnterwegs = true;
+	}
+
+	function ankommenIn(dauer: number) {
+		losgehen();
+		ankunft = setTimeout(() => (istUnterwegs = false), dauer);
+	}
+
+	function gleiten(neuerSchub: Punkt) {
+		gleitet = !istRuhig();
+		schub = neuerSchub;
+		ankommenIn(gleitet ? FLUGZEIT : 0);
+	}
+
+	function fliegen(neue: Reise) {
+		gleiten(NIRGENDS);
+		reise = neue;
+	}
+
+	function kastenVon(land: string): Kasten | undefined {
+		const tuete = tueten.get(land);
+		if (tuete) {
+			const { x, y, breite, hoehe } = tuete;
+			return { links: x - breite / 2, oben: y - hoehe, rechts: x + breite / 2, unten: y };
+		}
+		const stelle = orte().find((ort) => ort.land === land)?.stelle;
+		if (!stelle || !blick) return;
+		const [x, y] = [stelle.x * blick.k + blick.x, stelle.y * blick.k + blick.y];
+		return {
+			links: x - SCHRITT / 3,
+			oben: y - SCHRITT / 3,
+			rechts: x + SCHRITT / 3,
+			unten: y + SCHRITT / 3
+		};
+	}
+
+	function istImBild(land: string): boolean {
+		const kasten = kastenVon(land);
+		if (!kasten || !rahmen) return false;
+		return liegtIn(kasten, {
+			links: rahmen.links - schub.x,
+			oben: rahmen.oben - schub.y,
+			rechts: rahmen.rechts - schub.x,
+			unten: rahmen.unten - schub.y
+		});
+	}
+
+	function insBildRuecken(land: string) {
+		const kasten = kastenVon(land);
+		if (!kasten || !rahmen || istImBild(land)) return;
+		gleiten({
+			x: (rahmen.links + rahmen.rechts - kasten.links - kasten.rechts) / 2,
+			y: (rahmen.oben + rahmen.unten - kasten.oben - kasten.unten) / 2
+		});
+	}
+
+	function begrenzen({ x, y }: Punkt): Punkt {
+		if (!blick || !rahmen) return NIRGENDS;
+		const stellen = orte().map(({ stelle }) => stelle);
+		const [xs, ys] = [stellen.map(({ x }) => x), stellen.map(({ y }) => y)];
+		const mitteX = (rahmen.links + rahmen.rechts) / 2 - blick.x;
+		const mitteY = (rahmen.oben + rahmen.unten) / 2 - blick.y;
+		return {
+			x: klemmen(x, mitteX - Math.max(...xs) * blick.k, mitteX - Math.min(...xs) * blick.k),
+			y: klemmen(y, mitteY - Math.max(...ys) * blick.k, mitteY - Math.min(...ys) * blick.k)
+		};
+	}
+
+	function bedienen(karte: HTMLElement, onantippen: (land: string) => void) {
+		let griff: { zeiger: number; von: Punkt; schub: Punkt } | undefined;
+		let getroffen: EventTarget | null = null;
+		let gezogen = false;
+
+		karte.tabIndex = 0;
+
+		const loslassen = ({ pointerId }: PointerEvent) => {
+			if (griff?.zeiger !== pointerId) return;
+			if (gezogen) ankommenIn(NACHZIEHEN);
+			griff = undefined;
+		};
+		const aufraeumen = [
+			on(karte, 'pointerdown', ({ pointerId, isPrimary, button, clientX, clientY, target }) => {
+				if (!isPrimary || button !== 0) return;
+				gezogen = false;
+				getroffen = target;
+				griff = { zeiger: pointerId, von: { x: clientX, y: clientY }, schub };
+			}),
+			on(karte, 'pointermove', (ereignis) => {
+				const { pointerId, buttons, clientX, clientY } = ereignis;
+				if (griff?.zeiger !== pointerId) return;
+				if (buttons === 0) return loslassen(ereignis);
+				const [dx, dy] = [clientX - griff.von.x, clientY - griff.von.y];
+				if (!gezogen) {
+					if (Math.hypot(dx, dy) < ZUGWEITE) return;
+					gezogen = true;
+					gleitet = false;
+					losgehen();
+					karte.setPointerCapture(pointerId);
+					const { m41: x, m42: y } = new DOMMatrix(getComputedStyle(schiebe).transform);
+					griff.schub = { x, y };
+				}
+				schub = begrenzen({ x: griff.schub.x + dx, y: griff.schub.y + dy });
+			}),
+			on(karte, 'pointerup', loslassen),
+			on(karte, 'pointercancel', loslassen),
+			on(karte, 'click', ({ detail, target }) => {
+				const mitZeiger = detail > 0;
+				if (mitZeiger && gezogen) return;
+				const land = landVon(mitZeiger ? getroffen : target);
+				if (land) onantippen(land);
+			}),
+			on(karte, 'keydown', (ereignis) => {
+				const { key, target, altKey, ctrlKey, metaKey } = ereignis;
+				if (altKey || ctrlKey || metaKey) return;
+				const pfeil = PFEILE[key];
+				if (pfeil) {
+					ereignis.preventDefault();
+					gleiten(begrenzen({ x: schub.x + pfeil.x, y: schub.y + pfeil.y }));
+				}
+				if (!['Enter', ' '].includes(key) || !(target instanceof SVGElement)) return;
+				ereignis.preventDefault();
+				const land = landVon(target);
+				if (land) onantippen(land);
+			}),
+			on(karte, 'focusin', ({ target }) => {
+				const land = landVon(target);
+				if (land && target instanceof Element && target.matches(':focus-visible')) {
+					insBildRuecken(land);
+				}
+			})
+		];
+		return () => aufraeumen.forEach((loesen) => loesen());
+	}
+
+	return {
+		get blick() {
+			return blick;
+		},
+		get rahmen() {
+			return rahmen;
+		},
+		get schub() {
+			return schub;
+		},
+		get gleitet() {
+			return gleitet;
+		},
+		get istUnterwegs() {
+			return istUnterwegs || !mass;
+		},
+		get offen() {
+			return offen;
+		},
+		get hatLandVerloren() {
+			return reise.art === 'ort' && offen === undefined;
+		},
+		get tueten() {
+			return tueten;
+		},
+		fliegen,
+		zeigen(land: string) {
+			gleitet = false;
+			reise = { art: 'welt', mitte: land };
+		},
+		istImBild,
+		kastenVon,
+		bedienen,
+		schieben(element: HTMLElement) {
+			schiebe = element;
+		},
+		vermessen(feld: HTMLElement) {
+			const beobachter = new ResizeObserver(() => {
+				gleitet = false;
+				mass = {
+					breite: feld.clientWidth,
+					hoehe: feld.clientHeight,
+					kopf: feld.offsetTop,
+					rem: parseFloat(getComputedStyle(document.documentElement).fontSize)
+				};
+			});
+			beobachter.observe(feld);
+			return () => beobachter.disconnect();
+		},
+		tueteVermessen(tuete: HTMLElement) {
+			tuetenbeobachter ??= new ResizeObserver((eintraege) => {
+				for (const { target } of eintraege) groesseMerken(target);
+			});
+			tuetenbeobachter.observe(tuete);
+			return () => tuetenbeobachter?.unobserve(tuete);
+		}
+	};
+
+	function groesseMerken(tuete: Element) {
+		const land = landVon(tuete);
+		if (!land || !(tuete instanceof HTMLElement)) return;
+		groessen.set(land, { breite: tuete.offsetWidth, hoehe: tuete.offsetHeight });
+	}
+}
+
+export function verwandte({ land, bohnen }: Ort): string[] {
+	const laender = new Set(bohnen.flatMap(({ herkunft }) => herkunft));
+	laender.delete(land);
+	return [...laender];
+}
+
+function landVon(ziel: EventTarget | null): string | undefined {
+	if (!(ziel instanceof Element)) return;
+	return ziel.closest('[data-land]')?.getAttribute('data-land') ?? undefined;
+}
+
+function klemmen(wert: number, kleinster: number, groesster: number): number {
+	return Math.min(groesster + SPIELRAUM, Math.max(kleinster - SPIELRAUM, wert));
+}

@@ -1,6 +1,7 @@
 <script module lang="ts">
 	const REITER = [
 		{ href: '/bohnen', name: 'Regal' },
+		{ href: '/bohnen/weltkarte', name: 'Weltkarte' },
 		{ href: '/bohnen/album', name: 'Album' }
 	];
 </script>

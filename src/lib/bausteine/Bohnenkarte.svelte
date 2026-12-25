@@ -37,7 +37,7 @@
 						`${name}: ${GETRAENKE[getraenk]} ${mahlgrad.toLocaleString('de-DE')}`
 				)
 			},
-			{ titel: 'Herkunft', zeilen: [bohne.herkunft.map(landname).join(', ')] },
+			{ titel: 'Herkunft', zeilen: bohne.herkunft, sindLaender: true },
 			{ titel: 'Region', zeilen: [bohne.region] },
 			{ titel: 'Bohnen', zeilen: [zusammensetzung(bohne)] },
 			{ titel: 'Aufbereitung', zeilen: [bohne.aufbereitung] },
@@ -150,10 +150,18 @@
 				</button>
 			</div>
 			<dl>
-				{#each angaben as { titel, zeilen, halbeBreite } (titel)}
+				{#each angaben as { titel, zeilen, halbeBreite, sindLaender } (titel)}
 					<div class={{ halb: halbeBreite }}>
 						<dt>{titel}</dt>
-						{#each zeilen as zeile (zeile)}<dd>{zeile}</dd>{/each}
+						{#if sindLaender}
+							<dd class="laender">
+								{#each zeilen as land (land)}
+									<a href="/bohnen/weltkarte#land-{land}">{landname(land ?? '')}</a>
+								{/each}
+							</dd>
+						{:else}
+							{#each zeilen as zeile (zeile)}<dd>{zeile}</dd>{/each}
+						{/if}
 					</div>
 				{/each}
 				{#if bohne.shoplink}
@@ -315,6 +323,12 @@
 			padding: 0.375rem 0;
 			color: inherit;
 		}
+	}
+
+	.laender {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 0.75em;
 	}
 
 	.knoepfe {
