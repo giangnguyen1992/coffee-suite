@@ -1,5 +1,6 @@
 overrides:
   vite: npm:@voidzero-dev/vite-plus-core@^8.4.4001
+  '@sentry/node>@sentry/bundler-plugins': '-'
 engineStrict: true
 allowBuilds:
   better-sqlite3: true
