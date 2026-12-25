@@ -38,11 +38,11 @@ git clone https://github.com/giangnguyen1992/coffee-suite.git /opt/bohnzo
 umask 077 && nano /opt/bohnzo/betrieb/.env
 ```
 
-In die `.env` kommt je Zeile ein `NAME=Wert`, ohne Anführungszeichen und ohne Kommentar dahinter:
+In die `.env` kommt je Zeile ein `NAME=Wert`, ohne Anführungszeichen und ohne Kommentar dahinter. Der Name besteht aus `A–Z a–z 0–9 _` und beginnt nicht mit einer Ziffer. Leere Zeilen und leere Werte sind erlaubt, Kommentarzeilen nicht. Hat eine Zeile eine andere Form, enden Deploy und Zurückspielen, bevor sie etwas ändern, und nennen nur ihre Nummer:
 
 | Variable | Wert | |
 |---|---|---|
-| `HAUSHALTSPASSWORT` | ein langes Passwort, nicht das vom Entwickeln | Pflicht |
+| `HAUSHALTSPASSWORT` | ein langes Passwort, mindestens 12 Zeichen, nicht das vom Entwickeln | Pflicht |
 | `COOKIE_SCHLUESSEL` | aus `openssl rand -base64 32` | Pflicht |
 | `MCP_SCHLUESSEL` | noch einmal aus `openssl rand -base64 32` | Pflicht |
 | `FELLOW_EMAIL`, `FELLOW_PASSWORT` | der Login bei Fellow | liest die App erst, wenn sie Fellow braucht |
@@ -187,7 +187,7 @@ Lege in Sentry ein eigenes Projekt für Node.js an, mit einer E-Mail bei jedem n
 
 ## Deployen
 
-Nur nach Giangs Ja. Ohne `commit` nimmt der Workflow den jüngsten Commit von `main`, und nur mit grüner CI. Der Server prüft selbst noch einmal, dass der Commit auf `main` liegt. Commits, in denen es `betrieb/auftrag.sh` noch nicht gab, lassen sich nicht deployen.
+Nur nach Giangs Ja. Ohne `commit` nimmt der Workflow den jüngsten Commit von `main`, und nur mit grüner CI. Der Server prüft selbst noch einmal, dass der Commit auf `main` liegt. Commits, in denen es `betrieb/auftrag.sh` noch nicht gab, lassen sich nicht deployen. Wähl auch keinen von vor dem ersten Deploy: Ältere zeigen das Log der App in der Ausgabe, wenn der Start scheitert, und die Läufe bei GitHub kann jeder lesen.
 
 ```sh
 gh workflow run deploy.yml --ref main
@@ -200,9 +200,17 @@ Ist das Image gebaut, wartet der Lauf auf Giangs Freigabe, und `gh run watch` st
 
 Ein wartender Lauf hält den nächsten auf, gleich ob Deploy oder Zurückspielen. Startet noch ein dritter, bricht GitHub den zweiten ab.
 
-Grün heißt: Die neue Version läuft und `/healthz` antwortet. Rot heißt: Die alte läuft wieder, mit den Daten von vorher, oder der Deploy hat gar nicht erst begonnen. Was gilt, sagt die letzte Zeile des Logs. Steht dort „Gerade läuft keine Version“, nennt sie auch die richtige Kopie.
+Grün heißt: Die neue Version läuft und `/healthz` antwortet. Rot heißt: Die alte läuft wieder, mit den Daten von vorher, oder der Deploy hat gar nicht erst begonnen. Was gilt, sagt die letzte Zeile der Ausgabe. Steht dort „Gerade läuft keine Version“, nennt sie auch die richtige Kopie.
 
 Bricht die Verbindung ab, macht der Server allein weiter. Seine Ausgabe steht in `/opt/bohnzo/.git/bohnzo.log`, die laufende Version nennt `https://bohnzo.giangnguyen.de/_app/version.json`.
+
+Startet eine Version nicht, liegt das Log der App nur auf dem Server, denn darin können Namen und Bohnen stehen. Das gilt auch beim Zurückspielen, und der nächste gescheiterte Start überschreibt es:
+
+```sh
+less /opt/bohnzo/.git/bohnzo-app.log
+```
+
+Scheitert auch die Rückkehr, bleibt ihr Container stehen. Sein Log zeigt `docker logs bohnzo-app`.
 
 ## Zurückspielen
 
@@ -216,6 +224,16 @@ gh workflow run zurueckspielen.yml --ref main -f kopie=<Name>
 Auch dieser Lauf wartet, bis Giang ihn wie unter „Deployen“ freigibt. Das gilt auch für die Liste ohne `kopie`, denn sie braucht denselben Schlüssel.
 
 Vor dem Einspielen legt der Workflow den jetzigen Stand als Kopie `vor-zurueckspielen` ab. Mit ihr kommst du wieder zurück.
+
+## Passwortseite gesperrt
+
+Nach fünf falschen Eingaben macht die Passwortseite 1 Minute Pause, bei jeder weiteren Sperre 2, 4, 8 und dann immer 15 Minuten. Das gilt für alle Geräte zusammen. Rät jemand ununterbrochen, kommst auch du nicht hinein. Ein Neustart auf dem Server hebt die Pause auf:
+
+```sh
+docker restart bohnzo-app
+```
+
+Schon freigeschaltete Geräte merken von der Pause nichts.
 
 ## Kopien
 
