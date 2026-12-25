@@ -5,7 +5,18 @@ const FREI_AB = 30 * 60 * 1000;
 const ZAEHLT_BIS = 48 * 60 * 60 * 1000;
 
 export function zuAlt(zeitpunkt: Date, jetzt: Date): boolean {
-	return jetzt.getTime() - zeitpunkt.getTime() > ZAEHLT_BIS;
+	return zeitpunkt < fristbeginn(jetzt);
+}
+
+export function fristbeginn(jetzt: Date): Date {
+	return new Date(jetzt.getTime() - ZAEHLT_BIS);
+}
+
+export function istBeantwortbar(
+	jetzt: Date,
+	shot: { zeitpunkt: Date; shotGueltig: boolean; ueberholt: boolean }
+): boolean {
+	return shot.shotGueltig && !shot.ueberholt && !zuAlt(shot.zeitpunkt, jetzt);
 }
 
 export function zustandUm(jetzt: Date, gespeichert: Zustand, angetipptAm: Date): Zustand {

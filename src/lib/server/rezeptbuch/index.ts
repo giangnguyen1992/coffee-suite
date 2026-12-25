@@ -1,6 +1,7 @@
 import { offeneBestellungen } from './bestellung';
 import { offeneDuelle } from './duell';
 import { personenLesen } from './person';
+import { reglerfragen } from './tipp';
 
 export { bestellen, bestellungBeenden, type Bestellergebnis, type Bestellung } from './bestellung';
 export { besteWaehlen } from './beste';
@@ -40,15 +41,29 @@ export {
 	type Quelle,
 	type Roestgrad
 } from './werte';
+export { neuesZielUebernehmen, type Zielergebnis } from './neuesZiel';
+export { reglerSetzen } from './regler';
+export {
+	tippAblegen,
+	tippAblehnen,
+	tippAnnehmen,
+	type Ablageergebnis,
+	type Annahmeergebnis
+} from './tipp';
+export type { Tipp } from './tippfindung';
 
 export type Person = ReturnType<typeof ueberblick>[number];
 
 export function ueberblick(jetzt = new Date()) {
 	const offene = offeneBestellungen(jetzt);
 	const wartende = offeneDuelle(jetzt);
+	const fragen = reglerfragen(jetzt);
 	return personenLesen().map((person) => ({
 		...person,
 		bestellungen: offene.filter(({ kuerzel }) => kuerzel === person.kuerzel),
-		duelle: wartende.filter(({ kuerzel }) => kuerzel === person.kuerzel)
+		duelle: wartende.filter(({ kuerzel }) => kuerzel === person.kuerzel),
+		reglerfragen: fragen
+			.filter(({ kuerzel }) => kuerzel === person.kuerzel)
+			.map(({ shotId, bohneId, getraenk, zeitpunkt }) => ({ shotId, bohneId, getraenk, zeitpunkt }))
 	}));
 }

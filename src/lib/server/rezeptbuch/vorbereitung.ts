@@ -1,5 +1,6 @@
 import { datenbank } from '../datenbank';
 import {
+	besteWaehlen,
 	bestellen,
 	dosisAendern,
 	mahlgradEintragen,
@@ -9,7 +10,13 @@ import {
 	packungOeffnen,
 	packungSpeichern,
 	rezept,
+	reglerSetzen,
+	rezeptversion,
 	shotEintragen,
+	tippAblegen,
+	tippAblehnen,
+	tippAnnehmen,
+	urteilen,
 	type Druckverlauf,
 	type Getraenk,
 	type Roestgrad
@@ -227,5 +234,105 @@ export function rezeptAn(
 			mitrueckenBeantworten({ ...amBildschirm(), antwort: 'passt-so', ...gesehen }),
 		zurueck: (aenderungId = amBildschirm().aenderungId) =>
 			mahlgradZurueck({ aenderungId, kuerzel, jetzt: spaeter() })
+	};
+}
+
+export function mitDuellen(
+	kuerzel: string,
+	bohneId: number,
+	wahl?: Parameters<typeof rezeptAn>[2]
+) {
+	const person = rezeptAn(kuerzel, bohneId, wahl);
+	return {
+		...person,
+		versuch: (dosis: number) => {
+			const ergebnis = person.dosieren(dosis);
+			if (!('rezeptversionId' in ergebnis)) throw new Error(`Es kam ${ergebnis.ergebnis}`);
+			return ergebnis.rezeptversionId;
+		},
+		trinken: (
+			rezeptversionId = person.stand().beste.id,
+			anders: Partial<Parameters<typeof shotEintragen>[0]> = {}
+		) => {
+			const ertrag = rezeptversion(rezeptversionId)?.ertrag ?? null;
+			return person.shot(30, { rezeptversionId, ertrag, ...anders }).id;
+		},
+		besteId: () => person.stand().beste.id,
+		waehlen: (rezeptversionId: number) => besteWaehlen({ rezeptversionId, jetzt: spaeter() })
+	};
+}
+
+export function nichtEingemahlen(wahl?: Parameters<typeof rezeptAn>[2]) {
+	const { bohneId, packungId } = offeneBohne();
+	const giang = mitDuellen('G', bohneId, wahl);
+	giang.stellen(20);
+	return { bohneId, packungId, giang };
+}
+
+export function eingemahlen() {
+	const { giang, ...weiteres } = bestaetigt();
+	return { ...weiteres, giang, alte: giang.besteId(), erster: giang.trinken() };
+}
+
+function bestaetigt(wahl?: Parameters<typeof rezeptAn>[2]) {
+	const { bohneId, packungId, giang } = nichtEingemahlen(wahl);
+	const helena = mitDuellen('H', bohneId, wahl);
+	giang.passtSo();
+	return { bohneId, packungId, giang, helena };
+}
+
+export const urteil = (
+	shotId: string,
+	antwort: Parameters<typeof urteilen>[0]['urteil'],
+	jetzt = spaeter()
+) => urteilen({ shotId, urteil: antwort, quelle: 'app', jetzt });
+
+export function mitTipps({
+	getraenk = 'latte',
+	...werte
+}: Partial<Werte> & { getraenk?: Getraenk } = {}) {
+	const { bohneId, packungId, giang, helena } = bestaetigt({ getraenk });
+	const start = giang.stand().beste;
+	const alte = neueBeste(start.id, { ...start, abstand: 0, ...werte });
+	const wahl = { kuerzel: 'G', bohneId, getraenk };
+	const erster = giang.trinken();
+	const regeln = (staerke: number | null, geschmack: number | null, shotId = erster) =>
+		reglerSetzen({ shotId, staerke, geschmack, jetzt: spaeter() });
+	const angebot = () => {
+		const { tipp } = giang.stand();
+		const offenes = tipp?.art === 'steht' ? tipp.weiter : tipp;
+		if (offenes?.art !== 'tipp') throw new Error(`Es kam ${JSON.stringify(tipp)}`);
+		return offenes;
+	};
+	const probieren = (kennung = angebot().kennung) =>
+		tippAnnehmen({ ...wahl, kennung, jetzt: spaeter() });
+	return {
+		...giang,
+		bohneId,
+		packungId,
+		helena,
+		alte,
+		erster,
+		wahl,
+		regeln,
+		angebot,
+		probieren,
+		tipp: () => giang.stand().tipp,
+		ablehnen: (kennung = angebot().kennung) => tippAblehnen({ ...wahl, kennung, jetzt: spaeter() }),
+		vonClaude: (
+			geaenderte: Partial<Parameters<typeof tippAblegen>[0]>,
+			begruendung = 'Mehr Süße'
+		) => tippAblegen({ ...wahl, begruendung, jetzt: spaeter(), ...geaenderte }),
+		duellieren: (
+			antwort: Parameters<typeof urteil>[1],
+			regler: [number | null, number | null] = [null, null]
+		) => {
+			const angenommen = probieren();
+			if (angenommen.ergebnis !== 'angenommen') throw new Error('Der Tipp war überholt');
+			const shotId = giang.trinken(angenommen.rezeptversionId);
+			urteil(shotId, antwort);
+			regeln(...regler, shotId);
+			return { shotId, rezeptversionId: angenommen.rezeptversionId };
+		}
 	};
 }

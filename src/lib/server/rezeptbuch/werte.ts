@@ -16,7 +16,10 @@ export const startherkunftSchema = z.enum([
 export const herkunftSchema = z.enum([
 	...startherkunftSchema.options,
 	'von-hand',
-	'von-hand-claude'
+	'von-hand-claude',
+	'tipp',
+	'tipp-claude',
+	'neues-ziel'
 ]);
 export type Herkunft = z.infer<typeof herkunftSchema>;
 
@@ -49,6 +52,12 @@ export function jsonAusText<Schema extends z.ZodType>(schema: Schema) {
 		.pipe(schema);
 }
 
-export function ohneRechenrest(zahl: number): number {
-	return Number(zahl.toPrecision(12));
+export function ohneRechenrest(zahl: number, stellen = 12): number {
+	return Number(zahl.toPrecision(stellen));
+}
+
+export const RECHENREST = 1e-9;
+
+export function aufZehntel(zahl: number): number {
+	return Math.round(ohneRechenrest(zahl * 10)) / 10;
 }

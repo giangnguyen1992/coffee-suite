@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { datenbank, datenbankStarten } from '../datenbank';
 import {
-	besteWaehlen,
 	duell,
 	duelle,
 	packungLeer,
@@ -9,52 +8,24 @@ import {
 	packungSpeichern,
 	shot,
 	shotAendern,
-	type shotEintragen,
 	ueberblick,
 	urteilen
 } from './index';
-import { offeneBohne, rezeptAn, spaeter, STUNDE, verunglueckt } from './vorbereitung';
+import {
+	eingemahlen,
+	mitDuellen,
+	nichtEingemahlen,
+	offeneBohne,
+	spaeter,
+	STUNDE,
+	urteil,
+	verunglueckt
+} from './vorbereitung';
 
 beforeEach(() => datenbankStarten(':memory:'));
 afterEach(() => datenbank().close());
 
-type Urteil = Parameters<typeof urteilen>[0]['urteil'];
-type Anders = Partial<Parameters<typeof shotEintragen>[0]>;
-
-function mitDuellen(kuerzel: string, bohneId: number, wahl?: Parameters<typeof rezeptAn>[2]) {
-	const person = rezeptAn(kuerzel, bohneId, wahl);
-	return {
-		...person,
-		versuch: (dosis: number) => {
-			const ergebnis = person.dosieren(dosis);
-			if (!('rezeptversionId' in ergebnis)) throw new Error(`Es kam ${ergebnis.ergebnis}`);
-			return ergebnis.rezeptversionId;
-		},
-		trinken: (rezeptversionId = person.stand().beste.id, anders: Anders = {}) =>
-			person.shot(30, { rezeptversionId, ...anders }).id,
-		besteId: () => person.stand().beste.id,
-		waehlen: (rezeptversionId: number) => besteWaehlen({ rezeptversionId, jetzt: spaeter() })
-	};
-}
-
-function nichtEingemahlen() {
-	const { bohneId, packungId } = offeneBohne();
-	const giang = mitDuellen('G', bohneId);
-	giang.stellen(20);
-	return { bohneId, packungId, giang };
-}
-
-function eingemahlen() {
-	const { bohneId, packungId, giang } = nichtEingemahlen();
-	const helena = mitDuellen('H', bohneId);
-	giang.passtSo();
-	return { bohneId, packungId, giang, helena, alte: giang.besteId(), erster: giang.trinken() };
-}
-
 const ZAEHLT = { zaehlt: true, zaehltGrund: 'vergleich-passt' };
-
-const urteil = (shotId: string, antwort: Urteil, jetzt = spaeter()) =>
-	urteilen({ shotId, urteil: antwort, quelle: 'app', jetzt });
 
 test('der Vergleichs-Shot ist der jüngste gültige der besten und steht mit dem Speichern fest', () => {
 	const { giang } = eingemahlen();

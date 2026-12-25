@@ -2,14 +2,17 @@ import { z } from 'zod';
 import { datenbank } from '../datenbank';
 import { besteWechseln } from './beste';
 import { alsNaechstesTrinken } from './duell';
+import { mengenhinweisLesen } from './mengenhinweis';
 import {
 	besteRezeptversion,
 	einstellungen,
 	mitFertigenZahlen,
+	type Gespeicherte,
 	type Rezeptwahl
 } from './rezeptversion';
 import { GUELTIG, vergleichsShot } from './shot';
 import { artVon, startwerte } from './startwerte';
+import { stehenderTippVonClaude, tippFinden } from './tippfindung';
 import { getraenkSchema, roestgradSchema, startherkunftSchema } from './werte';
 
 const rezepte = z.object({
@@ -32,14 +35,26 @@ export function rezept({ kuerzel, bohneId, getraenk }: Rezeptwahl, jetzt = new D
 	const { id, herkunft, startRezeptversionId } = rezepte.parse(zeile);
 	const gelesene = besteRezeptversion(id);
 	const { packung, ...beste } = mitFertigenZahlen(gelesene);
+	const naechstes = packung && naechstesFinden(gelesene, packung.id, jetzt);
 	return {
 		herkunft,
 		startRezeptversionId,
 		beste,
 		vergleichsShot: vergleichsShot(beste.id),
 		packung,
-		alsNaechstes: packung && alsNaechstesTrinken(gelesene, packung.id, jetzt)
+		alsNaechstes: naechstes?.alsNaechstes ?? null,
+		mengenhinweis: naechstes?.mengenhinweis ?? null,
+		tipp: naechstes?.tipp ?? null
 	};
+}
+
+function naechstesFinden(beste: Gespeicherte, packungId: number, jetzt: Date) {
+	const claudetipp = stehenderTippVonClaude(beste);
+	const naechstes = alsNaechstesTrinken(beste, packungId, jetzt);
+	const alsNaechstes = claudetipp && naechstes?.grund === 'nochmal' ? null : naechstes;
+	const mengenhinweis = mengenhinweisLesen(beste.rezeptId, packungId, jetzt);
+	const tipp = tippFinden({ beste, claudetipp, alsNaechstes, mengenhinweis, jetzt });
+	return { alsNaechstes, mengenhinweis, tipp };
 }
 
 export function besteRezeptversionOderErste(wahl: Rezeptwahl, jetzt: Date): number {

@@ -4,6 +4,13 @@ import { getraenkSchema, jaNein, jsonAusText, quelleSchema, zeitpunktAusText } f
 
 export const GUELTIG = 'shot.verunglueckt = 0 AND shot.kein_shot = 0 AND shot.nur_verlauf = 0';
 
+export const UEBERHOLT = `EXISTS (
+	SELECT 1
+	FROM shot AS spaeterer JOIN rezeptversion AS spaetere ON spaetere.id = spaeterer.rezeptversion_id
+	WHERE spaetere.rezept_id = rezeptversion.rezept_id AND spaeterer.kein_shot = 0
+		AND (spaeterer.zeitpunkt, spaeterer.rowid) > (shot.zeitpunkt, shot.rowid)
+)`;
+
 const messwert = z.number().positive().nullable();
 
 export const kurveSchema = z.array(z.tuple([z.int().nonnegative(), z.int()])).min(1);
@@ -74,7 +81,7 @@ function mitKurve(eintrag: Eintrag | undefined): Shot | null {
 	};
 }
 
-function eintraegeLesen(bedingung: string, ...werte: (string | number)[]): Eintrag[] {
+export function eintraegeLesen(bedingung: string, ...werte: (string | number)[]): Eintrag[] {
 	return eintraege.parse(
 		datenbank()
 			.prepare(

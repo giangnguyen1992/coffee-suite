@@ -8,6 +8,7 @@ import {
 	FOLGEN,
 	vergleichBeurteilen,
 	ZAEHLT_GRUENDE,
+	type Duellstand,
 	type Duellurteil,
 	type Duellzustand,
 	type Folge,
@@ -15,8 +16,8 @@ import {
 } from './duellregel';
 import { grundwertBeimEinmahlen, mitAbstand } from './grundwert';
 import { packungLesen } from './packung';
-import type { Rezeptwahl } from './rezeptversion';
-import { GUELTIG, vergleichsShot } from './shot';
+import { rezeptversionLesen, type Rezeptwahl } from './rezeptversion';
+import { GUELTIG, UEBERHOLT, vergleichsShot } from './shot';
 import { istMitgerueckt } from './shotAuswerten';
 import { getraenkSchema, jaNein, quelleSchema, zeitpunktAusText, type Quelle } from './werte';
 
@@ -107,11 +108,16 @@ export function alsNaechstesTrinken(
 ) {
 	const { grund } = vergleichsstand(beste, packungId, jetzt);
 	if (grund !== 'vergleich-passt') return { rezeptversionId: beste.id, grund };
-	const [juengstes] = duelleLesen(`rezept.id = ? AND ${GUELTIG}`, jetzt, beste.rezeptId);
+	const juengstes = juengstesDuell(beste.rezeptId, jetzt);
 	if (!juengstes || juengstes.rezeptversionId === beste.id) return null;
-	return juengstes.zustand === 'verfallen' || juengstes.folge === 'nochmal'
+	const unentschieden = juengstes.zustand === 'verfallen' || juengstes.folge === 'nochmal';
+	return unentschieden && rezeptversionLesen(juengstes.rezeptversionId).herkunft !== 'tipp-claude'
 		? { rezeptversionId: juengstes.rezeptversionId, grund: 'nochmal' as const }
 		: null;
+}
+
+export function juengstesDuell(rezeptId: number, jetzt: Date): Duell | null {
+	return duelleLesen(`rezept.id = ? AND ${GUELTIG}`, jetzt, rezeptId)[0] ?? null;
 }
 
 export function vergleichsstand(
@@ -132,7 +138,7 @@ export function vergleichsstand(
 	});
 }
 
-export function duellAnlegen(shotId: string, { grund, duell: neues }: Vergleichsstand): void {
+export function duellAnlegen(shotId: string, { grund, duell: neues }: Duellstand): void {
 	if (!neues) return;
 	datenbank()
 		.prepare(
@@ -142,7 +148,7 @@ export function duellAnlegen(shotId: string, { grund, duell: neues }: Vergleichs
 		.run(shotId, neues.vergleichsShotId, Number(neues.zaehlt), grund);
 }
 
-function duellVerlangen(shotId: string, jetzt: Date): Duell {
+export function duellVerlangen(shotId: string, jetzt: Date): Duell {
 	const gesuchtes = duell(shotId, jetzt);
 	if (!gesuchtes) throw new Error(`Zum Shot ${shotId} gibt es kein Duell`);
 	return gesuchtes;
@@ -177,12 +183,7 @@ function duelleLesen(bedingung: string, jetzt: Date, ...werte: (string | number)
 				bohne_id AS bohneId, getraenk, shot.zeitpunkt, vergleichs_shot_id AS vergleichsShotId,
 				zaehlt, zaehlt_grund AS zaehltGrund, urteil, beantwortet_am AS beantwortetAm, folge,
 				duell.quelle, ${GUELTIG} AS shotGueltig,
-				EXISTS (
-					SELECT 1
-					FROM shot AS spaeterer JOIN rezeptversion AS spaetere ON spaetere.id = spaeterer.rezeptversion_id
-					WHERE spaetere.rezept_id = rezept.id AND spaeterer.kein_shot = 0
-						AND (spaeterer.zeitpunkt, spaeterer.rowid) > (shot.zeitpunkt, shot.rowid)
-				) AS ueberholt
+				${UEBERHOLT} AS ueberholt
 			FROM duell
 			JOIN shot ON shot.id = duell.shot_id
 			JOIN rezeptversion ON rezeptversion.id = shot.rezeptversion_id

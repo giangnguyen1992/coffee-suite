@@ -3,7 +3,9 @@ import { datenbank } from '../datenbank';
 import { besteWechseln } from './beste';
 import { bestellungLesen, zustandSetzen } from './bestellung';
 import { duellAnlegen, vergleichsstand } from './duell';
+import { mengeBeruecksichtigen } from './duellregel';
 import { zuAlt } from './fristen';
+import { ertragVon, mengeBeurteilen } from './mengenregel';
 import { geoeffnetePackung } from './packung';
 import { besteRezeptversion, rezeptversionLesen } from './rezeptversion';
 import { GUELTIG, shotSchema } from './shot';
@@ -21,7 +23,8 @@ export function shotEintragen({ jetzt, ...eingabe }: Eingabe & { jetzt: Date }):
 	if (neuer.zeitpunkt > jetzt) neuer.zeitpunkt = jetzt;
 	return datenbank()
 		.transaction((): Shotergebnis => {
-			const { rezeptId, bohneId, istBeste } = rezeptversionLesen(neuer.rezeptversionId);
+			const getrunkene = rezeptversionLesen(neuer.rezeptversionId);
+			const { rezeptId, bohneId, istBeste } = getrunkene;
 			geoeffnetePackung(neuer.packungId, bohneId);
 			const bestellung =
 				neuer.bestellungId === null ? null : bestellungLesen(neuer.bestellungId, jetzt);
@@ -46,7 +49,10 @@ export function shotEintragen({ jetzt, ...eingabe }: Eingabe & { jetzt: Date }):
 			const trittAn = !nurVerlauf && !istBeste;
 			const stand =
 				trittAn && juengster
-					? vergleichsstand(besteRezeptversion(rezeptId), neuer.packungId, neuer.zeitpunkt)
+					? mengeBeruecksichtigen(
+							vergleichsstand(besteRezeptversion(rezeptId), neuer.packungId, neuer.zeitpunkt),
+							mengeBeurteilen(neuer.ertrag, ertragVon(getrunkene))
+						)
 					: null;
 			zeileSpeichern(neuer, nurVerlauf);
 			kurveErgaenzen(neuer.id, neuer.kurve);

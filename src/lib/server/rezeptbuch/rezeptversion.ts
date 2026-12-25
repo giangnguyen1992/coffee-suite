@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
 import { letzteAenderung, mitAbstand, vorlageFinden } from './grundwert';
+import { ertragVon } from './mengenregel';
 import { offenePackung, packungLesen } from './packung';
 import { ueblicheLaufzeit } from './ueblicheLaufzeit';
 import { offenerVorschlag, type Vorschlag } from './vorschlag';
@@ -10,7 +11,6 @@ import {
 	herkunftSchema,
 	jaNein,
 	jsonAusText,
-	ohneRechenrest,
 	wechselgrundSchema,
 	zeitpunktAusText,
 	type Getraenk
@@ -50,7 +50,7 @@ const gespeicherte = z.array(
 	})
 );
 
-type Gespeicherte = z.infer<typeof gespeicherte>[number];
+export type Gespeicherte = z.infer<typeof gespeicherte>[number];
 
 export function rezeptversion(id: number) {
 	const [gelesene] = gespeicherteLesen('rezeptversion.id = ?', id);
@@ -86,14 +86,17 @@ export function mitFertigenZahlen(gelesene: Gespeicherte) {
 	const packung = packungLesenFuer(angaben.bohneId, mahlgradAbstand);
 	return {
 		...angaben,
-		ertrag: Math.round(ohneRechenrest(angaben.dosis * angaben.verhaeltnis * 10)) / 10,
+		ertrag: ertragVon(angaben),
 		mahlgrad: packung?.letzteAenderung?.auf ?? null,
 		ueblicheLaufzeit: ueblicheLaufzeit(angaben.id),
 		packung
 	};
 }
 
-function gespeicherteLesen(bedingung: string, ...werte: (string | number)[]): Gespeicherte[] {
+export function gespeicherteLesen(
+	bedingung: string,
+	...werte: (string | number)[]
+): Gespeicherte[] {
 	return gespeicherte.parse(
 		datenbank()
 			.prepare(
