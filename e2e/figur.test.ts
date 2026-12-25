@@ -17,7 +17,7 @@ test('Giang wählt im Stand „Leer“ eine Figur, die danach für Helena gesper
 
 	await page.getByRole('button', { name: 'Giang' }).click();
 	await auswahl.getByRole('button', { name: 'Mokkakanne' }).click();
-	await expect(page.getByRole('heading', { name: 'Hallo, Giang!' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Was gibt’s, Giang?' })).toBeVisible();
 	await expect(auswahl).toBeHidden();
 
 	await page.reload();

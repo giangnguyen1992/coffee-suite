@@ -13,7 +13,9 @@ export type Grenzwert = {
 export const DURCHGAENGE = 7;
 
 const GIANG = '.mensch[data-kuerzel="G"]';
-const BEGRUESSUNG = { selektor: 'h1', text: 'Hallo, Giang!' };
+const BEGRUESSUNG = { selektor: 'h1', text: 'Was gibt’s, Giang?' };
+const GETRAENK = '.getraenke button';
+const GEDRUECKT = { selektor: '.getraenke button[aria-pressed="true"]' };
 const AUSWAHL = { selektor: 'dialog[open]', text: 'Such dir eine Figur aus, Giang' };
 const FREIE_FIGUR = 'dialog button[aria-pressed="false"]:enabled';
 const GEWAEHLTE_FIGUR = { selektor: 'dialog button[aria-pressed="true"] .sieg' };
@@ -30,7 +32,7 @@ export const GRENZWERTE: Grenzwert[] = [
 		einheit: 's',
 		stellen: [
 			{
-				gemessenAn: 'Aufruf, bis ein Tipp auf Giangs Figur „Hallo, Giang!“ zeigt',
+				gemessenAn: 'Aufruf, bis ein Tipp auf Giangs Figur „Was gibt’s, Giang?“ zeigt',
 				async messen(page) {
 					const aufruf = Date.now();
 					await page.goto('/', { waitUntil: 'commit' });
@@ -58,6 +60,13 @@ export const GRENZWERTE: Grenzwert[] = [
 				async messen(page) {
 					await page.goto('/', { waitUntil: 'networkidle' });
 					return dauer(await tippen(page, GIANG, BEGRUESSUNG));
+				}
+			},
+			{
+				gemessenAn: 'ein Getränk, bis es gedrückt ist',
+				async messen(page) {
+					await page.goto('/?person=G', { waitUntil: 'networkidle' });
+					return dauer(await tippen(page, GETRAENK, GEDRUECKT));
 				}
 			},
 			{
@@ -108,6 +117,10 @@ export const GRENZWERTE: Grenzwert[] = [
 				}
 			},
 			{
+				gemessenAn: 'Gleiten einer Figur vom Start zu ihren Getränken',
+				messen: async (page) => bilderProSekunde(await gleiten(page))
+			},
+			{
 				gemessenAn: 'Umdrehen einer Karte im vollen Regal',
 				messen: async (page) => bilderProSekunde(await umdrehenImRegal(page))
 			},
@@ -132,6 +145,10 @@ export const GRENZWERTE: Grenzwert[] = [
 					});
 					return groessterRuckler(abstaende);
 				}
+			},
+			{
+				gemessenAn: 'Gleiten einer Figur vom Start zu ihren Getränken',
+				messen: async (page) => groessterRuckler(await gleiten(page))
 			},
 			{
 				gemessenAn: 'Umdrehen einer Karte im vollen Regal',
@@ -166,6 +183,14 @@ async function kartenadresse(page: Page) {
 async function gelandeteKarteOeffnen(page: Page) {
 	await page.goto(await kartenadresse(page), { waitUntil: 'networkidle' });
 	await page.locator(FLUG).waitFor({ state: 'detached' });
+}
+
+async function gleiten(page: Page) {
+	await page.goto('/', { waitUntil: 'networkidle' });
+	return bildabstaende(page, async () => {
+		await tippen(page, GIANG, BEGRUESSUNG);
+		await page.waitForTimeout(500);
+	});
 }
 
 async function umdrehenImRegal(page: Page) {

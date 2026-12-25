@@ -60,7 +60,7 @@ Wie man deployt, eine Kopie zurückspielt und den Server einrichtet, steht in [`
 | Variable | Gilt für | Sonst |
 |---|---|---|
 | `PORT` | `pnpm dev` und `pnpm start` | 5173 und 3000 |
-| `PLAYWRIGHT_PORT` | den Server, den `pnpm test:e2e` startet | 4173 |
+| `PLAYWRIGHT_PORT` | den Server, den `pnpm test:e2e` startet, seine simulierte Fellow läuft auf dem Port danach | 4173 |
 | `MESSEN_PORT` | den Server, den `pnpm messen` startet | 4373 |
 | `DATENBANK_PFAD` | die SQLite-Datei von `pnpm dev` und `pnpm start` | `./daten/bohnzo.sqlite` |
 | `HAUSHALTSPASSWORT` | das Passwort, mit dem man ein Gerät freischaltet, mindestens 12 Zeichen | Pflicht |
