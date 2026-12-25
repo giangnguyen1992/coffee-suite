@@ -1,5 +1,5 @@
 import { LAENDER } from '#lib/laender.ts';
-import { karte, suchen } from './suchen';
+import { karte, suchen, type Gefundene } from './suchen';
 import gezeichnete from './umrisse.json';
 
 const umrisse: Partial<Record<string, string>> = gezeichnete;
@@ -8,11 +8,22 @@ const RANG = { offen: 0, 'im-schrank': 1, getrunken: 2 };
 export type Platz = ReturnType<typeof album>[number];
 
 export function album() {
-	const alle = suchen().sort((a, b) => RANG[a.zustand] - RANG[b.zustand]);
-	return LAENDER.map(({ land, erdteil }) => ({
+	return kaffeelaender(offeneZuerst()).map(({ land, erdteil, bohnen }) => ({
 		land,
 		erdteil,
 		umriss: umrisse[land] ?? null,
+		bohnen
+	}));
+}
+
+export function offeneZuerst(): Gefundene[] {
+	return suchen().sort((a, b) => RANG[a.zustand] - RANG[b.zustand]);
+}
+
+export function kaffeelaender(alle: Gefundene[]) {
+	return LAENDER.map(({ land, erdteil }) => ({
+		land,
+		erdteil,
 		bohnen: alle.filter(({ herkunft }) => herkunft.includes(land))
 	})).filter(({ erdteil, bohnen }) => erdteil !== null || bohnen.length > 0);
 }

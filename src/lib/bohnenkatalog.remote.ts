@@ -60,6 +60,8 @@ export const karte = query(z.int(), (id) => mitLesezeit(bohnenkatalog.kartenstan
 
 export const album = query(() => mitLesezeit({ plaetze: bohnenkatalog.album() }));
 
+export const weltkarte = query(() => mitLesezeit(bohnenkatalog.weltkarte()));
+
 const frischenStandMitschicken = () =>
 	Promise.all([
 		requested(suchen, 1).refreshAll(),

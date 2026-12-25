@@ -6,3 +6,4 @@ export { bohne, type Bohne } from './bohne';
 export { loeschen } from './loeschen';
 export { speichern, type Speicherergebnis } from './speichern';
 export { karte, suchen, vorraetige, type Gefundene } from './suchen';
+export { landmasse, weltkarte, type Ort } from './weltkarte';

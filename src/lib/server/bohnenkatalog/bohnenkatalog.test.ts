@@ -36,7 +36,8 @@ import {
 	loeschen,
 	speichern,
 	suchen,
-	vorraetige
+	vorraetige,
+	weltkarte
 } from './index';
 
 beforeEach(() => datenbankStarten(':memory:'));
@@ -403,6 +404,47 @@ test('das Album zählt jedes Land, aus dem eine Bohne im Katalog steht, und weit
 	for (const { bohneId } of [mischung, imSchrank, hawaii]) loeschen({ bohneId });
 	expect(gesammelte()).toEqual(['JM: Leere', 'BR: Leere', 'RE: Vulkan']);
 	expect(album()).toHaveLength(27);
+});
+
+test('auf der Weltkarte hat jede Herkunft einen Ort, und Bohnen ohne Herkunft sind Treibgut', () => {
+	const orte = () => weltkarte().orte;
+	const mitBohnen = () =>
+		orte().flatMap(({ land, bohnen }) =>
+			bohnen.length > 0 ? [`${land}: ${bohnen.map(({ name }) => name).join(', ')}`] : []
+		);
+	const stelle = { x: expect.any(Number), y: expect.any(Number) };
+	const flaeche = expect.stringMatching(/^M/);
+
+	expect(orte()).toHaveLength(26);
+	for (const ort of orte()) expect(ort).toMatchObject({ flaeche, stelle, bohnen: [] });
+	expect(weltkarte().treibgut).toEqual([]);
+
+	const kaufen = (name: string, herkunft: string[]) =>
+		neueBohne({ ...NORDLICHT, name, herkunft }, { jetzt: spaeter() });
+	const offene = kaufen('Offene ohne Herkunft', []);
+	packungOeffnen({ packungId: offene.packungId, jetzt: spaeter() });
+	kaufen('Ohne Herkunft im Schrank', []);
+	kaufen('Mischung', ['BR', 'ET']);
+	kaufen('Hawaii', ['US']);
+	kaufen('Merlion', ['SG']);
+	kaufen('Vulkan', ['RE']);
+
+	expect(mitBohnen()).toEqual([
+		'BR: Mischung',
+		'ET: Mischung',
+		'RE: Vulkan',
+		'SG: Merlion',
+		'US: Hawaii'
+	]);
+	expect(orte().slice(26)).toMatchObject([
+		{ land: 'RE', flaeche: null, stelle },
+		{ land: 'SG', flaeche: null, stelle },
+		{ land: 'US', flaeche, stelle }
+	]);
+	expect(weltkarte().treibgut.map(({ name }) => name)).toEqual([
+		'Offene ohne Herkunft',
+		'Ohne Herkunft im Schrank'
+	]);
 });
 
 async function bereit(datei: Uint8Array) {
