@@ -1,3 +1,4 @@
+import { tick } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import { on } from 'svelte/events';
 import { istRuhig } from './albummomente.svelte.ts';
@@ -17,6 +18,7 @@ import type { Ort } from './server/bohnenkatalog/index.ts';
 export const TREIBGUT = 'treibgut';
 
 const FLUGZEIT = 900;
+const ABHEBEN = 200;
 const NACHZIEHEN = 400;
 const ZUGWEITE = 8;
 const SCHRITT = 90;
@@ -46,6 +48,9 @@ export function kartenflugErzeugen(orte: () => Ort[], anfang: string) {
 	let schub = $state.raw<Punkt>(NIRGENDS);
 	let gleitet = $state(false);
 	let istUnterwegs = $state(false);
+	let hebtAb = $state(false);
+	let seitAbflug = 0;
+	let abflugAbbrechen: (() => void) | undefined;
 	let ankunft: ReturnType<typeof setTimeout> | undefined;
 	let schiebe: HTMLElement;
 	let tuetenbeobachter: ResizeObserver | undefined;
@@ -113,8 +118,24 @@ export function kartenflugErzeugen(orte: () => Ort[], anfang: string) {
 	}
 
 	function fliegen(neue: Reise) {
+		const vorher = offen;
 		gleiten(NIRGENDS);
 		reise = neue;
+		if (offen === vorher) return;
+		abflugBeenden();
+		if (!gleitet) return;
+		hebtAb = true;
+		abflugAbbrechen = nachDemBild(async (vergangen) => {
+			hebtAb = false;
+			seitAbflug = vergangen;
+			await tick();
+			seitAbflug = 0;
+		}, ABHEBEN);
+	}
+
+	function abflugBeenden() {
+		abflugAbbrechen?.();
+		hebtAb = false;
 	}
 
 	function kastenVon(land: string): Kasten | undefined {
@@ -248,6 +269,12 @@ export function kartenflugErzeugen(orte: () => Ort[], anfang: string) {
 		get istUnterwegs() {
 			return istUnterwegs || !mass;
 		},
+		get hebtAb() {
+			return hebtAb;
+		},
+		get seitAbflug() {
+			return seitAbflug;
+		},
 		get offen() {
 			return offen;
 		},
@@ -271,6 +298,7 @@ export function kartenflugErzeugen(orte: () => Ort[], anfang: string) {
 		vermessen(feld: HTMLElement) {
 			const beobachter = new ResizeObserver(() => {
 				gleitet = false;
+				abflugBeenden();
 				mass = {
 					breite: feld.clientWidth,
 					hoehe: feld.clientHeight,
@@ -295,6 +323,17 @@ export function kartenflugErzeugen(orte: () => Ort[], anfang: string) {
 		if (!land || !(tuete instanceof HTMLElement)) return;
 		groessen.set(land, { breite: tuete.offsetWidth, hoehe: tuete.offsetHeight });
 	}
+}
+
+export function nachDemBild(tun: (vergangen: number) => void, warten = 0): () => void {
+	let wecker: ReturnType<typeof setTimeout> | undefined;
+	const bild = requestAnimationFrame((gezeichnet) => {
+		wecker = setTimeout(() => tun(performance.now() - gezeichnet), warten);
+	});
+	return () => {
+		cancelAnimationFrame(bild);
+		clearTimeout(wecker);
+	};
 }
 
 export function verwandte({ land, bohnen }: Ort): string[] {

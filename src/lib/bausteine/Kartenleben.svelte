@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import type { Figur as Figurname } from '#lib/figuren.ts';
 	import type { Beet } from '#lib/straeucher.ts';
@@ -7,11 +8,12 @@
 	type Props = {
 		figuren: Figurname[];
 		beet: Beet | undefined;
+		seitAbflug: number;
 		traegtKirschen: boolean;
 		stehtStill: boolean;
 	};
 
-	let { figuren, beet, traegtKirschen, stehtStill }: Props = $props();
+	let { figuren, beet, seitAbflug, traegtKirschen, stehtStill }: Props = $props();
 
 	const FAHRZEIT = 110_000;
 	const HALTE = 10;
@@ -66,6 +68,11 @@
 		};
 	}
 
+	function verspaetungFesthalten(strauch: HTMLElement) {
+		const verspaetung = untrack(() => seitAbflug);
+		strauch.style.setProperty('--verspaetung', `${verspaetung}ms`);
+	}
+
 	function kurveTeilen([ax, ay, bx, by, cx, cy, dx, dy]: (typeof KURVEN)[number]) {
 		return Array.from({ length: HALTE }, (_, i) => {
 			const t = i / HALTE;
@@ -116,7 +123,13 @@
 	{/if}
 
 	{#each beet?.punkte ?? [] as { x, y }, i (`${x} ${y}`)}
-		<div class="strauch" style:left="{x}px" style:top="{y}px" style:--i={i}>
+		<div
+			class="strauch"
+			style:left="{x}px"
+			style:top="{y}px"
+			style:--i={i}
+			{@attach verspaetungFesthalten}
+		>
 			<div class="fest" style:--groesse={beet?.groesse}>
 				<svg viewBox="0 0 60 70">
 					<path class="stamm" d="M30 70V26" />
@@ -252,7 +265,7 @@
 		}
 
 		.strauch svg {
-			animation: spriessen 0.5s calc(0.72s + var(--i) * 0.08s) backwards;
+			animation: spriessen 0.5s calc(0.72s + var(--i) * 0.08s - var(--verspaetung)) backwards;
 		}
 
 		.wolke {

@@ -50,7 +50,7 @@
 	);
 	const beet = $derived.by(() => {
 		const { blick, rahmen } = flug;
-		if (!offener || offener.land === TREIBGUT || !blick || !rahmen) return;
+		if (!offener || offener.land === TREIBGUT || !blick || !rahmen || flug.hebtAb) return;
 		const andere = gesammelte.filter((ort) => ort !== offener);
 		return beetAnlegen({
 			ort: offener,
@@ -196,6 +196,7 @@
 			<Kartenleben
 				{figuren}
 				{beet}
+				seitAbflug={flug.seitAbflug}
 				traegtKirschen={(offener?.bohnen.length ?? 0) > 0}
 				stehtStill={momente.laeuft}
 			/>
