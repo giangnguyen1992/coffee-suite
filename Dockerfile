@@ -34,6 +34,6 @@ COPY src/lib/server/datenbank/kopie.ts ./src/lib/server/datenbank/
 RUN mkdir daten && chown node:node daten
 USER node
 EXPOSE 3000
-HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --start-interval=1s \
+HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --start-interval=1s \
 	CMD ["node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(({ ok }) => process.exit(ok ? 0 : 1), () => process.exit(1))"]
 CMD ["node", "build"]
