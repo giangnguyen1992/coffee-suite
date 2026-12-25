@@ -22,7 +22,9 @@ function istPort(text: string): boolean {
 }
 
 export function haushaltspasswortLesen(): string {
-	return geheimnisLesen('HAUSHALTSPASSWORT');
+	const passwort = geheimnisLesen('HAUSHALTSPASSWORT');
+	if (passwort.length < 12) throw new Error('HAUSHALTSPASSWORT braucht mindestens 12 Zeichen');
+	return passwort;
 }
 
 export function cookieSchluesselLesen(): string {

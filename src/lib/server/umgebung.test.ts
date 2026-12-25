@@ -19,7 +19,7 @@ test('fehlt ein Geheimnis oder taugt es nichts, nennt der Fehler nur seinen Name
 		vi.stubEnv('COOKIE_SCHLUESSEL', leer);
 		expect(haushaltspasswortLesen).toThrow('HAUSHALTSPASSWORT');
 		expect(cookieSchluesselLesen).toThrow('COOKIE_SCHLUESSEL');
-		vi.stubEnv('HAUSHALTSPASSWORT', 'x');
+		vi.stubEnv('HAUSHALTSPASSWORT', 'Bohnenkaffee');
 		vi.stubEnv('MCP_SCHLUESSEL', leer);
 		expect(mcpSchluesselLesen).toThrow('MCP_SCHLUESSEL');
 	}
@@ -28,9 +28,13 @@ test('fehlt ein Geheimnis oder taugt es nichts, nennt der Fehler nur seinen Name
 	expect(cookieSchluesselLesen).toThrow('COOKIE_SCHLUESSEL');
 	expect(cookieSchluesselLesen).not.toThrow(zuKurz);
 
-	vi.stubEnv('HAUSHALTSPASSWORT', 'x');
+	vi.stubEnv('HAUSHALTSPASSWORT', 'Bohnenkaffe');
+	expect(haushaltspasswortLesen).toThrow('HAUSHALTSPASSWORT');
+	expect(haushaltspasswortLesen).not.toThrow('Bohnenkaffe');
+
+	vi.stubEnv('HAUSHALTSPASSWORT', 'Bohnenkaffee');
 	vi.stubEnv('COOKIE_SCHLUESSEL', `${zuKurz}!`);
-	expect(haushaltspasswortLesen()).toBe('x');
+	expect(haushaltspasswortLesen()).toBe('Bohnenkaffee');
 	expect(cookieSchluesselLesen()).toBe(`${zuKurz}!`);
 
 	const ausOpenssl = 'q0/7Zr+PpXn2sVY5uTgKJ9d1mWc8LhEoRb3iAfQxNe4=';
