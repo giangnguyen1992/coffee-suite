@@ -49,7 +49,7 @@ Eine Kaffeesorte einer Rösterei, die im Bohnenkatalog als eine Karte steht. Sie
 _Avoid_: Sorte, Kaffee
 
 **Herkunft**:
-Die Länder, aus denen eine **Bohne** stammt. Bei einer Mischung sind es mehrere, ohne Angabe auf der Tüte keines.
+Die Länder, aus denen eine **Bohne** stammt, bei einer Mischung mehrere, ohne Angabe auf der Tüte keines. Beim **Rezept** heißt Herkunft dagegen, woher sein Anfang kam, etwa von der anderen **Person**, und bei der **Rezeptversion**, wie genau dieser Stand entstand, etwa von Hand oder aus einem **Tipp**; eine neue Rezeptversion ändert die Herkunft des Rezepts nicht.
 _Avoid_: Ursprung, Anbaugebiet
 
 **Kaffeeland**:
