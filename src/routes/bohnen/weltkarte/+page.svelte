@@ -28,6 +28,7 @@
 	let kopf: Katalogkopf;
 	let tafel = $state<Landtafel>();
 	let istAngekommen = $state(false);
+	let sindTuetenDa = $state(!navigating.to);
 	let adresseSteht = true;
 	let wartenBeenden: (() => void) | undefined;
 
@@ -61,6 +62,7 @@
 			plaetze: laender,
 			darfFeiern: (land) =>
 				istAngekommen &&
+				sindTuetenDa &&
 				!navigating.to &&
 				!flug.istUnterwegs &&
 				(flug.offen === undefined || flug.offen === land) &&
@@ -70,6 +72,7 @@
 
 	$effect(adresseFolgen);
 	$effect(verschwundenesSchliessen);
+	$effect(tuetenNachreichen);
 	onDestroy(angleichenAbbrechen);
 
 	beforeNavigate(angleichenAbbrechen);
@@ -155,6 +158,10 @@
 		kopf.fokussieren();
 	}
 
+	function tuetenNachreichen() {
+		return nachDemBild(() => (sindTuetenDa = true));
+	}
+
 	async function auffrischen() {
 		const hatteFokus = document.activeElement !== document.body;
 		await frisch.auffrischen();
@@ -203,6 +210,7 @@
 			{anfang}
 			{flug}
 			{momente}
+			{sindTuetenDa}
 			{nennen}
 			onoeffnen={oeffnen}
 		/>

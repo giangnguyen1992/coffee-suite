@@ -15,11 +15,13 @@
 		figuren: Figur[];
 		flug: Kartenflug;
 		momente: ReturnType<typeof landmomenteErzeugen>;
+		sindTuetenDa: boolean;
 		nennen: (land: string) => string;
 		onoeffnen: (land: string) => void;
 	};
 
-	let { landmasse, orte, anfang, figuren, flug, momente, nennen, onoeffnen }: Props = $props();
+	let { landmasse, orte, anfang, figuren, flug, momente, sindTuetenDa, nennen, onoeffnen }: Props =
+		$props();
 
 	const TAKT = 3000;
 	const MELDUNG = 1600;
@@ -127,7 +129,7 @@
 		{@attach flug.schieben}
 	>
 		<div class="tueten">
-			{#each gesammelte as ort (ort.land)}
+			{#each sindTuetenDa ? gesammelte : [] as ort (ort.land)}
 				<Kartentuete
 					{ort}
 					name={nennen(ort.land)}
