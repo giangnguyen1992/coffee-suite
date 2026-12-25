@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { tick, untrack } from 'svelte';
-	import { afterNavigate, goto } from '$app/navigation';
+	import { onDestroy, tick, untrack } from 'svelte';
+	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 	import { navigating, page } from '$app/state';
 	import { ALLE, landmomenteErzeugen } from '#lib/albummomente.svelte.ts';
 	import Katalogkopf from '#lib/bausteine/Katalogkopf.svelte';
@@ -9,7 +9,7 @@
 	import Zaehler from '#lib/bausteine/Zaehler.svelte';
 	import { weltkarte } from '#lib/bohnenkatalog.remote.ts';
 	import { frischHalten } from '#lib/frischerStand.svelte.ts';
-	import { kartenflugErzeugen, TREIBGUT } from '#lib/kartenflug.svelte.ts';
+	import { kartenflugErzeugen, nachDemBild, TREIBGUT } from '#lib/kartenflug.svelte.ts';
 	import { ERDTEILE, landname } from '#lib/laender.ts';
 	import type { Ort } from '#lib/server/bohnenkatalog/index.ts';
 	import type { PageProps } from './$types';
@@ -28,6 +28,8 @@
 	let kopf: Katalogkopf;
 	let tafel = $state<Landtafel>();
 	let istAngekommen = $state(false);
+	let adresseSteht = true;
+	let wartenBeenden: (() => void) | undefined;
 
 	const istGesammelt = ({ bohnen }: Ort) => bohnen.length > 0;
 
@@ -68,7 +70,9 @@
 
 	$effect(adresseFolgen);
 	$effect(verschwundenesSchliessen);
+	onDestroy(angleichenAbbrechen);
 
+	beforeNavigate(angleichenAbbrechen);
 	afterNavigate(({ from, to }) => {
 		if (from && from.route.id !== to?.route.id) void auffrischen();
 	});
@@ -77,7 +81,7 @@
 
 	function adresseFolgen() {
 		const { hash } = page.url;
-		if (!navigating.to) return untrack(() => ankerFolgen(hash));
+		if (!navigating.to && adresseSteht) return untrack(() => ankerFolgen(hash));
 	}
 
 	function ankerFolgen(anker: string) {
@@ -107,14 +111,28 @@
 		return land === TREIBGUT ? '#treibgut' : `#land-${land}`;
 	}
 
-	function adresseSetzen(anker: string) {
+	function adresseAngleichen() {
+		angleichenAbbrechen();
+		if (navigating.to) return adresseSetzen();
+		adresseSteht = false;
+		wartenBeenden = nachDemBild(adresseSetzen);
+	}
+
+	function adresseSetzen() {
+		adresseSteht = true;
+		const anker = flug.offen ? ankerVon(flug.offen) : '';
 		void goto(page.url.pathname + anker, { replace: true, reset: false });
+	}
+
+	function angleichenAbbrechen() {
+		wartenBeenden?.();
+		adresseSteht = true;
 	}
 
 	function oeffnen(land: string) {
 		istAngekommen = true;
 		flug.fliegen({ art: 'ort', land });
-		adresseSetzen(ankerVon(land));
+		adresseAngleichen();
 	}
 
 	function zurWelt(land: string | undefined) {
@@ -125,7 +143,7 @@
 		const land = flug.offen;
 		if (!land) return;
 		zurWelt(land);
-		adresseSetzen('');
+		adresseAngleichen();
 		await tick();
 		document.querySelector<HTMLElement>(`:is(button, [role])[data-land="${land}"]`)?.focus();
 	}
@@ -133,7 +151,7 @@
 	function verschwundenesSchliessen() {
 		if (!flug.hatLandVerloren) return;
 		untrack(() => zurWelt(anfang?.land));
-		adresseSetzen('');
+		adresseAngleichen();
 		kopf.fokussieren();
 	}
 
