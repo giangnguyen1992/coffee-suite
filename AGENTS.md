@@ -10,7 +10,7 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 
 ## Code
 
-- **Namen** sind deutsch, ohne Umlaute und mit den Begriffen aus `GLOSSARY.md`: `getraenk`, `rezeptversion`, `packungSpeichern`. Das gilt auch für Dateien, Tabellen, CSS-Klassen und MCP-Tools. Technische Wörter bleiben englisch: `token`, `query`, `schema`.
+- **Namen** sind deutsch, ohne Umlaute und mit den Begriffen aus `GLOSSARY.md`: `getraenk`, `rezeptversion`, `packungSpeichern`. Das gilt auch für Dateien, Tabellen, CSS-Klassen und MCP-Tools. Tools heißen wie Funktionen, in camelCase: `shotAnsehen`, auch wo ein Ticket `shot_ansehen` schreibt. Technische Wörter bleiben englisch: `token`, `query`, `schema`.
 - **Testtitel und Kommentare** sind deutscher Text mit Umlauten.
 - **Tabellen:** In jede Tabelle schreibt nur ein Modul, lesen dürfen alle Module.
 - **SQL** steht nur in den Modulen. Seiten, Remote Functions und MCP-Tools rufen Module auf.

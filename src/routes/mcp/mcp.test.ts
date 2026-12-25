@@ -27,7 +27,7 @@ test.for([
 	['2025-11-25', 'legacy'],
 	['2026-07-28', 'auto']
 ] as const)(
-	'ein Client mit Protokoll %s liest den Überblick und den Skill barista',
+	'ein Client mit Protokoll %s liest den Überblick und den Skill barista, der nur angemeldete Tools nennt',
 	async ([version, mode]) => {
 		const client = new Client({ name: 'test', version: '1.0.0' }, { versionNegotiation: { mode } });
 		await client.connect(
@@ -86,6 +86,11 @@ test.for([
 		expect(skill).toEqual(liste[0]);
 		const { bytes } = await skills.read(skill);
 		expect(Buffer.from(bytes)).toEqual(readFileSync('src/lib/server/mcp/skills/barista/SKILL.md'));
+
+		const genannt = toolNamen(new TextDecoder().decode(bytes));
+		const angemeldet = tools.map(({ name }) => name);
+		expect(genannt).toContain('ueberblick');
+		expect(genannt.filter((name) => !angemeldet.includes(name))).toEqual([]);
 	}
 );
 
@@ -141,6 +146,12 @@ test('/mcp antwortet nur mit dem MCP-Schlüssel, ein freigeschaltetes Gerät hil
 		}
 	}
 });
+
+function toolNamen(text: string): string[] {
+	const inBackticks = [...text.matchAll(/`([^`]+)`/g)].map(([, name = '']) => name);
+	const zusammengesetzt = text.match(/[\p{L}\p{N}_]*(?:_|(?<=[\p{L}\p{N}])\p{Lu})[\p{L}\p{N}_]*/gu);
+	return [...inBackticks, ...(zusammengesetzt ?? [])];
+}
 
 async function schicken(request: Request, { mitCookie = false } = {}): Promise<Response> {
 	const kekse = new Map<string, string>();
