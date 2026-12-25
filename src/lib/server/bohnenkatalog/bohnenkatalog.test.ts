@@ -27,6 +27,7 @@ import {
 	type Getraenk
 } from '../rezeptbuch';
 import {
+	album,
 	bild,
 	bildSpeichern,
 	bildVorbereiten,
@@ -346,6 +347,63 @@ test('Regal und Karte zeigen dieselbe Packung und die fertigen Mahlgrade beider 
 
 const flaeche = (width: number, height: number, background = '#d33') =>
 	sharp({ create: { width, height, channels: 4, background } });
+
+test('das Album zählt jedes Land, aus dem eine Bohne im Katalog steht, und weitere kommen dazu', () => {
+	const gesammelte = () =>
+		album().flatMap(({ land, bohnen }) =>
+			bohnen.length > 0 ? [`${land}: ${bohnen.map(({ name }) => name).join(', ')}`] : []
+		);
+	const erdteile = Object.groupBy(album(), ({ erdteil }) => erdteil ?? 'keiner');
+	expect(Object.entries(erdteile).map(([erdteil, plaetze]) => [erdteil, plaetze?.length])).toEqual([
+		['Amerika', 13],
+		['Afrika', 7],
+		['Asien und Pazifik', 6]
+	]);
+	expect(album().filter(({ umriss }) => !umriss?.startsWith('M'))).toEqual([]);
+	expect(gesammelte()).toEqual([]);
+
+	const kaufen = (name: string, herkunft: string[]) =>
+		neueBohne({ ...NORDLICHT, name, herkunft }, { jetzt: spaeter() });
+	const leere = kaufen('Leere', ['BR', 'JM']);
+	const mischung = kaufen('Mischung', ['KE', 'BR']);
+	packungOeffnen({ packungId: leere.packungId, jetzt: spaeter() });
+	packungOeffnen({
+		packungId: mischung.packungId,
+		andere: [{ packungId: leere.packungId, istLeer: false }],
+		jetzt: spaeter()
+	});
+	const imSchrank = kaufen('Im Schrank', ['BR']);
+	packungLeer({ packungId: leere.packungId, jetzt: spaeter() });
+	kaufen('Ohne Herkunft', []);
+	const hawaii = kaufen('Hawaii', ['US']);
+	kaufen('Vulkan', ['RE']);
+
+	expect(gesammelte()).toEqual([
+		'JM: Leere',
+		'BR: Mischung, Im Schrank, Leere',
+		'KE: Mischung',
+		'RE: Vulkan',
+		'US: Hawaii'
+	]);
+	expect(album().slice(26)).toEqual([
+		{
+			land: 'RE',
+			erdteil: null,
+			umriss: null,
+			bohnen: [expect.objectContaining({ name: 'Vulkan' })]
+		},
+		{
+			land: 'US',
+			erdteil: null,
+			umriss: expect.stringMatching(/^M/),
+			bohnen: [karte(hawaii.bohneId)]
+		}
+	]);
+
+	for (const { bohneId } of [mischung, imSchrank, hawaii]) loeschen({ bohneId });
+	expect(gesammelte()).toEqual(['JM: Leere', 'BR: Leere', 'RE: Vulkan']);
+	expect(album()).toHaveLength(27);
+});
 
 async function bereit(datei: Uint8Array) {
 	const versuch = await bildVorbereiten(datei);
