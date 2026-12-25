@@ -27,7 +27,7 @@ tauschen() {
 
 zurueckkehren() {
 	if [[ $gestartet ]]; then
-		log_zeigen "$neu"
+		log_ablegen "$neu"
 		anhalten "$neu" || true
 	fi
 	[[ $alt ]] || enden 'Der erste Deploy ist gescheitert, es gibt nichts zum Zurückkehren. Jetzt läuft nichts.'

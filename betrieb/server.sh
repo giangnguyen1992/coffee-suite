@@ -55,9 +55,14 @@ anhalten() {
 	compose "$1" stop
 }
 
-log_zeigen() {
-	sagen 'Die letzten Zeilen des Logs:'
-	compose "$1" logs --no-log-prefix --tail 40 app || true
+log_ablegen() {
+	local datei
+	if datei=$(git rev-parse --absolute-git-dir)/bohnzo-app.log && rm -f "$datei" &&
+		(umask 077 && compose "$1" logs --no-log-prefix app &>"$datei"); then
+		sagen "Das Log der App liegt auf dem Server: less $datei"
+	else
+		sagen 'Das Log der App ließ sich nicht ablegen.'
+	fi
 }
 
 ohne_version_enden() {

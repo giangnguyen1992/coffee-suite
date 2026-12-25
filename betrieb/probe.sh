@@ -106,7 +106,7 @@ variante() {
 	case $1 in
 		mehr) echo 'CREATE TABLE probe (id INTEGER);' >"$naechste" ;;
 		migration) echo 'UPDATE person SET figur = NULL; KAPUTT;' >"$naechste" ;;
-		absturz) echo 'CMD ["node", "-e", "process.exit(1)"]' >>"$ordner/Dockerfile" ;;
+		absturz) echo 'CMD ["node", "-e", "console.error(\"Kaffeefleck im App-Log\"); process.exit(1)"]' >>"$ordner/Dockerfile" ;;
 		stumm)
 			echo 'UPDATE person SET figur = NULL;' >"$naechste"
 			echo 'export const GET = () => new Response(null, { status: 503 });' >"$ordner/src/routes/healthz/+server.ts"
@@ -169,6 +169,15 @@ scheitert() {
 	printf '%s\n' "$ausgabe"
 }
 
+log_abgelegt() {
+	local ausgabe=$1 zeile=$2 datei=$PWD/.git/bohnzo-app.log
+	[[ $ausgabe == *"less $datei"* ]] || verstoss "Die Ausgabe nennt den Weg zum App-Log nicht: $ausgabe"
+	gleich 'Die Rechte des App-Logs' "$(stat --format %a "$datei")" 600
+	grep --quiet --fixed-strings -- "$zeile" "$datei" || verstoss "Im App-Log fehlt „$zeile“: $(cat "$datei")"
+	gleich 'Was die Ausgabe aus dem App-Log verrät' \
+		"$(grep --fixed-strings --file <(grep --extended-regexp '.{8}' "$datei") <<<"$ausgabe" || true)" ''
+}
+
 in_app() {
 	docker exec --interactive "$APP" node --input-type=module --eval "
 		import Database from 'better-sqlite3';
@@ -215,6 +224,17 @@ laeuft() {
 	gleich 'Der Commit im Repo' "$(git rev-parse HEAD)" "$1"
 }
 
+keks_holen() {
+	curl --silent --dump-header - --output /dev/null --header "Origin: $ADRESSE" --header 'Accept: text/html' \
+		--data-urlencode "passwort=$PASSWORT" "$1/passwort" | sed -n 's/^set-cookie: \([^;]*\).*/\1/ip'
+}
+
+unsinn_schicken() {
+	head --bytes "$1" /dev/zero | tr '\0' x |
+		curl --silent --max-time 20 --header "Origin: $ADRESSE" --header "Cookie: $2" \
+			--header 'Content-Type: application/json' --data-binary @- "$3" || true
+}
+
 kopien_von() {
 	im_volume "ls kopien/bohnzo.sqlite 2>/dev/null | grep '^$1-' | sort" || true
 }
@@ -246,8 +266,7 @@ fall_image() {
 	treffer=$(im_volume 'grep -ril testpult / --exclude-dir=node_modules --exclude-dir=proc --exclude-dir=sys || true')
 	gleich 'Was im Image das Testpult nennt' "$treffer" ''
 	gleich 'Der Nutzer' "$(docker exec "$APP" id --user --name)" node
-	keks=$(curl --silent --dump-header - --output /dev/null --header "Origin: $ADRESSE" --header 'Accept: text/html' \
-		--data-urlencode "passwort=$PASSWORT" "$url/passwort" | sed -n 's/^set-cookie: \([^;]*\).*/\1/ip')
+	keks=$(keks_holen "$url")
 	gleich 'Der Start, freigeschaltet' "$(status --header "Cookie: $keks" "$url/")" 200
 	gleich 'Das Regal, freigeschaltet' "$(status --header "Cookie: $keks" "$url/bohnen")" 200
 	gleich '/testpult, freigeschaltet' "$(status --header "Cookie: $keks" "$url/testpult")" 404
@@ -255,7 +274,7 @@ fall_image() {
 }
 
 fall_grenzen() {
-	local url mb code beginn dauer ausgabe
+	local url keks remote antwort code beginn dauer ausgabe
 	APP=$NAME-grenzen-app VOLUME=$NAME-grenzen_daten
 	app_starten "$GRUND" --env FELLOW_HOST=http://localhost:1
 	code=$(timeout 30 docker wait "$APP") || verstoss 'Mit FELLOW_HOST läuft der Container weiter'
@@ -268,11 +287,13 @@ fall_grenzen() {
 	app_starten "$GRUND"
 	gesund_abwarten
 	url=$(adresse)
-	for mb in 19 22; do
-		{ printf 'passwort='; head --bytes "${mb}MB" /dev/zero | tr '\0' x; } >"$ORDNER/$mb-mb"
-	done
-	gleich 'Die Antwort auf 19 MB' "$(status --header "Origin: $ADRESSE" --header 'Accept: text/html' --data-binary "@$ORDNER/19-mb" "$url/passwort")" 400
-	gleich 'Die Antwort auf 22 MB' "$(status --header "Origin: $ADRESSE" --header 'Accept: text/html' --data-binary "@$ORDNER/22-mb" "$url/passwort")" 413
+	gleich 'Die Antwort auf 5 KB ohne Freischaltung' "$(status --header "Origin: $ADRESSE" --header 'Accept: text/html' \
+		--data "passwort=$(printf '%05000d' 0)" "$url/passwort")" 413
+	keks=$(keks_holen "$url")
+	remote=$url/_app/remote/$(docker exec "$APP" grep -rhoE --include='*.js' '[a-z0-9]+/figurWaehlen' build/client | sort --unique)
+	gleich 'Die Antwort auf 19 MB' "$(unsinn_schicken 19MB "$keks" "$remote")" "$(unsinn_schicken 10 "$keks" "$remote")"
+	antwort=$(unsinn_schicken 22MB "$keks" "$remote")
+	[[ $antwort == *'"status":413'* ]] || verstoss "Die Antwort auf 22 MB nennt keine 413: $antwort"
 
 	url=${url#http://}
 	exec 5<>"/dev/tcp/${url%:*}/3000"
@@ -284,7 +305,7 @@ fall_grenzen() {
 	((dauer >= 3000)) || verstoss "Die offene Anfrage hielt den Container nicht auf, er endete nach $dauer ms"
 	((dauer <= 8000)) || verstoss "Mit offener Anfrage endet der Container erst nach $dauer ms"
 	[[ $(docker inspect --format '{{.State.ExitCode}}' "$APP") != 137 ]] || verstoss 'Docker musste hart abbrechen'
-	echo "AK16 FELLOW_HOST verhindert den Start, 19 MB gehen, 22 MB nicht, Ende nach $dauer ms"
+	echo "AK16 FELLOW_HOST verhindert den Start, 5 KB ohne Freischaltung gehen nicht, 19 MB mit ihr gehen, 22 MB nicht, Ende nach $dauer ms"
 }
 
 fall_reihe() {
@@ -327,32 +348,35 @@ fall_reihe() {
 }
 
 rueckkehr() {
-	local vorher
+	local vorher ausgabe
 	server_aufsetzen "$1" "$GRUND" "$2"
 	deploy "$GRUND"
 	figur_waehlen keks
 	vorher=$(daten)
-	scheitert "Kehre zu ${GRUND:0:7} zurück" deploy "$2"
+	ausgabe=$(scheitert "Kehre zu ${GRUND:0:7} zurück" deploy "$2")
+	log_abgelegt "$ausgabe" "$3"
 	laeuft "$GRUND"
 	gleich 'Die Daten nach der Rückkehr' "$(daten)" "$vorher"
-	echo "AK17 $3"
+	echo "AK17 $4"
 }
 
 fall_migration() {
-	rueckkehr migration "$MIGRATION" 'Bricht eine Migration ab, läuft die alte Version mit den Daten von vorher'
+	rueckkehr migration "$MIGRATION" KAPUTT 'Bricht eine Migration ab, läuft die alte Version mit den Daten von vorher'
 }
 
 fall_absturz() {
-	rueckkehr absturz "$ABSTURZ" 'Startet die App nicht, läuft die alte Version mit den Daten von vorher'
+	rueckkehr absturz "$ABSTURZ" 'Kaffeefleck im App-Log' 'Startet die App nicht, läuft die alte Version mit den Daten von vorher'
 }
 
 fall_stumm() {
-	rueckkehr stumm "$STUMM" 'Antwortet /healthz nie, läuft die alte Version, auch nach Schreiben in die Datenbank'
+	rueckkehr stumm "$STUMM" 'Listening on' 'Antwortet /healthz nie, läuft die alte Version, auch nach Schreiben in die Datenbank'
 }
 
 fall_erster() {
+	local ausgabe
 	server_aufsetzen erster "$ABSTURZ"
-	scheitert 'Jetzt läuft nichts' deploy "$ABSTURZ"
+	ausgabe=$(scheitert 'Jetzt läuft nichts' deploy "$ABSTURZ")
+	log_abgelegt "$ausgabe" 'Kaffeefleck im App-Log'
 	gleich 'Ob nach dem ersten Deploy etwas läuft' "$(docker inspect --format '{{.State.Running}}' "$APP")" false
 	echo 'AK17 Scheitert der erste Deploy, läuft danach nichts'
 }
@@ -395,14 +419,15 @@ fall_kopien() {
 }
 
 fall_stand() {
-	local vorher fremd=naechtlich-2026-01-01T02-00-00-000Z.sqlite
+	local vorher ausgabe fremd=naechtlich-2026-01-01T02-00-00-000Z.sqlite
 	server_aufsetzen stand "$GRUND"
 	deploy "$GRUND"
 	figur_waehlen keks
 	in_app "await db.backup('/app/daten/fremd'); new Database('/app/daten/fremd').pragma('user_version = 999')"
 	im_volume "mkdir -p kopien/bohnzo.sqlite && mv fremd kopien/bohnzo.sqlite/$fremd && rm -f fremd-* && chown -R node kopien"
 	vorher=$(daten)
-	scheitert 'Der Stand von eben läuft wieder' zurueckspielen "$fremd"
+	ausgabe=$(scheitert 'Der Stand von eben läuft wieder' zurueckspielen "$fremd")
+	log_abgelegt "$ausgabe" 'hat Stand 999'
 	laeuft "$GRUND"
 	gleich 'Die Daten nach einer Kopie, die die App nicht kennt' "$(daten)" "$vorher"
 	echo 'AK18 Startet die App mit der Kopie nicht, kommt der Stand davor zurück'

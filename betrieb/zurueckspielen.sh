@@ -22,7 +22,7 @@ tauschen() {
 
 zurueckkehren() {
 	if [[ $eingespielt ]]; then
-		log_zeigen "$version"
+		log_ablegen "$version"
 		anhalten "$version" || true
 		[[ $sicherung ]] || ohne_version_enden "Die App startet mit $gewaehlt nicht, und davor gab es keine lesbare Datenbank."
 		kopien "$version" einspielen "$sicherung" ||
