@@ -309,7 +309,7 @@
 			}}
 		></div>
 		{#if bereit && gewaehlt?.figur}
-			<RezeptAktiv figur={gewaehlt.figur} dran={bereit} {shotLaeuft} />
+			<RezeptAktiv figur={gewaehlt.figur} dran={bereit} {theke} {shotLaeuft} />
 		{:else}
 			{@render start()}
 		{/if}

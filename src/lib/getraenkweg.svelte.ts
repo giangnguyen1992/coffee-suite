@@ -10,7 +10,13 @@ export type Thekenstand = FrischerStand<
 	Awaited<ReturnType<typeof import('./theke.remote.ts').stand>>
 >;
 
-type Tipp = { kuerzel: string; getraenk: Getraenk; bohneId: number; uebernehmen?: number };
+type Tipp = {
+	kuerzel: string;
+	getraenk: Getraenk;
+	bohneId: number;
+	rezeptversionId?: number;
+	uebernehmen?: number;
+};
 type Antwort = Tippergebnis | { ergebnis: 'keine-antwort' };
 type Besetzt = Extract<Tippergebnis, { ergebnis: 'besetzt' }>;
 type Stand =
@@ -53,7 +59,8 @@ async function senden(tipp: Tipp, theke: Thekenstand): Promise<void> {
 	stand = { status: 'laeuft', tipp };
 	const antwort = await abschicken(tipp, theke);
 	if (antwort.ergebnis === 'aktiv' && !gemerkter() && istAufSeiteVon(tipp)) {
-		await goto(rezeptadresse(tipp));
+		const adresse = rezeptadresse(tipp);
+		await goto(adresse, { replace: adresse === page.url.pathname + page.url.search });
 	}
 	const naechster = gemerkter();
 	if (naechster) return senden(naechster, theke);
@@ -94,7 +101,8 @@ function istDerselbe(einer: Tipp, anderer: Tipp): boolean {
 	return (
 		einer.kuerzel === anderer.kuerzel &&
 		einer.getraenk === anderer.getraenk &&
-		einer.bohneId === anderer.bohneId
+		einer.bohneId === anderer.bohneId &&
+		(einer.rezeptversionId ?? anderer.rezeptversionId) === anderer.rezeptversionId
 	);
 }
 

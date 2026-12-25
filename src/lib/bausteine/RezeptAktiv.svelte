@@ -1,20 +1,30 @@
 <script lang="ts">
 	import { GETRAENKE } from '#lib/getraenke.ts';
+	import type { Thekenstand } from '#lib/getraenkweg.svelte.ts';
 	import type { Person } from '#lib/server/rezeptbuch/index.ts';
 	import type { Dran, Startquelle } from '#lib/server/theke/index.ts';
 	import { waageHolen } from '#lib/waage/waage.svelte.ts';
 	import Buehne from './Buehne.svelte';
 	import FigurBild from './Figur.svelte';
 	import Gefaess from './Gefaess.svelte';
+	import Muehle from './Muehle.svelte';
 	import Shotband from './Shotband.svelte';
 	import Zurueck from './Zurueck.svelte';
 
-	type Props = { figur: NonNullable<Person['figur']>; dran: Dran; shotLaeuft: boolean };
+	type Props = {
+		figur: NonNullable<Person['figur']>;
+		dran: Dran;
+		theke: Thekenstand;
+		shotLaeuft: boolean;
+	};
 
-	let { figur, dran, shotLaeuft }: Props = $props();
+	let { figur, dran, theke, shotLaeuft }: Props = $props();
+
+	let ueberschrift: HTMLHeadingElement;
 
 	const zahlen = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
 	const waage = waageHolen();
+	const muehle = $derived(shotLaeuft ? null : dran.muehle);
 
 	const ansage = $derived.by(() => {
 		if (shotLaeuft) return 'Shot läuft';
@@ -67,15 +77,34 @@
 				<div class="gefaess"><Gefaess getraenk={dran.getraenk} /></div>
 			</div>
 			<div class="rezept">
-				<h1 tabindex="-1">{dran.kuerzel} {GETRAENKE[dran.getraenk]} ist aktiv</h1>
+				<h1
+					tabindex="-1"
+					{@attach (element: HTMLHeadingElement) => {
+						ueberschrift = element;
+					}}
+				>
+					{dran.kuerzel}
+					{GETRAENKE[dran.getraenk]} ist aktiv
+				</h1>
+				{#if muehle && dran.mahlgrad.art === 'eingetragen' && muehle.umstellenVon !== null}
+					<p class="umstellen">
+						Mühle umstellen: {zahlen.format(muehle.umstellenVon)} → {zahlen.format(
+							dran.mahlgrad.wert
+						)}
+					</p>
+				{/if}
 				<dl>
 					<div>
-						<dt>Mahlgrad</dt>
+						<dt>
+							Mahlgrad{#if muehle?.ersterVorschlag}, Vorschlag{/if}
+						</dt>
 						{#if dran.mahlgrad.art === 'eingetragen'}
 							<dd class="zahl">{zahlen.format(dran.mahlgrad.wert)}</dd>
+						{:else if muehle?.ersterVorschlag}
+							<dd class="zahl vorgeschlagen">{zahlen.format(muehle.ersterVorschlag.mahlgrad)}</dd>
 						{:else}
 							<dd class="zahl">–</dd>
-							<dd class="statt">{statt(dran.mahlgrad)}</dd>
+							{#if !muehle}<dd class="statt">{statt(dran.mahlgrad)}</dd>{/if}
 						{/if}
 					</div>
 					<div>
@@ -83,6 +112,7 @@
 						<dd class="zahl">{zahlen.format(dran.dosis)}<small>&nbsp;g</small></dd>
 					</div>
 				</dl>
+				<Muehle {dran} {muehle} {theke} {shotLaeuft} fokusRetten={() => ueberschrift.focus()} />
 				<p>
 					{zahlen.format(dran.ertrag)} g in die Tasse bei {zahlen.format(dran.temperatur)} °C. Das macht
 					die Maschine von allein.
@@ -151,6 +181,17 @@
 		outline: none;
 	}
 
+	.umstellen {
+		width: fit-content;
+		margin: 1rem auto 0;
+		padding: 0.5rem 1.25rem;
+		border-radius: 1.5rem;
+		background: var(--haupt);
+		color: var(--auf-haupt);
+		font-size: 1.25em;
+		font-weight: 800;
+	}
+
 	dl {
 		display: flex;
 		flex-wrap: wrap;
@@ -181,6 +222,10 @@
 		letter-spacing: 0;
 	}
 
+	.vorgeschlagen {
+		opacity: 0.6;
+	}
+
 	.statt {
 		max-width: 11em;
 	}
@@ -209,6 +254,10 @@
 			& > :global(.figur) {
 				height: clamp(11rem, min(28vw, 46dvh), 22rem);
 			}
+		}
+
+		.umstellen {
+			margin-inline: 0;
 		}
 
 		dl {

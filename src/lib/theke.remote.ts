@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { command, query } from '$app/server';
 import { getraenkSchema, shotSchema } from '#lib/server/rezeptbuch/index.ts';
 import * as theke from '#lib/server/theke/index.ts';
+import { istErlaubterWert } from './shotwerte.ts';
 
 const mitLesezeit = (stand: theke.Stand) => ({
 	...stand,
@@ -15,6 +16,7 @@ export const antippen = command(
 		kuerzel: z.string(),
 		getraenk: getraenkSchema,
 		bohneId: z.int(),
+		rezeptversionId: z.int().optional(),
 		uebernehmen: z.int().optional()
 	}),
 	async (tipp): Promise<theke.Tippergebnis> => {
@@ -56,4 +58,36 @@ export const shotFertig = command(
 
 export const shotAbbrechen = command(z.object({ shotId }), (abgebrochener): void => {
 	stand().set(mitLesezeit(theke.shotAbbrechen({ ...abgebrochener, jetzt: new Date() })));
+});
+
+const gesehen = z.object({
+	bestellungId: z.int(),
+	rezeptversionId: z.int(),
+	aenderungId: z.int().nullable(),
+	vorschlagId: z.int().nullable(),
+	eingemahlen: z.boolean()
+});
+const mahlgrad = z.number().refine((zahl) => istErlaubterWert('mahlgrad', zahl));
+
+export const mahlgradEintragen = command(
+	z.object({ gesehen, mahlgrad }),
+	(eingabe): theke.Eintragergebnis => {
+		const antwort = theke.mahlgradEintragen({ ...eingabe, jetzt: new Date() });
+		const { stand: frischer, ...ergebnis } = antwort;
+		stand().set(mitLesezeit(frischer));
+		return ergebnis;
+	}
+);
+
+export const passtSo = command(z.object({ gesehen }), (eingabe): theke.Antwortergebnis => {
+	const { stand: frischer, ...ergebnis } = theke.passtSo({ ...eingabe, jetzt: new Date() });
+	stand().set(mitLesezeit(frischer));
+	return ergebnis;
+});
+
+export const mahlgradZurueck = command(z.object({ gesehen }), (eingabe): theke.Rueckergebnis => {
+	const antwort = theke.mahlgradZurueck({ ...eingabe, jetzt: new Date() });
+	const { stand: frischer, ...ergebnis } = antwort;
+	stand().set(mitLesezeit(frischer));
+	return ergebnis;
 });
