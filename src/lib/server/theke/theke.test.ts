@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vite-plus/test';
 import { simulierteFellowStarten, type SimulierteFellow } from '../../../simulierte-fellow';
 import {
 	ansprechen,
@@ -16,7 +16,9 @@ import {
 	packungLeer,
 	packungOeffnen,
 	packungSpeichern,
+	rezeptversionen,
 	shot,
+	shotAendern,
 	shotEintragen,
 	ueberblick,
 	verlauf
@@ -35,11 +37,15 @@ import {
 } from '../rezeptbuch/vorbereitung';
 import {
 	antippen,
+	mahlgradEintragen,
+	mahlgradZurueck,
+	passtSo,
 	profilpruefung,
 	shotAbbrechen,
 	shotBegonnen,
 	shotFertig,
 	stand,
+	type Gesehen,
 	type Shotangaben
 } from './index';
 
@@ -98,6 +104,9 @@ test('das beste Rezept gilt erst als aktiv, wenn Fellow es bestätigt, und höch
 		name: 'Giang',
 		getraenk: 'flat-white',
 		bohne: 'Nordlicht',
+		bohneId,
+		rezeptversionId: beste.id + 1,
+		muehle: expect.objectContaining({ eingemahlen: false }),
 		freiIn: 30 * MINUTE,
 		mahlgrad: { art: 'eingetragen', wert: 21.5 },
 		dosis: 17,
@@ -586,4 +595,311 @@ test('was während des Shots gelöscht, geleert oder neu gestartet wird, wirft n
 	).toMatchObject({ ergebnis: 'gespeichert' });
 	beenden();
 	shotAbbrechen({ shotId: 'vor-neustart', jetzt: sekunden(92) });
+});
+
+describe('Mühle', () => {
+	let vergangen = 0;
+	beforeEach(() => {
+		vergangen = 0;
+	});
+	const jetzt = () => sekunden(vergangen);
+	const gleich = () => sekunden(++vergangen);
+
+	const dran = () => {
+		const { dran: gelesener } = stand(jetzt());
+		if (!gelesener) throw new Error('Gerade ist niemand dran');
+		return gelesener;
+	};
+	const muehle = () => {
+		const { muehle: gelesene } = dran();
+		if (!gelesene) throw new Error('Die Packung ist nicht mehr offen');
+		return gelesene;
+	};
+	const gesehen = (): Gesehen => {
+		const { id: bestellungId, rezeptversionId } = dran();
+		const { aenderungId, vorschlagId, eingemahlen } = muehle();
+		return { bestellungId, rezeptversionId, aenderungId, vorschlagId, eingemahlen };
+	};
+	const eintragen = (mahlgrad: number, alte = gesehen()) =>
+		mahlgradEintragen({ gesehen: alte, mahlgrad, jetzt: gleich() });
+	const bestaetigen = (alte = gesehen()) => passtSo({ gesehen: alte, jetzt: gleich() });
+	const zurueckstellen = (alte = gesehen()) => mahlgradZurueck({ gesehen: alte, jetzt: gleich() });
+	const dranSein = (kuerzel: string, bohneId: number, weiteres: Partial<Tipp> = {}) => {
+		const uebernehmen = stand(jetzt()).dran?.id;
+		return getippt(bohneId, { kuerzel, uebernehmen, jetzt: gleich(), ...weiteres });
+	};
+
+	function zuZweit() {
+		const { bohneId, packungId } = offeneBohne();
+		const person = (kuerzel: string, abstand: number) => {
+			const rezept = rezeptAn(kuerzel, bohneId, { getraenk: 'flat-white', abstand });
+			const trinken = (
+				laufzeit: number | null,
+				weiteres: Parameters<typeof rezept.shot>[1] = {}
+			) => {
+				const zeitpunkt = gleich();
+				return rezept.shot(laufzeit, { zeitpunkt, jetzt: zeitpunkt, ...weiteres });
+			};
+			return { ...rezept, trinken };
+		};
+		const giang = person('G', 0);
+		const helena = person('H', 4);
+		return {
+			bohneId,
+			packungId,
+			giang,
+			helena,
+			beide: () => [giang.mahlgrad(), helena.mahlgrad()]
+		};
+	}
+
+	test('bei einer neuen Bohne steht der Vorschlag samt Grund da, und erst Eingetragenes zeichnet auf', async () => {
+		const { bohneId, giang } = zuZweit();
+		datenbank().prepare("UPDATE bohne SET name = 'Yirgacheffe' WHERE id = ?").run(bohneId);
+		const { bohneId: mittlere } = offeneBohne();
+		const { bohneId: helle } = offeneBohne('hell');
+		await dranSein('G', mittlere);
+		expect(dran().mahlgrad).toEqual({ art: 'fehlt' });
+		expect(muehle()).toMatchObject({ aenderungId: null, ersterVorschlag: null });
+
+		giang.stellen(20);
+		await dranSein('G', mittlere);
+		expect(muehle().ersterVorschlag).toBeNull();
+		giang.passtSo();
+		expect(muehle().ersterVorschlag).toEqual({
+			mahlgrad: 20,
+			bohne: 'Yirgacheffe',
+			roestgrad: 'mittel'
+		});
+		await dranSein('G', helle);
+		const ausAndererRoestung = { mahlgrad: 20, bohne: 'Yirgacheffe', roestgrad: null };
+		expect(muehle().ersterVorschlag).toEqual(ausAndererRoestung);
+
+		vergangen = 60;
+		expect(beginnen('ohne', gleich())).toEqual({ ergebnis: 'ohne-mahlgrad' });
+		shotAbbrechen({ shotId: 'ohne', jetzt: gleich() });
+		expect(eintragen(20)).toMatchObject({
+			ergebnis: 'eingetragen',
+			stand: { dran: { mahlgrad: { art: 'eingetragen', wert: 20 } } }
+		});
+		expect(muehle().ersterVorschlag).toBeNull();
+		expect(angabenVerlangen(beginnen('mit', gleich())).mahlgrad).toBe(20);
+		shotAbbrechen({ shotId: 'mit', jetzt: gleich() });
+	});
+
+	test('wer einen veralteten Bildschirm antippt, ändert nichts, und während eines Shots niemand', async () => {
+		vi.stubEnv('FELLOW_HOST', undefined);
+		const { bohneId, giang } = zuZweit();
+		await dranSein('G', bohneId);
+		const lage = () => [
+			stand(sekunden(0)).dran,
+			...['G', 'H'].map((kuerzel) => {
+				const wahl = { kuerzel, bohneId, getraenk: 'flat-white' } as const;
+				return [rezeptLesen(kuerzel, bohneId, 'flat-white'), rezeptversionen(wahl)];
+			})
+		];
+		const erwarten = (ergebnis: 'ueberholt' | 'shot-laeuft', alte: Gesehen) => {
+			const vorher = lage();
+			for (const tippen of [
+				() => eintragen(33, alte),
+				() => bestaetigen(alte),
+				() => zurueckstellen(alte)
+			]) {
+				expect(tippen().ergebnis).toBe(ergebnis);
+				expect(lage()).toEqual(vorher);
+			}
+		};
+		const inzwischen = (handeln: () => { ergebnis: string }, ergebnis: string) => {
+			const alte = gesehen();
+			expect(handeln().ergebnis).toBe(ergebnis);
+			erwarten('ueberholt', alte);
+		};
+
+		inzwischen(() => eintragen(20), 'eingetragen');
+		inzwischen(() => eintragen(21), 'eingetragen');
+		inzwischen(() => zurueckstellen(), 'zurueckgestellt');
+		expect(bestaetigen().ergebnis).toBe('ueberholt');
+		giang.trinken(null, { mahlgrad: 21, zeitpunkt: sekunden(1) });
+		expect(bestaetigen().ergebnis).toBe('ueberholt');
+		giang.trinken(null, { zeitpunkt: sekunden(2) });
+		inzwischen(() => bestaetigen(), 'beantwortet');
+		expect(eintragen(20).ergebnis).toBe('unveraendert');
+		inzwischen(() => eintragen(22), 'umbestellt');
+		inzwischen(() => zurueckstellen(), 'umbestellt');
+
+		for (const laufzeit of [30, 15, 15]) giang.trinken(laufzeit);
+		expect(muehle().vorschlag).not.toBeNull();
+		inzwischen(() => bestaetigen(), 'beantwortet');
+
+		const alte = gesehen();
+		beginnen('laeuft', gleich());
+		erwarten('shot-laeuft', alte);
+		shotAbbrechen({ shotId: 'laeuft', jetzt: gleich() });
+		await dranSein('H', bohneId);
+		erwarten('ueberholt', alte);
+		const letzte = gesehen();
+		bestellungBeenden({ bestellungId: letzte.bestellungId, jetzt: gleich() });
+		erwarten('ueberholt', letzte);
+		await dranSein('H', bohneId);
+		expect(gesehen()).toEqual({ ...letzte, bestellungId: dran().id });
+		erwarten('ueberholt', letzte);
+	});
+
+	test('ein Vorschlag steht bei beiden mit eigenen Zahlen, und beide Rezepte rücken gleich weit', async () => {
+		vi.stubEnv('FELLOW_HOST', undefined);
+		const { bohneId, giang, helena, beide } = zuZweit();
+		await dranSein('G', bohneId);
+		eintragen(20);
+		eintragen(98);
+		await dranSein('H', bohneId);
+		expect(dran().mahlgrad).toEqual({ art: 'fehlt' });
+		expect(muehle()).toMatchObject({ umstellenVon: null, zurueck: null });
+		eintragen(24);
+		await dranSein('G', bohneId);
+		giang.trinken(8);
+		const ausGiangsShot = { begruendung: 'zu-schnell', person: 'Giang', getraenk: 'flat-white' };
+		expect(muehle().vorschlag).toEqual({ ...ausGiangsShot, mahlgrad: 19 });
+		await dranSein('H', bohneId);
+		expect(muehle().vorschlag).toEqual({ ...ausGiangsShot, mahlgrad: 23 });
+		expect(beide()).toEqual([20, 24]);
+
+		expect(eintragen(23).ergebnis).toBe('eingetragen');
+		expect(beide()).toEqual([19, 23]);
+		helena.trinken(30);
+		expect(muehle().vorschlag).toMatchObject({ begruendung: 'zu-langsam', person: 'Helena' });
+		expect(eintragen(26).ergebnis).toBe('eingetragen');
+		expect(beide()).toEqual([22, 26]);
+		expect(muehle()).toMatchObject({ vorschlag: null, zurueck: 23 });
+		expect(zurueckstellen().ergebnis).toBe('zurueckgestellt');
+		expect(beide()).toEqual([19, 23]);
+
+		giang.trinken(8);
+		expect(muehle().vorschlag).not.toBeNull();
+		expect(bestaetigen()).toMatchObject({
+			ergebnis: 'beantwortet',
+			stand: { dran: { muehle: { vorschlag: null, eingemahlen: true, passtSo: false } } }
+		});
+		expect(beide()).toEqual([19, 23]);
+	});
+
+	test('ein eigener Mahlgrad gilt nur für dieses Rezept, und der Shot zählt für die neue Rezeptversion', async () => {
+		const { bohneId, giang, helena } = zuZweit();
+		giang.stellen(20);
+		giang.passtSo();
+		giang.trinken(30);
+		const { beste } = giang.stand();
+		await dranSein('G', bohneId);
+		const eingetragen = eintragen(22);
+		if (eingetragen.ergebnis !== 'umbestellt') throw new Error(`Es kam ${eingetragen.ergebnis}`);
+		const { rezeptversionId } = eingetragen;
+		expect(rezeptversionId).not.toBe(beste.id);
+		const eigene = { rezeptversionId, mahlgrad: { art: 'eingetragen', wert: 22 } };
+		expect(eingetragen.stand.dran).toMatchObject({ ...eigene, uebertragung: 'ungewiss' });
+
+		expect(await dranSein('G', bohneId, { rezeptversionId })).toMatchObject({
+			ergebnis: 'aktiv',
+			stand: { dran: { ...eigene, uebertragung: 'aktiv', muehle: { zurueck: 20 } } }
+		});
+		expect(await aufDerMaschine()).toMatchObject({ notes: 'Nordlicht, Version 3' });
+		vergangen = 60;
+		const angaben = angabenVerlangen(beginnen('eigener', gleich()));
+		await imZeitraffer(fertigwerden('eigener', angaben));
+		expect(shot('eigener')).toMatchObject({ rezeptversionId, mahlgrad: 22 });
+		expect([giang.mahlgrad(), helena.mahlgrad()]).toEqual([20, 24]);
+
+		vergangen = 100;
+		await dranSein('G', bohneId, { rezeptversionId });
+		expect(zurueckstellen()).toMatchObject({
+			ergebnis: 'umbestellt',
+			rezeptversionId: beste.id,
+			stand: { dran: { rezeptversionId: beste.id, mahlgrad: { wert: 20 } } }
+		});
+	});
+
+	test('„Mühle umstellen“ nennt den Mahlgrad des jüngsten Shots, egal von wem und mit welcher Bohne', async () => {
+		vi.stubEnv('FELLOW_HOST', undefined);
+		const { giang, helena } = zuZweit();
+		giang.stellen(18);
+		const { bohneId: andere } = offeneBohne();
+		await dranSein('G', andere);
+		giang.trinken(30);
+		expect(muehle().umstellenVon).toBeNull();
+		eintragen(24);
+		expect(muehle().umstellenVon).toBe(18);
+		helena.trinken(30);
+		expect(muehle().umstellenVon).toBe(22);
+
+		const { id: verworfener } = giang.trinken(30, { mahlgrad: 19 });
+		shotAendern({ id: verworfener, verunglueckt: true });
+		expect(muehle().umstellenVon).toBe(19);
+		const { id: keiner } = giang.trinken(30, { mahlgrad: 30 });
+		expect(muehle().umstellenVon).toBe(30);
+		shotAendern({ id: keiner, keinShot: true });
+		expect(muehle().umstellenVon).toBe(19);
+		giang.trinken(30, { mahlgrad: 24 });
+		expect(muehle().umstellenVon).toBeNull();
+	});
+
+	test('rückt ein Mahlgrad mit, steht bis zum nächsten eigenen Shot daneben, von wo und warum', async () => {
+		vi.stubEnv('FELLOW_HOST', undefined);
+		const { bohneId, giang, helena } = zuZweit();
+		giang.stellen(20);
+		giang.passtSo();
+		helena.trinken(30);
+		await dranSein('H', bohneId);
+		const eigener = eintragen(22);
+		if (eigener.ergebnis !== 'umbestellt') throw new Error(`Es kam ${eigener.ergebnis}`);
+		expect(muehle().mitgerueckt).toBeNull();
+		helena.trinken(30, { rezeptversionId: eigener.rezeptversionId, mahlgrad: 22 });
+		expect(eintragen(23).ergebnis).toBe('umbestellt');
+		expect(muehle().mitgerueckt).toBeNull();
+
+		giang.trinken(30);
+		giang.trinken(15);
+		giang.trinken(15);
+		await dranSein('G', bohneId);
+		const angetippt = jetzt();
+		expect(eintragen(20.5).ergebnis).toBe('eingetragen');
+		expect(muehle().mitgerueckt).toEqual({ von: 20, grund: 'groeber' });
+		giang.trinken(15, { zeitpunkt: angetippt });
+		expect(muehle()).toMatchObject({ vorschlag: { mahlgrad: 18.5 }, mitgerueckt: null });
+		eintragen(18.5);
+		expect(muehle().mitgerueckt).toEqual({ von: 20.5, grund: 'gealtert' });
+
+		await dranSein('H', bohneId);
+		expect(dran().mahlgrad).toEqual({ art: 'eingetragen', wert: 22.5 });
+		expect(muehle().mitgerueckt).toEqual({ von: 24, grund: 'gealtert' });
+		expect(eintragen(21).ergebnis).toBe('umbestellt');
+		expect(muehle().mitgerueckt).toBeNull();
+		zurueckstellen();
+		expect(muehle().mitgerueckt).toEqual({ von: 24, grund: 'gealtert' });
+		await dranSein('H', bohneId, { getraenk: 'latte' });
+		expect(muehle().mitgerueckt).toBeNull();
+		await dranSein('H', bohneId);
+		zurueckstellen();
+		expect(muehle().mitgerueckt).toEqual({ von: 24, grund: 'zurueckgestellt' });
+		helena.trinken(30);
+		expect(muehle().mitgerueckt).toBeNull();
+
+		giang.trinken(15);
+		giang.trinken(15);
+		eintragen(23);
+		expect(muehle().mitgerueckt).toMatchObject({ von: 24.5 });
+		zurueckstellen();
+		expect(muehle().mitgerueckt).toBeNull();
+
+		const { bohneId: andere, giang: wieder } = zuZweit();
+		wieder.stellen(20);
+		const { id: eingemahlenMit } = wieder.trinken(15);
+		wieder.trinken(8);
+		wieder.trinken(8);
+		await dranSein('G', andere);
+		eintragen(18);
+		expect(muehle().mitgerueckt).toEqual({ von: 20, grund: 'gealtert' });
+		shotAendern({ id: eingemahlenMit, verunglueckt: true });
+		expect(muehle()).toMatchObject({
+			eingemahlen: false,
+			mitgerueckt: { von: 20, grund: 'beim-einmahlen' }
+		});
+	});
 });

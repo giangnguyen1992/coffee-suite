@@ -23,6 +23,8 @@ import { MINUTE, nach, neueBeste, offeneBohne, rezeptAn, STUNDE } from '../rezep
 import {
 	antippen,
 	gabKeinen,
+	mahlgradEintragen,
+	mahlgradZurueck,
 	nachtragen,
 	profilpruefung,
 	shotAbbrechen,
@@ -385,4 +387,46 @@ test('nach einem Rezept, das nie sicher auf der Maschine lag, fragt die App nich
 	]);
 	beenden();
 	expect((await eintippen(bestaetigte, 'war-da', um(801))).ergebnis).toBe('gespeichert');
+});
+
+test('nach einem eigenen Mahlgrad fragt die App erst, wenn er sicher auf der Maschine lag', async () => {
+	const { bohneId, giang } = eingestellteBohne();
+	giang.passtSo();
+	const bestellung = await bestellt(bohneId, um(800));
+	const gesehen = () => {
+		const { dran } = stand(um(801));
+		if (!dran?.muehle) throw new Error('Gerade ist niemand dran');
+		const { aenderungId, vorschlagId, eingemahlen } = dran.muehle;
+		const { rezeptversionId } = dran;
+		return { bestellungId: bestellung, rezeptversionId, aenderungId, vorschlagId, eingemahlen };
+	};
+
+	const eigener = mahlgradEintragen({ gesehen: gesehen(), mahlgrad: 22, jetzt: um(801) });
+	if (eigener.ergebnis !== 'umbestellt') throw new Error(`Es kam ${eigener.ergebnis}`);
+	expect(eigener.stand.dran?.uebertragung).toBe('ungewiss');
+	expect(gefragtWirdNach(um(830))).toEqual([]);
+
+	const { rezeptversionId } = eigener;
+	expect(await bestellt(bohneId, um(802), { rezeptversionId })).toBe(bestellung);
+	expect(gefragtWirdNach(um(830))).toEqual([bestellung]);
+
+	const zurueck = mahlgradZurueck({ gesehen: gesehen(), jetzt: um(803) });
+	expect(zurueck).toMatchObject({
+		ergebnis: 'umbestellt',
+		stand: { dran: { uebertragung: 'ungewiss' } }
+	});
+	expect(gefragtWirdNach(um(830))).toEqual([bestellung]);
+});
+
+test('ergibt sich ein Mahlgrad über 100, gilt er auch beim Nachtragen als nicht eingetragen', async () => {
+	const { bohneId, giang } = eingestellteBohne();
+	const { beste } = giang.stand();
+	neueBeste(beste.id, { ...beste, abstand: 5 });
+	const bestellung = await bestellt(bohneId, um(900));
+	const ueberErste = { rezeptversionId: beste.id, jetzt: um(901) };
+	expect(giang.stellen(98, ueberErste)).toBe('eingetragen');
+
+	expect(gefragtWirdNach(um(931))).toEqual([]);
+	const nachgetragen = await eintippen(bestellung, 'ausserhalb', um(931));
+	expect(nachgetragen.ergebnis).toBe('nicht-offen');
 });

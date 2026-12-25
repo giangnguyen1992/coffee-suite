@@ -1,10 +1,11 @@
 import { z } from 'zod';
+import { istErlaubterWert } from '#lib/shotwerte.ts';
 import { datenbank } from '../datenbank';
 import { freiIn, type Bestellung } from '../rezeptbuch';
 
 export function mahlgradWaehrend({ id, angetipptAm }: Bestellung, jetzt: Date): number | null {
 	const ende = new Date(jetzt.getTime() + Math.min(0, freiIn(angetipptAm, jetzt)));
-	const mahlgrad = datenbank()
+	const zeile = datenbank()
 		.prepare(
 			`SELECT auf + mahlgrad_abstand
 			FROM bestellung
@@ -18,8 +19,6 @@ export function mahlgradWaehrend({ id, angetipptAm }: Bestellung, jetzt: Date): 
 		)
 		.pluck()
 		.get({ id, ende: ende.toISOString() });
-	return z
-		.number()
-		.nullable()
-		.parse(mahlgrad ?? null);
+	const mahlgrad = z.number().optional().parse(zeile);
+	return mahlgrad !== undefined && istErlaubterWert('mahlgrad', mahlgrad) ? mahlgrad : null;
 }

@@ -1,3 +1,4 @@
+import { istErlaubterWert } from '#lib/shotwerte.ts';
 import type { Bestellung, rezeptversion } from '../rezeptbuch';
 import { istDieselbe } from './uebertragung';
 
@@ -19,6 +20,9 @@ export function mahlgradLesen(
 		return { art: 'packung-leer', wert: gemerkter?.wert ?? null };
 	}
 	const { letzteAenderung, ersterMahlgrad } = packung;
+	const angezeigter = letzteAenderung?.auf ?? ersterMahlgrad?.mahlgrad;
+	if (angezeigter !== undefined && !istErlaubterWert('mahlgrad', angezeigter))
+		return { art: 'fehlt' };
 	if (letzteAenderung) {
 		zuletztGelesen = { bestellung, wert: letzteAenderung.auf };
 		return { art: 'eingetragen', wert: letzteAenderung.auf };

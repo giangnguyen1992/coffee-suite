@@ -3,6 +3,7 @@ import { bohnenname, offeneBohnen } from './bohnen';
 import { laufenderShot } from './laufenderShot';
 import { letzteBohneId, letztesGetraenk } from './letzte';
 import { mahlgradLesen } from './mahlgrad';
+import { muehleLesen } from './muehle';
 import { nachzutragendeVon } from './nachzutragende';
 import { startquelle } from './startquelle';
 import { uebertragungVon } from './uebertragung';
@@ -48,12 +49,15 @@ function dranLesen(aktive: Bestellung & { name: string }, jetzt: Date) {
 		name,
 		getraenk,
 		bohne,
+		bohneId,
+		rezeptversionId,
 		uebertragung: uebertragungVon(aktive),
 		freiIn: freiIn(angetipptAm, jetzt),
 		mahlgrad: mahlgradLesen(aktive, bestellte),
 		dosis,
 		ertrag,
 		temperatur,
-		startquelle: startquelle(bestellte, jetzt)
+		startquelle: startquelle(bestellte, jetzt),
+		muehle: muehleLesen(aktive, bestellte)
 	};
 }

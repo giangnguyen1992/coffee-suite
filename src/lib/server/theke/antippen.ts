@@ -16,6 +16,7 @@ type Tipp = {
 	kuerzel: string;
 	getraenk: Getraenk;
 	bohneId: number;
+	rezeptversionId?: number;
 	uebernehmen?: number;
 	jetzt: Date;
 };

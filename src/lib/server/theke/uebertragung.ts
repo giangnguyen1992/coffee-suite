@@ -6,9 +6,13 @@ export type Uebertragung = 'uebertraegt' | 'ungewiss' | Aufspielergebnis['ergebn
 const versuche = new Map<string, 'unbestaetigt' | 'bestaetigt'>();
 let letzte: { bestellung: Bestellung; uebertragung: Uebertragung } | undefined;
 
-export function uebertragungBeginnen(bestellung: Bestellung): void {
+export function uebertragungErwarten(bestellung: Bestellung): void {
 	const versuch = schluesselVon(bestellung);
 	if (!versuche.has(versuch)) versuche.set(versuch, 'unbestaetigt');
+}
+
+export function uebertragungBeginnen(bestellung: Bestellung): void {
+	uebertragungErwarten(bestellung);
 	if (letzte && istDieselbe(letzte.bestellung, bestellung)) return;
 	letzte = { bestellung, uebertragung: 'uebertraegt' };
 }
