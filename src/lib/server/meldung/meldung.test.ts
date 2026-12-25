@@ -1,7 +1,7 @@
 import { createTransport } from '@sentry/node';
 import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
 import { handle, handleError } from '../../../hooks.server';
-import { browserfehlerMelden, browserfehlerSchema, meldungenStarten } from './index';
+import { browserfehlerMelden, browserfehlerSchema, einmalMelden, meldungenStarten } from './index';
 
 const GEHEIMNISSE = {
 	HAUSHALTSPASSWORT: 'Mokka & "Kännchen" 7\\8/9+1 ☕',
@@ -55,7 +55,7 @@ afterEach(() => {
 	meldungenStarten();
 });
 
-test('gemeldet wird nur Unerwartetes, und nie steht ein Geheimnis im Umschlag', async () => {
+test('gemeldet wird nur Unerwartetes, und nie steht ein Geheimnis im Umschlag oder im Log', async () => {
 	const ursache = new RangeError(`Mahlgrad kaputt: ${allesGeheime}`);
 	const fehler = new TypeError(`Shot kaputt: ${allesGeheime}`, { cause: ursache });
 	await serverfehler({ kind: 'unknown', error: fehler });
@@ -106,10 +106,15 @@ test('gemeldet wird nur Unerwartetes, und nie steht ein Geheimnis im Umschlag', 
 		}
 	});
 
-	for (const umschlag of umschlaege) {
+	const imLog = geloggt().join('\n');
+	expect(imLog).toMatch(/^TypeError: Shot kaputt: █ \| █.*\n +at .*meldung\.test\.ts/);
+	expect(imLog).toMatch(
+		/^Ursache: RangeError: Mahlgrad kaputt: █ \| █.*\n +at .*meldung\.test\.ts/m
+	);
+	for (const text of [...umschlaege, imLog]) {
 		for (const geheim of [...schreibweisen, 'opakes-Token']) {
-			expect(umschlag).not.toContain(geheim);
-			expect(umschlag).not.toContain(JSON.stringify(geheim).slice(1, -1));
+			expect(text).not.toContain(geheim);
+			expect(text).not.toContain(JSON.stringify(geheim).slice(1, -1));
 		}
 	}
 
@@ -132,6 +137,27 @@ test('gemeldet wird nur Unerwartetes, und nie steht ein Geheimnis im Umschlag', 
 	await serverfehler({ kind: 'unknown', error: fehler });
 	browserfehlerMelden(browser);
 	expect(umschlaege).toHaveLength(3);
+});
+
+test('derselbe Fehler kommt einmal durch und erst wieder, nachdem er 24 Stunden ausblieb', () => {
+	const TAG = 24 * 60 * 60 * 1000;
+	const START = Date.UTC(2026, 11, 25, 3);
+	const kopie = (zeitpunkt: string, grund = 'fehlt') =>
+		new Error('Kopie misslungen', { cause: new RangeError(`naechtlich-${zeitpunkt} ${grund}`) });
+	const kommtDurch = (fehler: unknown, jetzt: number, herkunft = { ort: '/mcp' }) => {
+		const vorher = geloggt().length;
+		einmalMelden(fehler, herkunft, jetzt);
+		expect(umschlaege).toHaveLength(geloggt().length);
+		return geloggt().length > vorher;
+	};
+
+	expect(kommtDurch(kopie('2026-12-25T03-00-00-000Z'), START)).toBe(true);
+	expect(kommtDurch(kopie('2026-12-25T04-00-00-000Z'), START + 1)).toBe(false);
+	expect(kommtDurch(kopie('2026-12-25T05:00:00.000Z'), START + TAG)).toBe(false);
+	expect(kommtDurch(kopie('2026-12-25T03-00-00-000Z', 'ist voll'), START + TAG)).toBe(true);
+	expect(kommtDurch(kopie('2026-12-25T03-00-00-000Z'), START + TAG, { ort: '/' })).toBe(true);
+	expect(kommtDurch(kopie('2026-12-26T03-00-00-000Z'), START + 2 * TAG - 1)).toBe(false);
+	expect(kommtDurch(kopie('2026-12-27T03-00-00-000Z'), START + 3 * TAG - 1)).toBe(true);
 });
 
 type Eingang = Parameters<typeof handleError>[0];
@@ -160,6 +186,10 @@ function aufnehmen() {
 			return { statusCode: 200 };
 		})
 	);
+}
+
+function geloggt() {
+	return vi.mocked(console.error).mock.calls.map(String);
 }
 
 function ereignis(stelle = 0): unknown {

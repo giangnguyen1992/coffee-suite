@@ -671,12 +671,13 @@ test('nur was keine Störung ist, wird gemeldet, einmal und ohne Geheimnisse', a
 	vi.stubEnv('SENTRY_DSN', 'https://d8f9e1a597f811f841a68d9712a7064f@o1.ingest.de.sentry.io/2');
 	const imLog = vi.spyOn(console, 'error').mockImplementation(() => {});
 	const umschlaege: string[] = [];
-	meldungenStarten((optionen) =>
-		createTransport(optionen, async ({ body }) => {
-			umschlaege.push(String(body));
-			return { statusCode: 200 };
-		})
-	);
+	const aufnehmen = () =>
+		meldungenStarten((optionen) =>
+			createTransport(optionen, async ({ body }) => {
+				umschlaege.push(String(body));
+				return { statusCode: 200 };
+			})
+		);
 	const gesendet = vi.spyOn(globalThis, 'fetch');
 	const geheimnisse = () => [
 		'erfunden@example.invalid',
@@ -711,6 +712,7 @@ test('nur was keine Störung ist, wird gemeldet, einmal und ohne Geheimnisse', a
 			await aufspielen(erste);
 			umschlaege.length = 0;
 			imLog.mockClear();
+			aufnehmen();
 			if (antworten === null) fellow.steuern({ schalter: 'login-ungueltig', an: true });
 			else {
 				fellow.stoeren((angekommen) =>

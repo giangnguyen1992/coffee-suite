@@ -1,4 +1,4 @@
-import { melden } from '../meldung';
+import { einmalMelden } from '../meldung';
 import { kopieAnlegen, kopienAuflisten } from './kopie';
 
 const MINUTE = 60 * 1000;
@@ -17,8 +17,7 @@ export async function naechtlichPruefen(pfad: string, jetzt: Date): Promise<void
 		if (istFaellig(pfad, jetzt)) await kopieAnlegen(pfad, 'naechtlich', { jetzt });
 	} catch (ursache) {
 		const fehler = new Error('Die nächtliche Kopie ist misslungen', { cause: ursache });
-		console.error(fehler);
-		melden(fehler);
+		einmalMelden(fehler, {}, jetzt.getTime());
 	}
 }
 

@@ -1,4 +1,4 @@
-import { melden } from '../meldung';
+import { einmalMelden } from '../meldung';
 import { fellowZugangLesen } from '../umgebung';
 import { fellowVerbinden, type Fellow, type Sitzungsspeicher } from './fellow';
 import { FellowFehler } from './fellowFehler';
@@ -26,8 +26,7 @@ export async function mitFellow<Ergebnis>(
 			case 'login-ungueltig':
 				return { ergebnis: 'login-ungueltig' };
 			case 'unerwartet':
-				console.error(fehler);
-				melden(fehler, { ort: 'maschine' });
+				einmalMelden(fehler, { ort: 'maschine' }, Date.now());
 				return { ergebnis: 'nicht-erreichbar' };
 			case 'stoerung':
 				return { ergebnis: 'nicht-erreichbar' };

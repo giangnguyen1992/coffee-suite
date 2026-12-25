@@ -2,7 +2,7 @@ import { redirect } from '@sveltejs/kit';
 import type { Handle, HandleServerError, ServerInit } from '@sveltejs/kit/hooks';
 import { dev } from '$app/env';
 import { datenbankStarten, naechtlicheKopienPlanen } from '#lib/server/datenbank/index.ts';
-import { melden, meldungenStarten, ungefangeneMelden } from '#lib/server/meldung/index.ts';
+import { einmalMelden, meldungenStarten, ungefangeneMelden } from '#lib/server/meldung/index.ts';
 import {
 	cookieSchluesselLesen,
 	datenbankPfadLesen,
@@ -57,8 +57,8 @@ export const handle: Handle = ({ event, resolve }) => {
 
 export const handleError: HandleServerError = ({ kind, error, event }) => {
 	if (kind !== 'unknown') return;
-	console.error(error);
-	melden(error, { ort: event.route.id ?? event.url.pathname, methode: event.request.method });
+	const herkunft = { ort: event.route.id ?? event.url.pathname, methode: event.request.method };
+	einmalMelden(error, herkunft, Date.now());
 };
 
 function istZuGross({ body, headers }: Request): boolean {
