@@ -19,3 +19,23 @@ export function tagAlsDatum(tag: string): string {
 export function uhrzeit(zeitpunkt: Date): string {
 	return uhr.format(zeitpunkt).replace(/^0/, '');
 }
+
+const TAG = 24 * 60 * 60 * 1000;
+const kalendertag = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' });
+const MIT_WOCHENTAG = {
+	weekday: 'long',
+	day: 'numeric',
+	month: 'numeric',
+	timeZone: 'Europe/Berlin'
+} as const;
+const wochentag = new Intl.DateTimeFormat('de-DE', MIT_WOCHENTAG);
+const wochentagMitJahr = new Intl.DateTimeFormat('de-DE', { ...MIT_WOCHENTAG, year: 'numeric' });
+
+export function tagesname(zeitpunkt: Date, jetzt: Date): string {
+	const [tag, heute] = [kalendertag.format(zeitpunkt), kalendertag.format(jetzt)];
+	const tageHer = (Date.parse(heute) - Date.parse(tag)) / TAG;
+	if (tageHer === 0) return 'Heute';
+	if (tageHer === 1) return 'Gestern';
+	const istDiesesJahr = tag.slice(0, 4) === heute.slice(0, 4);
+	return (istDiesesJahr ? wochentag : wochentagMitJahr).format(zeitpunkt);
+}
