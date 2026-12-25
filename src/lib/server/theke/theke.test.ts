@@ -94,7 +94,7 @@ test('das beste Rezept gilt erst als aktiv, wenn Fellow es bestätigt, und höch
 	const giang = rezeptAn('G', bohneId, { getraenk: 'flat-white' });
 	giang.stellen(20);
 	const { beste } = giang.stand();
-	neueBeste(beste.id, { ...beste, dosis: 17, abstand: 1.5 });
+	const rezeptversionId = neueBeste(beste.id, { ...beste, dosis: 17, abstand: 1.5 });
 
 	expect(stand(FRUEH).dran).toBeNull();
 	const tipp = tippen(bohneId);
@@ -105,16 +105,21 @@ test('das beste Rezept gilt erst als aktiv, wenn Fellow es bestätigt, und höch
 		getraenk: 'flat-white',
 		bohne: 'Nordlicht',
 		bohneId,
-		rezeptversionId: beste.id + 1,
+		rezeptversionId,
 		muehle: expect.objectContaining({ eingemahlen: false }),
 		freiIn: 30 * MINUTE,
 		mahlgrad: { art: 'eingetragen', wert: 21.5 },
 		dosis: 17,
 		ertrag: 30.6,
 		temperatur: 92,
-		startquelle: null
+		startquelle: null,
+		aufDerMaschine: { art: 'rezept', profil: 'G Flat White', rezeptversionId, nummer: 3 }
 	};
-	expect(stand(FRUEH).dran).toEqual({ ...dran, uebertragung: 'uebertraegt' });
+	expect(stand(FRUEH).dran).toEqual({
+		...dran,
+		uebertragung: 'uebertraegt',
+		aufDerMaschine: { art: 'nichts-sicheres' }
+	});
 	await vorspulen(2500);
 	expect(stand(FRUEH).dran?.uebertragung).toBe('uebertraegt');
 	const antwort = await imZeitraffer(tipp);

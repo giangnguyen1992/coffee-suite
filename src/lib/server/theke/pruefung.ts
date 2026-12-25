@@ -1,6 +1,7 @@
 import { aktivesProfil, type AktivesProfil } from '../maschine';
 import { einmalMelden } from '../meldung';
 import type { Bestellung } from '../rezeptbuch';
+import { istLoginUngueltig } from './uebertragung';
 
 export type Fremd = { ergebnis: 'fremd' } & (
 	| { grund: 'anderes-profil'; name: string | null }
@@ -27,6 +28,7 @@ export async function letztePruefung(bestellungId: number): Promise<Pruefergebni
 }
 
 export async function profilPruefen(bestellung: Bestellung): Promise<Pruefergebnis> {
+	if (istLoginUngueltig(bestellung)) return { ergebnis: 'passt' };
 	const erstes = vergleichen(await fragen(), bestellung);
 	if (erstes?.ergebnis !== 'fremd') return { ergebnis: 'passt' };
 	await new Promise((weiter) => setTimeout(weiter, NACHFRAGE_MS));

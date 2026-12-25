@@ -1,4 +1,5 @@
 import { freiIn, rezeptversion, ueberblick, type Bestellung } from '../rezeptbuch';
+import { aufDerMaschine } from './aufDerMaschine';
 import { bohnenname, offeneBohnen } from './bohnen';
 import { laufenderShot } from './laufenderShot';
 import { letzteBohneId, letztesGetraenk } from './letzte';
@@ -52,6 +53,7 @@ function dranLesen(aktive: Bestellung & { name: string }, jetzt: Date) {
 		bohneId,
 		rezeptversionId,
 		uebertragung: uebertragungVon(aktive),
+		aufDerMaschine: aufDerMaschine(aktive),
 		freiIn: freiIn(angetipptAm, jetzt),
 		mahlgrad: mahlgradLesen(aktive, bestellte),
 		dosis,

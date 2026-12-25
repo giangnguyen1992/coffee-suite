@@ -105,7 +105,8 @@ async function speichern({ shotId, tropfenVor, ...fertiger }: Fertiger): Promise
 function bestellungVor(ersterTropfen: Date, jetzt: Date) {
 	const aktive = aktiveBestellung(jetzt);
 	if (!aktive || aktive.angetipptAm >= ersterTropfen) return null;
-	return uebertragungVon(aktive) === 'aktiv' ? aktive : null;
+	const uebertragung = uebertragungVon(aktive);
+	return uebertragung === 'aktiv' || uebertragung === 'ohne-uebertragen' ? aktive : null;
 }
 
 function zuordnen(bestellung: ReturnType<typeof bestellungVor>, jetzt: Date): Shotbeginn {

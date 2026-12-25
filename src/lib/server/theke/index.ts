@@ -1,4 +1,5 @@
 export { antippen, type Tippergebnis } from './antippen';
+export type { AufDerMaschine } from './aufDerMaschine';
 export { gabKeinen, nachtragen, type Absage, type Nachtragsergebnis } from './nachtragen';
 export type { Nachzutragende } from './nachzutragende';
 export {
@@ -11,6 +12,12 @@ export {
 	type Rueckergebnis
 } from './einmahlen';
 export type { Mitrueckgrund, Muehle } from './muehle';
+export {
+	ohneAufzeichnung,
+	ohneUebertragen,
+	type Verzichtsergebnis,
+	type Weiterergebnis
+} from './ohneUebertragen';
 export {
 	profilpruefung,
 	shotAbbrechen,
