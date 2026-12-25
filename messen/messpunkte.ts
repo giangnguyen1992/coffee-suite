@@ -25,6 +25,10 @@ const KARTE = '.vorn';
 const DREHT_SICH = { gedreht: '.dreh' };
 const FLUG = '.fliegt';
 
+const ALBUM = '/bohnen/album';
+const STICKER = '[id^="land-"] button';
+const LAND = { selektor: 'dialog[open]' };
+
 export const GRENZWERTE: Grenzwert[] = [
 	{
 		name: 'Start',
@@ -47,6 +51,15 @@ export const GRENZWERTE: Grenzwert[] = [
 			{
 				gemessenAn: 'Aufruf der Bohnenkarte, bis ein Tipp den Flug abbricht und sie umdreht',
 				messen: async (page) => startBisZumUmdrehen(page, await kartenadresse(page))
+			},
+			{
+				gemessenAn: 'Aufruf des Albums, bis ein Tipp ein Land öffnet',
+				async messen(page) {
+					const aufruf = Date.now();
+					await page.goto(ALBUM, { waitUntil: 'commit' });
+					const gezeigt = await tippenBisEsWirkt(page, STICKER, LAND, LAND.selektor);
+					return (gezeigt - aufruf) / 1000;
+				}
 			}
 		]
 	},
@@ -97,6 +110,13 @@ export const GRENZWERTE: Grenzwert[] = [
 					await gelandeteKarteOeffnen(page);
 					return dauer(await tippen(page, KARTE, DREHT_SICH));
 				}
+			},
+			{
+				gemessenAn: 'ein Sticker im Album, bis sein Land offen ist',
+				async messen(page) {
+					await page.goto(ALBUM, { waitUntil: 'networkidle' });
+					return dauer(await tippen(page, STICKER, LAND));
+				}
 			}
 		]
 	},
@@ -136,7 +156,7 @@ export const GRENZWERTE: Grenzwert[] = [
 		einheit: 's',
 		stellen: [
 			{
-				gemessenAn: 'Öffnen der Figurenauswahl, anstelle von Land und Album (#77, #78)',
+				gemessenAn: 'Öffnen der Figurenauswahl',
 				async messen(page) {
 					await page.goto('/?person=G', { waitUntil: 'networkidle' });
 					const abstaende = await bildabstaende(page, async () => {
@@ -157,6 +177,21 @@ export const GRENZWERTE: Grenzwert[] = [
 			{
 				gemessenAn: 'Ankunft der Bohnenkarte',
 				messen: async (page) => groessterRuckler(await ankunft(page))
+			},
+			{
+				gemessenAn: 'Öffnen eines Landes im Album',
+				async messen(page) {
+					await page.goto(ALBUM, { waitUntil: 'networkidle' });
+					const abstaende = await bildabstaende(page, async () => {
+						await tippen(page, STICKER, LAND);
+						await page.waitForTimeout(500);
+					});
+					return groessterRuckler(abstaende);
+				}
+			},
+			{
+				gemessenAn: 'Öffnen des Albums, während ein neues Land aufklatscht',
+				messen: async (page) => groessterRuckler(await neuesLand(page))
 			}
 		]
 	}
@@ -203,6 +238,21 @@ async function umdrehenImRegal(page: Page) {
 
 async function ankunft(page: Page) {
 	return bildabstaendeSolange(page, await kartenadresse(page), FLUG);
+}
+
+async function neuesLand(page: Page) {
+	await page.goto(REGAL, { waitUntil: 'networkidle' });
+	await page.evaluate(() => {
+		const schluessel = 'bohnzo:gesehen:album';
+		const ohneGuatemala = localStorage.getItem(schluessel)?.replace('"GT",', '');
+		localStorage.setItem(schluessel, ohneGuatemala ?? '');
+	});
+	const moment = page.locator('#land-GT.laeuft');
+	return bildabstaende(page, async () => {
+		await page.getByRole('link', { name: 'Album' }).tap();
+		await moment.waitFor();
+		await moment.waitFor({ state: 'detached' });
+	});
 }
 
 function bilderProSekunde(abstaende: number[]) {
