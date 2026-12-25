@@ -3,16 +3,23 @@
 	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import Auswahl from '#lib/bausteine/Auswahl.svelte';
+	import Bohnensymbol from '#lib/bausteine/Bohnensymbol.svelte';
+	import Bohnenwechsel from '#lib/bausteine/Bohnenwechsel.svelte';
 	import Buehne from '#lib/bausteine/Buehne.svelte';
 	import FigurBild from '#lib/bausteine/Figur.svelte';
 	import Knopf from '#lib/bausteine/Knopf.svelte';
 	import Zurueck from '#lib/bausteine/Zurueck.svelte';
+	import { vorraetige } from '#lib/bohnenkatalog.remote.ts';
 	import type { Figur } from '#lib/figuren.ts';
+	import { frischHalten } from '#lib/frischerStand.svelte.ts';
 	import { neuLadenWennGesperrt } from '#lib/gesperrt.ts';
 	import { figurWaehlen, ueberblick } from '#lib/rezeptbuch.remote.ts';
 
 	const anfrage = ueberblick();
-	let stand = $state.raw(await anfrage);
+	const bohnenanfrage = vorraetige();
+	const [ersterStand, ersteBohnen] = await Promise.all([anfrage, bohnenanfrage]);
+	let stand = $state.raw(ersterStand);
+	const bohnen = frischHalten(bohnenanfrage, ersteBohnen);
 	const personen = $derived(stand.personen);
 	let suchend = $state<string>();
 	let begruessung: HTMLHeadingElement | undefined;
@@ -30,6 +37,7 @@
 	});
 
 	async function auffrischen(): Promise<boolean> {
+		void bohnen.auffrischen();
 		try {
 			await anfrage.refresh();
 			juengerenStandUebernehmen();
@@ -111,6 +119,7 @@
 					</h1>
 				{:else}
 					<h1>Wer hat Durst?</h1>
+					<Bohnenwechsel frisch={bohnen} />
 				{/if}
 			</header>
 			<div class="leute">
@@ -155,10 +164,7 @@
 				<p>Tipp deine Figur an</p>
 				<Knopf href="/bohnen" leise>
 					<span class="mit-symbol">
-						<svg viewBox="0 0 24 24" aria-hidden="true">
-							<ellipse cx="12" cy="12" rx="6.2" ry="9" transform="rotate(32 12 12)" />
-							<path d="M8 18.5c1-3.5 6.5-6 7.7-13" />
-						</svg>
+						<Bohnensymbol />
 						Bohnen
 					</span>
 				</Knopf>
@@ -205,6 +211,12 @@
 
 	h1:focus {
 		outline: none;
+	}
+
+	@media (width < 700px) {
+		.start:not(.gewaehlt) h1 {
+			flex-basis: 100%;
+		}
 	}
 
 	.leute {
@@ -268,14 +280,6 @@
 		display: flex;
 		align-items: center;
 		gap: 0.375em;
-
-		& svg {
-			width: 1.25em;
-			fill: none;
-			stroke: currentColor;
-			stroke-width: 2.6;
-			stroke-linecap: round;
-		}
 	}
 
 	.aendern {
