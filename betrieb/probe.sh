@@ -276,14 +276,17 @@ fall_grenzen() {
 }
 
 fall_reihe() {
-	local vorher
+	local vorher ausgabe
 	server_aufsetzen reihe "$GRUND" "$MEHR"
 	deploy "$GRUND"
 	laeuft "$GRUND"
 	gleich 'Das Passwort aus der .env' "$(docker exec "$APP" printenv HAUSHALTSPASSWORT)" "$PASSWORT"
 	figur_waehlen keks
 
-	deploy "$MEHR"
+	ausgabe=$(deploy "$MEHR" 2>&1) || verstoss "Der zweite Deploy scheitert: $ausgabe"
+	gleich 'Die erste Zeile des zweiten Deploys' "${ausgabe%%$'\n'*}" "Hole ${MEHR:0:7}."
+	[[ $ausgabe != *"Hole ${GRUND:0:7}"* ]] || verstoss "Der zweite Deploy zeigt das Log des ersten: $ausgabe"
+	gleich 'Die letzte Zeile des zweiten Deploys' "${ausgabe##*$'\n'}" "${MEHR:0:7} läuft."
 	laeuft "$MEHR"
 	gleich 'Die Figur nach dem Deploy' "$(figur)" keks
 	docker image inspect "$BOHNZO_IMAGE:$GRUND" &>/dev/null && verstoss 'Das alte Image liegt noch da'

@@ -62,6 +62,7 @@ allein_zu_ende_fuehren() {
 	log=$git_ordner/bohnzo.log
 	exec 9>>"$git_ordner/bohnzo.sperre"
 	flock --nonblock 9 || enden 'Auf dem Server läuft schon ein Deploy oder ein Zurückspielen. Nichts geändert.'
+	: >"$log"
 	BOHNZO_ABGELOEST=ja setsid --wait "$BASH" "$SKRIPT" "$@" </dev/null >"$log" 2>&1 &
 	auftrag=$!
 	exec 9>&-
