@@ -29,6 +29,11 @@ const ALBUM = '/bohnen/album';
 const STICKER = '[id^="land-"] button';
 const LAND = { selektor: 'dialog[open]' };
 
+const WELTKARTE = '/bohnen/weltkarte';
+const KARTENTUETE = 'button[data-land]';
+const LANDTAFEL = { selektor: '[aria-labelledby="landtafel-titel"]' };
+const FLUGZEIT = 900;
+
 export const GRENZWERTE: Grenzwert[] = [
 	{
 		name: 'Start',
@@ -58,6 +63,16 @@ export const GRENZWERTE: Grenzwert[] = [
 					const aufruf = Date.now();
 					await page.goto(ALBUM, { waitUntil: 'commit' });
 					const gezeigt = await tippenBisEsWirkt(page, STICKER, LAND, LAND.selektor);
+					return (gezeigt - aufruf) / 1000;
+				}
+			},
+			{
+				gemessenAn: 'Aufruf der Weltkarte, bis ein Tipp ein Land öffnet',
+				async messen(page) {
+					const aufruf = Date.now();
+					await page.goto(WELTKARTE, { waitUntil: 'commit' });
+					const { selektor } = LANDTAFEL;
+					const gezeigt = await tippenBisEsWirkt(page, KARTENTUETE, LANDTAFEL, selektor);
 					return (gezeigt - aufruf) / 1000;
 				}
 			}
@@ -117,6 +132,13 @@ export const GRENZWERTE: Grenzwert[] = [
 					await page.goto(ALBUM, { waitUntil: 'networkidle' });
 					return dauer(await tippen(page, STICKER, LAND));
 				}
+			},
+			{
+				gemessenAn: 'eine Tüte auf der Weltkarte, bis die Tafel ihres Landes offen ist',
+				async messen(page) {
+					await page.goto(WELTKARTE, { waitUntil: 'networkidle' });
+					return dauer(await tippen(page, KARTENTUETE, LANDTAFEL));
+				}
 			}
 		]
 	},
@@ -147,6 +169,14 @@ export const GRENZWERTE: Grenzwert[] = [
 			{
 				gemessenAn: 'Ankunft der Bohnenkarte',
 				messen: async (page) => bilderProSekunde(await ankunft(page))
+			},
+			{
+				gemessenAn: 'Hineinfliegen in ein Land der Weltkarte',
+				messen: async (page) => bilderProSekunde(await hineinfliegen(page))
+			},
+			{
+				gemessenAn: 'Verschieben der Weltkarte',
+				messen: async (page) => bilderProSekunde(await verschieben(page))
 			}
 		]
 	},
@@ -191,7 +221,19 @@ export const GRENZWERTE: Grenzwert[] = [
 			},
 			{
 				gemessenAn: 'Öffnen des Albums, während ein neues Land aufklatscht',
-				messen: async (page) => groessterRuckler(await neuesLand(page))
+				messen: async (page) => groessterRuckler(await neuesLand(page, 'Album', ALBUM))
+			},
+			{
+				gemessenAn: 'Hineinfliegen in ein Land der Weltkarte',
+				messen: async (page) => groessterRuckler(await hineinfliegen(page))
+			},
+			{
+				gemessenAn: 'Verschieben der Weltkarte',
+				messen: async (page) => groessterRuckler(await verschieben(page))
+			},
+			{
+				gemessenAn: 'Öffnen der Weltkarte, während ein neues Land landet',
+				messen: async (page) => groessterRuckler(await neuesLand(page, 'Weltkarte', WELTKARTE))
 			}
 		]
 	}
@@ -240,16 +282,36 @@ async function ankunft(page: Page) {
 	return bildabstaendeSolange(page, await kartenadresse(page), FLUG);
 }
 
-async function neuesLand(page: Page) {
-	await page.goto(REGAL, { waitUntil: 'networkidle' });
-	await page.evaluate(() => {
-		const schluessel = 'bohnzo:gesehen:album';
-		const ohneGuatemala = localStorage.getItem(schluessel)?.replace('"GT",', '');
-		localStorage.setItem(schluessel, ohneGuatemala ?? '');
-	});
-	const moment = page.locator('#land-GT.laeuft');
+async function hineinfliegen(page: Page) {
+	await page.goto(WELTKARTE, { waitUntil: 'networkidle' });
 	return bildabstaende(page, async () => {
-		await page.getByRole('link', { name: 'Album' }).tap();
+		await tippen(page, KARTENTUETE, LANDTAFEL);
+		await page.waitForTimeout(FLUGZEIT);
+	});
+}
+
+async function verschieben(page: Page) {
+	await page.goto(WELTKARTE, { waitUntil: 'networkidle' });
+	return bildabstaende(page, async () => {
+		await page.mouse.move(900, 500);
+		await page.mouse.down();
+		await page.mouse.move(300, 350, { steps: 60 });
+		await page.mouse.up();
+	});
+}
+
+async function neuesLand(page: Page, ansicht: string, adresse: string) {
+	await page.goto(REGAL, { waitUntil: 'networkidle' });
+	await page.evaluate(
+		(schluessel) => {
+			const ohneGuatemala = localStorage.getItem(schluessel)?.replace('"GT",', '');
+			localStorage.setItem(schluessel, ohneGuatemala ?? '');
+		},
+		`bohnzo:gesehen:${adresse.slice(REGAL.length + 1)}`
+	);
+	const moment = page.locator(':is(#land-GT, button[data-land="GT"]).laeuft');
+	return bildabstaende(page, async () => {
+		await page.getByRole('link', { name: ansicht }).tap();
 		await moment.waitFor();
 		await moment.waitFor({ state: 'detached' });
 	});
