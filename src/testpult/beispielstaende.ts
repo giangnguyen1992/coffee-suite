@@ -8,8 +8,12 @@ export const BEISPIELSTAENDE = [
 	{
 		stand: 'alltag',
 		name: 'Alltag',
-		heute: 'Giang ist die Bohne, Helena der Milchtropfen.',
-		spaeter: 'Eine offene Bohne, rund 30 Shots und ein offenes Duell.'
+		heute:
+			'Giang ist die Bohne, Helena der Milchtropfen. Von Kiruna ist eine eingemahlene Packung ' +
+			'offen. In zwei Wochen kamen rund 30 Shots zusammen: fast alle mit Kurve, einer auffällig, ' +
+			'einer verunglückt, einer war kein Shot, einer von Hand und einer ohne Werte. ' +
+			'Zu Giangs jüngstem Flat White ist ein Duell offen.',
+		spaeter: 'Nichts, der Alltag ist da.'
 	},
 	{
 		stand: 'neue-packung',

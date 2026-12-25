@@ -1,4 +1,5 @@
 import { figurWaehlen } from '#lib/server/rezeptbuch/index.ts';
+import { alltagAnlegen } from './alltag';
 import type { Beispielstand } from './beispielstaende';
 import { leerenUndFuellen } from './leeren';
 import { neuePackungAnlegen } from './neuePackung';
@@ -10,7 +11,10 @@ const nurFiguren = () => figurenVerteilen;
 
 const VORBEREITUNGEN: Record<Beispielstand, () => Fuellung | Promise<Fuellung>> = {
 	leer: () => () => {},
-	alltag: nurFiguren,
+	alltag: () => () => {
+		figurenVerteilen();
+		alltagAnlegen(new Date());
+	},
 	'neue-packung': () => () => {
 		figurenVerteilen();
 		neuePackungAnlegen(new Date());

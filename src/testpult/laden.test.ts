@@ -1,8 +1,16 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
+import { tagesname } from '#lib/datum.ts';
 import { LAENDER } from '#lib/laender.ts';
 import { bohne, suchen } from '#lib/server/bohnenkatalog/index.ts';
 import { datenbank, datenbankStarten } from '#lib/server/datenbank/index.ts';
-import { figurWaehlen, rezept, ueberblick } from '#lib/server/rezeptbuch/index.ts';
+import {
+	figurWaehlen,
+	herausgenommene,
+	rezept,
+	shot,
+	ueberblick,
+	verlauf
+} from '#lib/server/rezeptbuch/index.ts';
 import type { Beispielstand } from './beispielstaende';
 import { beispielstandLaden } from './laden';
 
@@ -10,9 +18,8 @@ beforeEach(() => datenbankStarten(':memory:'));
 afterEach(() => datenbank().close());
 
 const BOHNE_UND_TROPFEN = { G: 'bohne', H: 'tropfen' };
-const INHALT: Record<Exclude<Beispielstand, 'neue-packung' | 'volles-regal'>, object> = {
+const INHALT: Record<Exclude<Beispielstand, 'alltag' | 'neue-packung' | 'volles-regal'>, object> = {
 	leer: { G: null, H: null },
-	alltag: BOHNE_UND_TROPFEN,
 	'claude-war-da': BOHNE_UND_TROPFEN,
 	zeugnisse: BOHNE_UND_TROPFEN
 };
@@ -108,6 +115,49 @@ test('„Neue Packung“ ist offen, aber nicht eingemahlen, und jeder andere Sta
 			letzteAenderung: { von: 20, auf: 21, grund: 'neue-packung' }
 		}
 	});
+});
+
+test('„Alltag“ enthält zwei Wochen voller Shots, und jeder andere Stand räumt sie ab', async () => {
+	for (const [stand, figuren] of Object.entries(INHALT)) {
+		await beispielstandLaden('alltag');
+		expect(inhalt().zeilen).toMatchObject({ bohne: 1, packung: 1 });
+		await beispielstandLaden(stand as Beispielstand);
+		expect(inhalt(), stand).toEqual({ figuren, zeilen: { person: 2 } });
+	}
+
+	await beispielstandLaden('volles-regal');
+	await beispielstandLaden('alltag');
+	expect(inhalt().figuren).toEqual(BOHNE_UND_TROPFEN);
+	const [kiruna, ...weitere] = suchen();
+	expect(kiruna).toMatchObject({ zustand: 'offen' });
+	expect(weitere).toEqual([]);
+
+	const shots = verlauf().flatMap(({ id }) => shot(id) ?? []);
+	expect(shots.length).toBeGreaterThanOrEqual(27);
+	expect(shots.length).toBeLessThanOrEqual(33);
+	expect(new Set(shots.map(({ kuerzel }) => kuerzel))).toEqual(new Set(['G', 'H']));
+	const tage = new Set(shots.map(({ zeitpunkt }) => tagesname(zeitpunkt, new Date())));
+	expect([...tage].slice(0, 2)).toEqual(['Heute', 'Gestern']);
+	expect(tage.size).toBeGreaterThanOrEqual(14);
+
+	expect(shots.filter(({ kurve }) => kurve).length).toBeGreaterThan(20);
+	expect(shots.filter(({ auffaellig }) => auffaellig)).toHaveLength(1);
+	expect(shots.filter(({ verunglueckt }) => verunglueckt)).toHaveLength(1);
+	expect(herausgenommene()).toHaveLength(1);
+	const ohneKurve = shots.filter(({ kurve }) => !kurve);
+	expect(ohneKurve).toMatchObject([
+		{ ertrag: null, laufzeit: null, sekundenDisplay: null },
+		{ laufzeit: null, sekundenDisplay: 28, werteVon: 'hand' }
+	]);
+
+	const [offenes, ...andere] = ueberblick().flatMap(({ duelle }) => duelle);
+	expect(andere).toEqual([]);
+	for (const id of [offenes?.shotId, offenes?.vergleichsShotId]) {
+		expect(shot(id ?? '')?.kurve).not.toBeNull();
+	}
+	expect(
+		rezept({ kuerzel: 'G', bohneId: kiruna?.id ?? 0, getraenk: 'flat-white' })?.packung
+	).toMatchObject({ eingemahlen: true, vorschlag: null });
 });
 
 async function vollStellen() {
