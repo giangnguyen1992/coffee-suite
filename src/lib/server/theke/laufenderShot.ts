@@ -19,6 +19,12 @@ export function istLaufender(shotId: string): boolean {
 	return laufender?.shotId === shotId;
 }
 
+export function laeuftFuer(bestellungId: number, jetzt: Date): boolean {
+	if (!laufender || !laufenderShot(jetzt)) return false;
+	const antwort = gemeldete.get(laufender.shotId)?.antwort;
+	return antwort?.ergebnis === 'laeuft' && antwort.angaben.bestellungId === bestellungId;
+}
+
 export function shotAnlegen(shotId: string, neuer: Gemeldeter, jetzt: Date): void {
 	if (laufender) shotBeenden(laufender.shotId);
 	gemeldete.set(shotId, neuer);

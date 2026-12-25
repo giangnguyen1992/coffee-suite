@@ -10,6 +10,22 @@ export type Pruefergebnis = { ergebnis: 'passt' } | Fremd;
 
 const NACHFRAGE_MS = 5000;
 
+const letzte = new Map<number, Promise<Pruefergebnis>>();
+
+export function pruefungMerken({ id }: Bestellung, pruefung: Promise<Pruefergebnis>): void {
+	letzte.set(id, pruefung);
+}
+
+export function pruefungAufheben({ id }: Bestellung): void {
+	letzte.delete(id);
+}
+
+export async function letztePruefung(bestellungId: number): Promise<Pruefergebnis | undefined> {
+	const gemerkte = letzte.get(bestellungId);
+	const ergebnis = await gemerkte;
+	return letzte.get(bestellungId) === gemerkte ? ergebnis : letztePruefung(bestellungId);
+}
+
 export async function profilPruefen(bestellung: Bestellung): Promise<Pruefergebnis> {
 	const erstes = vergleichen(await fragen(), bestellung);
 	if (erstes?.ergebnis !== 'fremd') return { ergebnis: 'passt' };

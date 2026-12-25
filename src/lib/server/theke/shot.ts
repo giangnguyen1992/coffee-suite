@@ -14,7 +14,7 @@ import {
 	shotBeenden
 } from './laufenderShot';
 import { eingetragenerMahlgrad, mahlgradLesen } from './mahlgrad';
-import { profilPruefen, type Fremd, type Pruefergebnis } from './pruefung';
+import { profilPruefen, pruefungMerken, type Fremd, type Pruefergebnis } from './pruefung';
 import { aktiveBestellung, stand, type Stand } from './stand';
 import { uebertragungVon } from './uebertragung';
 
@@ -60,6 +60,7 @@ export function shotBegonnen({
 	const pruefung =
 		bestellung && antwort.ergebnis === 'laeuft' ? pruefen(shotId, bestellung, jetzt) : undefined;
 	pruefung?.catch(() => undefined);
+	if (bestellung && pruefung) pruefungMerken(bestellung, pruefung);
 	shotAnlegen(shotId, { antwort, pruefung }, jetzt);
 	return antwort;
 }

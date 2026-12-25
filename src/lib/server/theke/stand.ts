@@ -3,6 +3,7 @@ import { bohnenname, offeneBohnen } from './bohnen';
 import { laufenderShot } from './laufenderShot';
 import { letzteBohneId, letztesGetraenk } from './letzte';
 import { mahlgradLesen } from './mahlgrad';
+import { nachzutragendeVon } from './nachzutragende';
 import { startquelle } from './startquelle';
 import { uebertragungVon } from './uebertragung';
 
@@ -15,7 +16,8 @@ export function stand(jetzt: Date) {
 	const personen = ueberblick(jetzt).map((person) => ({
 		...person,
 		letztesGetraenk: letztesGetraenk(person.kuerzel),
-		letzteBohneId: letzteBohneId(person.kuerzel, offene)
+		letzteBohneId: letzteBohneId(person.kuerzel, offene),
+		nachzutragende: nachzutragendeVon(person, jetzt)
 	}));
 	const aktive = aktiveBestellung(jetzt);
 	return {

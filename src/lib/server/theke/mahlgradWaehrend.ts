@@ -1,0 +1,25 @@
+import { z } from 'zod';
+import { datenbank } from '../datenbank';
+import { freiIn, type Bestellung } from '../rezeptbuch';
+
+export function mahlgradWaehrend({ id, angetipptAm }: Bestellung, jetzt: Date): number | null {
+	const ende = new Date(jetzt.getTime() + Math.min(0, freiIn(angetipptAm, jetzt)));
+	const mahlgrad = datenbank()
+		.prepare(
+			`SELECT auf + mahlgrad_abstand
+			FROM bestellung
+			JOIN rezeptversion ON rezeptversion.id = rezeptversion_id
+			JOIN mahlgrad_aenderung ON mahlgrad_aenderung.packung_id = bestellung.packung_id
+			WHERE bestellung.id = @id AND geaendert_am <= min(@ende, coalesce((
+				SELECT min(naechste.angetippt_am) FROM bestellung AS naechste
+				WHERE (naechste.angetippt_am, naechste.id) > (bestellung.angetippt_am, bestellung.id)
+			), @ende))
+			ORDER BY geaendert_am DESC, mahlgrad_aenderung.id DESC LIMIT 1`
+		)
+		.pluck()
+		.get({ id, ende: ende.toISOString() });
+	return z
+		.number()
+		.nullable()
+		.parse(mahlgrad ?? null);
+}

@@ -2,6 +2,7 @@ import { aufspielen, type Aufspielergebnis } from '../maschine';
 import { bestellen, rezeptversion, type Bestellung, type Getraenk } from '../rezeptbuch';
 import { bohnenname, offeneBohnen } from './bohnen';
 import { laufenderShot } from './laufenderShot';
+import { pruefungAufheben } from './pruefung';
 import { aktiveBestellung, stand, type Stand } from './stand';
 import { istDieselbe, uebertragungBeenden, uebertragungBeginnen } from './uebertragung';
 
@@ -42,6 +43,7 @@ async function bestellenUndAufspielen({ uebernehmen, ...tipp }: Tipp): Promise<T
 		const eingabe = { kuerzel, getraenk, bohne: bohne.name, rezeptversion: bestellte, jetzt };
 		const { ergebnis } = await aufspielen(eingabe);
 		uebertragungBeenden(bestellung, ergebnis);
+		if (ergebnis === 'aktiv') pruefungAufheben(bestellung);
 		if (bohnenname(bohneId) === null) return { ergebnis: 'keine-offene-packung' };
 		const aktive = aktiveBestellung(jetzt);
 		return { ergebnis: aktive && istDieselbe(aktive, bestellung) ? ergebnis : 'abgeloest' };

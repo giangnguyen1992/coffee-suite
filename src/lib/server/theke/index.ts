@@ -1,4 +1,6 @@
 export { antippen, type Tippergebnis } from './antippen';
+export { gabKeinen, nachtragen, type Absage, type Nachtragsergebnis } from './nachtragen';
+export type { Nachzutragende } from './nachzutragende';
 export {
 	profilpruefung,
 	shotAbbrechen,
