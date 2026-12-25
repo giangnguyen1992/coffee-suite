@@ -1,0 +1,47 @@
+import { aktivesProfil, type AktivesProfil } from '../maschine';
+import { einmalMelden } from '../meldung';
+import type { Bestellung } from '../rezeptbuch';
+
+export type Fremd = { ergebnis: 'fremd' } & (
+	| { grund: 'anderes-profil'; name: string | null }
+	| { grund: 'andere-version' }
+);
+export type Pruefergebnis = { ergebnis: 'passt' } | Fremd;
+
+const NACHFRAGE_MS = 5000;
+
+export async function profilPruefen(bestellung: Bestellung): Promise<Pruefergebnis> {
+	const erstes = vergleichen(await fragen(), bestellung);
+	if (erstes?.ergebnis !== 'fremd') return { ergebnis: 'passt' };
+	await new Promise((weiter) => setTimeout(weiter, NACHFRAGE_MS));
+	return vergleichen(await fragen(), bestellung) ?? erstes;
+}
+
+async function fragen(): Promise<AktivesProfil> {
+	try {
+		return await aktivesProfil();
+	} catch (fehler) {
+		einmalMelden(fehler, { ort: 'theke' }, Date.now());
+		return { ergebnis: 'nicht-erreichbar' };
+	}
+}
+
+function vergleichen(aktives: AktivesProfil, bestellung: Bestellung): Pruefergebnis | null {
+	switch (aktives.ergebnis) {
+		case 'eigenes':
+			if (aktives.kuerzel !== bestellung.kuerzel || aktives.getraenk !== bestellung.getraenk) {
+				return { ergebnis: 'fremd', grund: 'anderes-profil', name: aktives.name };
+			}
+			return aktives.rezeptversionId === bestellung.rezeptversionId
+				? { ergebnis: 'passt' }
+				: { ergebnis: 'fremd', grund: 'andere-version' };
+		case 'fremdes':
+			return { ergebnis: 'fremd', grund: 'anderes-profil', name: aktives.name };
+		case 'keine-fellow':
+		case 'login-ungueltig':
+		case 'nicht-erreichbar':
+			return null;
+		default:
+			return aktives satisfies never;
+	}
+}

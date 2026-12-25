@@ -16,8 +16,10 @@ import {
 	packungLeer,
 	packungOeffnen,
 	packungSpeichern,
+	shot,
 	shotEintragen,
-	ueberblick
+	ueberblick,
+	verlauf
 } from '../rezeptbuch';
 import {
 	MINUTE,
@@ -26,11 +28,20 @@ import {
 	neueBeste,
 	offeneBohne,
 	rezeptAn,
+	rezeptLesen,
 	startvorschlagAnlegen,
 	STUNDE,
 	VON_HAND
 } from '../rezeptbuch/vorbereitung';
-import { antippen, stand } from './index';
+import {
+	antippen,
+	profilpruefung,
+	shotAbbrechen,
+	shotBegonnen,
+	shotFertig,
+	stand,
+	type Shotangaben
+} from './index';
 
 let fellow: SimulierteFellow;
 let maschine: Awaited<ReturnType<typeof ansprechen>>;
@@ -170,7 +181,7 @@ test('auch in ungewöhnlicher Reihenfolge passt der Stand zur Maschine', async (
 	expect(stand(FRUEH).dran?.mahlgrad).toEqual({ art: 'eingetragen', wert: 20 });
 	const naechste = packungSpeichern({ bohneId, jetzt: FRUEH });
 	packungOeffnen({ packungId: naechste, andere: [{ packungId, istLeer: true }], jetzt: FRUEH });
-	expect(stand(FRUEH).dran?.mahlgrad).toEqual({ art: 'packung-leer' });
+	expect(stand(FRUEH).dran?.mahlgrad).toEqual({ art: 'packung-leer', wert: 20 });
 
 	const giangs = tippen(bohneId, { getraenk: 'latte' });
 	await vorspulen(1500);
@@ -285,4 +296,294 @@ test('beim ersten Rezept steht, woher es kommt, bis zum ersten gültigen Shot', 
 	const shot = { ...VON_HAND, bestellungId: null, rezeptversionId, packungId };
 	shotEintragen({ ...shot, id: 'erster', zeitpunkt: FRUEH, jetzt: FRUEH });
 	expect(await quelle(bohneId, { getraenk: 'latte' })).toBeNull();
+});
+
+const sekunden = (vergangen: number) => new Date(FRUEH.getTime() + vergangen * 1000);
+const KURVE: [number, number][] = [
+	[0, 0],
+	[10_000, 3],
+	[37_900, 324]
+];
+const MESSUNG = {
+	ertrag: 32.4,
+	laufzeit: 27.9,
+	werteVon: 'waage' as const,
+	kurve: KURVE,
+	tropfenVor: 32_000
+};
+
+function beginnen(shotId: string, jetzt = sekunden(62), tropfenVor = 2000) {
+	return shotBegonnen({ shotId, tropfenVor, jetzt });
+}
+
+function angabenVerlangen(antwort: ReturnType<typeof beginnen>) {
+	if (antwort.ergebnis !== 'laeuft') throw new Error(`Es kam ${antwort.ergebnis}`);
+	return antwort.angaben;
+}
+
+function fertigwerden(
+	shotId: string,
+	angaben: Shotangaben,
+	jetzt = sekunden(92),
+	theke = { shotFertig }
+) {
+	const { bestellungId, rezeptversionId, packungId, mahlgrad, dosis } = angaben;
+	const shot = { bestellungId, rezeptversionId, packungId, mahlgrad, dosis };
+	return theke.shotFertig({ ...shot, ...MESSUNG, shotId, jetzt });
+}
+
+async function neuGestartet() {
+	const ordner = mkdtempSync(join(tmpdir(), 'bohnzo-'));
+	const kopie = join(ordner, 'bohnzo.sqlite');
+	datenbank().prepare('VACUUM INTO ?').run(kopie);
+	vi.resetModules();
+	const neueDatenbank = await import('../datenbank');
+	await neueDatenbank.datenbankStarten(kopie);
+	const beenden = () => {
+		neueDatenbank.datenbank().close();
+		rmSync(ordner, { recursive: true });
+	};
+	return { theke: await import('./index'), beenden };
+}
+
+async function bestellterFlatWhite() {
+	const { bohneId } = offeneBohne();
+	rezeptAn('G', bohneId, { getraenk: 'flat-white' }).stellen(20);
+	await getippt(bohneId);
+	const eigenes = await aufDerMaschine();
+	return { bohneId, eigenesId: eigenes?.id ?? '' };
+}
+
+test('ein Shot zur aktiven Bestellung zählt genau einmal, mit den Angaben vom Beginn', async () => {
+	const { bohneId, packungId } = offeneBohne();
+	const giang = rezeptAn('G', bohneId, { getraenk: 'flat-white' });
+	giang.stellen(20);
+	giang.shot(28, { ertrag: 36.2, kurve: KURVE });
+	const { beste } = giang.stand();
+	await getippt(bohneId);
+	expect(stand(sekunden(61)).shot).toBeNull();
+
+	const angaben = angabenVerlangen(beginnen('einmal'));
+	expect(angaben).toEqual({
+		bestellungId: 2,
+		person: { kuerzel: 'G', name: 'Giang', figur: null },
+		getraenk: 'flat-white',
+		rezeptversionId: beste.id,
+		packungId,
+		mahlgrad: 20,
+		dosis: 18,
+		ertrag: 32.4,
+		druckverlauf: beste.druckverlauf,
+		vergleich: { kurve: KURVE, ertrag: 36.2 }
+	});
+	expect(stand(sekunden(72))).toMatchObject({ dran: { id: 2 }, shot: { giltNoch: 110_000 } });
+	expect(beginnen('einmal', sekunden(92))).toEqual({ ergebnis: 'laeuft', angaben });
+
+	const antworten = await imZeitraffer(
+		Promise.all([fertigwerden('einmal', angaben), fertigwerden('einmal', angaben)])
+	);
+	expect(antworten.map(({ ergebnis }) => ergebnis)).toEqual(['gespeichert', 'schon-da']);
+	expect(antworten[0].stand).toMatchObject({ dran: null, shot: null });
+	expect(verlauf()).toHaveLength(2);
+	expect(shot('einmal')).toMatchObject({
+		bestellungId: 2,
+		rezeptversionId: beste.id,
+		packungId,
+		zeitpunkt: sekunden(60),
+		mahlgrad: 20,
+		dosis: 18,
+		ertrag: 32.4,
+		laufzeit: 27.9,
+		sekundenDisplay: null,
+		werteVon: 'waage',
+		quelle: 'app',
+		kurve: KURVE
+	});
+});
+
+test('solange ein Shot läuft, bestellt und überträgt niemand, höchstens 2 Minuten ohne Meldung', async () => {
+	const { bohneId } = offeneBohne();
+	const gesperrt = async (jetzt: Date) => {
+		const bisher = fellow.anfragen.length;
+		const bestellungen = JSON.stringify(ueberblick(jetzt));
+		for (const kuerzel of ['G', 'H']) {
+			const antwort = await getippt(bohneId, { kuerzel, getraenk: 'latte', jetzt });
+			expect(antwort.ergebnis).toBe('shot-laeuft');
+		}
+		expect(fellow.anfragen).toHaveLength(bisher);
+		expect(JSON.stringify(ueberblick(jetzt))).toBe(bestellungen);
+	};
+	const ohneBestellung = { ergebnis: 'ohne-bestellung' };
+
+	expect(beginnen('ohne-tipp')).toEqual(ohneBestellung);
+	await gesperrt(sekunden(62 + 119));
+	expect(stand(sekunden(62 + 120)).shot).toBeNull();
+	expect(beginnen('ohne-tipp', sekunden(200))).toEqual(ohneBestellung);
+	await gesperrt(sekunden(200 + 119));
+	expect(shotAbbrechen({ shotId: 'ohne-tipp', jetzt: sekunden(210) }).shot).toBeNull();
+	expect(beginnen('ohne-tipp', sekunden(211))).toEqual({ ergebnis: 'beendet' });
+	expect(stand(sekunden(211)).shot).toBeNull();
+
+	const tipp = tippen(bohneId, { jetzt: sekunden(220) });
+	expect(beginnen('im-uebertragen', sekunden(223))).toEqual(ohneBestellung);
+	expect(await imZeitraffer(tipp)).toMatchObject({ ergebnis: 'aktiv' });
+	await gesperrt(sekunden(224));
+	expect(beginnen('nachher-getippt', sekunden(225), 6000)).toEqual(ohneBestellung);
+	expect(beginnen('im-uebertragen', sekunden(226))).toEqual({ ergebnis: 'beendet' });
+	shotAbbrechen({ shotId: 'nachher-getippt', jetzt: sekunden(226) });
+
+	fellow.steuern({ schalter: 'nicht-erreichbar', an: true });
+	await getippt(bohneId, { getraenk: 'latte', jetzt: sekunden(230) });
+	fellow.steuern({ schalter: 'nicht-erreichbar', an: false });
+	expect(beginnen('gescheitert', sekunden(250))).toEqual(ohneBestellung);
+	await gesperrt(sekunden(251));
+	shotAbbrechen({ shotId: 'gescheitert', jetzt: sekunden(252) });
+
+	expect(await getippt(bohneId, { jetzt: sekunden(260) })).toMatchObject({ ergebnis: 'aktiv' });
+	const { theke: neue, beenden } = await neuGestartet();
+	const nachNeustart = { shotId: 'nach-neustart', tropfenVor: 2000, jetzt: sekunden(290) };
+	expect(neue.shotBegonnen(nachNeustart)).toEqual(ohneBestellung);
+	expect(neue.stand(sekunden(290)).shot).toEqual({ giltNoch: 120_000 });
+	expect(
+		await neue.antippen({ kuerzel: 'G', getraenk: 'latte', bohneId, jetzt: sekunden(291) })
+	).toMatchObject({ ergebnis: 'shot-laeuft' });
+	beenden();
+});
+
+test('steht ein fremdes Profil auf der Maschine, zählt der Shot erst nach einer zweiten Frage nicht', async () => {
+	const { bohneId, eigenesId } = await bestellterFlatWhite();
+	const andere = await getippt(bohneId, { getraenk: 'latte', jetzt: sekunden(10) });
+	expect(andere).toMatchObject({ ergebnis: 'aktiv' });
+	const gelesen = () => fellow.anfragen.filter(({ pfad }) => pfad.endsWith('/profiles')).length;
+
+	fellow.amDisplayWechseln(eigenesId);
+	await vorspulen(3500);
+	const vorher = gelesen();
+	const angaben = angabenVerlangen(beginnen('fremd'));
+	const pruefung = profilpruefung({ shotId: 'fremd' });
+	await vorspulen(4900);
+	expect(gelesen()).toBe(vorher + 1);
+	expect(stand(sekunden(67)).dran).toMatchObject({ getraenk: 'latte' });
+	const fremd = { ergebnis: 'fremd', grund: 'anderes-profil', name: 'G Flat White' };
+	expect(await imZeitraffer(pruefung)).toEqual(fremd);
+	expect(gelesen()).toBe(vorher + 2);
+	expect(stand(sekunden(70))).toMatchObject({ dran: null, shot: { giltNoch: 112_000 } });
+	const waehrenddessen = await getippt(bohneId, { jetzt: sekunden(70) });
+	expect(waehrenddessen).toMatchObject({ ergebnis: 'shot-laeuft' });
+	expect(await imZeitraffer(fertigwerden('fremd', angaben))).toMatchObject({
+		...fremd,
+		stand: { dran: null, shot: null }
+	});
+	expect(verlauf()).toEqual([]);
+
+	expect(await getippt(bohneId, { jetzt: sekunden(200) })).toMatchObject({ ergebnis: 'aktiv' });
+	const profile = await maschine.profile();
+	const latte = profile.find(({ title }) => title === 'G Latte')?.id ?? '';
+	fellow.amDisplayWechseln(latte);
+	await vorspulen(3500);
+	const zweite = angabenVerlangen(beginnen('zurueckgewechselt', sekunden(230)));
+	fellow.amDisplayWechseln(eigenesId);
+	const gespeichert = await imZeitraffer(fertigwerden('zurueckgewechselt', zweite, sekunden(270)));
+	expect(gespeichert).toMatchObject({ ergebnis: 'gespeichert' });
+});
+
+test('ohne Antwort von Fellow gilt die erste Auskunft, und ein Abbruch lässt die Bestellung stehen', async () => {
+	const { bohneId, eigenesId } = await bestellterFlatWhite();
+	const stoeren = (an: boolean) => fellow.steuern({ schalter: 'login-ungueltig', an });
+	const fremdes = await maschine.anlegen({ title: 'G Flat White' });
+	const anfrageNach = async (shotId: string, jetzt: Date) => {
+		const angaben = angabenVerlangen(beginnen(shotId, jetzt));
+		const ende = fertigwerden(shotId, angaben, new Date(jetzt.getTime() + 30_000));
+		await vorspulen(2000);
+		return ende;
+	};
+
+	stoeren(true);
+	const ungeprueft = await imZeitraffer(anfrageNach('ohne-auskunft', sekunden(62)));
+	expect(ungeprueft).toMatchObject({ ergebnis: 'gespeichert', stand: { dran: null } });
+	stoeren(false);
+
+	await getippt(bohneId, { jetzt: sekunden(200) });
+	fellow.amDisplayWechseln(fremdes);
+	await vorspulen(3500);
+	beginnen('abgebrochen', sekunden(262));
+	const pruefung = profilpruefung({ shotId: 'abgebrochen' });
+	const aktive = { dran: { getraenk: 'flat-white', uebertragung: 'aktiv' }, shot: null };
+	expect(shotAbbrechen({ shotId: 'abgebrochen', jetzt: sekunden(264) })).toMatchObject(aktive);
+	const gleichnamiges = { ergebnis: 'fremd', grund: 'anderes-profil', name: 'G Flat White' };
+	expect(await imZeitraffer(pruefung)).toEqual(gleichnamiges);
+	expect(stand(sekunden(272))).toMatchObject(aktive);
+
+	const ohneZweite = anfrageNach('eine-auskunft', sekunden(280));
+	await vorspulen(2000);
+	stoeren(true);
+	expect(await imZeitraffer(ohneZweite)).toMatchObject({ ...gleichnamiges, stand: { dran: null } });
+	stoeren(false);
+	expect(verlauf()).toHaveLength(1);
+
+	await getippt(bohneId, { jetzt: sekunden(400) });
+	rezeptAn('G', bohneId, { getraenk: 'flat-white' });
+	datenbank()
+		.prepare('UPDATE fellow_profil SET rezeptversion_id = ? WHERE fellow_id = ?')
+		.run(rezeptLesen('G', bohneId, 'flat-white').beste.id, eigenesId);
+	beginnen('andere-version', sekunden(430));
+	expect(await imZeitraffer(profilpruefung({ shotId: 'andere-version' }))).toEqual({
+		ergebnis: 'fremd',
+		grund: 'andere-version'
+	});
+	shotAbbrechen({ shotId: 'andere-version', jetzt: sekunden(440) });
+});
+
+test('was während des Shots gelöscht, geleert oder neu gestartet wird, wirft nichts um', async () => {
+	const { bohneId } = await bestellterFlatWhite();
+	const geloescht = angabenVerlangen(beginnen('geloescht'));
+	await imZeitraffer(profilpruefung({ shotId: 'geloescht' }));
+	loeschen({ bohneId });
+	const verworfen = await imZeitraffer(fertigwerden('geloescht', geloescht));
+	expect(verworfen).toMatchObject({ ergebnis: 'verworfen', stand: { dran: null, shot: null } });
+
+	const zweite = await bestellterFlatWhite();
+	fellow.amDisplayWechseln('werk-1');
+	await vorspulen(3500);
+	beginnen('dazwischen-geloescht');
+	await vorspulen(2000);
+	loeschen({ bohneId: zweite.bohneId });
+	expect(await imZeitraffer(profilpruefung({ shotId: 'dazwischen-geloescht' }))).toMatchObject({
+		ergebnis: 'fremd'
+	});
+	shotAbbrechen({ shotId: 'dazwischen-geloescht', jetzt: sekunden(80) });
+
+	const { bohneId: dritte, packungId } = offeneBohne();
+	expect(await getippt(dritte)).toMatchObject({ ergebnis: 'aktiv' });
+	expect(beginnen('ohne-mahlgrad')).toEqual({ ergebnis: 'ohne-mahlgrad' });
+	shotAbbrechen({ shotId: 'ohne-mahlgrad', jetzt: sekunden(80) });
+	rezeptAn('G', dritte, { getraenk: 'flat-white' }).stellen(20);
+	await getippt(dritte, { jetzt: sekunden(100) });
+	packungLeer({ packungId, jetzt: sekunden(110) });
+	const nachAblauf = um(31);
+	const angaben = angabenVerlangen(beginnen('geleert', um(29)));
+	expect(stand(nachAblauf).dran).toBeNull();
+	expect(await imZeitraffer(fertigwerden('geleert', angaben, nachAblauf))).toMatchObject({
+		ergebnis: 'gespeichert'
+	});
+	expect(shot('geleert')).toMatchObject({ mahlgrad: 20, bestellungId: angaben.bestellungId });
+
+	await bestellterFlatWhite();
+	const vorNeustart = angabenVerlangen(beginnen('vor-neustart'));
+	const { theke: neue, beenden } = await neuGestartet();
+	const { bestellungId, rezeptversionId, packungId: vierterPackung, mahlgrad, dosis } = vorNeustart;
+	expect(
+		await neue.shotFertig({
+			...MESSUNG,
+			bestellungId,
+			rezeptversionId,
+			packungId: vierterPackung,
+			mahlgrad,
+			dosis,
+			shotId: 'vor-neustart',
+			jetzt: sekunden(92)
+		})
+	).toMatchObject({ ergebnis: 'gespeichert' });
+	beenden();
+	shotAbbrechen({ shotId: 'vor-neustart', jetzt: sekunden(92) });
 });

@@ -1,17 +1,14 @@
 import { freiIn, rezeptversion, ueberblick, type Bestellung } from '../rezeptbuch';
 import { bohnenname, offeneBohnen } from './bohnen';
+import { laufenderShot } from './laufenderShot';
 import { letzteBohneId, letztesGetraenk } from './letzte';
+import { mahlgradLesen } from './mahlgrad';
 import { startquelle } from './startquelle';
 import { uebertragungVon } from './uebertragung';
 
 export type { OffeneBohne } from './bohnen';
 export type Stand = ReturnType<typeof stand>;
 export type Dran = NonNullable<Stand['dran']>;
-
-type Mahlgradangabe =
-	| { art: 'eingetragen'; wert: number }
-	| { art: 'vorschlag'; wert: number }
-	| { art: 'packung-leer' | 'fehlt' };
 
 export function stand(jetzt: Date) {
 	const offene = offeneBohnen();
@@ -21,13 +18,18 @@ export function stand(jetzt: Date) {
 		letzteBohneId: letzteBohneId(person.kuerzel, offene)
 	}));
 	const aktive = aktiveBestellung(jetzt);
-	return { personen, offeneBohnen: offene, dran: aktive && dranLesen(aktive, jetzt) };
+	return {
+		personen,
+		offeneBohnen: offene,
+		dran: aktive && dranLesen(aktive, jetzt),
+		shot: laufenderShot(jetzt)
+	};
 }
 
-export function aktiveBestellung(jetzt: Date): (Bestellung & { name: string }) | null {
-	for (const { name, bestellungen } of ueberblick(jetzt)) {
+export function aktiveBestellung(jetzt: Date) {
+	for (const { name, figur, bestellungen } of ueberblick(jetzt)) {
 		const aktive = bestellungen.find(({ zustand }) => zustand === 'aktiv');
-		if (aktive) return { ...aktive, name };
+		if (aktive) return { ...aktive, name, figur };
 	}
 	return null;
 }
@@ -52,14 +54,4 @@ function dranLesen(aktive: Bestellung & { name: string }, jetzt: Date) {
 		temperatur,
 		startquelle: startquelle(bestellte, jetzt)
 	};
-}
-
-function mahlgradLesen(
-	{ packungId }: Bestellung,
-	{ packung }: NonNullable<ReturnType<typeof rezeptversion>>
-): Mahlgradangabe {
-	if (packung?.id !== packungId) return { art: 'packung-leer' };
-	const { letzteAenderung, ersterMahlgrad } = packung;
-	if (letzteAenderung) return { art: 'eingetragen', wert: letzteAenderung.auf };
-	return ersterMahlgrad ? { art: 'vorschlag', wert: ersterMahlgrad.mahlgrad } : { art: 'fehlt' };
 }

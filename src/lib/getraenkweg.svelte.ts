@@ -14,13 +14,16 @@ type Tipp = { kuerzel: string; getraenk: Getraenk; bohneId: number; uebernehmen?
 type Antwort = Tippergebnis | { ergebnis: 'keine-antwort' };
 type Besetzt = Extract<Tippergebnis, { ergebnis: 'besetzt' }>;
 type Stand =
-	| { status: 'ruht'; meldung?: string }
+	| { status: 'ruht'; meldung?: string; nurBeimShot?: true }
 	| { status: 'laeuft'; tipp: Tipp; naechster?: Tipp }
 	| { status: 'fragt'; tipp: Tipp; bestellung: Besetzt['bestellung'] };
 
 export const KEINE_ANTWORT = 'Keine Antwort. Versuch es noch einmal.';
 
-const MELDUNGEN: Record<Exclude<Antwort['ergebnis'], 'besetzt' | 'aktiv' | 'abgeloest'>, string> = {
+const MELDUNGEN: Record<
+	Exclude<Antwort['ergebnis'], 'besetzt' | 'aktiv' | 'abgeloest' | 'shot-laeuft'>,
+	string
+> = {
 	'nicht-erreichbar': 'Maschine nicht erreichbar. Tipp dein Getränk noch einmal an.',
 	'login-ungueltig': 'Fellow-Login gilt nicht mehr, Giang muss es erneuern.',
 	'keine-fellow': 'Die App spricht mit keiner Fellow.',
@@ -80,6 +83,8 @@ function ausgang(antwort: Antwort, tipp: Tipp, dran: Dran | null): Stand {
 			const andere = dran && dran.kuerzel !== tipp.kuerzel;
 			return { status: 'ruht', meldung: andere ? `${dran.name} hat übernommen.` : undefined };
 		}
+		case 'shot-laeuft':
+			return { status: 'ruht', meldung: 'Shot läuft, danach bist du dran.', nurBeimShot: true };
 		default:
 			return { status: 'ruht', meldung: MELDUNGEN[antwort.ergebnis] };
 	}

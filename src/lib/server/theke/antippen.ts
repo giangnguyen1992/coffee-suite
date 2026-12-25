@@ -1,12 +1,15 @@
 import { aufspielen, type Aufspielergebnis } from '../maschine';
 import { bestellen, rezeptversion, type Bestellung, type Getraenk } from '../rezeptbuch';
 import { bohnenname, offeneBohnen } from './bohnen';
+import { laufenderShot } from './laufenderShot';
 import { aktiveBestellung, stand, type Stand } from './stand';
 import { istDieselbe, uebertragungBeenden, uebertragungBeginnen } from './uebertragung';
 
 export type Tippergebnis =
 	| { ergebnis: 'besetzt'; bestellung: Bestellung }
-	| { ergebnis: Aufspielergebnis['ergebnis'] | 'keine-offene-packung' | 'abgeloest' };
+	| {
+			ergebnis: Aufspielergebnis['ergebnis'] | 'keine-offene-packung' | 'abgeloest' | 'shot-laeuft';
+	  };
 
 type Tipp = {
 	kuerzel: string;
@@ -23,6 +26,7 @@ export async function antippen(tipp: Tipp): Promise<Tippergebnis & { stand: Stan
 
 async function bestellenUndAufspielen({ uebernehmen, ...tipp }: Tipp): Promise<Tippergebnis> {
 	const { kuerzel, getraenk, bohneId, jetzt } = tipp;
+	if (laufenderShot(jetzt)) return { ergebnis: 'shot-laeuft' };
 	const bohne = offeneBohnen().find(({ id }) => id === bohneId);
 	if (!bohne) return { ergebnis: 'keine-offene-packung' };
 	const gibtAb = aktiveBestellung(jetzt)?.id === uebernehmen;
