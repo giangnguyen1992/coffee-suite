@@ -16,6 +16,14 @@ enden() {
 	exit 1
 }
 
+umgebung_pruefen() {
+	local kaputte
+	[[ -r betrieb/.env ]] || enden 'betrieb/.env fehlt oder ist nicht lesbar. Nichts geändert.'
+	kaputte=$(LC_ALL=C awk '!/^([A-Za-z_][A-Za-z0-9_]*=|$)/ { print NR }' betrieb/.env)
+	[[ ! $kaputte ]] ||
+		enden "In betrieb/.env haben diese Zeilen nicht die Form NAME=Wert: ${kaputte//$'\n'/, }. Nichts geändert."
+}
+
 laufender_commit() {
 	git rev-parse --quiet --verify "$LAEUFT" || true
 }

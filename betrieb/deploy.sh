@@ -3,6 +3,7 @@ set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/server.sh"
 
 [[ $# -eq 1 && $1 =~ ^[0-9a-f]{40}$ ]] || enden 'Aufruf: deploy.sh <Commit mit 40 Zeichen>'
+umgebung_pruefen
 neu=$1
 alt=$(laufender_commit)
 kopie=

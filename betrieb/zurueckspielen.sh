@@ -8,6 +8,7 @@ version=$(laufender_commit)
 sicherung=
 eingespielt=
 [[ $version ]] || enden 'Hier wurde noch nichts deployt, also gibt es keine Kopien.'
+umgebung_pruefen
 
 tauschen() {
 	sagen 'Halte die App an und sichere den jetzigen Stand.' &&
