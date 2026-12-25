@@ -8,8 +8,9 @@ export type Startquelle =
 type Bestellte = NonNullable<ReturnType<typeof rezeptversion>>;
 
 export function startquelle(bestellte: Bestellte, jetzt: Date): Startquelle | null {
-	if (bestellte.nummer !== 1 || hatGueltigenShot(bestellte)) return null;
-	const { herkunft, startRezeptversionId } = rezept(bestellte, jetzt) ?? {};
+	if (bestellte.nummer !== 1) return null;
+	const { herkunft, startRezeptversionId, vergleichsShot } = rezept(bestellte, jetzt) ?? {};
+	if (vergleichsShot || hatGueltigenShot(bestellte)) return null;
 	const vorlage = startRezeptversionId ? rezeptversion(startRezeptversionId) : null;
 	switch (herkunft) {
 		case 'eigenes-milchgetraenk':
