@@ -435,7 +435,7 @@ test('solange ein Shot läuft, bestellt und überträgt niemand, höchstens 2 Mi
 
 	const tipp = tippen(bohneId, { jetzt: sekunden(220) });
 	expect(beginnen('im-uebertragen', sekunden(223))).toEqual(ohneBestellung);
-	expect(await imZeitraffer(tipp)).toMatchObject({ ergebnis: 'aktiv' });
+	expect(await imZeitraffer(tipp)).toMatchObject({ ergebnis: 'shot-laeuft' });
 	await gesperrt(sekunden(224));
 	expect(beginnen('nachher-getippt', sekunden(225), 6000)).toEqual(ohneBestellung);
 	expect(beginnen('im-uebertragen', sekunden(226))).toEqual({ ergebnis: 'beendet' });

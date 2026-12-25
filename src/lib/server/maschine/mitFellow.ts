@@ -1,6 +1,6 @@
 import { einmalMelden } from '../meldung';
 import { fellowZugangLesen } from '../umgebung';
-import { fellowVerbinden, type Fellow, type Sitzungsspeicher } from './fellow';
+import { fellowVerbinden, type Fellow, type Schreibwache, type Sitzungsspeicher } from './fellow';
 import { FellowFehler } from './fellowFehler';
 import { mitFrist } from './frist';
 
@@ -12,13 +12,14 @@ const speicherJeHost = new Map<string, Sitzungsspeicher>();
 
 export async function mitFellow<Ergebnis>(
 	host: string,
-	arbeit: (fellow: Fellow) => Promise<Ergebnis>
+	arbeit: (fellow: Fellow) => Promise<Ergebnis>,
+	schreibwache?: Schreibwache
 ): Promise<Ergebnis | Fellowproblem> {
 	const zugang = fellowZugangLesen();
 	const speicher = speicherVon(host);
 	try {
 		return await mitFrist(GEDULD, async (signal) =>
-			arbeit(await fellowVerbinden({ host, zugang, speicher, signal }))
+			arbeit(await fellowVerbinden({ host, zugang, speicher, signal, schreibwache }))
 		);
 	} catch (fehler) {
 		if (!(fehler instanceof FellowFehler)) throw fehler;

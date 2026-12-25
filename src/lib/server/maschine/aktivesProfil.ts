@@ -3,6 +3,7 @@ import { fellowAdresseLesen } from '../umgebung';
 import type { Stand } from './fellow';
 import { gemerktesProfilLesen } from './gemerkt';
 import { mitFellow, type Fellowproblem } from './mitFellow';
+import { nachgeholteMerken } from './nachholen';
 import { profilname } from './profil';
 
 export type AktivesProfil =
@@ -24,7 +25,9 @@ export async function aktivesProfil(): Promise<AktivesProfil> {
 	return mitFellow(host, async (fellow) => einordnen(await fellow.lesen()));
 }
 
-function einordnen({ aktiveId, profile }: Stand): AktivesProfil {
+function einordnen(stand: Stand): AktivesProfil {
+	nachgeholteMerken(stand);
+	const { aktiveId, profile } = stand;
 	const eigenes = aktiveId === null ? null : gemerktesProfilLesen(aktiveId);
 	if (eigenes) {
 		return { ergebnis: 'eigenes', name: profilname(eigenes.kuerzel, eigenes.getraenk), ...eigenes };

@@ -40,20 +40,30 @@ export interface Sitzungsspeicher {
 	sitzung?: FellowSession;
 }
 
+export interface Schreibwache {
+	vorher(): void;
+	abgelehnt(): void;
+}
+
+const OHNE_WACHE: Schreibwache = { vorher: ueberlesen, abgelehnt: ueberlesen };
+
 export type Fellow = Awaited<ReturnType<typeof fellowVerbinden>>;
 
 export async function fellowVerbinden({
 	host,
 	zugang,
 	speicher,
-	signal
+	signal,
+	schreibwache = OHNE_WACHE
 }: {
 	host: string;
 	zugang: Zugang;
 	speicher: Sitzungsspeicher;
 	signal: AbortSignal;
+	schreibwache?: Schreibwache;
 }) {
 	const client = createFellowClient({ userAgent: USER_AGENT, host, fetch: holen });
+	const schreibclient = createFellowClient({ userAgent: USER_AGENT, host, fetch: schreiben });
 	const anmeldeclient = createFellowClient({ userAgent: USER_AGENT, host, fetch: einmalAnmelden });
 	const geheimnisse = new Set([zugang.email, zugang.passwort]);
 	let sitzung: FellowSession | undefined;
@@ -79,6 +89,13 @@ export async function fellowVerbinden({
 				throw new FellowFehler('stoerung', 'Keine Antwort von Fellow');
 			}
 		});
+	}
+
+	async function schreiben(...anfrage: Parameters<typeof holen>): Promise<Response> {
+		schreibwache.vorher();
+		const antwort = await holen(...anfrage);
+		if (lehntKlarAb(antwort.status)) schreibwache.abgelehnt();
+		return antwort;
 	}
 
 	async function einmalAnmelden(...anfrage: Parameters<typeof holen>): Promise<Response> {
@@ -169,8 +186,9 @@ export async function fellowVerbinden({
 		auswerten: (antwort: Response) => Ergebnis | Promise<Ergebnis>,
 		inhalt?: object
 	): Promise<Ergebnis> {
+		const senden = methode === 'GET' ? holen : schreiben;
 		return mitSitzung(async ({ accessToken }) => {
-			const antwort = await holen(`${host}${geraetepfad}${pfad}`, {
+			const antwort = await senden(`${host}${geraetepfad}${pfad}`, {
 				method: methode,
 				headers: {
 					'Content-Type': 'application/json',
@@ -214,13 +232,13 @@ export async function fellowVerbinden({
 		anlegen(soll: Sollprofil, settingsVersion: number): Promise<string> {
 			return mitSitzung(async (aktuelle) => {
 				const inhalt = { ...soll, settingsVersion };
-				const angelegt = await client.createProfile(aktuelle, geraetId, inhalt);
+				const angelegt = await schreibclient.createProfile(aktuelle, geraetId, inhalt);
 				return z.object({ id: z.string().min(1) }).parse(angelegt).id;
 			});
 		},
 		async aendern(id: string, soll: Sollprofil, settingsVersion: number): Promise<void> {
 			await mitSitzung((aktuelle) =>
-				client.updateProfile(aktuelle, geraetId, id, { ...soll, settingsVersion })
+				schreibclient.updateProfile(aktuelle, geraetId, id, { ...soll, settingsVersion })
 			);
 		},
 		async umschalten(profileId: string, settingsVersion: number): Promise<void> {

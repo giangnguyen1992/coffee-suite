@@ -1,12 +1,15 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
 import { getraenkSchema, type Getraenk } from '../rezeptbuch';
+import { schreibenErledigt } from './offeneSchreiben';
 
 const gemerktesProfil = z.object({
 	kuerzel: z.string(),
 	getraenk: getraenkSchema,
 	rezeptversionId: z.number().nullable()
 });
+
+const aufgespieltes = z.object({ fellowId: z.string(), rezeptversionId: z.number().nullable() });
 
 interface Platz {
 	personId: number;
@@ -40,6 +43,17 @@ export function gemerktesProfilLesen(fellowId: string) {
 	return zeile === undefined ? null : gemerktesProfil.parse(zeile);
 }
 
+export function aufgespieltesLesen(kuerzel: string, getraenk: Getraenk) {
+	const zeile = datenbank()
+		.prepare(
+			`SELECT fellow_id AS fellowId, rezeptversion_id AS rezeptversionId
+			FROM fellow_profil JOIN person ON person.id = person_id
+			WHERE kuerzel = ? AND getraenk = ?`
+		)
+		.get(kuerzel, getraenk);
+	return zeile === undefined ? null : aufgespieltes.parse(zeile);
+}
+
 export function antippenMerken({ personId, getraenk }: Platz, jetzt: Date): void {
 	datenbank()
 		.prepare('UPDATE fellow_profil SET angetippt_am = ? WHERE person_id = ? AND getraenk = ?')
@@ -63,10 +77,15 @@ export function gemerkteIdsLesen(): string[] {
 
 export function profilVergessen(fellowId: string): void {
 	datenbank().prepare('DELETE FROM fellow_profil WHERE fellow_id = ?').run(fellowId);
+	schreibenErledigt(fellowId);
 }
 
 export function rezeptversionMerken(fellowId: string, rezeptversionId: number): void {
 	datenbank()
-		.prepare('UPDATE fellow_profil SET rezeptversion_id = ? WHERE fellow_id = ?')
+		.prepare(
+			`UPDATE fellow_profil SET rezeptversion_id = (SELECT id FROM rezeptversion WHERE id = ?)
+			WHERE fellow_id = ?`
+		)
 		.run(rezeptversionId, fellowId);
+	schreibenErledigt(fellowId);
 }

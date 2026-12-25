@@ -42,8 +42,9 @@ async function bestellenUndAufspielen({ uebernehmen, ...tipp }: Tipp): Promise<T
 	uebertragungBeginnen(bestellung);
 	try {
 		const eingabe = { kuerzel, getraenk, bohne: bohne.name, rezeptversion: bestellte, jetzt };
-		const { ergebnis } = await aufspielen(eingabe);
-		uebertragungBeenden(bestellung, ergebnis);
+		const laeuftShot = () => laufenderShot(jetzt) !== null;
+		const { ergebnis } = await aufspielen({ ...eingabe, laeuftShot });
+		uebertragungBeenden(bestellung, ergebnis === 'shot-laeuft' ? 'ungewiss' : ergebnis);
 		if (ergebnis === 'aktiv') pruefungAufheben(bestellung);
 		if (bohnenname(bohneId) === null) return { ergebnis: 'keine-offene-packung' };
 		const aktive = aktiveBestellung(jetzt);

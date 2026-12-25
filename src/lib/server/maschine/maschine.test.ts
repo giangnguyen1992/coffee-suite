@@ -93,7 +93,8 @@ function eingabe(bohneId: number, kuerzel: string, getraenk: Getraenk, bohne: st
 		neueBeste(beste.id, { ...werte, abstand: 0 });
 		return eingabe(bohneId, kuerzel, getraenk, bohne);
 	};
-	return { kuerzel, getraenk, bohne, rezeptversion: beste, jetzt: JETZT, naechste };
+	const laeuftShot = () => false;
+	return { kuerzel, getraenk, bohne, rezeptversion: beste, jetzt: JETZT, laeuftShot, naechste };
 }
 
 const NICHT_ERREICHBAR = { ergebnis: 'nicht-erreichbar' };
