@@ -1,4 +1,5 @@
 IMAGE=${BOHNZO_IMAGE:-ghcr.io/giangnguyen1992/bohnzo}
+CONTAINER=${BOHNZO_NAME:-bohnzo}-app
 LAEUFT=refs/bohnzo/laeuft
 FRIST=60
 
@@ -33,7 +34,13 @@ kopien() {
 }
 
 starten() {
-	compose "$1" up --detach --wait --wait-timeout "$FRIST"
+	local hochgefahren= zustand
+	compose "$1" up --detach --wait --wait-timeout "$FRIST" && hochgefahren=ja
+	zustand=$(docker inspect --format '{{.State.Status}}, {{.State.Health.Status}}' "$CONTAINER") ||
+		zustand='nicht zu finden'
+	[[ ! $hochgefahren || $zustand != 'running, healthy' ]] || return 0
+	sagen "Der Start ist gescheitert. Zustand des Containers $CONTAINER: $zustand."
+	return 1
 }
 
 anhalten() {
