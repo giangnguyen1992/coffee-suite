@@ -63,16 +63,24 @@ async function zeitpunkt(page: Page, marke: 'getippt' | 'gezeigt'): Promise<numb
 	}, marke);
 }
 
-export async function bildabstaende(page: Page, waehrend: () => Promise<void>): Promise<number[]> {
-	const zeiten = await page.evaluateHandle(() => {
+export async function bildabstaende(
+	page: Page,
+	waehrend: () => Promise<void>,
+	nurWennBewegt?: string
+): Promise<number[]> {
+	const zeiten = await page.evaluateHandle((bewegtes) => {
+		const teil = bewegtes ? document.querySelector<HTMLElement>(bewegtes) : null;
 		const gesammelt: number[] = [];
+		let vorige: string | undefined;
 		const merken = (zeit: number) => {
-			gesammelt.push(zeit);
+			const lage = teil?.style.transform;
+			if (!teil || lage !== vorige) gesammelt.push(zeit);
+			vorige = lage;
 			requestAnimationFrame(merken);
 		};
 		requestAnimationFrame(merken);
 		return gesammelt;
-	});
+	}, nurWennBewegt);
 	await waehrend();
 	return abstaende(await zeiten.jsonValue());
 }

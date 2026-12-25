@@ -16,7 +16,7 @@ pnpm test:e2e                                         # im Browser testen, mit e
 pnpm build                                            # bauen, nach build/
 pnpm start                                            # das gebaute Ergebnis starten, auf http://localhost:3000
 pnpm abgleich                                         # prüfen, ob die simulierte Fellow tut, was der Abgleich erwartet
-pnpm messen                                           # die vier Grenzwerte messen, dauert eine Minute
+pnpm messen                                           # die vier Grenzwerte messen, dauert einige Minuten
 pnpm umrisse                                          # die Umrisse der Länder neu zeichnen, aus Natural Earth
 ```
 
@@ -50,7 +50,7 @@ Vor dem ersten Mal prüfst du, ob in `~/Desktop/fellow-test/.env` die Namen `FEL
 
 ## Messen
 
-`pnpm messen` baut die App mit Testpult nach `.svelte-kit/messen` und misst sie in Google Chrome, mit sechsfach gedrosseltem Prozessor und eigener Datenbank. Ein gerissener Grenzwert endet mit Exit-Code 1. Neue Seiten ergänzen ihren Messpunkt in `messen/messpunkte.ts`.
+`pnpm messen` baut die App mit Testpult nach `.svelte-kit/messen` und misst sie in Google Chrome, mit sechsfach gedrosseltem Prozessor, eigener Datenbank und eigener simulierter Fellow. Ein gerissener Grenzwert endet mit Exit-Code 1. Neue Seiten ergänzen ihren Messpunkt in `messen/messpunkte.ts`.
 
 ## Betrieb
 
@@ -62,7 +62,7 @@ Wie man deployt, eine Kopie zurückspielt und den Server einrichtet, steht in [`
 |---|---|---|
 | `PORT` | `pnpm dev` und `pnpm start` | 5173 und 3000 |
 | `PLAYWRIGHT_PORT` | den Server, den `pnpm test:e2e` startet, seine simulierte Fellow läuft auf dem Port danach | 4173 |
-| `MESSEN_PORT` | den Server, den `pnpm messen` startet | 4373 |
+| `MESSEN_PORT` | den Server, den `pnpm messen` startet, seine simulierte Fellow läuft auf dem Port danach. Gelesen wird sie nur aus der Shell. | 4373 |
 | `DATENBANK_PFAD` | die SQLite-Datei von `pnpm dev` und `pnpm start` | `./daten/bohnzo.sqlite` |
 | `HAUSHALTSPASSWORT` | das Passwort, mit dem man ein Gerät freischaltet, mindestens 12 Zeichen | Pflicht |
 | `COOKIE_SCHLUESSEL` | die Signatur der Cookies, mindestens 32 Zeichen, etwa aus `openssl rand -base64 32` | Pflicht |

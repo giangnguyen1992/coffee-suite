@@ -5,16 +5,30 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PASSWORT, passwortAbsenden } from '../e2e/passwort.ts';
 import { freienPortVerlangen, portLesen } from '../src/lib/server/umgebung.ts';
-import { DURCHGAENGE, GRENZWERTE, type Grenzwert } from './messpunkte.ts';
+import {
+	DURCHGAENGE,
+	GRENZWERTE,
+	STAENDE,
+	VOLLES_REGAL,
+	type Grenzwert,
+	type Stand,
+	type Stelle
+} from './messpunkte.ts';
 
 const DROSSELUNG = 6;
 
 const port = portLesen('MESSEN_PORT', 4373);
 const adresse = `http://localhost:${port}`;
+const fellowHost = `http://localhost:${port + 1}`;
 await freienPortVerlangen(port);
+await freienPortVerlangen(port + 1);
 const browser = await chromium.launch({ channel: 'chrome' });
 
 const ordner = mkdtempSync(join(tmpdir(), 'bohnzo-messen-'));
+const fellow = spawn(process.execPath, ['src/simulierte-fellow/starten.ts'], {
+	stdio: ['ignore', 'ignore', 'inherit'],
+	env: { FELLOW_HOST: fellowHost }
+});
 const server = spawn(process.execPath, ['.svelte-kit/messen'], {
 	stdio: ['ignore', 'ignore', 'inherit'],
 	env: {
@@ -23,21 +37,32 @@ const server = spawn(process.execPath, ['.svelte-kit/messen'], {
 		DATENBANK_PFAD: join(ordner, 'bohnzo.sqlite'),
 		HAUSHALTSPASSWORT: PASSWORT,
 		COOKIE_SCHLUESSEL: 'ein-erfundener-Schluessel-nur-zum-Messen',
-		MCP_SCHLUESSEL: 'ein-erfundener-MCP-Schluessel-nur-zum-Messen'
+		MCP_SCHLUESSEL: 'ein-erfundener-MCP-Schluessel-nur-zum-Messen',
+		FELLOW_HOST: fellowHost,
+		FELLOW_EMAIL: 'erfunden@example.invalid',
+		FELLOW_PASSWORT: 'erfunden'
 	}
 });
 try {
 	await serverAbwarten();
-	const zugang = await regalLaden(browser);
-	for (const grenzwert of GRENZWERTE) {
-		const gemessen: { wert: number; gemessenAn: string }[] = [];
-		for (const { gemessenAn, messen } of grenzwert.stellen) {
-			gemessen.push({ gemessenAn, wert: await mittlererWert(browser, zugang, messen) });
+	const werte = new Map<Stelle, number>();
+	for (const stand of STAENDE) {
+		const zugang = await standLaden(browser, stand);
+		for (const stelle of GRENZWERTE.flatMap(({ stellen }) => stellen)) {
+			if ((stelle.stand ?? VOLLES_REGAL) !== stand) continue;
+			werte.set(stelle, await mittlererWert(browser, zugang, stelle.messen));
 		}
+	}
+	for (const grenzwert of GRENZWERTE) {
+		const gemessen = grenzwert.stellen.map((stelle) => ({
+			gemessenAn: stelle.gemessenAn,
+			wert: werte.get(stelle) ?? NaN
+		}));
 		if (!beurteilen(grenzwert, gemessen)) process.exitCode = 1;
 	}
 } finally {
 	server.kill();
+	fellow.kill();
 	await browser.close();
 	rmSync(ordner, { recursive: true, force: true });
 }
@@ -52,14 +77,14 @@ async function serverAbwarten() {
 	throw new Error('Der Server antwortet nicht');
 }
 
-async function regalLaden(browser: Browser) {
+async function standLaden(browser: Browser, stand: Stand) {
 	const kontext = await browser.newContext({ baseURL: adresse });
 	const page = await kontext.newPage();
 	await page.goto('/testpult');
 	await passwortAbsenden(page);
 	await page.waitForLoadState('networkidle');
-	await page.getByRole('button', { name: 'Volles Regal' }).click();
-	await page.getByText('„Volles Regal“ ist geladen.').waitFor();
+	await page.getByRole('button', { name: stand }).click();
+	await page.getByText(`„${stand}“ ist geladen.`).waitFor();
 	const zugang = await kontext.storageState();
 	await kontext.close();
 	return zugang;
@@ -67,7 +92,7 @@ async function regalLaden(browser: Browser) {
 
 async function mittlererWert(
 	browser: Browser,
-	storageState: Awaited<ReturnType<typeof regalLaden>>,
+	storageState: Awaited<ReturnType<typeof standLaden>>,
 	messen: (page: Page) => Promise<number>
 ) {
 	const werte: number[] = [];

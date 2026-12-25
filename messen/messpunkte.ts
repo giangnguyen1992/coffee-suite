@@ -1,7 +1,16 @@
 import type { Page } from '@playwright/test';
 import { bildabstaende, bildabstaendeSolange, tippen, tippenBisEsWirkt } from './tipp.ts';
 
-type Stelle = { gemessenAn: string; messen: (page: Page) => Promise<number> };
+export const VOLLES_REGAL = 'Volles Regal';
+const NEUE_PACKUNG = 'Neue Packung';
+export const STAENDE = [VOLLES_REGAL, NEUE_PACKUNG] as const;
+export type Stand = (typeof STAENDE)[number];
+
+export type Stelle = {
+	gemessenAn: string;
+	stand?: Stand;
+	messen: (page: Page) => Promise<number>;
+};
 
 export type Grenzwert = {
 	name: string;
@@ -33,6 +42,11 @@ const WELTKARTE = '/bohnen/weltkarte';
 const KARTENTUETE = 'button[data-land]';
 const LANDTAFEL = { selektor: '[aria-labelledby="landtafel-titel"]' };
 const FLUGZEIT = 900;
+
+const SHOT = 'dialog[open]';
+const NADEL = `${SHOT} .nadel`;
+const MEHR_GRAMM = `${SHOT} .regler > div:first-child button:last-child`;
+const EIN_GRAMM_MEHR = { selektor: `${SHOT} .regler p`, text: '37' };
 
 export const GRENZWERTE: Grenzwert[] = [
 	{
@@ -139,6 +153,14 @@ export const GRENZWERTE: Grenzwert[] = [
 					await page.goto(WELTKARTE, { waitUntil: 'networkidle' });
 					return dauer(await tippen(page, KARTENTUETE, LANDTAFEL));
 				}
+			},
+			{
+				gemessenAn: '„+“ auf der Tafel nach dem Shot',
+				stand: NEUE_PACKUNG,
+				async messen(page) {
+					await shotAbspielen(page, 'Zehnmal so schnell');
+					return dauer(await tippen(page, MEHR_GRAMM, EIN_GRAMM_MEHR));
+				}
 			}
 		]
 	},
@@ -148,14 +170,14 @@ export const GRENZWERTE: Grenzwert[] = [
 		einheit: 'Bilder/s',
 		stellen: [
 			{
-				gemessenAn: 'alle Figuren in „Shot läuft“ auf dem Testpult, anstelle des Shots (#64)',
+				gemessenAn: 'laufender Shot mit Geist, gezählt nur Bilder, in denen der Berg wächst',
+				stand: NEUE_PACKUNG,
 				async messen(page) {
-					await page.goto('/testpult', { waitUntil: 'networkidle' });
-					await page.getByRole('button', { name: 'Shot läuft' }).click();
-					const schau = page.locator('.schau');
-					await schau.evaluate((liste) => liste.scrollIntoView({ block: 'center' }));
+					await shotAbspielen(page, 'Echtes Tempo');
+					await page.locator(NADEL).waitFor();
 					await page.waitForTimeout(1000);
-					return bilderProSekunde(await bildabstaende(page, () => page.waitForTimeout(2000)));
+					const waehrend = () => page.waitForTimeout(6000);
+					return bilderProSekunde(await bildabstaende(page, waehrend, NADEL));
 				}
 			},
 			{
@@ -241,6 +263,21 @@ export const GRENZWERTE: Grenzwert[] = [
 
 function dauer({ getippt, gezeigt }: { getippt: number; gezeigt: number }) {
 	return (gezeigt - getippt) / 1000;
+}
+
+async function shotAbspielen(page: Page, tempo: 'Echtes Tempo' | 'Zehnmal so schnell') {
+	await page.goto('/?person=G&getraenk=flat-white', { waitUntil: 'networkidle' });
+	const istAktiv = page.getByRole('heading', { name: 'G Flat White ist aktiv' });
+	if (!(await istAktiv.isVisible())) {
+		await page.getByRole('button', { name: 'Flat White' }).click();
+		await istAktiv.waitFor();
+	}
+	await page.goto('/testpult', { waitUntil: 'networkidle' });
+	await page.getByLabel('Kurve').selectOption('tasse-nur-1-s-ruhig-dann-shot');
+	await page.getByText(tempo).click();
+	await page.getByRole('button', { name: 'Abspielen' }).click();
+	await page.evaluate(() => document.querySelector<HTMLElement>('.ergebnis a')?.click());
+	await page.waitForURL('/');
 }
 
 async function startBisZumUmdrehen(page: Page, adresse: string) {
