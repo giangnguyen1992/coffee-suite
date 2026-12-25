@@ -18,8 +18,8 @@ function commitPruefen(gewuenscht: string): string {
 	if (!gelingt('git', 'merge-base', '--is-ancestor', commit, 'origin/main')) {
 		throw new Error(`${commit} liegt nicht auf main`);
 	}
-	if (!gelingt('git', 'cat-file', '-e', `${commit}:betrieb/deploy.sh`)) {
-		throw new Error(`${commit} ist zu alt zum Deployen, betrieb/deploy.sh gab es da noch nicht`);
+	if (!gelingt('git', 'cat-file', '-e', `${commit}:betrieb/auftrag.sh`)) {
+		throw new Error(`${commit} ist zu alt zum Deployen, betrieb/auftrag.sh gab es da noch nicht`);
 	}
 	const juengster = laeufeLesen(commit).sort((a, b) => b.gestartet.localeCompare(a.gestartet))[0];
 	if (!juengster) throw new Error(`Für ${commit} gibt es noch keinen Lauf der CI`);

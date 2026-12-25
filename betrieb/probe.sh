@@ -111,11 +111,18 @@ variante() {
 			echo 'UPDATE person SET figur = NULL;' >"$naechste"
 			echo 'export const GET = () => new Response(null, { status: 503 });' >"$ordner/src/routes/healthz/+server.ts"
 			;;
-		ohne-image) touch "$ordner/ohne-image" ;;
+		ohne-image | neben) touch "$ordner/$1" ;;
 	esac
 	git -C "$ordner" add --all
 	git -C "$ordner" -c user.name=Probe -c user.email=probe@example.invalid commit --quiet --message "$1"
 	git -C "$ordner" rev-parse HEAD
+}
+
+varianten_auf_main() {
+	local haupt
+	haupt=$(git -C "$ORIGIN" -c user.name=Probe -c user.email=probe@example.invalid commit-tree -m Varianten \
+		-p "$GRUND" -p "$MEHR" -p "$MIGRATION" -p "$ABSTURZ" -p "$STUMM" -p "$OHNE_IMAGE" "$GRUND^{tree}")
+	git -C "$ORIGIN" update-ref refs/heads/main "$haupt"
 }
 
 bauen() {
@@ -142,19 +149,24 @@ server_aufsetzen() {
 	for commit in "$@"; do docker tag "$BAU:$commit" "$BOHNZO_IMAGE:$commit"; done
 }
 
+auftrag() {
+	SSH_ORIGINAL_COMMAND=$1 betrieb/auftrag.sh
+}
+
 deploy() {
-	local skripte
-	skripte=$(mktemp -d "$ORDNER/skripte.XXXX")
-	git -C "$ORIGIN" archive "$1" betrieb | tar -x -C "$skripte"
-	"$skripte/betrieb/deploy.sh" "$1"
+	auftrag "deploy $1"
 }
 
 zurueckspielen() {
-	betrieb/zurueckspielen.sh "$@"
+	auftrag "zurueckspielen${1:+ $1}"
 }
 
 scheitert() {
-	if "$@"; then verstoss "„$*“ meldet Erfolg"; fi
+	local grund=$1 ausgabe
+	shift
+	if ausgabe=$("$@" 2>&1); then verstoss "„$*“ meldet Erfolg: $ausgabe"; fi
+	[[ $ausgabe == *"$grund"* ]] || verstoss "„$*“ scheitert ohne „$grund“: $ausgabe"
+	printf '%s\n' "$ausgabe"
 }
 
 in_app() {
@@ -277,7 +289,7 @@ fall_grenzen() {
 
 fall_reihe() {
 	local vorher ausgabe
-	server_aufsetzen reihe "$GRUND" "$MEHR"
+	server_aufsetzen reihe "$GRUND" "$MEHR" "$NEBEN"
 	deploy "$GRUND"
 	laeuft "$GRUND"
 	gleich 'Das Passwort aus der .env' "$(docker exec "$APP" printenv HAUSHALTSPASSWORT)" "$PASSWORT"
@@ -292,13 +304,16 @@ fall_reihe() {
 	docker image inspect "$BOHNZO_IMAGE:$GRUND" &>/dev/null && verstoss 'Das alte Image liegt noch da'
 
 	vorher=$(start)
-	scheitert deploy "$OHNE_IMAGE"
+	scheitert "${OHNE_IMAGE:0:7} lässt sich nicht holen" deploy "$OHNE_IMAGE"
 	gleich 'Die App nach einem Image, das fehlt' "$(start)" "$vorher"
+	laeuft "$MEHR"
+	scheitert "Den Commit $NEBEN gibt es auf main nicht" deploy "$NEBEN"
+	gleich 'Die App nach einem Commit neben main' "$(start)" "$vorher"
 	laeuft "$MEHR"
 
 	im_volume 'chown -R root kopien'
 	vorher=$(daten)
-	scheitert deploy "$MEHR"
+	scheitert "Kehre zu ${MEHR:0:7} zurück" deploy "$MEHR"
 	laeuft "$MEHR"
 	gleich 'Die Daten nach einer misslungenen Kopie' "$(daten)" "$vorher"
 	im_volume 'chown -R node kopien'
@@ -308,7 +323,7 @@ fall_reihe() {
 	laeuft "$MEHR"
 	[[ $(start) != "$vorher" ]] || verstoss 'Derselbe Commit startet die App nicht neu'
 	docker image inspect "$BOHNZO_IMAGE:$MEHR" >/dev/null || verstoss 'Das Image des laufenden Commits fehlt'
-	echo 'AK17 Deploy mit Migration, ohne Image, mit misslungener Kopie und noch einmal derselbe'
+	echo 'AK17 Deploy mit Migration, ohne Image, neben main, mit misslungener Kopie und noch einmal derselbe'
 }
 
 rueckkehr() {
@@ -317,7 +332,7 @@ rueckkehr() {
 	deploy "$GRUND"
 	figur_waehlen keks
 	vorher=$(daten)
-	scheitert deploy "$2"
+	scheitert "Kehre zu ${GRUND:0:7} zurück" deploy "$2"
 	laeuft "$GRUND"
 	gleich 'Die Daten nach der Rückkehr' "$(daten)" "$vorher"
 	echo "AK17 $3"
@@ -336,10 +351,8 @@ fall_stumm() {
 }
 
 fall_erster() {
-	local ausgabe
 	server_aufsetzen erster "$ABSTURZ"
-	ausgabe=$(scheitert deploy "$ABSTURZ" 2>&1)
-	grep --quiet 'Jetzt läuft nichts' <<<"$ausgabe" || verstoss "Der erste Deploy sagt nicht, dass nichts läuft: $ausgabe"
+	scheitert 'Jetzt läuft nichts' deploy "$ABSTURZ"
 	gleich 'Ob nach dem ersten Deploy etwas läuft' "$(docker inspect --format '{{.State.Running}}' "$APP")" false
 	echo 'AK17 Scheitert der erste Deploy, läuft danach nichts'
 }
@@ -357,7 +370,7 @@ fall_kopien() {
 	liste=$(zurueckspielen)
 	grep --quiet "^$keks .*vor-deploy" <<<"$liste" || verstoss "Die Liste nennt $keks nicht: $liste"
 	gleich 'Die App nach der Liste' "$(start) $(im_volume 'find . -type f | sort')" "$vorher"
-	scheitert zurueckspielen vor-deploy-2020-01-01T00-00-00-000Z.sqlite
+	scheitert 'steht nicht in der Liste' zurueckspielen vor-deploy-2020-01-01T00-00-00-000Z.sqlite
 	gleich 'Die App nach einem unbekannten Namen' "$(start) $(im_volume 'find . -type f | sort')" "$vorher"
 
 	zurueckspielen "$keks"
@@ -389,26 +402,24 @@ fall_stand() {
 	in_app "await db.backup('/app/daten/fremd'); new Database('/app/daten/fremd').pragma('user_version = 999')"
 	im_volume "mkdir -p kopien/bohnzo.sqlite && mv fremd kopien/bohnzo.sqlite/$fremd && rm -f fremd-* && chown -R node kopien"
 	vorher=$(daten)
-	scheitert zurueckspielen "$fremd"
+	scheitert 'Der Stand von eben läuft wieder' zurueckspielen "$fremd"
 	laeuft "$GRUND"
 	gleich 'Die Daten nach einer Kopie, die die App nicht kennt' "$(daten)" "$vorher"
 	echo 'AK18 Startet die App mit der Kopie nicht, kommt der Stand davor zurück'
 }
 
 fall_abbruch() {
-	local aufrufer ausgabe
+	local aufrufer
 	server_aufsetzen abbruch "$GRUND" "$MEHR"
 	deploy "$GRUND"
-	export -f deploy
-	export ORIGIN ORDNER
+	export -f deploy auftrag
 	setsid bash -c "deploy $MEHR" &
 	aufrufer=$!
 	for _ in {1..300}; do
 		[[ $(docker inspect --format '{{.State.Running}}' "$APP") == true ]] || break
 		sleep 0.1
 	done
-	ausgabe=$(scheitert deploy "$GRUND" 2>&1)
-	grep --quiet 'Nichts geändert' <<<"$ausgabe" || verstoss "Der zweite Aufruf lehnt nicht ab: $ausgabe"
+	scheitert 'läuft schon ein Deploy oder ein Zurückspielen. Nichts geändert' deploy "$GRUND"
 	kill -KILL -- "-$aufrufer"
 	gleich 'Der gemerkte Commit beim Abbruch' "$(git rev-parse refs/bohnzo/laeuft)" "$GRUND"
 	for _ in {1..600}; do
@@ -437,6 +448,8 @@ MIGRATION=$(variante migration)
 ABSTURZ=$(variante absturz)
 STUMM=$(variante stumm)
 OHNE_IMAGE=$(variante ohne-image)
+NEBEN=$(variante neben)
+varianten_auf_main
 
 bauen "$GRUND" "$ORIGIN"
 bauten=()
@@ -445,6 +458,7 @@ for bau in "$MEHR mehr" "$MIGRATION migration" "$ABSTURZ absturz" "$STUMM stumm"
 	bauten+=($!)
 done
 for bau in "${bauten[@]}"; do wait "$bau"; done
+docker tag "$BAU:$GRUND" "$BAU:$NEBEN"
 echo "Die Images sind nach $SECONDS s gebaut."
 
 declare -A laufend

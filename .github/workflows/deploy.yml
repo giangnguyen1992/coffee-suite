@@ -79,6 +79,7 @@ jobs:
   deployen:
     needs: [pruefen, bauen]
     runs-on: ubuntu-latest
+    environment: server
     permissions:
       contents: read
     env:
@@ -94,9 +95,4 @@ jobs:
           VPS_HOST_KEY: ${{ secrets.VPS_HOST_KEY }}
         run: |
           [[ $COMMIT =~ ^[0-9a-f]{40}$ ]]
-          tar -c betrieb | betrieb/per-ssh.sh "
-            skripte=\$(mktemp -d) && tar -x -C \"\$skripte\" &&
-            cd /opt/bohnzo && \"\$skripte/betrieb/deploy.sh\" $COMMIT
-            ergebnis=\$?
-            rm -r \"\$skripte\"
-            exit \$ergebnis"
+          betrieb/per-ssh.sh "deploy $COMMIT"

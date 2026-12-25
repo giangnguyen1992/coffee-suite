@@ -13,10 +13,11 @@ const programme = join(ordner, 'programme');
 test('deployt wird nur ein Commit von main, dessen jüngster CI-Lauf grün ist', () => {
 	mkdirSync(programme);
 	git('init', '--quiet', '--initial-branch=main', repo);
-	const vorDemTicket = committen('Grundstand');
 	mkdirSync(join(repo, 'betrieb'));
 	writeFileSync(join(repo, 'betrieb', 'deploy.sh'), '');
-	const aelter = committen('Deploy');
+	const vorDemTicket = committen('Deploy');
+	writeFileSync(join(repo, 'betrieb', 'auftrag.sh'), '');
+	const aelter = committen('Auftrag');
 	const juengster = committen('Shot');
 	git('-C', repo, 'update-ref', 'refs/remotes/origin/main', juengster);
 	git('-C', repo, 'checkout', '--quiet', '-b', 'feat');
@@ -42,7 +43,7 @@ test('deployt wird nur ein Commit von main, dessen jüngster CI-Lauf grün ist',
 		['Lauf eines anderen Commits', juengster, [{ ...gruen, head_sha: aelter }], /keinen Lauf/],
 		['unbekannter Commit', 'f'.repeat(40), [gruen], /gibt es nicht/],
 		['Name statt Commit', 'main', [gruen], /Commit/],
-		['älter als die Skripte', vorDemTicket, [gruen], /deploy\.sh/]
+		['älter als auftrag.sh', vorDemTicket, [gruen], /auftrag\.sh/]
 	];
 	for (const [name, commit, laeufe, grund] of abgelehnt) {
 		expect(pruefen(commit, laeufe), name).toEqual({

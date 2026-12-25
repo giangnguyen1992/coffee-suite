@@ -17,6 +17,9 @@ concurrency:
 jobs:
   zurueckspielen:
     runs-on: ubuntu-latest
+    environment:
+      name: server
+      deployment: false
     permissions:
       contents: read
     env:
@@ -35,11 +38,11 @@ jobs:
           VPS_HOST_KEY: ${{ secrets.VPS_HOST_KEY }}
         run: |
           if [[ ! $KOPIE ]]; then
-            liste=$(betrieb/per-ssh.sh 'cd /opt/bohnzo && betrieb/zurueckspielen.sh')
+            liste=$(betrieb/per-ssh.sh zurueckspielen)
             printf '%s\n' "$liste"
             printf '### Kopien\n\n```\n%s\n```\n' "$liste" >> "$GITHUB_STEP_SUMMARY"
           elif [[ $KOPIE =~ ^[a-zA-Z0-9-]+\.sqlite$ ]]; then
-            betrieb/per-ssh.sh "cd /opt/bohnzo && betrieb/zurueckspielen.sh $KOPIE"
+            betrieb/per-ssh.sh "zurueckspielen $KOPIE"
           else
             echo '::error::Der Name einer Kopie besteht aus Buchstaben, Ziffern und „-“ und endet auf .sqlite.'
             exit 1
