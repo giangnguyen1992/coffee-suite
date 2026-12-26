@@ -7,6 +7,7 @@ import { duelleAnlegen } from './duelle';
 import { leerenUndFuellen } from './leeren';
 import { neuePackungAnlegen } from './neuePackung';
 import { fotosVorbereiten, regalFuellen } from './vollesRegal';
+import { zeugnisseAnlegen } from './zeugnisse';
 
 type Fuellung = () => void;
 
@@ -30,7 +31,10 @@ const VORBEREITUNGEN: Record<Beispielstand, () => Fuellung | Promise<Fuellung>> 
 			regalFuellen(fotos, new Date());
 		};
 	},
-	zeugnisse: nurFiguren,
+	zeugnisse: () => () => {
+		figurenVerteilen();
+		zeugnisseAnlegen(new Date());
+	},
 	'bohne-gealtert': () => () => {
 		figurenVerteilen();
 		gealterteBohneAnlegen(new Date());

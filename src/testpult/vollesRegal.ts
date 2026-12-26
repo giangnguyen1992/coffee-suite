@@ -27,7 +27,7 @@ type Kurzfassung = [
 ];
 type Angaben = Parameters<typeof speichern>[0]['angaben'];
 
-const NORDLICHT: Angaben = {
+export const NORDLICHT: Angaben = {
 	name: 'Nordlicht',
 	roesterei: 'Kutterkaffee',
 	roestgrad: 'mittel',
@@ -54,7 +54,7 @@ const IM_SCHRANK: Kurzfassung[] = [
 	['Kleiner Umweg', 'Rösterei Rückenwind', 'hell', 'PA', 'Bergamotte, Papaya, Rose']
 ];
 
-const GETRUNKEN: Kurzfassung[] = [
+export const GETRUNKEN: Kurzfassung[] = [
 	['Hausmischung', '', 'dunkel', '', ''],
 	['Sternwarte', 'Halbmond', 'mittel', 'HN, PE, UG', 'Toffee, Pflaume'],
 	['Leuchtturm', 'Kutterkaffee', 'hell', 'ET', 'Zitrone, Jasmin'],
@@ -107,7 +107,7 @@ export function regalFuellen(fotos: Fotos, jetzt: Date): void {
 	}
 }
 
-function ausfuehren([name, roesterei, roestgrad, laender, geschmack]: Kurzfassung): Angaben {
+export function ausfuehren([name, roesterei, roestgrad, laender, geschmack]: Kurzfassung): Angaben {
 	const liste = (text: string) => text.split(', ').filter(Boolean);
 	return {
 		name,
@@ -118,7 +118,7 @@ function ausfuehren([name, roesterei, roestgrad, laender, geschmack]: Kurzfassun
 	};
 }
 
-function kaufen(angaben: Angaben, jetzt: Date) {
+export function kaufen(angaben: Angaben, jetzt: Date) {
 	const roestdatum = new Date(jetzt.getTime() - 5 * TAG).toISOString().slice(0, 10);
 	const versuch = speichern({ angaben, roestdatum, quelle: 'app', jetzt });
 	if (versuch.ergebnis !== 'gespeichert' || versuch.packungId === undefined) {

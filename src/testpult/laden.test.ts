@@ -4,6 +4,14 @@ import { LAENDER } from '#lib/laender.ts';
 import { bohne, suchen } from '#lib/server/bohnenkatalog/index.ts';
 import { datenbank, datenbankStarten } from '#lib/server/datenbank/index.ts';
 import {
+	geschmackskarte,
+	gueltigeShots,
+	offeneZeugnisse,
+	zeugnispackungen
+} from '#lib/server/geschmack/index.ts';
+import { mitNachfragen } from '#lib/server/nachfrage.ts';
+import {
+	duell,
 	figurWaehlen,
 	herausgenommene,
 	mahlgradEintragen,
@@ -13,6 +21,7 @@ import {
 	ueberblick,
 	verlauf
 } from '#lib/server/rezeptbuch/index.ts';
+import { stand } from '#lib/server/theke/index.ts';
 import type { Beispielstand } from './beispielstaende';
 import { beispielstandLaden } from './laden';
 
@@ -23,13 +32,18 @@ const BOHNE_UND_TROPFEN = { G: 'bohne', H: 'tropfen' };
 const INHALT: Record<
 	Exclude<
 		Beispielstand,
-		'alltag' | 'neue-packung' | 'volles-regal' | 'bohne-gealtert' | 'duelle' | 'auffaellig'
+		| 'alltag'
+		| 'neue-packung'
+		| 'volles-regal'
+		| 'zeugnisse'
+		| 'bohne-gealtert'
+		| 'duelle'
+		| 'auffaellig'
 	>,
 	object
 > = {
 	leer: { G: null, H: null },
-	'claude-war-da': BOHNE_UND_TROPFEN,
-	zeugnisse: BOHNE_UND_TROPFEN
+	'claude-war-da': BOHNE_UND_TROPFEN
 };
 
 test('jeder Beispielstand ersetzt alles, und scheitert er, bleibt der vorige unverändert', async () => {
@@ -166,6 +180,54 @@ test('„Alltag“ enthält zwei Wochen voller Shots, und jeder andere Stand rä
 	expect(
 		rezept({ kuerzel: 'G', bohneId: kiruna?.id ?? 0, getraenk: 'flat-white' })?.packung
 	).toMatchObject({ eingemahlen: true, vorschlag: null });
+});
+
+test('„Zeugnisse“ enthält zehn Bohnen und fragt nach Nordlicht, und jeder andere Stand räumt sie ab', async () => {
+	for (const [stand, figuren] of Object.entries(INHALT)) {
+		await beispielstandLaden('zeugnisse');
+		expect(inhalt().zeilen).toMatchObject({ bohne: 10, packung: 11, zeugnis: 19 });
+		await beispielstandLaden(stand as Beispielstand);
+		expect(inhalt(), stand).toEqual({ figuren, zeilen: { person: 2 } });
+	}
+
+	await beispielstandLaden('zeugnisse');
+	const jetzt = new Date();
+	const mitPackung = (name: string) =>
+		zeugnispackungen().find(({ bohneId }) => bohne(bohneId)?.name === name);
+	const nordlicht = mitPackung('Nordlicht');
+	const kiruna = mitPackung('Kiruna');
+	expect(suchen()).toMatchObject([
+		{ name: 'Nordlicht', zustand: 'getrunken' },
+		{ name: 'Kiruna', zustand: 'offen' },
+		...Array.from({ length: 8 }, () => ({ zustand: 'getrunken' }))
+	]);
+	expect(kiruna?.personen).toMatchObject([
+		{ kuerzel: 'G', quelle: 'claude', istVollstaendig: true },
+		{ kuerzel: 'H', stelle: null, kaufurteil: null }
+	]);
+	expect(gueltigeShots({ kuerzel: 'G', packungId: kiruna?.packungId ?? 0 })).toHaveLength(6);
+	expect(gueltigeShots({ kuerzel: 'H', packungId: kiruna?.packungId ?? 0 })).toHaveLength(5);
+
+	const { packungId } = nordlicht ?? {};
+	for (const [kuerzel, fruehere] of [
+		['G', 9],
+		['H', 8]
+	] as const) {
+		expect(offeneZeugnisse({ kuerzel })).toMatchObject([{ packungId, istVollstaendig: false }]);
+		expect(geschmackskarte({ kuerzel, ohnePackungId: packungId })).toHaveLength(fruehere);
+		const vonClaude = zeugnispackungen()
+			.filter((eine) => eine.bohneId !== kiruna?.bohneId)
+			.flatMap(({ personen }) => personen)
+			.filter((person) => person.kuerzel === kuerzel && person.quelle === 'claude');
+		expect(vonClaude, kuerzel).toHaveLength(1);
+	}
+	expect(mitNachfragen(stand(jetzt), jetzt).personen).toMatchObject([
+		{ nachzutragende: [], nachfragen: { duell: null, regler: null, hinweis: null } },
+		{ nachzutragende: [], nachfragen: { duell: null, regler: null, hinweis: null } }
+	]);
+	const shotsVonGiang = gueltigeShots({ kuerzel: 'G', packungId: packungId ?? 0 });
+	expect(shotsVonGiang.some(({ id }) => duell(id, jetzt)?.urteil === 'besser')).toBe(true);
+	expect(shotsVonGiang.some(({ staerke }) => staerke !== null)).toBe(true);
 });
 
 async function vollStellen() {

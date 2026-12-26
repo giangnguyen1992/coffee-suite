@@ -43,8 +43,12 @@ export const BEISPIELSTAENDE = [
 	{
 		stand: 'zeugnisse',
 		name: 'Zeugnisse',
-		heute: 'Giang ist die Bohne, Helena der Milchtropfen.',
-		spaeter: 'Zehn Bohnen mit Zeugnissen.'
+		heute:
+			'Giang ist die Bohne, Helena der Milchtropfen. Im Regal stehen zehn Bohnen. Acht sind ' +
+			'getrunken und haben Zeugnisse von beiden, Sternwarte aus zwei Packungen. Nordlicht ist ' +
+			'gerade leer geworden und wartet auf beide. Kiruna ist offen: Giangs Zeugnis kommt von ' +
+			'Claude, Helena kann ihres schon geben.',
+		spaeter: 'Nichts, der Stand ist vollständig.'
 	},
 	{
 		stand: 'bohne-gealtert',
