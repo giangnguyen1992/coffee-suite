@@ -3,7 +3,12 @@ export { kaufurteile, traumbohnen } from './kaufurteile';
 export { meinGeschmack } from './meinGeschmack';
 export { offeneZeugnisse, spaeter, type OffenesZeugnis } from './nachfragen';
 export { zeugnisSpeichern } from './speichern';
-export { steckbriefSchema, steckbriefSpeichern, type Steckbrief } from './steckbrief';
+export {
+	steckbriefLesen,
+	steckbriefSchema,
+	steckbriefSpeichern,
+	type Steckbrief
+} from './steckbrief';
 export {
 	geschmackskarte,
 	kaufurteilSchema,
@@ -11,4 +16,5 @@ export {
 	type Kaufurteil,
 	type Stelle
 } from './zeugnis';
+export { getrunkenes, meistgetrunkenes, zeugniszeilen, type Zeugniszeile } from './zeugniszeilen';
 export { zeugnisseVon } from './zeugnisse';

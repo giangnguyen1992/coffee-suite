@@ -1,12 +1,15 @@
 import { z } from 'zod';
+import { landname } from '#lib/laender.ts';
 import { datenbank } from '../datenbank';
 import {
 	getraenkSchema,
 	quelleSchema,
 	rezept,
 	roestdatumSchema,
-	zeitpunktAusText
+	zeitpunktAusText,
+	type Roestgrad
 } from '../rezeptbuch';
+import { vergleichbar } from './angaben';
 import { gespeicherteAngaben, HERKUNFT } from './bohne';
 
 const gefundene = z.array(
@@ -37,8 +40,26 @@ const IM_SCHRANK = `FROM packung
 
 export type Gefundene = ReturnType<typeof suchen>[number];
 
-export function suchen() {
-	return lesen('TRUE');
+type Suchfilter = { suche?: string; roestgrad?: Roestgrad; bohneId?: number };
+
+export function suchen({ suche = '', roestgrad, bohneId }: Suchfilter = {}) {
+	const woerter = vergleichbar(suche).split(' ').filter(Boolean);
+	return lesen(
+		'bohne.id = coalesce(?, bohne.id) AND roestgrad = coalesce(?, roestgrad)',
+		bohneId ?? null,
+		roestgrad ?? null
+	).filter((bohne) => {
+		const text = suchtextVon(bohne);
+		return woerter.every((wort) => text.includes(wort));
+	});
+}
+
+function suchtextVon(bohne: z.infer<typeof gefundene>[number]): string {
+	const { name, roesterei, herkunft, region, varietaet, aufbereitung, geschmackswoerter } = bohne;
+	const laender = herkunft.map(landname);
+	return vergleichbar(
+		[name, roesterei, ...laender, region, varietaet, aufbereitung, ...geschmackswoerter].join('\n')
+	);
 }
 
 export function vorraetige(): Gefundene[] {
@@ -49,7 +70,7 @@ export function karte(id: number): Gefundene | null {
 	return lesen('bohne.id = ?', id)[0] ?? null;
 }
 
-function lesen(bedingung: string, ...werte: number[]) {
+function lesen(bedingung: string, ...werte: (string | number | null)[]) {
 	const zeilen = datenbank()
 		.prepare(
 			`SELECT bohne.id, name, roestgrad, roesterei, arabica_anteil AS arabicaAnteil, entkoffeiniert,

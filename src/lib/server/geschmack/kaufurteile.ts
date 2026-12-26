@@ -4,7 +4,7 @@ import { jaNein, zeitpunktAusText } from '../rezeptbuch';
 import { darfAntworten } from './berechtigung';
 import { kaufurteilSchema } from './zeugnis';
 
-const JUENGSTE_ZUERST = 'geoeffnet_am DESC, packung.id DESC';
+export const JUENGSTE_ZUERST = 'geoeffnet_am DESC, packung.id DESC';
 
 const beurteilbare = z.array(
 	z.object({

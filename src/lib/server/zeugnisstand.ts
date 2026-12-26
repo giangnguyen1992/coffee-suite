@@ -4,12 +4,13 @@ import {
 	geschmackskarte,
 	gueltigeShots,
 	kaufurteile,
+	meistgetrunkenes,
 	spaeter,
 	traumbohnen,
 	zeugnisseVon,
 	zeugnisSpeichern
 } from './geschmack';
-import { duell, rezept, ueberblick, type Getraenk } from './rezeptbuch';
+import { duell, rezept, ueberblick } from './rezeptbuch';
 import { lesezeit } from './verlaufsstand';
 
 export type Zeugnisstand = NonNullable<ReturnType<typeof zeugnisstand>>;
@@ -134,10 +135,4 @@ function erinnern(
 				}
 			: null
 	};
-}
-
-function meistgetrunkenes(juengsteZuerst: Getraenk[]): Getraenk | undefined {
-	const anzahl = (getraenk: Getraenk) =>
-		juengsteZuerst.filter((eines) => eines === getraenk).length;
-	return juengsteZuerst.toSorted((a, b) => anzahl(b) - anzahl(a))[0];
 }
