@@ -6,7 +6,15 @@ const NEUE_PACKUNG = 'Neue Packung';
 const ALLTAG = 'Alltag';
 const DUELLE = 'Duelle';
 const ZEUGNISSE = 'Zeugnisse';
-export const STAENDE = [VOLLES_REGAL, NEUE_PACKUNG, ALLTAG, DUELLE, ZEUGNISSE] as const;
+const LANGER_VERLAUF = 'Langer Verlauf';
+export const STAENDE = [
+	VOLLES_REGAL,
+	NEUE_PACKUNG,
+	ALLTAG,
+	DUELLE,
+	ZEUGNISSE,
+	LANGER_VERLAUF
+] as const;
 export type Stand = (typeof STAENDE)[number];
 
 export type Stelle = {
@@ -27,6 +35,7 @@ export const DURCHGAENGE = 7;
 const GIANG = '.mensch[data-kuerzel="G"]';
 const BEGRUESSUNG = { selektor: 'h1', text: 'Was gibt’s, Giang?' };
 const GETRAENK = '.getraenke button';
+const FLAT_WHITE = `${GETRAENK}:has-text("Flat White")`;
 const GEDRUECKT = { selektor: '.getraenke button[aria-pressed="true"]' };
 const AUSWAHL = { selektor: 'dialog[open]', text: 'Such dir eine Figur aus, Giang' };
 const FREIE_FIGUR = 'dialog button[aria-pressed="false"]:enabled';
@@ -86,12 +95,12 @@ export const GRENZWERTE: Grenzwert[] = [
 		stellen: [
 			{
 				gemessenAn: 'Aufruf, bis ein Tipp auf Giangs Figur „Was gibt’s, Giang?“ zeigt',
-				async messen(page) {
-					const aufruf = Date.now();
-					await page.goto('/', { waitUntil: 'commit' });
-					const { gezeigt } = await tippen(page, GIANG, BEGRUESSUNG);
-					return (gezeigt - aufruf) / 1000;
-				}
+				messen: startBisZurBegruessung
+			},
+			{
+				gemessenAn: 'Aufruf nach 500 Shots, bis ein Tipp auf Giangs Figur wirkt',
+				stand: LANGER_VERLAUF,
+				messen: startBisZurBegruessung
 			},
 			{
 				gemessenAn: 'Aufruf des Regals, bis ein Tipp eine Karte umdreht',
@@ -167,17 +176,21 @@ export const GRENZWERTE: Grenzwert[] = [
 		stellen: [
 			{
 				gemessenAn: 'Giangs Figur auf dem Start',
-				async messen(page) {
-					await page.goto('/', { waitUntil: 'networkidle' });
-					return dauer(await tippen(page, GIANG, BEGRUESSUNG));
-				}
+				messen: figurAntippen
+			},
+			{
+				gemessenAn: 'Giangs Figur nach 500 Shots',
+				stand: LANGER_VERLAUF,
+				messen: figurAntippen
 			},
 			{
 				gemessenAn: 'ein Getränk, bis es gedrückt ist',
-				async messen(page) {
-					await page.goto('/?person=G', { waitUntil: 'networkidle' });
-					return dauer(await tippen(page, GETRAENK, GEDRUECKT));
-				}
+				messen: (page) => getraenkAntippen(page, GETRAENK)
+			},
+			{
+				gemessenAn: 'der Flat White nach 500 Shots, bis er gedrückt ist',
+				stand: LANGER_VERLAUF,
+				messen: (page) => getraenkAntippen(page, FLAT_WHITE)
 			},
 			{
 				gemessenAn: '„Figur ändern“',
@@ -410,6 +423,23 @@ export const GRENZWERTE: Grenzwert[] = [
 
 function dauer({ getippt, gezeigt }: { getippt: number; gezeigt: number }) {
 	return (gezeigt - getippt) / 1000;
+}
+
+async function startBisZurBegruessung(page: Page) {
+	const aufruf = Date.now();
+	await page.goto('/', { waitUntil: 'commit' });
+	const { gezeigt } = await tippen(page, GIANG, BEGRUESSUNG);
+	return (gezeigt - aufruf) / 1000;
+}
+
+async function figurAntippen(page: Page) {
+	await page.goto('/', { waitUntil: 'networkidle' });
+	return dauer(await tippen(page, GIANG, BEGRUESSUNG));
+}
+
+async function getraenkAntippen(page: Page, getraenk: string) {
+	await page.goto('/?person=G', { waitUntil: 'networkidle' });
+	return dauer(await tippen(page, getraenk, GEDRUECKT));
 }
 
 async function shotAbspielen(page: Page, tempo: 'Echtes Tempo' | 'Zehnmal so schnell') {

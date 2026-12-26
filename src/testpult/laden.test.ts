@@ -16,6 +16,7 @@ import {
 	figurWaehlen,
 	herausgenommene,
 	mahlgradEintragen,
+	naechsteVersion,
 	rezept,
 	shot,
 	shotEintragen,
@@ -40,6 +41,7 @@ const INHALT: Record<
 		| 'bohne-gealtert'
 		| 'duelle'
 		| 'auffaellig'
+		| 'langer-verlauf'
 	>,
 	object
 > = {
@@ -329,4 +331,18 @@ test('„Neue Packung“ lässt sich mit zwei Kurven einmahlen, und bei „Bohne
 	expect(zahlen('G')).toMatchObject({ begruendung: 'zu-schnell', von: 21, auf: 20 });
 	expect(zahlen('H')).toMatchObject({ begruendung: 'zu-schnell', von: 24, auf: 23 });
 	expect(ueberblick().flatMap(({ bestellungen }) => bestellungen)).toEqual([]);
+});
+
+test('„Langer Verlauf“ hat 500 Shots, und Giangs geänderter Flat White wartet noch', async () => {
+	await beispielstandLaden('langer-verlauf');
+	const shots = verlauf();
+	expect(shots).toHaveLength(500);
+	expect(
+		shots.filter(({ kuerzel, getraenk }) => kuerzel === 'G' && getraenk === 'flat-white').length
+	).toBeGreaterThanOrEqual(300);
+	const vorZweiTagen = Date.now() - 2 * 24 * 60 * 60 * 1000;
+	expect(shots.filter(({ zeitpunkt }) => zeitpunkt.getTime() > vorZweiTagen).length).toBe(6);
+	const [kiruna] = suchen();
+	const flatWhite = { kuerzel: 'G', bohneId: kiruna?.id ?? 0, getraenk: 'flat-white' } as const;
+	expect(naechsteVersion(flatWhite, new Date())).toMatchObject({ grund: 'von-hand' });
 });

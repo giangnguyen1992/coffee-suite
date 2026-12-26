@@ -4,6 +4,7 @@ import { auffaelligeAnlegen } from './auffaellig';
 import type { Beispielstand } from './beispielstaende';
 import { gealterteBohneAnlegen } from './bohneGealtert';
 import { duelleAnlegen } from './duelle';
+import { langenVerlaufAnlegen } from './langerVerlauf';
 import { leerenUndFuellen } from './leeren';
 import { neuePackungAnlegen } from './neuePackung';
 import { fotosVorbereiten, regalFuellen } from './vollesRegal';
@@ -46,6 +47,10 @@ const VORBEREITUNGEN: Record<Beispielstand, () => Fuellung | Promise<Fuellung>> 
 	auffaellig: () => () => {
 		figurenVerteilen();
 		auffaelligeAnlegen(new Date());
+	},
+	'langer-verlauf': () => () => {
+		figurenVerteilen();
+		langenVerlaufAnlegen(new Date());
 	}
 };
 

@@ -78,6 +78,15 @@ export const BEISPIELSTAENDE = [
 			'offen. Giangs Flat White mit 4 g weniger in die Tasse lief viel zu schnell und kann doch ' +
 			'zählen. Helenas Cappuccino mit ihrem besten Rezept lief viel zu langsam.',
 		spaeter: 'Nichts, der Stand ist vollständig.'
+	},
+	{
+		stand: 'langer-verlauf',
+		name: 'Langer Verlauf',
+		heute:
+			'Giang ist die Bohne, Helena der Milchtropfen. Beide trinken seit einem halben Jahr nur ' +
+			'Kiruna, zehn Packungen und 500 Shots, die meisten davon Giangs Flat White. Für ihn wartet ' +
+			'eine von Hand geänderte Dosis auf ihren ersten Shot.',
+		spaeter: 'Nichts, der Stand ist vollständig.'
 	}
 ] as const;
 
