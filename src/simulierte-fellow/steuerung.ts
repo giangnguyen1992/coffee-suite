@@ -21,7 +21,7 @@ export const steuerungsstandSchema = z.object({
 			name: z.string(),
 			notizen: z.string().nullable(),
 			dosis: z.number(),
-			synced: z.boolean(),
+			synced: z.boolean().optional(),
 			aktiv: z.boolean(),
 			aenderbar: z.boolean()
 		})

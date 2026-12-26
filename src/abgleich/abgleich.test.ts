@@ -111,6 +111,7 @@ test('der Abgleich besteht gegen die simulierte Fellow und nennt, was abweicht',
 	const { istBestanden, text } = await abgleichStarten();
 	expect(istBestanden, text).toBe(true);
 	expect(bestandene(text)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+	expect(text).toMatch(/^Hinweis: 18 von 19 Profilen ohne synced\nbestanden +2\./m);
 	expect(await maschine()).toEqual(vorher);
 
 	let angelegte = 0;

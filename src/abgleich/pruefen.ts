@@ -49,9 +49,11 @@ export async function fellowPruefen({
 			if (speicher.sitzung !== sitzung) abweichung('das erneuerte Token gilt nicht');
 			return verbundene;
 		});
-		ausgangslage = await protokoll.pruefen('lesen', async (abweichung) =>
-			ausgangslageLesen(await fellow.lesen(), abweichung)
-		);
+		ausgangslage = await protokoll.pruefen('lesen', async (abweichung) => {
+			const stand = await fellow.lesen();
+			zeigen(ohneSyncedZaehlen(stand));
+			return ausgangslageLesen(stand, abweichung);
+		});
 		const { vorher } = ausgangslage;
 		const schreiben = async <Antwort>(
 			senden: (settingsVersion: number) => Promise<Antwort>
@@ -164,11 +166,14 @@ export async function fellowPruefen({
 	}
 }
 
+function ohneSyncedZaehlen({ profile }: Stand): string {
+	const ohneSynced = profile.filter(({ synced }) => typeof synced !== 'boolean');
+	return `Hinweis: ${ohneSynced.length} von ${profile.length} Profilen ohne synced`;
+}
+
 function ausgangslageLesen(vorher: Stand, abweichung: (text: string) => void) {
-	const { aktiveId, geraet, profile } = vorher;
+	const { aktiveId, geraet } = vorher;
 	if (typeof geraet.settingsVersion !== 'number') abweichung('settingsVersion ist keine Zahl');
-	const ohneSynced = profile.filter(({ synced }) => typeof synced !== 'boolean').length;
-	if (ohneSynced > 0) abweichung(`${ohneSynced} Profile ohne synced`);
 	const nichts = 'geschrieben wird nichts';
 	if (geraet.isConnected !== true) throw new Error(`die Maschine ist nicht verbunden, ${nichts}`);
 	if (aktiveId === null) throw new Error(`Fellow nennt kein aktives Profil, ${nichts}`);

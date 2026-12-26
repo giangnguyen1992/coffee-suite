@@ -182,7 +182,7 @@ test('über /steuerung lässt sich jeder Fehler einschalten und zurücknehmen', 
 		const geaendert = await gesteuert({ ereignis: 'fellow-app-aendern', profilId: 'fremd-1' });
 		expect(einzeln(geaendert, 'fremd-1')).toMatchObject({ synced: false, aenderbar: true });
 		expect(einzeln(geaendert, 'fremd-1')?.dosis).not.toBe(einzeln(vorher, 'fremd-1')?.dosis);
-		expect(einzeln(geaendert, 'werk-1')).toMatchObject({ synced: true, aenderbar: false });
+		expect(einzeln(geaendert, 'werk-1')).toMatchObject({ aenderbar: false });
 		uhr += 60_000;
 		expect(einzeln((await steuern()).stand, 'fremd-1')?.synced).toBe(false);
 		const synchron = await gesteuert({ schalter: 'synced-bleibt-false', an: false });
@@ -212,6 +212,39 @@ test('über /steuerung lässt sich jeder Fehler einschalten und zurücknehmen', 
 			expect((await steuern(befehl)).status, JSON.stringify(befehl)).toBe(status);
 		}
 		expect((await steuern()).stand).toEqual(ohne);
+	} finally {
+		await fellow.beenden();
+	}
+});
+
+test('synced fehlt bei jedem Profil, bis es jemand schreibt', async () => {
+	const fellow = await simulierteFellowStarten({ port: 0, tempo: 'sofort', uhr: () => 0 });
+	try {
+		const { senden, geraet, profile, anlegen } = await ansprechen(fellow.adresse);
+		const syncedZeigen = async () => {
+			const imTestpult = (await senden('GET', '/steuerung')).inhalt.profile;
+			return [await profile(), imTestpult].map((liste: { id: string; synced?: unknown }[]) =>
+				liste.filter((profil) => 'synced' in profil).map(({ id, synced }) => [id, synced])
+			);
+		};
+		const schreiben = async (pfad: string, inhalt: object) => {
+			const settingsVersion = (await geraet()).settingsVersion + 1;
+			const { status } = await senden('PATCH', `${GERAET}${pfad}`, { ...inhalt, settingsVersion });
+			expect(status, pfad).toBeLessThan(300);
+		};
+
+		expect(await profile()).toHaveLength(18);
+		await schreiben('/active-profile', { profileId: 'fremd-1' });
+		expect(await syncedZeigen()).toEqual([[], []]);
+
+		await schreiben('/profiles/werk-2', { dose: 17 });
+		fellow.steuern({ ereignis: 'fellow-app-aendern', profilId: 'fremd-2' });
+		const geschriebene = [
+			['werk-2', true],
+			['fremd-2', true],
+			[await anlegen(), true]
+		];
+		expect(await syncedZeigen()).toEqual([geschriebene, geschriebene]);
 	} finally {
 		await fellow.beenden();
 	}

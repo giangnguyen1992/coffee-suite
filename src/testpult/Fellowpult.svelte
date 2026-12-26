@@ -153,7 +153,9 @@
 					</div>
 					<div>
 						<dt>Synchron</dt>
-						<dd>{gewaehltes.synced ? 'Ja' : 'Nein'}</dd>
+						<dd>
+							{gewaehltes.synced === undefined ? 'Keine Angabe' : gewaehltes.synced ? 'Ja' : 'Nein'}
+						</dd>
 					</div>
 				{/if}
 			</dl>

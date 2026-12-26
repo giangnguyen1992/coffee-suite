@@ -24,7 +24,7 @@ const erneuernSchema = z.object({ refreshToken: z.string() });
 
 interface Gespeichert {
 	felder: Felder;
-	geschriebenUm: number;
+	geschriebenUm: number | null;
 	bleibtUnsynchron: boolean;
 }
 
@@ -62,7 +62,7 @@ export function fellowErzeugen({ tempo, uhr }: { tempo: Tempo; uhr: () => number
 	const profile = new Map<string, Gespeichert>(
 		anfangsprofile(ERSTE_VERSION).map(([id, felder]) => [
 			id,
-			{ felder, geschriebenUm: -Infinity, bleibtUnsynchron: false }
+			{ felder, geschriebenUm: null, bleibtUnsynchron: false }
 		])
 	);
 	const wechsel = [{ profilId: 'werk-1', sichtbarAb: -Infinity }];
@@ -76,7 +76,10 @@ export function fellowErzeugen({ tempo, uhr }: { tempo: Tempo; uhr: () => number
 
 	function profilZeigen(id: string) {
 		const { felder, geschriebenUm, bleibtUnsynchron } = profilVerlangen(id);
-		const synced = !bleibtUnsynchron && uhr() - geschriebenUm >= verzoegerung.synced;
+		const synced =
+			geschriebenUm === null
+				? undefined
+				: !bleibtUnsynchron && uhr() - geschriebenUm >= verzoegerung.synced;
 		return { ...felder, id, synced };
 	}
 
