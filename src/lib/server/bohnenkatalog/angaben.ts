@@ -1,11 +1,11 @@
 import { z } from 'zod';
-import { LAENDER } from '#lib/laender.ts';
+import { GROSSREGIONEN, grossregionenErsetzen, LAENDER } from '#lib/laender.ts';
 import { PASTELLFARBEN } from '#lib/pastellfarben.ts';
 import { roestgradSchema } from '../rezeptbuch';
 
-const landSchema = z.enum(
-	LAENDER.map(({ land }) => land),
-	'Dieses Land kennt die App nicht.'
+const herkunftSchema = z.enum(
+	[...LAENDER.map(({ land }) => land), ...GROSSREGIONEN.map(({ grossregion }) => grossregion)],
+	'Diese Herkunft kennt die App nicht.'
 );
 export const pastellfarbeSchema = z.enum(
 	PASTELLFARBEN.map(({ pastellfarbe }) => pastellfarbe),
@@ -36,7 +36,11 @@ export const angabenSchema = z.object({
 	aufbereitung: freiwilligerText,
 	arabicaAnteil: z.int(ANTEIL).min(0, ANTEIL).max(100, ANTEIL).nullable().default(null),
 	entkoffeiniert: z.boolean().default(false),
-	herkunft: z.array(landSchema).refine(jedesEinmal, 'Jedes Land nur einmal.').default([]),
+	herkunft: z
+		.array(herkunftSchema)
+		.refine(jedesEinmal, 'Jede Herkunft nur einmal.')
+		.transform(grossregionenErsetzen)
+		.default([]),
 	geschmackswoerter: z
 		.array(text(30).min(1, 'Ein Geschmackswort ist leer.'))
 		.max(5, 'Höchstens fünf Geschmackswörter.')

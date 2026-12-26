@@ -206,8 +206,8 @@
 			/>
 			{@render fehler(fehlerZu('herkunft'), `${uid}-herkunft`)}
 		</div>
-		{#each herkunft as land, i (land)}
-			<input {...angaben.herkunft[i]?.as('hidden', land)} />
+		{#each herkunft as kennung, i (kennung)}
+			<input {...angaben.herkunft[i]?.as('hidden', kennung)} />
 		{/each}
 		{@render textfeld(
 			'Geschmackswörter',

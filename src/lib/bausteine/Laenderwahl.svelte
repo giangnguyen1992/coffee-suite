@@ -1,5 +1,11 @@
 <script lang="ts">
-	import { ERDTEILE, LAENDER, landname } from '#lib/laender.ts';
+	import {
+		ERDTEILE,
+		GROSSREGIONEN,
+		grossregionenErsetzen,
+		LAENDER,
+		landname
+	} from '#lib/laender.ts';
 
 	type Fehlerhinweis = { 'aria-invalid': boolean; 'aria-describedby': string };
 
@@ -10,23 +16,36 @@
 	let auswahl: HTMLSelectElement;
 	let perTastatur = false;
 
-	const gruppen = $derived(
-		[...ERDTEILE, null].map((erdteil) => ({
+	const gruppen = $derived([
+		{
+			titel: 'Großregionen',
+			waehlbare: GROSSREGIONEN.map(({ grossregion, name }) => ({
+				kennung: grossregion,
+				name
+			})).filter(({ kennung }) => istWaehlbar(kennung))
+		},
+		...[...ERDTEILE, null].map((erdteil) => ({
 			titel: erdteil ?? 'Weitere Länder',
-			laender: LAENDER.filter(
-				(eines) => eines.erdteil === erdteil && !herkunft.includes(eines.land)
-			)
+			waehlbare: LAENDER.filter((eines) => eines.erdteil === erdteil)
+				.map(({ land, name }) => ({ kennung: land, name }))
+				.filter(({ kennung }) => istWaehlbar(kennung))
 		}))
-	);
+	]);
+
+	function istWaehlbar(kennung: string) {
+		return (
+			!herkunft.includes(kennung) && grossregionenErsetzen([...herkunft, kennung]).includes(kennung)
+		);
+	}
 
 	function dazunehmen() {
 		if (auswahl.value === '') return;
-		herkunft = [...herkunft, auswahl.value];
+		herkunft = grossregionenErsetzen([...herkunft, auswahl.value]);
 		auswahl.value = '';
 	}
 
-	function wegnehmen(land: string) {
-		herkunft = herkunft.filter((anderes) => anderes !== land);
+	function wegnehmen(kennung: string) {
+		herkunft = herkunft.filter((andere) => andere !== kennung);
 		auswahl.focus();
 	}
 </script>
@@ -51,25 +70,25 @@
 		}}
 		onblur={dazunehmen}
 	>
-		<option value="">Land dazu</option>
-		{#each gruppen as { titel, laender } (titel)}
+		<option value="">Land oder Großregion dazu</option>
+		{#each gruppen as { titel, waehlbare } (titel)}
 			<optgroup label={titel}>
-				{#each laender as { land, name } (land)}
-					<option value={land}>{name}</option>
+				{#each waehlbare as { kennung, name } (kennung)}
+					<option value={kennung}>{name}</option>
 				{/each}
 			</optgroup>
 		{/each}
 	</select>
 	{#if herkunft.length > 0}
-		<ul aria-label="Gewählte Länder">
-			{#each herkunft as land (land)}
+		<ul aria-label="Gewählte Herkunft">
+			{#each herkunft as kennung (kennung)}
 				<li>
 					<button
 						type="button"
-						aria-label="{landname(land)} wegnehmen"
-						onclick={() => wegnehmen(land)}
+						aria-label="{landname(kennung)} wegnehmen"
+						onclick={() => wegnehmen(kennung)}
 					>
-						{landname(land)} <span aria-hidden="true">×</span>
+						{landname(kennung)} <span aria-hidden="true">×</span>
 					</button>
 				</li>
 			{/each}

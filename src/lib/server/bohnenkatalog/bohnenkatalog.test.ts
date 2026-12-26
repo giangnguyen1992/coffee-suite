@@ -114,6 +114,38 @@ test.for<[string, { roestdatum?: string } & Record<string, unknown>]>([
 	expect([zeilen('bohne'), zeilen('packung')]).toEqual([[], []]);
 });
 
+const MISCHUNG = ['suedamerika', 'KE', 'asien-pazifik'];
+
+test.for<[string, string[], string[] | 'abgelehnt']>([
+	['Großregion vor ihrem Land', ['suedamerika', 'afrika', 'BR'], ['afrika', 'BR']],
+	['Großregion nach ihrem Land', ['BR', 'suedamerika', 'afrika'], ['BR', 'afrika']],
+	['ein Land außerhalb der festen 26', ['mittelamerika', 'CU'], ['CU']],
+	['ein Land ohne Großregion', ['US', 'mittelamerika'], ['US', 'mittelamerika']],
+	['eine Mischung', MISCHUNG, MISCHUNG],
+	[
+		'nur Großregionen',
+		['mittelamerika', 'suedamerika', 'afrika', 'asien-pazifik'],
+		['mittelamerika', 'suedamerika', 'afrika', 'asien-pazifik']
+	],
+	['dieselbe Großregion zweimal', ['afrika', 'afrika'], 'abgelehnt'],
+	['eine unbekannte Großregion', ['europa'], 'abgelehnt']
+])('ein Land ersetzt nur seine eigene Großregion: %s', ([, eingegeben, erwartet]) => {
+	const angaben = { ...NORDLICHT, herkunft: eingegeben };
+	const korrigierte = anlegen({ ...NORDLICHT, name: 'Korrigierte' });
+	const korrigieren = () => neueBohne({ ...angaben, name: 'Korrigierte' }, { id: korrigierte });
+	if (erwartet === 'abgelehnt') {
+		expect(() => anlegen(angaben)).toThrow();
+		expect(korrigieren).toThrow();
+		return;
+	}
+	const angelegte = anlegen(angaben);
+	korrigieren();
+	for (const id of [angelegte, korrigierte]) {
+		expect(bohne(id)?.herkunft).toEqual(erwartet);
+		expect(karte(id)?.herkunft).toEqual(erwartet);
+	}
+});
+
 test('mit der Bohne entsteht eine Packung im Schrank, oder es entsteht keine von beiden', () => {
 	const { bohneId, packungId } = neueBohne(NORDLICHT, { roestdatum: '2026-12-01' });
 	expect(suchen()).toEqual([

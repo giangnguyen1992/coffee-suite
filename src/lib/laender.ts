@@ -1,12 +1,24 @@
 export const ERDTEILE = ['Amerika', 'Afrika', 'Asien und Pazifik'] as const;
 
+export const GROSSREGIONEN = [
+	{ grossregion: 'mittelamerika', name: 'Mittelamerika' },
+	{ grossregion: 'suedamerika', name: 'Südamerika' },
+	{ grossregion: 'afrika', name: 'Afrika' },
+	{ grossregion: 'asien-pazifik', name: 'Asien und Pazifik' }
+] as const;
+
+export type Grossregion = (typeof GROSSREGIONEN)[number]['grossregion'];
+
 export interface Land {
 	land: string;
 	name: string;
 	erdteil: (typeof ERDTEILE)[number] | null;
+	grossregion: Grossregion | null;
 }
 
-const KAFFEELAENDER: Land[] = [
+type LandOhneGrossregion = Omit<Land, 'grossregion'>;
+
+const KAFFEELAENDER: LandOhneGrossregion[] = [
 	{ land: 'MX', name: 'Mexiko', erdteil: 'Amerika' },
 	{ land: 'GT', name: 'Guatemala', erdteil: 'Amerika' },
 	{ land: 'HN', name: 'Honduras', erdteil: 'Amerika' },
@@ -46,17 +58,62 @@ const UEBRIGE_ISO_CODES = `
 	WF WS YT ZA ZM ZW
 `;
 
+const ISO_CODES_JE_GROSSREGION: Record<Grossregion, string> = {
+	mittelamerika: `
+		AG AI AW BB BL BQ BS BZ CR CU CW DM DO GD GP GT HN HT JM KN KY LC MF MQ MS MX NI PA PR SV SX
+		TC TT VC VG VI
+	`,
+	suedamerika: 'AR BO BR BV CL CO EC FK GF GS GY PE PY SR UY VE',
+	afrika: `
+		AO BF BI BJ BW CD CF CG CI CM CV DJ DZ EG EH ER ET GA GH GM GN GQ GW IO KE KM LR LS LY MA MG
+		ML MR MU MW MZ NA NE NG RE RW SC SD SH SL SN SO SS ST SZ TD TF TG TN TZ UG YT ZA ZM ZW
+	`,
+	'asien-pazifik': `
+		AE AF AM AS AU AZ BD BH BN BT CC CK CN CX CY FJ FM GE GU HK HM ID IL IN IQ IR JO JP KG KH KI
+		KP KR KW KZ LA LB LK MH MM MN MO MP MV MY NC NF NP NR NU NZ OM PF PG PH PK PN PS PW QA SA SB
+		SG SY TH TJ TK TL TM TO TR TV TW UM UZ VN VU WF WS YE
+	`
+};
+
+const grossregionen = new Map(
+	GROSSREGIONEN.flatMap(({ grossregion }) =>
+		codesLesen(ISO_CODES_JE_GROSSREGION[grossregion]).map((land) => [land, grossregion] as const)
+	)
+);
+
 const amtlich = new Intl.DisplayNames('de', { type: 'region' });
 
-const weitereLaender = UEBRIGE_ISO_CODES.trim()
-	.split(/\s+/)
-	.map((land): Land => ({ land, name: amtlich.of(land) ?? land, erdteil: null }))
+const weitereLaender = codesLesen(UEBRIGE_ISO_CODES)
+	.map((land): LandOhneGrossregion => ({ land, name: amtlich.of(land) ?? land, erdteil: null }))
 	.sort((a, b) => a.name.localeCompare(b.name, 'de'));
 
-export const LAENDER: Land[] = [...KAFFEELAENDER, ...weitereLaender];
+export const LAENDER: Land[] = [...KAFFEELAENDER, ...weitereLaender].map((land) => ({
+	...land,
+	grossregion: grossregionen.get(land.land) ?? null
+}));
 
-const namen = new Map(LAENDER.map(({ land, name }) => [land, name]));
+const namen = new Map<string, string>([
+	...LAENDER.map(({ land, name }) => [land, name] as const),
+	...GROSSREGIONEN.map(({ grossregion, name }) => [grossregion, name] as const)
+]);
 
-export function landname(land: string): string {
-	return namen.get(land) ?? land;
+export function landname(herkunft: string): string {
+	return namen.get(herkunft) ?? herkunft;
+}
+
+export function istGrossregion(herkunft: string): boolean {
+	return GROSSREGIONEN.some(({ grossregion }) => grossregion === herkunft);
+}
+
+export function grossregionVon(land: string): Grossregion | undefined {
+	return grossregionen.get(land);
+}
+
+export function grossregionenErsetzen(herkunft: string[]): string[] {
+	const ersetzte = new Set<string | undefined>(herkunft.map(grossregionVon));
+	return herkunft.filter((kennung) => !ersetzte.has(kennung));
+}
+
+function codesLesen(codes: string): string[] {
+	return codes.trim().split(/\s+/);
 }
