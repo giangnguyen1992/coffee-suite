@@ -59,6 +59,15 @@ const eintraege = z.array(
 
 export type GespeicherterShot = z.infer<typeof eintraege>[number];
 
+export function gibtShot(bedingung: string, ...werte: (string | number)[]): boolean {
+	return jaNein.parse(
+		datenbank()
+			.prepare(`SELECT EXISTS (SELECT 1 FROM shot WHERE ${bedingung})`)
+			.pluck()
+			.get(...werte)
+	);
+}
+
 export function shotVerlangen(id: string): GespeicherterShot {
 	const [gesuchter] = eintraegeLesen('shot.id = ?', id);
 	if (!gesuchter) throw new Error(`Den Shot ${id} gibt es nicht`);

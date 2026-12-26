@@ -1,7 +1,15 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { datenbank, datenbankStarten } from './datenbank';
-import { nachfrage, vorgemerkt } from './nachfrage';
-import { neuesZielUebernehmen, rezeptversionen, shotAendern } from './rezeptbuch';
+import { mitNachfragen, nachfrage, vorgemerkt } from './nachfrage';
+import {
+	figurWaehlen,
+	neuesZielUebernehmen,
+	nimmtReglerAn,
+	reglerSetzen,
+	rezeptversionen,
+	shot,
+	shotAendern
+} from './rezeptbuch';
 import {
 	bestellt,
 	mitTipps,
@@ -13,12 +21,14 @@ import {
 	verunglueckt
 } from './rezeptbuch/vorbereitung';
 import {
-	aufIstAktivEintragen,
 	dosisAendern,
 	mahlgradAendern,
+	rezeptseite,
 	versionsseite,
 	type Versionsergebnis
 } from './rezeptstand';
+import { mahlgradEintragen, stand } from './theke';
+import { shotdetails, verlaufsstand } from './verlaufsstand';
 
 beforeEach(() => datenbankStarten(':memory:'));
 afterEach(() => datenbank().close());
@@ -26,7 +36,8 @@ afterEach(() => datenbank().close());
 type Geaendertes = Pick<ReturnType<typeof mitTipps>, 'wahl' | 'packung'>;
 type Aendern = (rezept: Geaendertes, rezeptversionId: number) => ReturnType<typeof dosisAendern>;
 
-const ACHT_TAGE = 8 * 24 * STUNDE;
+const TAG = 24 * STUNDE;
+const ACHT_TAGE = 8 * TAG;
 
 const AENDERUNGEN: Record<string, Aendern> = {
 	'neue Dosis': ({ wahl }, rezeptversionId) =>
@@ -110,7 +121,7 @@ test.each(Object.entries(AENDERUNGEN))(
 			vorschlagId: null,
 			eingemahlen: true
 		};
-		const { stand, ergebnis } = aufIstAktivEintragen({ gesehen, mahlgrad: 25 }, jetzt);
+		const { stand, ergebnis } = mahlgradEintragen({ gesehen, mahlgrad: 25, jetzt });
 		expect({ ergebnis, nummer: stand.dran?.nummer }).toEqual({ ergebnis: 'umbestellt', nummer: 2 });
 		expect(rezeptLesen('H', eingemahlene, 'espresso', jetzt).beste.nummer).toBe(2);
 	}
@@ -194,4 +205,33 @@ const LAGEN: Lage[] = [
 test.each(LAGEN)('das Ergebnis einer Rezeptversion: $ergebnis', ({ ergebnis, geschieht }) => {
 	const gefragte = geschieht(mitTipps());
 	expect(versionsseite(gefragte, spaeter())?.angaben.ergebnis).toBe(ergebnis);
+});
+
+test('kein lesender Weg schreibt, auch nicht die Frage, ob ein Shot noch Regler annimmt', () => {
+	const giang = mitTipps();
+	const { wahl, erster } = giang;
+	const helena = giang.helena.trinken(giang.helena.besteId(), { laufzeit: 60 });
+	const jetzt = spaeter();
+	const genau = new Date((shot(erster)?.zeitpunkt.getTime() ?? 0) + 2 * TAG);
+	const danach = new Date(genau.getTime() + 1);
+	const regler = { shotId: erster, staerke: 1, geschmack: null };
+	figurWaehlen('G', 'bohne');
+	datenbank().pragma('query_only = ON');
+
+	expect(nimmtReglerAn(erster, genau)).toBe(true);
+	expect(nimmtReglerAn(erster, danach)).toBe(false);
+	expect(nachfrage({ kuerzel: 'G', shotId: erster }, jetzt)?.art).toBe('regler');
+	expect(mitNachfragen(stand(jetzt), jetzt).personen).toMatchObject([
+		{ nachfragen: { regler: { shotId: erster } } },
+		{ nachfragen: { regler: { shotId: helena } } }
+	]);
+	expect(rezeptseite(wahl, jetzt)?.tafel?.kopf.id).toBe(giang.alte);
+	expect(versionsseite(giang.alte, jetzt)?.shots).toHaveLength(1);
+	expect(verlaufsstand({ hoechstens: 9 }, jetzt).eintraege).toHaveLength(2);
+	expect(shotdetails(erster, jetzt)?.id).toBe(erster);
+	expect(() => reglerSetzen({ ...regler, jetzt })).toThrow('readonly');
+
+	datenbank().pragma('query_only = OFF');
+	expect(reglerSetzen({ ...regler, jetzt: genau })).toBe('gespeichert');
+	expect(reglerSetzen({ ...regler, jetzt: danach })).toBe('geschlossen');
 });

@@ -9,6 +9,7 @@ export {
 	duell,
 	duelle,
 	duellurteilSchema,
+	kannEtwasAendern,
 	urteilen,
 	type Duell,
 	type Urteilsergebnis
@@ -21,6 +22,7 @@ export {
 	type Mahlgradergebnis
 } from './mahlgrad';
 export { mahlgradverlauf, type Mahlgradverlauf, type Packungsverlauf } from './mahlgradverlauf';
+export { naechsteVersion } from './naechsteVersion';
 export { packungLeer, packungOeffnen, packungSpeichern } from './packung';
 export { hatShots, packungenLoeschen } from './packungenLoeschen';
 export { figurSchema, figurWaehlen } from './person';
@@ -44,7 +46,7 @@ export {
 	type Roestgrad
 } from './werte';
 export { neuesZielUebernehmen, type Zielergebnis } from './neuesZiel';
-export { reglerSetzen } from './regler';
+export { nimmtReglerAn, reglerSetzen } from './regler';
 export {
 	tippAblegen,
 	tippAblehnen,

@@ -1,9 +1,10 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
 import { ZUSTAENDE, zustandUm, type Zustand } from './fristen';
+import { naechsteVersion } from './naechsteVersion';
 import { bohneVerlangen, offenePackung } from './packung';
 import { personVerlangen } from './person';
-import { besteRezeptversionOderErste } from './rezept';
+import { rezeptAnlegen } from './rezept';
 import { rezeptversionLesen, type Rezeptwahl } from './rezeptversion';
 import { getraenkSchema, zeitpunktAusText } from './werte';
 
@@ -47,7 +48,10 @@ export function bestellen(
 			const packungId = offenePackung(bohneId);
 			if (packungId === null) return { ergebnis: 'keine-offene-packung' };
 
-			const rezeptversionId = eingabe.rezeptversionId ?? besteRezeptversionOderErste(wahl, jetzt);
+			const rezeptversionId =
+				eingabe.rezeptversionId ??
+				naechsteVersion(wahl, jetzt)?.rezeptversion.id ??
+				rezeptAnlegen(wahl, jetzt);
 			const id =
 				aktive && istDieselbe(aktive, { ...wahl, packungId })
 					? versionWechseln(aktive.id, rezeptversionId)

@@ -1,6 +1,6 @@
 import { istErlaubterWert } from '#lib/shotwerte.ts';
 import { suchen } from './bohnenkatalog';
-import { istVormerkbar, kannEtwasAendern, vorgemerkteVersion } from './nachfrage';
+import { istVormerkbar } from './nachfrage';
 import * as rezeptbuch from './rezeptbuch';
 import * as theke from './theke';
 import { bohnenname, lesezeit, shotdetails } from './verlaufsstand';
@@ -30,7 +30,6 @@ export type Aenderungsergebnis =
 
 type Rezept = NonNullable<ReturnType<typeof rezeptbuch.rezept>>;
 type Version = ReturnType<typeof rezeptbuch.rezeptversionen>[number];
-type Vorgemerkte = NonNullable<ReturnType<typeof vorgemerkteVersion>>;
 type Muehle = Pick<theke.Muehle, 'packungId' | 'aenderungId' | 'vorschlagId' | 'eingemahlen'>;
 type Tipp = Extract<rezeptbuch.Tipp, { art: 'tipp' }>;
 
@@ -86,13 +85,13 @@ export function dosisAendern(
 	{ rezeptversionId, dosis, ...wahl }: Rezeptwahl & { rezeptversionId: number; dosis: number },
 	jetzt: Date
 ): Aenderungsergebnis {
-	if (vorgemerkteVersion(wahl, jetzt)?.id !== rezeptversionId) return UEBERHOLT;
-	const duellIstMoeglich = kannDuellGeben(wahl, jetzt);
+	if (naechsteVon(wahl, jetzt)?.id !== rezeptversionId) return UEBERHOLT;
+	const besteDavor = rezeptbuch.rezept(wahl, jetzt)?.beste.id;
 	const geaenderte = rezeptbuch.dosisAendern({ rezeptversionId, dosis, jetzt });
 	if (geaenderte.ergebnis === 'ausserhalb-der-grenzen') {
 		return { ergebnis: 'ausserhalb-der-grenzen' };
 	}
-	return geaenderteEinordnen(wahl, geaenderte.rezeptversionId, duellIstMoeglich, jetzt);
+	return einordnen(wahl, geaenderte.rezeptversionId, jetzt, besteDavor);
 }
 
 export function mahlgradAendern(
@@ -107,13 +106,13 @@ export function mahlgradAendern(
 	if (theke.stand(jetzt).shot) return { ergebnis: 'shot-laeuft' };
 	const jetzige = muehleLesen(rezeptbuch.rezeptversion(rezeptversionId)?.packung ?? null);
 	const istNochSo =
-		vorgemerkteVersion(wahl, jetzt)?.id === rezeptversionId &&
+		naechsteVon(wahl, jetzt)?.id === rezeptversionId &&
 		jetzige?.packungId === muehle.packungId &&
 		jetzige.aenderungId === muehle.aenderungId &&
 		jetzige.vorschlagId === muehle.vorschlagId &&
 		jetzige.eingemahlen === muehle.eingemahlen;
 	if (!istNochSo) return UEBERHOLT;
-	const duellIstMoeglich = kannDuellGeben(wahl, jetzt);
+	const besteDavor = rezeptbuch.rezept(wahl, jetzt)?.beste.id;
 	const { packungId, vorschlagId } = muehle;
 	const eintrag = { rezeptversionId, packungId, vorschlagId, kuerzel: wahl.kuerzel, mahlgrad };
 	const eingetragener = rezeptbuch.mahlgradEintragen({ ...eintrag, quelle: 'app', jetzt });
@@ -125,29 +124,17 @@ export function mahlgradAendern(
 		case 'eingetragen':
 			return { ergebnis: muehle.aenderungId === null ? 'bereit' : 'mitgerueckt' };
 		case 'nur-dieses-rezept':
-			return geaenderteEinordnen(wahl, eingetragener.rezeptversionId, duellIstMoeglich, jetzt);
+			return einordnen(wahl, eingetragener.rezeptversionId, jetzt, besteDavor);
 		default:
 			return eingetragener satisfies never;
 	}
-}
-
-export function aufIstAktivEintragen(
-	eintrag: Omit<Parameters<typeof theke.mahlgradEintragen>[0], 'jetzt'>,
-	jetzt: Date
-): ReturnType<typeof theke.mahlgradEintragen> {
-	const bestellte = rezeptbuch.rezeptversion(eintrag.gesehen.rezeptversionId);
-	const duellIstMoeglich = !bestellte || kannDuellGeben(bestellte, jetzt);
-	const eingetragener = theke.mahlgradEintragen({ ...eintrag, jetzt });
-	if (duellIstMoeglich || eingetragener.ergebnis !== 'umbestellt') return eingetragener;
-	rezeptbuch.besteWaehlen({ rezeptversionId: eingetragener.rezeptversionId, jetzt });
-	return { ...eingetragener, stand: theke.stand(jetzt) };
 }
 
 export function tippProbieren(
 	{ kennung, ...wahl }: Rezeptwahl & { kennung: string },
 	jetzt: Date
 ): Aenderungsergebnis {
-	if (!vorgemerkteVersion(wahl, jetzt)?.istBeste) return UEBERHOLT;
+	if (!naechsteVon(wahl, jetzt)?.istBeste) return UEBERHOLT;
 	const angenommener = rezeptbuch.tippAnnehmen({ ...wahl, kennung, jetzt });
 	if (angenommener.ergebnis === 'ueberholt') return UEBERHOLT;
 	return einordnen(wahl, angenommener.rezeptversionId, jetzt);
@@ -158,30 +145,30 @@ export function zurBestenMachen(rezeptversionId: number, jetzt: Date) {
 	return { ergebnis: 'gewaehlt' } as const;
 }
 
-function kannDuellGeben(wahl: Rezeptwahl, jetzt: Date): boolean {
-	const grund = rezeptbuch.rezept(wahl, jetzt)?.alsNaechstes?.grund;
-	return grund !== 'kein-vergleich' && grund !== 'nicht-eingemahlen';
-}
-
-function geaenderteEinordnen(
+function einordnen(
 	wahl: Rezeptwahl,
 	rezeptversionId: number,
-	duellIstMoeglich: boolean,
-	jetzt: Date
+	jetzt: Date,
+	besteDavor?: number
 ): Aenderungsergebnis {
-	if (duellIstMoeglich) return einordnen(wahl, rezeptversionId, jetzt);
-	rezeptbuch.besteWaehlen({ rezeptversionId, jetzt });
-	return { ergebnis: 'jetzt-beste' };
-}
-
-function einordnen(wahl: Rezeptwahl, rezeptversionId: number, jetzt: Date): Aenderungsergebnis {
-	if (vorgemerkteVersion(wahl, jetzt)?.id === rezeptversionId) return { ergebnis: 'bereit' };
-	const vorhandene = rezeptbuch.rezeptversion(rezeptversionId);
-	if (!vorhandene) throw new Error(`Die Rezeptversion ${rezeptversionId} gibt es nicht`);
-	const { istBeste, nummer } = vorhandene;
+	const { istBeste, nummer } = rezeptversionVerlangen(rezeptversionId);
+	if (istBeste && besteDavor !== undefined && besteDavor !== rezeptversionId) {
+		return { ergebnis: 'jetzt-beste' };
+	}
+	if (naechsteVon(wahl, jetzt)?.id === rezeptversionId) return { ergebnis: 'bereit' };
 	return istBeste
 		? { ergebnis: 'ist-beste' }
 		: { ergebnis: 'gab-es-schon', rezeptversionId, nummer };
+}
+
+function naechsteVon(wahl: Rezeptwahl, jetzt: Date) {
+	return rezeptbuch.naechsteVersion(wahl, jetzt)?.rezeptversion;
+}
+
+function rezeptversionVerlangen(id: number) {
+	const gesuchte = rezeptbuch.rezeptversion(id);
+	if (!gesuchte) throw new Error(`Die Rezeptversion ${id} gibt es nicht`);
+	return gesuchte;
 }
 
 function bohnenWaehlen(kuerzel: string, genannte: number | undefined, letzteOffene: number | null) {
@@ -212,22 +199,21 @@ function juengsterRezeptbeginn(kuerzel: string, bohneId: number): Date | undefin
 function tafelLesen(wahl: Rezeptwahl, { dran, shot }: theke.Stand, jetzt: Date) {
 	const gelesenes = rezeptLesen(wahl, jetzt);
 	if (!gelesenes) return null;
-	const { rezept, vorgemerkte, versionen } = gelesenes;
-	const kopf = rezeptbuch.rezeptversion(vorgemerkte.id);
-	if (!kopf) throw new Error(`Die Rezeptversion ${vorgemerkte.id} gibt es nicht`);
+	const { rezept, naechste, versionen } = gelesenes;
+	const kopf = rezeptversionVerlangen(naechste.id);
 	const liegtAnders =
 		dran?.uebertragung === 'aktiv' &&
 		dran.kuerzel === wahl.kuerzel &&
 		dran.getraenk === wahl.getraenk &&
 		dran.bohneId === wahl.bohneId &&
-		dran.rezeptversionId !== vorgemerkte.id;
+		dran.rezeptversionId !== naechste.id;
 	const werte = werteVon(kopf);
 	return {
 		wahl,
 		mahlgradverlauf: werte.mahlgrad === null ? null : rezeptbuch.mahlgradverlauf(kopf.id, jetzt),
 		kopf: { ...werte, istBeste: kopf.istBeste, verhaeltnis: kopf.verhaeltnis },
 		muehle: muehleLesen(kopf.packung),
-		tipp: vorgemerkte.istBeste ? tippLesen(rezept, wahl, jetzt) : null,
+		tipp: naechste.istBeste ? tippLesen(rezept, wahl, jetzt) : null,
 		liegende: liegtAnders ? { nummer: dran.nummer, shotLaeuft: shot !== null } : null,
 		versionen
 	};
@@ -235,8 +221,8 @@ function tafelLesen(wahl: Rezeptwahl, { dran, shot }: theke.Stand, jetzt: Date) 
 
 function rezeptLesen(wahl: Rezeptwahl, jetzt: Date) {
 	const rezept = rezeptbuch.rezept(wahl, jetzt);
-	const vorgemerkte = vorgemerkteVersion(wahl, jetzt);
-	if (!rezept || !vorgemerkte) return null;
+	const naechste = naechsteVon(wahl, jetzt);
+	if (!rezept || !naechste) return null;
 	const alle = rezeptbuch.rezeptversionen(wahl);
 	const shots = rezeptbuch.verlauf({ kuerzel: wahl.kuerzel });
 	const duelle = rezeptbuch.duelle(wahl, jetzt);
@@ -251,10 +237,10 @@ function rezeptLesen(wahl: Rezeptwahl, jetzt: Date) {
 			istBeste,
 			vorgaenger: vorgaenger ? werteVon(vorgaenger) : null,
 			startquelle: version.nummer === 1 ? startquelleVon(rezept) : null,
-			ergebnis: ergebnisVon(version, vorgemerkte, duelle, shots)
+			ergebnis: ergebnisVon(version, naechste.id, duelle, shots)
 		};
 	});
-	return { rezept, vorgemerkte, versionen, shots };
+	return { rezept, naechste, versionen, shots };
 }
 
 function werteVon(version: Omit<Version, 'packung'>) {
@@ -274,13 +260,13 @@ function werteVon(version: Omit<Version, 'packung'>) {
 
 function ergebnisVon(
 	{ id, nummer, istBeste, herkunft }: Version,
-	vorgemerkte: Vorgemerkte,
+	naechsteId: number,
 	duelle: rezeptbuch.Duell[],
 	shots: rezeptbuch.Eintrag[]
 ): Versionsergebnis {
-	if (vorgemerkte.id === id && !istBeste) return 'als-naechstes';
+	if (naechsteId === id && !istBeste) return 'als-naechstes';
 	const ihre = duelle.filter(({ rezeptversionId }) => rezeptversionId === id);
-	if (ihre.some((eines) => eines.zustand === 'offen' && kannEtwasAendern(eines))) {
+	if (ihre.some((eines) => eines.zustand === 'offen' && rezeptbuch.kannEtwasAendern(eines))) {
 		return 'duell-offen';
 	}
 	const gueltige = shots.filter(({ verunglueckt, nurVerlauf }) => !verunglueckt && !nurVerlauf);

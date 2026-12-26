@@ -5,8 +5,8 @@ import { aenderungVerlangen, grundwertAendern, letzteAenderung, mitAbstand } fro
 import { einmahlen, geoeffnetePackung, packungLesen } from './packung';
 import { personVerlangen } from './person';
 import { rezeptversionLesen } from './rezeptversion';
-import { rezeptversionAnlegen } from './rezeptversionAnlegen';
 import { ueblicheLaufzeitSetzen } from './ueblicheLaufzeit';
+import { vonHandAnlegen } from './vonHand';
 import { offenenBeenden, offenerVorschlag, vorschlagVerlangen } from './vorschlag';
 import { quelleSchema, type Quelle } from './werte';
 
@@ -33,7 +33,8 @@ export function mahlgradEintragen(eingabe: {
 	return datenbank()
 		.transaction((): Mahlgradergebnis => {
 			personVerlangen(kuerzel);
-			const { bohneId, dosis, mahlgradAbstand } = rezeptversionLesen(rezeptversionId);
+			const eingestellte = rezeptversionLesen(rezeptversionId);
+			const { bohneId, dosis, mahlgradAbstand } = eingestellte;
 			const { eingemahlenAm, leerAm } = geoeffnetePackung(packungId, bohneId);
 			if (vorschlagId !== null) vorschlagVerlangen(vorschlagId);
 
@@ -46,13 +47,15 @@ export function mahlgradEintragen(eingabe: {
 				return { ergebnis: 'unveraendert' };
 			}
 			if (letzte && !vorschlag && eingemahlenAm !== null) {
-				const eigene = rezeptversionAnlegen({
-					vorgaengerId: rezeptversionId,
-					dosis,
-					mahlgradAbstand: mitAbstand(mahlgrad, -letzte.auf),
-					herkunft: quelle === 'claude' ? 'von-hand-claude' : 'von-hand',
+				const eigene = vonHandAnlegen(
+					eingestellte,
+					{
+						dosis,
+						mahlgradAbstand: mitAbstand(mahlgrad, -letzte.auf),
+						herkunft: quelle === 'claude' ? 'von-hand-claude' : 'von-hand'
+					},
 					jetzt
-				});
+				);
 				return { ergebnis: 'nur-dieses-rezept', rezeptversionId: eigene.rezeptversionId };
 			}
 			grundwertAendern({

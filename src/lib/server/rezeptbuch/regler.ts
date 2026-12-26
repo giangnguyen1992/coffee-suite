@@ -35,13 +35,17 @@ export function reglerSetzen({
 	return datenbank()
 		.transaction(() => {
 			shotVerlangen(shotId);
-			if (befragbareLesen('shot.id = ?', jetzt, shotId).length === 0) return 'geschlossen';
+			if (!nimmtReglerAn(shotId, jetzt)) return 'geschlossen';
 			datenbank()
 				.prepare('UPDATE shot SET staerke = @staerke, geschmack = @geschmack WHERE id = @shotId')
 				.run({ ...regler, shotId });
 			return 'gespeichert';
 		})
 		.immediate();
+}
+
+export function nimmtReglerAn(shotId: string, jetzt: Date): boolean {
+	return befragbareLesen('shot.id = ?', jetzt, shotId).length > 0;
 }
 
 export function reglerDerBesten(beste: Gespeicherte): Regler {

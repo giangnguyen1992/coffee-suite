@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { istErlaubterWert } from '#lib/shotwerte.ts';
 import { datenbank } from '../datenbank';
-import { getraenkSchema, rezept, rezeptversion, type Person } from '../rezeptbuch';
+import { getraenkSchema, naechsteVersion, rezeptversion, type Person } from '../rezeptbuch';
 import type { OffeneBohne } from './bohnen';
 import { bohnenname } from './bohnen';
 
@@ -18,7 +18,7 @@ export function naechsteVersionen(personen: Person[], offene: OffeneBohne[], jet
 				kuerzel,
 				bohneId,
 				getraenk,
-				nummer: rezept({ kuerzel, bohneId, getraenk }, jetzt)?.beste.nummer ?? 1
+				nummer: naechsteVersion({ kuerzel, bohneId, getraenk }, jetzt)?.rezeptversion.nummer ?? 1
 			}))
 		)
 	);

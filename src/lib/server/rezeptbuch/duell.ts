@@ -17,11 +17,11 @@ import {
 	type Vergleichsstand
 } from './duellregel';
 import { grundwertBeimEinmahlen, mitAbstand } from './grundwert';
-import { packungLesen } from './packung';
-import { rezeptversionLesen, type Rezeptwahl } from './rezeptversion';
+import { offenePackung, packungLesen } from './packung';
+import { besteRezeptversion, rezeptversionLesen, type Rezeptwahl } from './rezeptversion';
 import { eintraegeLesen, GUELTIG, UEBERHOLT } from './shot';
 import { istMitgerueckt } from './shotAuswerten';
-import { vergleichsShot } from './verlauf';
+import { juengsterVergleichbarer } from './verlauf';
 import { ruhenderSieg, ruhendeVerfallenLassen } from './wechsel';
 import { getraenkSchema, jaNein, quelleSchema, zeitpunktAusText, type Quelle } from './werte';
 
@@ -152,6 +152,27 @@ export function juengstesDuell(rezeptId: number, jetzt: Date): Duell | null {
 	return duelleLesen(`rezept.id = ? AND ${GUELTIG}`, jetzt, rezeptId)[0] ?? null;
 }
 
+export function offenesDuell(rezeptId: number, seit: Date | null, jetzt: Date): Duell | null {
+	return (
+		duelleLesen('rezept.id = ? AND urteil IS NULL', jetzt, rezeptId).find(
+			(eines) =>
+				eines.zustand === 'offen' &&
+				kannEtwasAendern(eines) &&
+				!(seit !== null && seit > eines.zeitpunkt)
+		) ?? null
+	);
+}
+
+export function kannEtwasAendern({ zaehlt, zaehltGrund }: Duell): boolean {
+	return zaehlt || zaehltGrund === 'menge-verfehlt';
+}
+
+export function kannDuellGeben(rezeptId: number, jetzt: Date): boolean {
+	const beste = besteRezeptversion(rezeptId);
+	const packungId = offenePackung(beste.bohneId);
+	return packungId === null || vergleichsstand(beste, packungId, jetzt).duell !== null;
+}
+
 export function vergleichsstand(
 	beste: { id: number; mahlgradAbstand: number },
 	packungId: number,
@@ -168,7 +189,7 @@ export function vergleichsstand(
 			)
 		},
 		mitgerueckt: istMitgerueckt(packungId),
-		vergleichsShot: vergleichsShot(beste.id),
+		vergleichsShot: juengsterVergleichbarer(beste.id),
 		zeitpunkt
 	});
 }

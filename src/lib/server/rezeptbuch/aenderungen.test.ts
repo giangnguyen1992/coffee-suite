@@ -57,10 +57,9 @@ test('eine neue Dosis ergibt eine neue Rezeptversion mit gleichem Verhältnis un
 		mahlgrad: 24,
 		temperatur,
 		druckverlauf,
-		istBeste: false,
-		zurBesten: null
+		istBeste: true,
+		zurBesten: { grund: 'von-hand' }
 	});
-	expect(giang.stand().beste).toEqual(beste);
 	expect(bestellt('G', bohneId, 'espresso', { rezeptversionId })).toMatchObject({
 		rezeptversionId
 	});
@@ -94,7 +93,7 @@ test('gleiche Werte ergeben im selben Rezept nie eine zweite Rezeptversion', () 
 
 	const eigener = giang.eintragen(22);
 	expect(eigener.ergebnis).toBe('nur-dieses-rezept');
-	expect(giang.eintragen(22)).toEqual(eigener);
+	expect(giang.eintragen(22, { rezeptversionId: beste.id })).toEqual(eigener);
 	expect(nummern()).toEqual([4, 3, 2, 1]);
 });
 
@@ -120,7 +119,7 @@ test('ein eigener Mahlgrad gilt nur für seine Rezeptversion und bekommt eine ei
 		istBeste: false
 	});
 	expect(gelesen(ihrer)).toMatchObject({ kuerzel: 'H', herkunft: 'von-hand-claude', mahlgrad: 20 });
-	expect([giang.mahlgrad(), helena.mahlgrad()]).toEqual([24, 24]);
+	expect([giang.mahlgrad(), helena.mahlgrad()]).toEqual([24, 20]);
 
 	const mitVersuch = { rezeptversionId: versuchId, mahlgrad: 22 };
 	verunglueckt(giang.shot(60, mitVersuch).id);
@@ -132,7 +131,7 @@ test('ein eigener Mahlgrad gilt nur für seine Rezeptversion und bekommt eine ei
 
 	for (const laufzeit of [30, 20, 20]) helena.shot(laufzeit);
 	expect(helena.annehmen()).toBe('beantwortet');
-	expect([giang.mahlgrad(), helena.mahlgrad(), versuch().mahlgrad]).toEqual([23, 23, 21]);
+	expect([giang.mahlgrad(), helena.mahlgrad(), versuch().mahlgrad]).toEqual([23, 19, 21]);
 });
 
 test('der erste gültige Shot mit neuer Dosis setzt ihre übliche Laufzeit, ohne Vorschlag', () => {

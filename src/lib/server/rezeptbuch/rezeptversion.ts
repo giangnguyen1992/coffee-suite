@@ -53,6 +53,8 @@ const gespeicherte = z.array(
 
 export type Gespeicherte = z.infer<typeof gespeicherte>[number];
 
+export type Rezeptversion = ReturnType<typeof angabenVon>;
+
 export function rezeptversion(id: number) {
 	const [gelesene] = gespeicherteLesen('rezeptversion.id = ?', id);
 	return gelesene ? mitFertigenZahlen(gelesene) : null;
@@ -64,10 +66,21 @@ export function rezeptversionen({ kuerzel, bohneId, getraenk }: Rezeptwahl) {
 		kuerzel,
 		bohneId,
 		getraenkSchema.parse(getraenk)
-	).map((gelesene) => {
-		const { packung: _, ...angaben } = mitFertigenZahlen(gelesene);
-		return angaben;
-	});
+	).map(angabenVon);
+}
+
+export function angabenVon(gelesene: Gespeicherte) {
+	const { packung: _, ...angaben } = mitFertigenZahlen(gelesene);
+	return angaben;
+}
+
+export function juengsteRezeptversion(rezeptId: number): Gespeicherte {
+	const [juengste] = gespeicherteLesen(
+		'rezept_id = ? AND nummer = (SELECT max(nummer) FROM rezeptversion WHERE rezept_id = rezept.id)',
+		rezeptId
+	);
+	if (!juengste) throw new Error(`Das Rezept ${rezeptId} hat keine Rezeptversion`);
+	return juengste;
 }
 
 export function rezeptversionLesen(id: number): Gespeicherte {

@@ -2,16 +2,15 @@ import { isDeepStrictEqual } from 'node:util';
 import { offeneZeugnisse, type OffenesZeugnis } from './geschmack';
 import {
 	duell,
-	duelle,
-	reglerSetzen,
+	kannEtwasAendern,
+	naechsteVersion,
+	nimmtReglerAn,
 	rezept,
 	rezeptversion,
 	rezeptversionen,
 	shot,
 	shotAendern,
-	verlauf,
 	type Duell,
-	type Eintrag,
 	type Shot,
 	type Shotaenderung,
 	type Tipp
@@ -22,8 +21,6 @@ import { bohnenname, lesezeit, rezeptVon } from './verlaufsstand';
 
 type Rezeptwahl = Parameters<typeof rezept>[0];
 type Rezept = NonNullable<ReturnType<typeof rezept>>;
-type Version = Rezept['beste'];
-type Vorgemerkte = Pick<Version, 'id' | 'nummer' | 'istBeste'>;
 type Einstellungen = Pick<Rezept['beste'], 'dosis' | 'verhaeltnis' | 'temperatur' | 'druckverlauf'>;
 type Angebot = Extract<Tipp, { art: 'tipp' }>;
 type Grund<Feld extends 'alsNaechstes' | 'mengenhinweis'> = NonNullable<Rezept[Feld]>['grund'];
@@ -60,10 +57,6 @@ export function mitNachfragen(stand: Stand, jetzt: Date) {
 			nachfragen: nachfragenAn(person, jetzt)
 		})),
 		dran: stand.dran && { ...stand.dran, zumProbieren: zumProbierenLesen(stand.dran, jetzt) },
-		naechsteVersionen: stand.naechsteVersionen.map((naechste) => ({
-			...naechste,
-			nummer: vorgemerkteVersion(naechste, jetzt)?.nummer ?? naechste.nummer
-		})),
 		gelesenUm: lesezeit()
 	};
 }
@@ -72,15 +65,9 @@ export function vorgemerkt(
 	wahl: Rezeptwahl,
 	jetzt: Date
 ): { art: 'duell'; shotId: string } | { art: 'version'; rezeptversionId: number | undefined } {
-	const gewaehltAm = vonHandGewaehltAm(rezept(wahl, jetzt)?.beste);
-	const offenes = duelle(wahl, jetzt).find(
-		(eines) =>
-			eines.zustand === 'offen' &&
-			kannEtwasAendern(eines) &&
-			!(gewaehltAm && gewaehltAm > eines.zeitpunkt)
-	);
-	if (offenes) return { art: 'duell', shotId: offenes.shotId };
-	return { art: 'version', rezeptversionId: vorgemerkteVersion(wahl, jetzt)?.id };
+	const { offenesDuell, rezeptversion: naechste } = naechsteVersion(wahl, jetzt) ?? {};
+	if (offenesDuell) return { art: 'duell', shotId: offenesDuell };
+	return { art: 'version', rezeptversionId: naechste?.id };
 }
 
 export function shotAendernUndNaechstesNennen(
@@ -90,7 +77,8 @@ export function shotAendernUndNaechstesNennen(
 	const genannte = aenderung.alsNaechstes?.nachher;
 	const geaenderter = shot(eingabe.id);
 	if (!genannte || !geaenderter) return aenderung;
-	const kommtDran = vorgemerkteVersion(geaenderter, eingabe.jetzt)?.id === genannte.rezeptversionId;
+	const naechste = naechsteVersion(geaenderter, eingabe.jetzt)?.rezeptversion;
+	const kommtDran = naechste?.id === genannte.rezeptversionId;
 	return kommtDran ? aenderung : { ...aenderung, alsNaechstes: null };
 }
 
@@ -99,7 +87,8 @@ export function nachfrage({ kuerzel, shotId }: { kuerzel: string; shotId: string
 	const seinRezept = neuer && rezept(neuer, jetzt);
 	if (!seinRezept || neuer.kuerzel !== kuerzel) return null;
 	const { getraenk, bohneId, rezeptversionId, staerke, geschmack } = neuer;
-	const vormerkung = vormerkungLesen(neuer, jetzt);
+	const naechste = naechsteVersion(neuer, jetzt);
+	const naechsteId = naechste?.rezeptversion.id ?? null;
 	const getrunkene = {
 		shotId,
 		kuerzel,
@@ -108,21 +97,20 @@ export function nachfrage({ kuerzel, shotId }: { kuerzel: string; shotId: string
 		bohne: bohnenname(bohneId),
 		rezeptversionId,
 		neuer: getrunkenLesen(neuer),
-		kommtNochmal: vormerkung?.version?.id === rezeptversionId,
-		wartendeId: vormerkung?.wartetVonHand ? (vormerkung.version?.id ?? null) : null,
+		kommtNochmal: naechsteId === rezeptversionId,
+		wartendeId: naechste?.grund === 'von-hand' ? naechsteId : null,
 		jetzt
 	};
 	const hinweis = shothinweis(neuer, jetzt);
 	if (hinweis) return { ...getrunkene, art: 'hinweis' as const, hinweis };
 	const seinDuell = duell(shotId, jetzt);
-	if (!(seinDuell ? istBeantwortbar(seinDuell) : reglerErneutGespeichert(neuer, jetzt)))
-		return null;
+	if (!(seinDuell ? istBeantwortbar(seinDuell) : nimmtReglerAn(shotId, jetzt))) return null;
 
 	const offene = {
 		...getrunkene,
 		regler: { staerke, geschmack } satisfies Record<Regler, number | null>,
 		beste: { rezeptversionId: seinRezept.beste.id, ...werteVon(seinRezept.beste) },
-		karte: karteLesen(neuer, seinRezept, vormerkung?.version ?? null, jetzt)
+		karte: karteLesen(neuer, seinRezept, naechsteId, jetzt)
 	};
 	if (!seinDuell) return { ...offene, art: 'regler' as const };
 	return { ...offene, art: 'duell' as const, duell: duellLesen(seinDuell, neuer) };
@@ -166,77 +154,15 @@ function kurzfassen({
 	return { shotId, getraenk, zeitpunkt };
 }
 
-export function kannEtwasAendern({ zaehlt, zaehltGrund }: Duell): boolean {
-	return zaehlt || zaehltGrund === 'menge-verfehlt';
-}
-
 function istBeantwortbar(gesuchtes: Duell): boolean {
 	const { zustand } = gesuchtes;
 	return (zustand === 'offen' || zustand === 'aenderbar') && kannEtwasAendern(gesuchtes);
 }
 
-function reglerErneutGespeichert({ id: shotId, staerke, geschmack }: Shot, jetzt: Date): boolean {
-	return reglerSetzen({ shotId, staerke, geschmack, jetzt }) === 'gespeichert';
-}
-
-export function vorgemerkteVersion(wahl: Rezeptwahl, jetzt: Date): Vorgemerkte | null {
-	return vormerkungLesen(wahl, jetzt)?.version ?? null;
-}
-
-function vormerkungLesen(
-	wahl: Rezeptwahl,
-	jetzt: Date
-): { version: Vorgemerkte | null; wartetVonHand: boolean } | null {
-	const seinRezept = rezept(wahl, jetzt);
-	if (!seinRezept) return null;
-	const { beste, alsNaechstes, vergleichsShot } = seinRezept;
-	const gewaehltAm = vonHandGewaehltAm(beste);
-	const [juengste] = rezeptversionen(wahl);
-	let gelesene: Eintrag[] | undefined;
-	const shotsVon = ({ id }: Version) =>
-		(gelesene ??= verlauf({ kuerzel: wahl.kuerzel })).filter(
-			({ rezeptversionId }) => rezeptversionId === id
-		);
-	const neue =
-		juengste && !juengste.istBeste && !(gewaehltAm && gewaehltAm >= juengste.angelegtAm)
-			? juengste
-			: null;
-	if (neue && istVonHand(neue) && shotsVon(neue).length === 0) {
-		const besteGetrunken = shotsVon(beste).some(
-			({ zeitpunkt, verunglueckt, nurVerlauf }) =>
-				zeitpunkt >= neue.angelegtAm && !verunglueckt && !nurVerlauf
-		);
-		if (!besteGetrunken) return { version: neue, wartetVonHand: true };
-	}
-	if (alsNaechstes) {
-		const genannte = rezeptversion(alsNaechstes.rezeptversionId);
-		const wartetSeitDerWahl =
-			genannte &&
-			gewaehltAm &&
-			!genannte.istBeste &&
-			!shotsVon(genannte).some(({ zeitpunkt }) => zeitpunkt >= gewaehltAm);
-		return { version: wartetSeitDerWahl ? beste : genannte, wartetVonHand: false };
-	}
-	const wartet =
-		neue?.herkunft === 'tipp' &&
-		neue.vorgaengerId === beste.id &&
-		!(vergleichsShot && vergleichsShot.zeitpunkt >= neue.angelegtAm) &&
-		!duelle(wahl, jetzt).some(({ rezeptversionId }) => rezeptversionId === neue.id);
-	return { version: wartet ? neue : beste, wartetVonHand: false };
-}
-
-function vonHandGewaehltAm(beste: Rezept['beste'] | undefined): Date | null {
-	return beste?.zurBesten?.grund === 'von-hand' ? beste.zurBesten.gewechseltAm : null;
-}
-
-function istVonHand({ herkunft }: Version): boolean {
-	return herkunft === 'von-hand' || herkunft === 'von-hand-claude';
-}
-
 export function istVormerkbar(tipp: Angebot, wahl: Rezeptwahl, jetzt: Date): boolean {
 	if (tipp.von === 'claude') return false;
 	const gleiche = rezeptversionen(wahl).find((eine) => sindGleich(eine, tipp));
-	return !gleiche || gleiche.id === vorgemerkteVersion(wahl, jetzt)?.id;
+	return !gleiche || gleiche.id === naechsteVersion(wahl, jetzt)?.rezeptversion.id;
 }
 
 function sindGleich(eine: Einstellungen, andere: Einstellungen): boolean {
@@ -290,7 +216,7 @@ function werteVon({
 function karteLesen(
 	{ id, ...wahl }: Shot,
 	{ tipp, mengenhinweis, alsNaechstes, beste }: Rezept,
-	vorgemerkte: Vorgemerkte | null,
+	naechsteId: number | null,
 	jetzt: Date
 ): Karte {
 	switch (tipp?.art) {
@@ -317,7 +243,7 @@ function karteLesen(
 	}
 	const wiederholtDieBeste =
 		alsNaechstes?.grund === 'nochmal' && alsNaechstes.rezeptversionId === beste.id;
-	const kommtDran = alsNaechstes?.rezeptversionId === vorgemerkte?.id;
+	const kommtDran = alsNaechstes?.rezeptversionId === naechsteId;
 	if (!alsNaechstes || !kommtDran || wiederholtDieBeste) return { art: 'gemerkt' };
 	return { art: 'als-naechstes', grund: alsNaechstes.grund };
 }

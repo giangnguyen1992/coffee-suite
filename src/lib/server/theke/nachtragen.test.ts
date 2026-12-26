@@ -392,6 +392,7 @@ test('nach einem Rezept, das nie sicher auf der Maschine lag, fragt die App nich
 test('nach einem eigenen Mahlgrad fragt die App erst, wenn er sicher auf der Maschine lag', async () => {
 	const { bohneId, giang } = eingestellteBohne();
 	giang.passtSo();
+	giang.shot(30);
 	const bestellung = await bestellt(bohneId, um(800));
 	const gesehen = () => {
 		const { dran } = stand(um(801));

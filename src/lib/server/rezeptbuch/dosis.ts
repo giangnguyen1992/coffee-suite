@@ -2,7 +2,8 @@ import { z } from 'zod';
 import { grenzenPruefen, type Grenzverstoss } from '#lib/maschinengrenzen.ts';
 import { datenbank } from '../datenbank';
 import { rezeptversionLesen } from './rezeptversion';
-import { rezeptversionAnlegen, type Angelegte } from './rezeptversionAnlegen';
+import type { Angelegte } from './rezeptversionAnlegen';
+import { vonHandAnlegen } from './vonHand';
 
 const dosisSchema = z.number();
 
@@ -19,16 +20,11 @@ export function dosisAendern(eingabe: {
 	const dosis = dosisSchema.parse(eingabe.dosis);
 	return datenbank()
 		.transaction((): Dosisergebnis => {
-			const { mahlgradAbstand, ...bisherige } = rezeptversionLesen(rezeptversionId);
+			const bisherige = rezeptversionLesen(rezeptversionId);
 			const verstoesse = grenzenPruefen({ ...bisherige, dosis });
 			if (verstoesse.length > 0) return { ergebnis: 'ausserhalb-der-grenzen', verstoesse };
-			return rezeptversionAnlegen({
-				vorgaengerId: rezeptversionId,
-				dosis,
-				mahlgradAbstand,
-				herkunft: 'von-hand',
-				jetzt
-			});
+			const { mahlgradAbstand } = bisherige;
+			return vonHandAnlegen(bisherige, { dosis, mahlgradAbstand, herkunft: 'von-hand' }, jetzt);
 		})
 		.immediate();
 }

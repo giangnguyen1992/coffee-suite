@@ -12,8 +12,8 @@ import {
 } from './rezeptversion';
 import { GUELTIG } from './shot';
 import { artVon, startwerte } from './startwerte';
-import { stehenderTippVonClaude, tippFinden } from './tippfindung';
-import { vergleichsShot } from './verlauf';
+import { stehenderTippVonClaude, tippFinden, type Claudetipp } from './tippfindung';
+import { juengsterVergleichbarer, mitKurve } from './verlauf';
 import { getraenkSchema, roestgradSchema, startherkunftSchema } from './werte';
 
 const rezepte = z.object({
@@ -24,7 +24,26 @@ const rezepte = z.object({
 
 const OHNE_QUELLE = { startRezeptversionId: null, mahlgradAbstand: 0 };
 
-export function rezept({ kuerzel, bohneId, getraenk }: Rezeptwahl, jetzt = new Date()) {
+export function rezept(wahl: Rezeptwahl, jetzt = new Date()) {
+	const stand = rezeptstandLesen(wahl, jetzt);
+	if (!stand) return null;
+	const { rezeptId, gespeicherte, claudetipp, vergleich, packung, alsNaechstes } = stand;
+	const { herkunft, startRezeptversionId, beste } = stand;
+	const mengenhinweis = packung && mengenhinweisLesen(rezeptId, packung.id, jetzt);
+	return {
+		herkunft,
+		startRezeptversionId,
+		beste,
+		vergleichsShot: mitKurve(vergleich),
+		packung,
+		alsNaechstes,
+		mengenhinweis,
+		tipp:
+			packung && tippFinden({ beste: gespeicherte, claudetipp, alsNaechstes, mengenhinweis, jetzt })
+	};
+}
+
+export function rezeptstandLesen({ kuerzel, bohneId, getraenk }: Rezeptwahl, jetzt: Date) {
 	const zeile = datenbank()
 		.prepare(
 			`SELECT rezept.id, herkunft, start_rezeptversion_id AS startRezeptversionId
@@ -33,38 +52,36 @@ export function rezept({ kuerzel, bohneId, getraenk }: Rezeptwahl, jetzt = new D
 		)
 		.get(kuerzel, bohneId, getraenkSchema.parse(getraenk));
 	if (!zeile) return null;
-	const { id, herkunft, startRezeptversionId } = rezepte.parse(zeile);
-	const gelesene = besteRezeptversion(id);
-	const { packung, ...beste } = mitFertigenZahlen(gelesene);
-	const naechstes = packung && naechstesFinden(gelesene, packung.id, jetzt);
+	const { id: rezeptId, herkunft, startRezeptversionId } = rezepte.parse(zeile);
+	const gespeicherte = besteRezeptversion(rezeptId);
+	const { packung, ...beste } = mitFertigenZahlen(gespeicherte);
+	const claudetipp = stehenderTippVonClaude(gespeicherte);
 	return {
+		rezeptId,
 		herkunft,
 		startRezeptversionId,
+		gespeicherte,
 		beste,
-		vergleichsShot: vergleichsShot(beste.id),
 		packung,
-		alsNaechstes: naechstes?.alsNaechstes ?? null,
-		mengenhinweis: naechstes?.mengenhinweis ?? null,
-		tipp: naechstes?.tipp ?? null
+		vergleich: juengsterVergleichbarer(beste.id),
+		claudetipp,
+		alsNaechstes: packung && naechstesFinden(gespeicherte, claudetipp, packung.id, jetzt)
 	};
 }
 
-function naechstesFinden(beste: Gespeicherte, packungId: number, jetzt: Date) {
-	const claudetipp = stehenderTippVonClaude(beste);
+function naechstesFinden(
+	beste: Gespeicherte,
+	claudetipp: Claudetipp | null,
+	packungId: number,
+	jetzt: Date
+) {
 	const naechstes = alsNaechstesTrinken(beste, packungId, jetzt);
 	const wartetAufClaude =
 		claudetipp !== null && naechstes?.grund === 'nochmal' && naechstes.rezeptversionId !== beste.id;
-	const alsNaechstes = wartetAufClaude ? null : naechstes;
-	const mengenhinweis = mengenhinweisLesen(beste.rezeptId, packungId, jetzt);
-	const tipp = tippFinden({ beste, claudetipp, alsNaechstes, mengenhinweis, jetzt });
-	return { alsNaechstes, mengenhinweis, tipp };
+	return wartetAufClaude ? null : naechstes;
 }
 
-export function besteRezeptversionOderErste(wahl: Rezeptwahl, jetzt: Date): number {
-	return rezept(wahl, jetzt)?.beste.id ?? rezeptAnlegen(wahl, jetzt);
-}
-
-function rezeptAnlegen({ kuerzel, bohneId, getraenk }: Rezeptwahl, jetzt: Date): number {
+export function rezeptAnlegen({ kuerzel, bohneId, getraenk }: Rezeptwahl, jetzt: Date): number {
 	const { druckverlauf, ...start } = startFinden({ kuerzel, bohneId, getraenk });
 	const { lastInsertRowid: rezeptId } = datenbank()
 		.prepare(

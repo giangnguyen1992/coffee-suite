@@ -180,19 +180,20 @@ test('eine geänderte Antwort ersetzt die alte samt ihrem Wechsel der besten', (
 
 test('vor dem Einmahlen gibt es kein Duell, auch nicht mit dem Shot, der einmahlt', () => {
 	const { giang } = nichtEingemahlen();
-	const alte = giang.besteId();
-	giang.trinken(alte, { laufzeit: null });
-	const davor = giang.trinken(giang.versuch(17), { laufzeit: null });
+	giang.trinken(giang.besteId(), { laufzeit: null });
+	const duenne = giang.versuch(17);
+	const davor = giang.trinken(duenne, { laufzeit: null });
 	expect(duell(davor, spaeter())).toBeNull();
 	expect(giang.stand().alsNaechstes).toEqual({
-		rezeptversionId: alte,
+		rezeptversionId: duenne,
 		grund: 'nicht-eingemahlen'
 	});
 
-	const einmahlender = giang.trinken(giang.versuch(19), { laufzeit: 15 });
+	const dichte = giang.versuch(19);
+	const einmahlender = giang.trinken(dichte, { laufzeit: 15 });
 	expect(giang.packung().eingemahlen).toBe(true);
 	expect(duell(einmahlender, spaeter())).toBeNull();
-	expect(giang.besteId()).toBe(alte);
+	expect(giang.besteId()).toBe(dichte);
 	expect(giang.stand().alsNaechstes).toBeNull();
 });
 
@@ -450,6 +451,7 @@ test('ein Sieg, dessen Shot eine Marke trägt, hält das Duell des nachgereichte
 test('auch ein Shot, der nichts über die beste entscheidet, mahlt die Packung ein', () => {
 	const { giang } = nichtEingemahlen();
 	const [duenne, dichte] = [giang.versuch(17), giang.versuch(19)];
+	giang.waehlen(duenne);
 	const zeitpunkt = spaeter();
 	giang.waehlen(dichte);
 	expect(giang.packung().eingemahlen).toBe(false);

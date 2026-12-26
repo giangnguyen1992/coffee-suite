@@ -2,7 +2,6 @@ import { z } from 'zod';
 import { command, query } from '$app/server';
 import { mitNachfragen, vorgemerkt } from '#lib/server/nachfrage.ts';
 import { getraenkSchema, shotAendern } from '#lib/server/rezeptbuch/index.ts';
-import { aufIstAktivEintragen } from '#lib/server/rezeptstand.ts';
 import * as theke from '#lib/server/theke/index.ts';
 import { istErlaubterWert } from './shotwerte.ts';
 
@@ -20,16 +19,14 @@ export const antippen = command(
 	}),
 	async (tipp): Promise<theke.Tippergebnis | { ergebnis: 'nachfrage'; shotId: string }> => {
 		const jetzt = new Date();
-		let { rezeptversionId } = tipp;
-		if (rezeptversionId === undefined) {
+		if (tipp.rezeptversionId === undefined) {
 			const naechstes = vorgemerkt(tipp, jetzt);
 			if (naechstes.art === 'duell') {
 				stand().set(mitLesezeit(theke.stand(jetzt)));
 				return { ergebnis: 'nachfrage', shotId: naechstes.shotId };
 			}
-			({ rezeptversionId } = naechstes);
 		}
-		const antwort = await theke.antippen({ ...tipp, rezeptversionId, jetzt });
+		const antwort = await theke.antippen({ ...tipp, jetzt });
 		const { stand: frischer, ...ergebnis } = antwort;
 		stand().set(mitLesezeit(frischer));
 		return ergebnis;
@@ -72,7 +69,7 @@ const mahlgrad = z.number().refine((zahl) => istErlaubterWert('mahlgrad', zahl))
 export const mahlgradEintragen = command(
 	z.object({ gesehen, mahlgrad }),
 	(eingabe): theke.Eintragergebnis => {
-		const antwort = aufIstAktivEintragen(eingabe, new Date());
+		const antwort = theke.mahlgradEintragen({ ...eingabe, jetzt: new Date() });
 		const { stand: frischer, ...ergebnis } = antwort;
 		stand().set(mitLesezeit(frischer));
 		return ergebnis;

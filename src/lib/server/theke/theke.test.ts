@@ -13,6 +13,7 @@ import { loeschen } from '../bohnenkatalog';
 import { datenbank, datenbankStarten } from '../datenbank';
 import {
 	bestellungBeenden,
+	naechsteVersion,
 	packungLeer,
 	packungOeffnen,
 	packungSpeichern,
@@ -25,6 +26,7 @@ import {
 } from '../rezeptbuch';
 import {
 	MINUTE,
+	mitTipps,
 	MUTIG,
 	nach,
 	neueBeste,
@@ -33,6 +35,7 @@ import {
 	rezeptLesen,
 	startvorschlagAnlegen,
 	STUNDE,
+	urteil,
 	VON_HAND
 } from '../rezeptbuch/vorbereitung';
 import {
@@ -147,6 +150,32 @@ test('das beste Rezept gilt erst als aktiv, wenn Fellow es bestätigt, und höch
 	neueDatenbank.datenbank().close();
 	rmSync(ordner, { recursive: true });
 });
+
+const VORMERKUNGEN: Record<string, (giang: ReturnType<typeof mitTipps>) => number> = {
+	'von Hand geändert': (giang) => giang.versuch(17),
+	'angenommener Tipp': (giang) => {
+		giang.regeln(-1, null);
+		const angenommen = giang.probieren();
+		if (angenommen.ergebnis !== 'angenommen') throw new Error('Der Tipp war überholt');
+		return angenommen.rezeptversionId;
+	},
+	nochmal: (giang) => {
+		const neue = giang.versuch(17);
+		urteil(giang.trinken(neue), 'weiss-nicht-mehr');
+		return neue;
+	}
+};
+
+test.each(Object.entries(VORMERKUNGEN))(
+	'ein Tipp ohne Version bestellt, was als Nächstes dran ist: %s',
+	async (_, vormerken) => {
+		const giang = mitTipps();
+		const vorgemerkte = vormerken(giang);
+		expect(naechsteVersion(giang.wahl, FRUEH)?.rezeptversion.id).toBe(vorgemerkte);
+		const { stand: danach } = await getippt(giang.bohneId, { ...giang.wahl, uebernehmen: 2 });
+		expect(danach.dran).toMatchObject({ rezeptversionId: vorgemerkte, uebertragung: 'aktiv' });
+	}
+);
 
 test('ist jemand dran, übernimmt nur, wer genau diese Bestellung nennt', async () => {
 	const { bohneId } = offeneBohne();
@@ -880,7 +909,8 @@ describe('Mühle', () => {
 		eintragen(18.5);
 		expect(muehle().mitgerueckt).toEqual({ von: 20.5, grund: 'gealtert' });
 
-		await dranSein('H', bohneId);
+		const ihreBeste = { rezeptversionId: helena.stand().beste.id };
+		await dranSein('H', bohneId, ihreBeste);
 		expect(dran().mahlgrad).toEqual({ art: 'eingetragen', wert: 22.5 });
 		expect(muehle().mitgerueckt).toEqual({ von: 24, grund: 'gealtert' });
 		expect(eintragen(21).ergebnis).toBe('umbestellt');
@@ -889,7 +919,7 @@ describe('Mühle', () => {
 		expect(muehle().mitgerueckt).toEqual({ von: 24, grund: 'gealtert' });
 		await dranSein('H', bohneId, { getraenk: 'latte' });
 		expect(muehle().mitgerueckt).toBeNull();
-		await dranSein('H', bohneId);
+		await dranSein('H', bohneId, ihreBeste);
 		zurueckstellen();
 		expect(muehle().mitgerueckt).toEqual({ von: 24, grund: 'zurueckgestellt' });
 		helena.trinken(30);
