@@ -2,6 +2,7 @@ import { figurWaehlen } from '#lib/server/rezeptbuch/index.ts';
 import { alltagAnlegen } from './alltag';
 import type { Beispielstand } from './beispielstaende';
 import { gealterteBohneAnlegen } from './bohneGealtert';
+import { duelleAnlegen } from './duelle';
 import { leerenUndFuellen } from './leeren';
 import { neuePackungAnlegen } from './neuePackung';
 import { fotosVorbereiten, regalFuellen } from './vollesRegal';
@@ -32,6 +33,10 @@ const VORBEREITUNGEN: Record<Beispielstand, () => Fuellung | Promise<Fuellung>> 
 	'bohne-gealtert': () => () => {
 		figurenVerteilen();
 		gealterteBohneAnlegen(new Date());
+	},
+	duelle: () => () => {
+		figurenVerteilen();
+		duelleAnlegen(new Date());
 	}
 };
 

@@ -120,7 +120,7 @@ export function alltagAnlegen(jetzt: Date): void {
 	trinken(versuch, jetzt, aufnahme(schneller));
 }
 
-function kirunaKaufen(jetzt: Date) {
+export function kirunaKaufen(jetzt: Date) {
 	const versuch = speichern({
 		angaben: {
 			name: 'Kiruna',

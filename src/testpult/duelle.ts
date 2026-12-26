@@ -1,0 +1,95 @@
+import {
+	bestellen,
+	mahlgradEintragen,
+	packungOeffnen,
+	reglerSetzen,
+	rezept,
+	rezeptversion,
+	shotEintragen,
+	tippAnnehmen,
+	type Getraenk
+} from '#lib/server/rezeptbuch/index.ts';
+import { kirunaKaufen } from './alltag';
+
+const STUNDE = 60 * 60 * 1000;
+const MAHLGRAD = 16;
+const SEKUNDEN_JE_GRAMM = 1 / 3;
+
+export function duelleAnlegen(jetzt: Date): void {
+	const vor = (stunden: number) => new Date(jetzt.getTime() - stunden * STUNDE);
+	const { bohneId, packungId } = kirunaKaufen(vor(8 * 24));
+	packungOeffnen({ packungId, jetzt: vor(5 * 24) });
+
+	const bestellt = (
+		kuerzel: string,
+		getraenk: Getraenk,
+		stunden: number,
+		rezeptversionId?: number
+	) => {
+		const wahl = { kuerzel, bohneId, getraenk, rezeptversionId };
+		const versuch = bestellen({ ...wahl, jetzt: vor(stunden + 0.1) });
+		if (versuch.ergebnis !== 'bestellt') throw new Error(`Es kam ${versuch.ergebnis}`);
+		return versuch.bestellung;
+	};
+	const trinken = (
+		{ id: bestellungId, rezeptversionId }: { id: number; rezeptversionId: number },
+		stunden: number,
+		gewogen?: number
+	) => {
+		const getrunkene = rezeptversion(rezeptversionId);
+		if (!getrunkene) throw new Error(`Die Rezeptversion ${rezeptversionId} fehlt`);
+		const { kuerzel, getraenk, dosis } = getrunkene;
+		const ertrag = gewogen ?? getrunkene.ertrag;
+		const shotId = `duelle-${kuerzel}-${getraenk}-${stunden}`;
+		shotEintragen({
+			id: shotId,
+			rezeptversionId,
+			packungId,
+			bestellungId,
+			zeitpunkt: vor(stunden),
+			mahlgrad: MAHLGRAD,
+			dosis,
+			ertrag,
+			laufzeit: ertrag * SEKUNDEN_JE_GRAMM,
+			sekundenDisplay: null,
+			werteVon: 'waage',
+			kurve: null,
+			quelle: 'app',
+			jetzt: vor(stunden)
+		});
+		return shotId;
+	};
+	const tippTrinken = (
+		{ kuerzel, getraenk }: { kuerzel: string; getraenk: Getraenk },
+		regler: { shotId: string; staerke: number | null; geschmack: number | null },
+		stunden: number,
+		gewogen?: number
+	) => {
+		const am = vor(stunden + 1);
+		reglerSetzen({ ...regler, jetzt: am });
+		const wahl = { kuerzel, bohneId, getraenk };
+		const tipp = rezept(wahl, am)?.tipp;
+		if (tipp?.art !== 'tipp') throw new Error(`Statt eines Tipps kam ${tipp?.art}`);
+		const angenommen = tippAnnehmen({ ...wahl, kennung: tipp.kennung, jetzt: am });
+		if (angenommen.ergebnis !== 'angenommen') throw new Error('Der Tipp war überholt');
+		const bestellung = bestellt(kuerzel, getraenk, stunden, angenommen.rezeptversionId);
+		trinken(bestellung, stunden, gewogen);
+	};
+
+	const flatWhite = bestellt('G', 'flat-white', 44);
+	mahlgradEintragen({
+		rezeptversionId: flatWhite.rezeptversionId,
+		packungId,
+		vorschlagId: null,
+		kuerzel: 'G',
+		mahlgrad: MAHLGRAD,
+		quelle: 'app',
+		jetzt: vor(44.05)
+	});
+	const alterFlatWhite = trinken(flatWhite, 44);
+	const cappuccino = bestellt('H', 'cappuccino', 43);
+	const alterCappuccino = trinken(cappuccino, 43);
+	trinken(bestellt('G', 'espresso', 25), 25);
+	tippTrinken(flatWhite, { shotId: alterFlatWhite, staerke: -1, geschmack: null }, 20);
+	tippTrinken(cappuccino, { shotId: alterCappuccino, staerke: null, geschmack: 1 }, 19, 43);
+}
