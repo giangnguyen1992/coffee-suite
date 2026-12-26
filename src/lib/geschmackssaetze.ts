@@ -20,6 +20,8 @@ export const STUFEN = ['nicht-nochmal', 'gern-mal', 'immer-wieder'] as const;
 
 const HOEHE_ZU_BREITE = 0.7;
 const NEBENAN = 0.13;
+const NAH = 0.24;
+const RUNDUNG = 1e-9;
 
 const zahlen = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
 
@@ -40,13 +42,21 @@ function richtung(anteil: number, wenig: string, viel: string): string {
 }
 
 export function nachbar<Bohne extends { stelle: Stelle }>(
-	{ fruchtig, kraeftig }: Stelle,
+	stelle: Stelle,
 	fruehere: Bohne[]
 ): Bohne | undefined {
-	const entfernung = ({ stelle }: Bohne) =>
-		Math.hypot(stelle.fruchtig - fruchtig, (stelle.kraeftig - kraeftig) * HOEHE_ZU_BREITE);
-	const [naechste] = fruehere.toSorted((a, b) => entfernung(a) - entfernung(b));
-	return naechste && entfernung(naechste) < NEBENAN ? naechste : undefined;
+	const weite = (bohne: Bohne) => entfernung(bohne.stelle, stelle);
+	const [naechste] = fruehere.toSorted((a, b) => weite(a) - weite(b));
+	return naechste && weite(naechste) < NEBENAN ? naechste : undefined;
+}
+
+export function liegenNahBeieinander(eine: Stelle, andere: Stelle): boolean {
+	return entfernung(eine, andere) <= NAH + RUNDUNG;
+}
+
+function entfernung(eine: Stelle, andere: Stelle): number {
+	const hoehe = (eine.kraeftig - andere.kraeftig) * HOEHE_ZU_BREITE;
+	return Math.hypot(eine.fruchtig - andere.fruchtig, hoehe);
 }
 
 export function ortssatz(stelle: Stelle, fruehere: { bohne: string; stelle: Stelle }[]): string {

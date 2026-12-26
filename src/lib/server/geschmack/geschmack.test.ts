@@ -7,12 +7,14 @@ import {
 	shotAendern,
 	zaehlenLassen
 } from '../rezeptbuch';
-import { eingemahlen, mitTipps, spaeter, verunglueckt } from '../rezeptbuch/vorbereitung';
+import { eingemahlen, leeren, mitTipps, spaeter, verunglueckt } from '../rezeptbuch/vorbereitung';
 import {
 	geschmackskarte,
 	kaufurteile,
+	meinGeschmack,
 	offeneZeugnisse,
 	spaeter as spaeterSagen,
+	steckbriefSpeichern,
 	traumbohnen,
 	zeugnisSpeichern,
 	zeugnisseVon
@@ -233,4 +235,99 @@ test('ein Kaufurteil führt zur jüngsten Packung, zu der die Person antworten d
 	oeffnen(dritte);
 	expect(kaufurteile(bohneId)).toEqual(nurGiang({ packungId: zweite, ...traum }));
 	expect(kaufurteile(bohneId + 1)).toEqual([]);
+});
+
+function beurteilt(antwort: Antwort, kuerzel = 'G') {
+	const { bohneId, packungId, giang, helena } = eingemahlen();
+	helena.trinken();
+	leeren(packungId);
+	antworten(packungId, antwort, kuerzel);
+	return { bohneId, packungId, giang };
+}
+
+test('eine Lieblingsecke gibt es, wo von drei Bohnen mit „Immer wieder“ je zwei nah beieinander liegen', () => {
+	const ecken = (kuerzel = 'G') => meinGeschmack({ kuerzel }).lieblingsecken;
+	const legen = (fruchtig: number, kraeftig: number, kuerzel?: string) =>
+		beurteilt({ stelle: { fruchtig, kraeftig }, kaufurteil: 'immer-wieder' }, kuerzel);
+	const nummern = (...bohnen: { bohneId: number }[]) => bohnen.map(({ bohneId }) => bohneId);
+
+	const [links, mitte, ferne] = [legen(0.1, 0.9), legen(0.3, 0.9), legen(0.5, 0.9)];
+	expect(ecken()).toEqual([]);
+	const genauNah = legen(0.34, 0.9);
+	expect(ecken()).toEqual([nummern(links, mitte, ferne, genauNah)]);
+	antworten(ferne.packungId, { stelle: { fruchtig: 0.59, kraeftig: 0.9 } });
+	expect(ecken()).toEqual([nummern(links, mitte, genauNah)]);
+
+	const [unten, daneben] = [legen(0.8, 0.1), legen(0.9, 0.1)];
+	legen(0.85, 0.12, 'H');
+	beurteilt({ stelle: { fruchtig: 0.85, kraeftig: 0.12 }, kaufurteil: 'gern-mal' });
+	beurteilt({ kaufurteil: 'immer-wieder' });
+	const zuHoch = legen(0.85, 0.5);
+	expect(ecken()).toEqual([nummern(links, mitte, genauNah)]);
+	expect(ecken('H')).toEqual([]);
+	antworten(zuHoch.packungId, { stelle: { fruchtig: 0.85, kraeftig: 0.4 } });
+	const zweite = nummern(unten, daneben, zuHoch);
+	expect(ecken()).toEqual([nummern(links, mitte, genauNah), zweite]);
+	const vierte = legen(0.8, 0.2);
+	expect(ecken()).toEqual([[...zweite, vierte.bohneId], nummern(links, mitte, genauNah)]);
+
+	const { bohneId, giang } = mitte;
+	const naechste = packungSpeichern({ bohneId, jetzt: spaeter() });
+	packungOeffnen({ packungId: naechste, jetzt: spaeter() });
+	giang.trinken();
+	leeren(naechste);
+	antworten(naechste, { kaufurteil: 'nicht-nochmal' });
+	expect(ecken()).toHaveLength(2);
+	antworten(naechste, { stelle: { fruchtig: 0.3, kraeftig: 0.9 } });
+	expect(ecken()).toEqual([[...zweite, vierte.bohneId]]);
+	antworten(naechste, { kaufurteil: 'immer-wieder' });
+	expect(ecken()).toHaveLength(2);
+	antworten(naechste, { kaufurteil: 'gern-mal' });
+	expect(ecken()).toHaveLength(1);
+});
+
+test('je Person gibt es einen Steckbrief, er nennt die Bohnen beim Schreiben und die Zeugnisse danach', () => {
+	const vollstaendig = { stelle: HIER, kaufurteil: 'gern-mal' } as const;
+	const text = { ueberschrift: 'Nuss und Wumms.', saetze: ['Du magst es kräftig.', 'Oft pur.'] };
+	const schreiben = (kuerzel: string, anders: Partial<typeof text> = {}) =>
+		steckbriefSpeichern({ kuerzel, ...text, ...anders, jetzt: spaeter() });
+	const steckbrief = (kuerzel = 'G') => meinGeschmack({ kuerzel }).steckbrief;
+	const { packungId: halbe } = beurteilt({ kaufurteil: 'gern-mal' });
+
+	expect(schreiben('G')).toBe('ohne-bohnen');
+	expect(schreiben('X')).toBe('ohne-bohnen');
+	expect(steckbrief()).toBeNull();
+	const { packungId } = beurteilt(vollstaendig);
+	antworten(packungId, vollstaendig, 'H');
+	expect([schreiben('G'), schreiben('H')]).toEqual(['gespeichert', 'gespeichert']);
+	const erster = steckbrief();
+	expect(erster).toMatchObject({ ...text, zahlDerBohnen: 1, neuereZeugnisse: 0 });
+
+	const { packungId: spaetere } = eingemahlen();
+	leeren(spaetere);
+	spaeterSagen({ kuerzel: 'G', packungId: spaetere, weissNichtMehr: false, jetzt: spaeter() });
+	expect(steckbrief()).toEqual(erster);
+	antworten(halbe, { stelle: DORT });
+	antworten(spaetere, { stelle: DORT });
+	antworten(packungId, {});
+	expect(steckbrief()).toEqual({ ...erster, neuereZeugnisse: 2 });
+
+	const zehn = Array.from({ length: 10 }, (_, i) => `Satz ${i}.`);
+	const ungueltige = [
+		{ saetze: [...zehn, 'Einer zu viel.'] },
+		{ saetze: [] },
+		{ saetze: ['Gut.', '  '] },
+		{ saetze: ['Zwei\nZeilen.'] },
+		{ saetze: ['x'.repeat(301)] },
+		{ ueberschrift: ' ' },
+		{ ueberschrift: 'x'.repeat(81) }
+	];
+	for (const eingabe of ungueltige) expect(() => schreiben('G', eingabe)).toThrow();
+	expect(steckbrief()).toEqual({ ...erster, neuereZeugnisse: 2 });
+
+	const helenas = steckbrief('H');
+	expect(schreiben('G', { ueberschrift: ' Neu. ', saetze: zehn })).toBe('gespeichert');
+	const neuer = { ueberschrift: 'Neu.', saetze: zehn, zahlDerBohnen: 2, neuereZeugnisse: 0 };
+	expect(steckbrief()).toMatchObject(neuer);
+	expect(steckbrief('H')).toEqual(helenas);
 });
