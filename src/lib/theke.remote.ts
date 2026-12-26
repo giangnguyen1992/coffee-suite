@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { command, query } from '$app/server';
 import { mitNachfragen, vorgemerkt } from '#lib/server/nachfrage.ts';
-import { getraenkSchema } from '#lib/server/rezeptbuch/index.ts';
+import { getraenkSchema, shotAendern } from '#lib/server/rezeptbuch/index.ts';
 import * as theke from '#lib/server/theke/index.ts';
 import { istErlaubterWert } from './shotwerte.ts';
 
@@ -44,10 +44,13 @@ export const shotBegonnen = command(z.object({ shotId, tropfenVor }), (gemeldete
 export const profilpruefung = command(z.object({ shotId }), theke.profilpruefung);
 
 export const shotFertig = command(
-	theke.shotmeldungSchema,
-	async (fertiger): Promise<theke.Shotende> => {
-		const { stand: frischer, ...ende } = await theke.shotFertig({ ...fertiger, jetzt: new Date() });
-		stand().set(mitLesezeit(frischer));
+	theke.shotmeldungSchema.extend({ verunglueckt: z.literal(true).optional() }),
+	async ({ verunglueckt, ...fertiger }): Promise<theke.Shotende> => {
+		const jetzt = new Date();
+		const { stand: gespeicherter, ...ende } = await theke.shotFertig({ ...fertiger, jetzt });
+		const wirdMarkiert = verunglueckt && ende.ergebnis === 'gespeichert';
+		if (wirdMarkiert) shotAendern({ id: fertiger.shotId, verunglueckt, jetzt });
+		stand().set(mitLesezeit(wirdMarkiert ? theke.stand(jetzt) : gespeicherter));
 		return ende;
 	}
 );

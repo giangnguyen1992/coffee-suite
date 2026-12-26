@@ -48,7 +48,9 @@ const OFFEN_MS = 10_000;
 
 export const [laufenderShotHolen, laufenderShotSetzen] = createContext<LaufenderShot>();
 
-export function laufenderShotErzeugen(vorDemSchliessen: () => Promise<void>) {
+export function laufenderShotErzeugen(
+	vorDemSchliessen: (verunglueckter?: WartenderShot) => Promise<void>
+) {
 	let bildschirm = $state.raw<Bildschirm>({ status: 'zu' });
 	let verfolgter = $state.raw<Verfolgter>();
 	let punkte = $state.raw<readonly Messpunkt[]>([]);
@@ -284,6 +286,7 @@ export function laufenderShotErzeugen(vorDemSchliessen: () => Promise<void>) {
 				}
 				return;
 			case 'gespeichert':
+				if (wartender.verunglueckt) return zumachen(shot, wartender);
 				meldung = `Shot gespeichert: ${wertetext(wartender)}`;
 				return zumachen(shot);
 			case 'schon-da':
@@ -294,9 +297,9 @@ export function laufenderShotErzeugen(vorDemSchliessen: () => Promise<void>) {
 		}
 	}
 
-	async function zumachen(shot: Verfolgter): Promise<void> {
+	async function zumachen(shot: Verfolgter, verunglueckter?: WartenderShot): Promise<void> {
 		clearTimeout(wecker);
-		await vorDemSchliessen();
+		await vorDemSchliessen(verunglueckter);
 		if (verfolgter !== shot) return;
 		erledigen();
 		bildschirm = { status: 'zu' };
@@ -311,6 +314,12 @@ export function laufenderShotErzeugen(vorDemSchliessen: () => Promise<void>) {
 		wartende.behalten(wartenderAus(verfolgter, { ...bildschirm, werte }));
 		bildschirm = { ...bildschirm, werte, schliesstUm: Date.now() + OFFEN_MS };
 		weckerStellen();
+	}
+
+	function alsVerunglueckt(): void {
+		if (bildschirm.status !== 'fertig') return;
+		bildschirm = { ...bildschirm, werte: { ...bildschirm.werte, verunglueckt: true } };
+		void speichern();
 	}
 
 	function verschwinden(shot: Verfolgter): void {
@@ -382,6 +391,7 @@ export function laufenderShotErzeugen(vorDemSchliessen: () => Promise<void>) {
 		kurveLesen,
 		aendern,
 		speichern,
+		alsVerunglueckt,
 		tafelSchliessen,
 		fristPruefen,
 		ohneSpeichernWeiter() {

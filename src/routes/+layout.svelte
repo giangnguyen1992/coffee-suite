@@ -10,7 +10,7 @@
 	import NeueVersion from '#lib/bausteine/NeueVersion.svelte';
 	import Shotbildschirm from '#lib/bausteine/Shotbildschirm.svelte';
 	import { browserfehlerSchicken } from '#lib/browserfehler.ts';
-	import { zumStart } from '#lib/getraenkweg.svelte.ts';
+	import { zumHinweis, zumStart } from '#lib/getraenkweg.svelte.ts';
 	import { nachfrageweg } from '#lib/nachfrageweg.svelte.ts';
 	import { nachtragsweg } from '#lib/nachtragsweg.svelte.ts';
 	import { laufenderShotErzeugen, laufenderShotSetzen } from '#lib/shot/laufenderShot.svelte.ts';
@@ -26,7 +26,9 @@
 
 	const waage = waageErzeugen();
 	waageSetzen(waage);
-	const shot = laufenderShotErzeugen(zumStart);
+	const shot = laufenderShotErzeugen((verunglueckter) =>
+		verunglueckter ? zumHinweis(verunglueckter) : zumStart()
+	);
 	laufenderShotSetzen(shot);
 	const nachtrag = $derived(nachtragsweg.stand);
 	const istGesperrt = $derived(page.route.id === '/passwort');

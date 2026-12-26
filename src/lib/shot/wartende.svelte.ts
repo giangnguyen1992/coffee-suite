@@ -3,7 +3,12 @@ import { REIHENFOLGE } from '#lib/getraenke.ts';
 import type { Shotangaben } from '#lib/server/theke/index.ts';
 import type { Kurvenpunkt } from './kurve.ts';
 
-export type Werte = { ertrag: number; laufzeit: number; werteVon: 'waage' | 'hand' };
+export type Werte = {
+	ertrag: number;
+	laufzeit: number;
+	werteVon: 'waage' | 'hand';
+	verunglueckt?: true;
+};
 export type WartenderShot = Werte &
 	Pick<
 		Shotangaben,
@@ -78,6 +83,7 @@ function istWartenderShot(wert: unknown): wert is WartenderShot {
 		ZAHLEN.every((feld) => Number.isFinite(felder.get(feld))) &&
 		REIHENFOLGE.some((getraenk) => getraenk === felder.get('getraenk')) &&
 		['waage', 'hand'].some((von) => von === felder.get('werteVon')) &&
+		[undefined, true].some((marke) => marke === felder.get('verunglueckt')) &&
 		Array.isArray(kurve) &&
 		kurve.every(
 			(punkt) => Array.isArray(punkt) && punkt.length === 2 && punkt.every(Number.isInteger)

@@ -139,6 +139,16 @@ export async function zumStart(): Promise<void> {
 	if (page.route.id === '/' && page.url.search) await goto('/');
 }
 
+export async function zumHinweis({
+	kuerzel,
+	shotId
+}: {
+	kuerzel: string;
+	shotId: string;
+}): Promise<void> {
+	await goto(nachfrageadresse(kuerzel, shotId));
+}
+
 export function personenadresse(kuerzel: string): string {
 	return `/?person=${kuerzel}`;
 }

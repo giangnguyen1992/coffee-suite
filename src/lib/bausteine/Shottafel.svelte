@@ -67,17 +67,22 @@
 				</div>
 			{/each}
 		</div>
-		<div class="uhr">
-			{#key frist}
-				{#if prefersReducedMotion.current}
-					<span class={['bohnen', { abgelaufen: !frist }]} aria-hidden="true">
-						{#each BOHNEN as sekunde (sekunde)}<i style:--sekunde={sekunde}></i>{/each}
-					</span>
-				{:else}
-					<i class={['balken', { abgelaufen: !frist }]} aria-hidden="true"></i>
-				{/if}
-			{/key}
-			<p>Ich merk’s mir von allein</p>
+		<div class="unten">
+			<div class="uhr">
+				{#key frist}
+					{#if prefersReducedMotion.current}
+						<span class={['bohnen', { abgelaufen: !frist }]} aria-hidden="true">
+							{#each BOHNEN as sekunde (sekunde)}<i style:--sekunde={sekunde}></i>{/each}
+						</span>
+					{:else}
+						<i class={['balken', { abgelaufen: !frist }]} aria-hidden="true"></i>
+					{/if}
+				{/key}
+				<p>Ich merk’s mir von allein</p>
+			</div>
+			<Knopf sanft klein gesperrt={bildschirm.status !== 'fertig'} onclick={shot.alsVerunglueckt}>
+				Verunglückt
+			</Knopf>
 		</div>
 	{/if}
 </div>
@@ -208,11 +213,18 @@
 		clip-path: inset(50%);
 	}
 
+	.unten {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: clamp(1rem, 4vw, 3.125rem);
+	}
+
 	.uhr {
 		display: grid;
-		justify-content: center;
 		gap: 0.5rem;
 		font-size: clamp(1.0625rem, 0.9rem + 0.8vw, 1.625rem);
+		text-wrap: balance;
 	}
 
 	.balken {
@@ -262,7 +274,7 @@
 		.hinweis,
 		.regler p,
 		.bild,
-		.uhr {
+		.unten {
 			animation: hochkommen 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.12) backwards;
 		}
 	}
