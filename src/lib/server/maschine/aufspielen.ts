@@ -15,7 +15,12 @@ import { FellowFehler } from './fellowFehler';
 import { mitFellow, type Fellowproblem } from './mitFellow';
 import { nachgeholteMerken } from './nachholen';
 import { nachwirkungBeginnen, wirktNach } from './nachwirkung';
-import { schreibenAbgelehnt, schreibenAngenommen, schreibenBeginnt } from './offeneSchreiben';
+import {
+	istSchreibenOffen,
+	schreibenAbgelehnt,
+	schreibenAngenommen,
+	schreibenBeginnt
+} from './offeneSchreiben';
 import { entspricht, sollprofil, type Aufspieleingabe, type Sollprofil } from './profil';
 
 export type Aufspielergebnis =
@@ -112,7 +117,7 @@ async function uebertragen(
 		fellowIdMerken(platz, id, jetzt);
 		schreibenAngenommen(id, schreiben);
 		stand = await fellow.lesen();
-	} else if (!entspricht(bisheriges, soll)) {
+	} else if (!entspricht(bisheriges, soll) || istOffenOhneSynced(bisheriges)) {
 		schreibenBeginnt(id, schreiben);
 		try {
 			await fellow.aendern(id, soll, naechsteVersion(stand, jetzt));
@@ -126,7 +131,8 @@ async function uebertragen(
 
 	const istUebertragen = (stand: Stand) => {
 		const eigenes = profilFinden(stand, id);
-		return eigenes?.synced === true && entspricht(eigenes, soll);
+		if (!eigenes || !entspricht(eigenes, soll)) return false;
+		return eigenes.synced !== false && !istOffenOhneSynced(eigenes);
 	};
 	stand = await abwarten(fellow, stand, istUebertragen);
 	rezeptversionMerken(id, rezeptversion.id);
@@ -147,6 +153,10 @@ async function verdraengen(fellow: Fellow, stand: Stand, jetzt: Date): Promise<S
 	await fellow.loeschen(aeltestes, naechsteVersion(stand, jetzt));
 	profilVergessen(aeltestes);
 	return verdraengen(fellow, await fellow.lesen(), jetzt);
+}
+
+function istOffenOhneSynced({ id, synced }: Profil): boolean {
+	return istSchreibenOffen(id) && typeof synced !== 'boolean';
 }
 
 function profilFinden({ profile }: Stand, id: string | null): Profil | undefined {

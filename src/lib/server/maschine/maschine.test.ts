@@ -113,6 +113,21 @@ const stoeren = (anfrage: string, stoerung: Stoerung) =>
 	fellow.stoeren((angekommen) => (alsText(angekommen) === anfrage ? stoerung : undefined));
 const nichtMehrStoeren = () => fellow.stoeren(() => undefined);
 
+const unsynchronHalten = (an: boolean) => fellow.steuern({ schalter: 'synced-bleibt-false', an });
+
+async function syncedWeglassen() {
+	const inhalt = (await app.profile()).map((profil) => ({ ...profil, synced: undefined }));
+	stoeren(LESEN, { wirkt: false, antwort: { status: 200, inhalt } });
+}
+
+async function scheitertNachZehnSekunden(lauf: Promise<unknown>) {
+	const begonnen = performance.now();
+	let dauer = NaN;
+	const gemessener = lauf.finally(() => (dauer = performance.now() - begonnen));
+	expect(await imZeitraffer(gemessener)).toEqual(NICHT_ERREICHBAR);
+	return dauer;
+}
+
 async function neueFellow(...einstellungen: Parameters<typeof fellowStarten>) {
 	await fellow.beenden();
 	await fellowStarten(...einstellungen);
@@ -667,6 +682,67 @@ test('nach einem unbestätigten Umschalten gilt am Ende das zuletzt Angetippte',
 		expect(await geschriebenBei(() => imZeitraffer(aufspielen(letzte)))).toEqual([]);
 	}
 }, 30_000);
+
+test('ohne offenes Schreiben hält ein fehlendes synced nicht auf, ein falsches schon', async () => {
+	const tippen = getippt();
+	zeitStellen();
+	const gelingt = async () => expect(await imZeitraffer(aufspielen(tippen))).toEqual(G_AKTIV);
+	await gelingt();
+	const profilId = (await app.geraet()).activeProfileId;
+	await syncedWeglassen();
+	const anfragen = await anfragenBei(gelingt);
+	expect(anfragen.map(alsText)).toEqual(['GET /v1/devices', LESEN, `GET ${GERAET}`]);
+
+	fellow.amDisplayWechseln('werk-3');
+	expect(await geschriebenBei(gelingt)).toEqual(['PATCH /active-profile']);
+	expect((await app.geraet()).activeProfileId).toBe(profilId);
+
+	nichtMehrStoeren();
+	unsynchronHalten(true);
+	for (let mal = 0; mal < 2; mal++) fellow.steuern({ ereignis: 'fellow-app-aendern', profilId });
+	expect(await aktives()).toMatchObject({ dose: 18, synced: false });
+	const waehrendFalse = await geschriebenBei(async () => {
+		expect(await scheitertNachZehnSekunden(aufspielen(tippen))).toBe(10_000);
+		for (const aufloesen of [syncedWeglassen, async () => unsynchronHalten(false)]) {
+			nichtMehrStoeren();
+			const lauf = aufspielen(tippen);
+			await vorspulen(2000);
+			await aufloesen();
+			expect(await imZeitraffer(lauf)).toEqual(G_AKTIV);
+		}
+	});
+	expect(waehrendFalse).toEqual([]);
+});
+
+test('ein Schreiben ohne synced bleibt offen, und das nächste Antippen wiederholt es einmal', async () => {
+	const erste = getippt();
+	const zweite = erste.naechste(ALLES);
+	zeitStellen();
+	expect(await imZeitraffer(aufspielen(erste))).toEqual(G_AKTIV);
+	const aendern = `PATCH /profiles/${(await app.geraet()).activeProfileId}`;
+
+	unsynchronHalten(true);
+	const zuerst = await geschriebenBei(async () => {
+		const lauf = scheitertNachZehnSekunden(aufspielen(zweite));
+		await vorspulen(2000);
+		expect(await aktives()).toMatchObject({ dose: 17.5, synced: false });
+		await syncedWeglassen();
+		expect(await lauf).toBe(10_000);
+	});
+	expect(zuerst).toEqual([aendern]);
+	expect(await aktivesProfil()).toMatchObject({ rezeptversionId: erste.rezeptversion.id });
+
+	const danach = await geschriebenBei(async () => {
+		const lauf = aufspielen(zweite);
+		await vorspulen(2000);
+		expect(await aktivesProfil()).toMatchObject({ rezeptversionId: erste.rezeptversion.id });
+		unsynchronHalten(false);
+		nichtMehrStoeren();
+		expect(await imZeitraffer(lauf)).toEqual(G_AKTIV);
+	});
+	expect(danach).toEqual([aendern, 'PATCH /active-profile']);
+	expect(await aktivesProfil()).toMatchObject({ rezeptversionId: zweite.rezeptversion.id });
+});
 
 test('nur was keine Störung ist, wird gemeldet, einmal und ohne Geheimnisse', async () => {
 	vi.stubEnv('SENTRY_DSN', 'https://d8f9e1a597f811f841a68d9712a7064f@o1.ingest.de.sentry.io/2');
