@@ -25,9 +25,7 @@
 		{#if verbindung === 'auswahl'}
 			<Knopf leise onclick={() => void waage.verbinden()}>Waage auswählen</Knopf>
 		{/if}
-		<Knopf leise={verbindung === 'verbunden'} onclick={() => nachtragsweg.shotFertig(dran)}>
-			Shot fertig
-		</Knopf>
+		<Knopf onclick={() => nachtragsweg.shotFertig(dran)}>Shot fertig</Knopf>
 	</div>
 </div>
 

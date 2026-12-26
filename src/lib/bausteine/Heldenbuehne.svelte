@@ -12,14 +12,15 @@
 		stimmung?: Stimmung;
 		dran: Dran;
 		knapp?: boolean;
+		klebt?: boolean;
 		children: Snippet;
 		band: Snippet;
 	};
 
-	let { figur, stimmung, dran, knapp = false, children, band }: Props = $props();
+	let { figur, stimmung, dran, knapp = false, klebt = false, children, band }: Props = $props();
 </script>
 
-<Buehne schmal {band}>
+<Buehne schmal {klebt} {band}>
 	{#snippet grund()}
 		<div class={['bereit', { knapp }]}>
 			<header><Zurueck href="/">Start</Zurueck></header>

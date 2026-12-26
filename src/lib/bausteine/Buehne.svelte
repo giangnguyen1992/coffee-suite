@@ -1,15 +1,32 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 
-	type Props = { grund: Snippet; children?: Snippet; band?: Snippet; schmal?: boolean };
+	type Props = {
+		grund: Snippet;
+		children?: Snippet;
+		band?: Snippet;
+		schmal?: boolean;
+		klebt?: boolean;
+	};
 
-	let { grund, children, band, schmal = false }: Props = $props();
+	let { grund, children, band, schmal = false, klebt = false }: Props = $props();
+
+	let bandhoehe = $state(0);
+
+	$effect(platzZumRollenHalten);
+
+	function platzZumRollenHalten() {
+		if (!klebt) return;
+		const { style } = document.documentElement;
+		style.setProperty('--bandhoehe', `${bandhoehe}px`);
+		return () => style.removeProperty('--bandhoehe');
+	}
 </script>
 
-<div class="buehne">
+<div class={['buehne', { klebt }]}>
 	<div class="grund">{@render grund()}</div>
 	<div class={['theke', { schmal }]}>{@render children?.()}</div>
-	<div class="band">
+	<div class="band" bind:offsetHeight={bandhoehe}>
 		<svg
 			class="guss"
 			viewBox="0 0 1800 110"
@@ -74,5 +91,27 @@
 		font-size: var(--groesse-knopf);
 		font-weight: 700;
 		line-height: 1.1;
+	}
+
+	@media (height >= 40rem) {
+		:global(html:has(.klebt)) {
+			scroll-padding-bottom: calc(var(--bandhoehe) + 0.75rem);
+		}
+
+		.klebt {
+			display: flex;
+			flex-direction: column;
+
+			& .grund {
+				flex: 1 0 auto;
+			}
+
+			& .band {
+				position: sticky;
+				bottom: 0;
+				z-index: 1;
+				box-shadow: 0 1px var(--band);
+			}
+		}
 	}
 </style>

@@ -7,6 +7,7 @@
 	import Heldenbuehne from './Heldenbuehne.svelte';
 	import Muehle from './Muehle.svelte';
 	import Shotband from './Shotband.svelte';
+	import Waagenanzeige from './Waagenanzeige.svelte';
 
 	type Props = {
 		figur: NonNullable<Person['figur']>;
@@ -19,19 +20,15 @@
 
 	let ueberschrift: HTMLHeadingElement;
 
+	const OHNE_MAHLGRAD = 'Ohne Mahlgrad zeichne ich den Shot nicht auf.';
+
 	const zahlen = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
 	const waage = waageHolen();
 	const profil = $derived(`${dran.kuerzel} ${GETRAENKE[dran.getraenk]}`);
 	const ohneUebertragen = $derived(dran.uebertragung === 'ohne-uebertragen');
 	const muehle = $derived(shotLaeuft ? null : dran.muehle);
-
-	const ansage = $derived.by(() => {
-		if (shotLaeuft) return 'Shot läuft';
-		if (!kenntMahlgrad(dran.mahlgrad)) return 'Ohne Mahlgrad zeichne ich den Shot nicht auf.';
-		const vonSelbst =
-			waage.zustand.verbindung === 'verbunden' ? ' Die Waage merkt es von selbst.' : '';
-		return `Mahlen, einspannen, an der Maschine starten.${vonSelbst}`;
-	});
+	const ohneMahlgrad = $derived(kenntMahlgrad(dran.mahlgrad) ? undefined : OHNE_MAHLGRAD);
+	const istVerbunden = $derived(waage.zustand.verbindung === 'verbunden');
 
 	function kenntMahlgrad(mahlgrad: Dran['mahlgrad']): boolean {
 		if (mahlgrad.art === 'packung-leer') return mahlgrad.wert !== null;
@@ -67,7 +64,7 @@
 	}
 </script>
 
-<Heldenbuehne {figur} {dran} knapp={ohneUebertragen}>
+<Heldenbuehne {figur} {dran} knapp={ohneUebertragen} klebt>
 	<h1
 		tabindex="-1"
 		{@attach (element: HTMLHeadingElement) => {
@@ -116,10 +113,12 @@
 		mit {dran.bohne}{#if dran.startquelle}<br />{woher(dran.startquelle)}{/if}
 	</p>
 	{#snippet band()}
-		{#if shotLaeuft || !kenntMahlgrad(dran.mahlgrad)}
-			<p role="status">{ansage}</p>
+		{#if istVerbunden}
+			<Waagenanzeige {dran} {shotLaeuft} {ohneMahlgrad} />
+		{:else if shotLaeuft || ohneMahlgrad}
+			<p role="status">{shotLaeuft ? 'Shot läuft' : ohneMahlgrad}</p>
 		{:else}
-			<Shotband {dran} {ansage} />
+			<Shotband {dran} ansage="Mahlen, einspannen, an der Maschine starten." />
 		{/if}
 	{/snippet}
 </Heldenbuehne>

@@ -267,7 +267,7 @@
 	}
 
 	function verlorenenFokusSuchen() {
-		void [bildschirm, theke.stand];
+		void [bildschirm, theke.stand, waage.zustand.verbindung];
 		void fokusRetten();
 	}
 
