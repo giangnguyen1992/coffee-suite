@@ -62,6 +62,7 @@ export { zaehlenLassen } from './zaehlenLassen';
 export {
 	herausgenommene,
 	shot,
+	shotZuBestellung,
 	verlauf,
 	type Eintrag,
 	type Shot,

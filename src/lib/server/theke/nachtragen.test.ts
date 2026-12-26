@@ -265,6 +265,28 @@ test('jede Bestellung wird höchstens einmal beantwortet, in welcher Reihenfolge
 	expect(absage.ergebnis).toBe('nicht-offen');
 });
 
+test('wer einen Shot einträgt, den es schon gibt, erfährt dessen Kennung', async () => {
+	const { bohneId } = eingestellteBohne();
+	const bestellung = await bestellt(bohneId, um(300));
+	const fertigwerden = wiegen('gewogen', um(301));
+	for (const [shotId, ergebnis] of [
+		['von-hand', 'gespeichert'],
+		['von-hand', 'gespeichert'],
+		['nochmal', 'nicht-offen']
+	] as const) {
+		const eingetippt = await eintippen(bestellung, shotId, um(304));
+		expect(eingetippt).toMatchObject({ ergebnis, shotId: 'von-hand' });
+	}
+	expect(await fertigwerden(um(305))).toMatchObject({ ergebnis: 'schon-da', shotId: 'von-hand' });
+
+	const abgesagte = await bestellt(bohneId, um(310));
+	gabKeinen({ bestellungId: abgesagte, jetzt: um(311) });
+	expect(await eintippen(abgesagte, 'abgesagt', um(312))).toMatchObject({
+		ergebnis: 'nicht-offen',
+		shotId: null
+	});
+});
+
 test('ein laufender Shot und ein fremdes Profil sperren nur die eigene Bestellung', async () => {
 	const { bohneId } = eingestellteBohne();
 	const antworten = async (bestellungId: number, jetzt: Date) => [

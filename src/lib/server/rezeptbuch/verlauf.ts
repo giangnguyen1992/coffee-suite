@@ -21,6 +21,10 @@ export function shot(id: string): Shot | null {
 	return mitKurve(eintraegeLesen('shot.id = ?', id)[0]);
 }
 
+export function shotZuBestellung(bestellungId: number): string | null {
+	return eintraegeLesen('bestellung_id = ?', bestellungId)[0]?.id ?? null;
+}
+
 export function verlauf({
 	hoechstens,
 	...filter

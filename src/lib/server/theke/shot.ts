@@ -3,8 +3,7 @@ import {
 	rezeptversion,
 	shot,
 	shotEintragen,
-	type Bestellung,
-	type Shotergebnis
+	type Bestellung
 } from '../rezeptbuch';
 import { wurdeAbgeloest } from './abloesung';
 import {
@@ -25,7 +24,8 @@ export type Shotbeginn =
 	| { ergebnis: 'laeuft'; angaben: Shotangaben }
 	| { ergebnis: 'ohne-bestellung' | 'ohne-mahlgrad' | 'beendet' };
 export type Shotende =
-	| { ergebnis: Extract<Shotergebnis['ergebnis'], 'gespeichert' | 'schon-da'> }
+	| { ergebnis: 'gespeichert' }
+	| { ergebnis: 'schon-da'; shotId: string }
 	| { ergebnis: 'verworfen' }
 	| Fremd;
 type Fertiger = Shotmeldung & { jetzt: Date };
@@ -85,14 +85,16 @@ async function speichern({ shotId, tropfenVor, ...fertiger }: Fertiger): Promise
 		if (!shot(shotId) && bestellungId !== null && wurdeAbgeloest(bestellungId, zeitpunkt)) {
 			return { ergebnis: 'verworfen' };
 		}
-		const { ergebnis } = shotEintragen({
+		const gespeicherter = shotEintragen({
 			...fertiger,
 			id: shotId,
 			zeitpunkt,
 			sekundenDisplay: null,
 			quelle: 'app'
 		});
-		return { ergebnis };
+		return gespeicherter.ergebnis === 'schon-da'
+			? gespeicherter
+			: { ergebnis: gespeicherter.ergebnis };
 	}
 }
 

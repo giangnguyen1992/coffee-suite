@@ -13,6 +13,7 @@ export const shotmeldungSchema = shotSchema
 		ertrag: true,
 		laufzeit: true,
 		werteVon: true,
-		kurve: true
+		kurve: true,
+		verunglueckt: true
 	})
 	.extend({ shotId: z.uuid(), tropfenVor: z.number().nonnegative() });

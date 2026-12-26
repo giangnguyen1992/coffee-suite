@@ -1,12 +1,25 @@
-import { bestellungBeenden, rezeptversion, shot, shotEintragen, type Shot } from '../rezeptbuch';
+import {
+	bestellungBeenden,
+	rezeptversion,
+	shot,
+	shotEintragen,
+	shotZuBestellung,
+	type Shot
+} from '../rezeptbuch';
 import { istLaufender, laeuftFuer, shotBeenden } from './laufenderShot';
 import { mahlgradZumNachtragen, offeneBestellung } from './nachzutragende';
 import { letztePruefung, type Fremd } from './pruefung';
 import { stand, type Stand } from './stand';
 
-type Unmoeglich = { ergebnis: 'nicht-offen' | 'shot-laeuft' };
-export type Nachtragsergebnis = { ergebnis: 'gespeichert' } | Unmoeglich | Fremd;
-export type Absage = { ergebnis: 'gab-keinen' } | Unmoeglich;
+export type Nachtragsergebnis =
+	| { ergebnis: 'gespeichert'; shotId: string }
+	| { ergebnis: 'nicht-offen'; shotId: string | null }
+	| { ergebnis: 'shot-laeuft' }
+	| Fremd;
+export type Absage =
+	| { ergebnis: 'gab-keinen' }
+	| { ergebnis: 'nicht-offen' }
+	| { ergebnis: 'shot-laeuft' };
 
 type Nachtrag = Pick<Shot, 'ertrag' | 'sekundenDisplay'> & {
 	bestellungId: number;
@@ -44,7 +57,7 @@ async function eintragen({
 	jetzt
 }: Nachtrag): Promise<Nachtragsergebnis> {
 	const pruefung = await letztePruefung(bestellungId);
-	if (shot(shotId)?.werteVon === 'hand') return { ergebnis: 'gespeichert' };
+	if (shot(shotId)?.werteVon === 'hand') return { ergebnis: 'gespeichert', shotId };
 	if (laeuftFuer(bestellungId, jetzt) && !istLaufender(shotId)) return { ergebnis: 'shot-laeuft' };
 	shotBeenden(shotId);
 
@@ -55,7 +68,7 @@ async function eintragen({
 	}
 	const bestellte = bestellung && rezeptversion(bestellung.rezeptversionId);
 	const mahlgrad = bestellung && mahlgradZumNachtragen(bestellung, jetzt);
-	if (!bestellte || typeof mahlgrad !== 'number') return { ergebnis: 'nicht-offen' };
+	if (!bestellte || typeof mahlgrad !== 'number') return nichtOffen(bestellungId);
 	const { rezeptversionId, packungId, zustand } = bestellung;
 	const { ergebnis } = shotEintragen({
 		id: shotId,
@@ -73,5 +86,9 @@ async function eintragen({
 		quelle: 'app',
 		jetzt
 	});
-	return { ergebnis: ergebnis === 'gespeichert' ? 'gespeichert' : 'nicht-offen' };
+	return ergebnis === 'gespeichert' ? { ergebnis, shotId } : nichtOffen(bestellungId);
+}
+
+function nichtOffen(bestellungId: number) {
+	return { ergebnis: 'nicht-offen' as const, shotId: shotZuBestellung(bestellungId) };
 }

@@ -290,6 +290,7 @@ export function laufenderShotErzeugen(
 				meldung = `Shot gespeichert: ${wertetext(wartender)}`;
 				return zumachen(shot);
 			case 'schon-da':
+				if (wartender.verunglueckt) return zumachen(shot, { ...wartender, shotId: ende.shotId });
 				meldung = SCHON_EINGETRAGEN;
 				return zumachen(shot);
 			default:
