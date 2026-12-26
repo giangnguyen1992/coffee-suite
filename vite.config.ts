@@ -96,6 +96,6 @@ export default defineConfig(({ command, mode }) => ({
 	},
 	test: {
 		expect: { requireAssertions: true },
-		include: ['{src,lint,betrieb}/**/*.test.ts']
+		include: ['{src,lint,betrieb,messen}/**/*.test.ts']
 	}
 }));

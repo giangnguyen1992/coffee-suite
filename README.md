@@ -17,6 +17,7 @@ pnpm build                                            # bauen, nach build/
 pnpm start                                            # das gebaute Ergebnis starten, auf http://localhost:3000
 pnpm abgleich                                         # prüfen, ob die simulierte Fellow tut, was der Abgleich erwartet
 pnpm messen                                           # die vier Grenzwerte messen, dauert einige Minuten
+pnpm messen Ruckler                                   # nur die Stellen messen, deren Name die Angabe enthält
 pnpm umrisse                                          # die Umrisse der Länder neu zeichnen, aus Natural Earth
 ```
 
@@ -52,6 +53,15 @@ Vor dem ersten Mal prüfst du, ob in `~/Desktop/fellow-test/.env` die Namen `FEL
 
 `pnpm messen` baut die App mit Testpult nach `.svelte-kit/messen` und misst sie in Google Chrome, mit sechsfach gedrosseltem Prozessor, eigener Datenbank und eigener simulierter Fellow. Ein gerissener Grenzwert endet mit Exit-Code 1. Neue Seiten ergänzen ihren Messpunkt in `messen/messpunkte.ts`.
 
+Auf einem Rechner läuft immer nur eine Messung, auch über mehrere Worktrees hinweg. Eine zweite sagt, auf welche sie wartet, und baut und misst danach von selbst. Port 4370 dient dabei als Sperre.
+
+Mit einer Angabe misst der Befehl nur die Stellen, deren Name sie enthält, und nennt am Ende ihre Zahl. Der Name besteht aus Grenzwert und Stelle, etwa „Ruckler: Verschieben der Weltkarte“. Groß- und Kleinschreibung zählen nicht. Passt keine Stelle, listet er alle Namen.
+
+```sh
+pnpm messen Ruckler                      # alle Stellen eines Grenzwerts
+pnpm messen Verschieben der Weltkarte    # eine Stelle, unter jedem Grenzwert, der sie misst
+```
+
 ## Betrieb
 
 Wie man deployt, eine Kopie zurückspielt und den Server einrichtet, steht in [`betrieb/README.md`](betrieb/README.md).
@@ -62,7 +72,7 @@ Wie man deployt, eine Kopie zurückspielt und den Server einrichtet, steht in [`
 |---|---|---|
 | `PORT` | `pnpm dev` und `pnpm start` | 5173 und 3000 |
 | `PLAYWRIGHT_PORT` | den Server, den `pnpm test:e2e` startet, seine simulierte Fellow läuft auf dem Port danach | 4173 |
-| `MESSEN_PORT` | den Server, den `pnpm messen` startet, seine simulierte Fellow läuft auf dem Port danach. Gelesen wird sie nur aus der Shell. | 4373 |
+| `MESSEN_PORT` | den Server, den `pnpm messen` startet, seine simulierte Fellow läuft auf dem Port danach. 4369 und 4370 gehen nicht, 4370 ist die Sperre. | 4373 |
 | `DATENBANK_PFAD` | die SQLite-Datei von `pnpm dev` und `pnpm start` | `./daten/bohnzo.sqlite` |
 | `HAUSHALTSPASSWORT` | das Passwort, mit dem man ein Gerät freischaltet, mindestens 12 Zeichen | Pflicht |
 | `COOKIE_SCHLUESSEL` | die Signatur der Cookies, mindestens 32 Zeichen, etwa aus `openssl rand -base64 32` | Pflicht |

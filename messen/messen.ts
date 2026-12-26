@@ -1,10 +1,13 @@
 import { chromium, type Browser, type Page } from '@playwright/test';
-import { spawn } from 'node:child_process';
+import { spawn, type ChildProcess } from 'node:child_process';
+import { once } from 'node:events';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { setTimeout as pause } from 'node:timers/promises';
 import { PASSWORT, passwortAbsenden } from '../e2e/passwort.ts';
-import { freienPortVerlangen, portLesen } from '../src/lib/server/umgebung.ts';
+import { envDateiLaden, freienPortVerlangen, portLesen } from '../src/lib/server/umgebung.ts';
+import { stellenWaehlen } from './auswahl.ts';
 import {
 	DURCHGAENGE,
 	GRENZWERTE,
@@ -14,22 +17,43 @@ import {
 	type Stand,
 	type Stelle
 } from './messpunkte.ts';
+import { SPERRPORT, sperreNehmen } from './sperre.ts';
 
 const DROSSELUNG = 6;
 
+envDateiLaden();
 const port = portLesen('MESSEN_PORT', 4373);
 const adresse = `http://localhost:${port}`;
 const fellowHost = `http://localhost:${port + 1}`;
+if ([port, port + 1].includes(SPERRPORT)) {
+	throw new Error(`MESSEN_PORT darf nicht ${port} sein, Port ${SPERRPORT} gehört der Sperre`);
+}
+const argumente = process.argv.slice(2);
+const gewaehlt = stellenWaehlen(GRENZWERTE, argumente);
+
+await sperreNehmen({ ordner: process.cwd(), port }, (zeile) => console.log(zeile));
+const abbruch = new AbortController();
+const abgebrochen = once(abbruch.signal, 'abort');
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => abbruch.abort());
+
+await bauen();
 await freienPortVerlangen(port);
 await freienPortVerlangen(port + 1);
-const browser = await chromium.launch({ channel: 'chrome' });
+const browser = await chromium.launch({
+	channel: 'chrome',
+	handleSIGINT: false,
+	handleSIGTERM: false,
+	handleSIGHUP: false
+});
 
 const ordner = mkdtempSync(join(tmpdir(), 'bohnzo-messen-'));
 const fellow = spawn(process.execPath, ['src/simulierte-fellow/starten.ts'], {
+	detached: true,
 	stdio: ['ignore', 'ignore', 'inherit'],
 	env: { FELLOW_HOST: fellowHost }
 });
 const server = spawn(process.execPath, ['.svelte-kit/messen'], {
+	detached: true,
 	stdio: ['ignore', 'ignore', 'inherit'],
 	env: {
 		PORT: String(port),
@@ -44,27 +68,60 @@ const server = spawn(process.execPath, ['.svelte-kit/messen'], {
 	}
 });
 try {
+	await Promise.race([abgebrochen, messen()]);
+} finally {
+	await Promise.all([gruppeBeenden(server), gruppeBeenden(fellow), browser.close()]);
+	rmSync(ordner, { recursive: true, force: true });
+}
+if (abbruch.signal.aborted) process.exit(1);
+
+async function bauen() {
+	const build = spawn(
+		'node_modules/.bin/vp',
+		['build', '--mode', 'messen', '--logLevel', 'error'],
+		{ detached: true, stdio: ['ignore', 'inherit', 'inherit'] }
+	);
+	await Promise.race([abgebrochen, once(build, 'exit')]);
+	await gruppeBeenden(build);
+	if (abbruch.signal.aborted) process.exit(1);
+	if (build.exitCode !== 0) throw new Error('Der Build ist gescheitert');
+}
+
+async function gruppeBeenden({ pid }: ChildProcess) {
+	while (pid !== undefined && gruppeAbschiessen(pid)) await pause(20);
+}
+
+function gruppeAbschiessen(pid: number): boolean {
+	try {
+		return process.kill(-pid, 'SIGKILL');
+	} catch {
+		return false;
+	}
+}
+
+async function messen() {
 	await serverAbwarten();
+	const stellen = gewaehlt.flatMap(({ stellen }) => stellen);
 	const werte = new Map<Stelle, number>();
 	for (const stand of STAENDE) {
+		const hier = stellen.filter((stelle) => (stelle.stand ?? VOLLES_REGAL) === stand);
+		if (hier.length === 0) continue;
 		const zugang = await standLaden(browser, stand);
-		for (const stelle of GRENZWERTE.flatMap(({ stellen }) => stellen)) {
-			if ((stelle.stand ?? VOLLES_REGAL) !== stand) continue;
+		for (const stelle of hier) {
 			werte.set(stelle, await mittlererWert(browser, zugang, stelle.messen));
 		}
 	}
-	for (const grenzwert of GRENZWERTE) {
+	for (const grenzwert of gewaehlt) {
 		const gemessen = grenzwert.stellen.map((stelle) => ({
 			gemessenAn: stelle.gemessenAn,
 			wert: werte.get(stelle) ?? NaN
 		}));
 		if (!beurteilen(grenzwert, gemessen)) process.exitCode = 1;
 	}
-} finally {
-	server.kill();
-	fellow.kill();
-	await browser.close();
-	rmSync(ordner, { recursive: true, force: true });
+	if (argumente.length > 0) {
+		const alle = GRENZWERTE.flatMap(({ stellen }) => stellen).length;
+		console.log(`${stellen.length} von ${alle} Stellen gemessen`);
+	}
 }
 
 async function serverAbwarten() {
