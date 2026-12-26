@@ -31,6 +31,11 @@ const AUSWAHL = { selektor: 'dialog[open]', text: 'Such dir eine Figur aus, Gian
 const FREIE_FIGUR = 'dialog button[aria-pressed="false"]:enabled';
 const GEWAEHLTE_FIGUR = { selektor: 'dialog button[aria-pressed="true"] .sieg' };
 
+const REZEPTE = '/rezepte?person=G';
+const FIGURWAHL = '.figurwahl';
+const VERSION = 'ol a';
+const GEOEFFNETE_VERSION = { selektor: 'h1 + p' };
+
 const REGAL = '/bohnen';
 const KARTE = '.vorn';
 const DREHT_SICH = { gedreht: '.dreh' };
@@ -113,6 +118,17 @@ export const GRENZWERTE: Grenzwert[] = [
 					const gezeigt = await tippenBisEsWirkt(page, EINTRAG, DETAILS, DETAILS.selektor);
 					return (gezeigt - aufruf) / 1000;
 				}
+			},
+			{
+				gemessenAn: 'Aufruf der Rezeptseite, bis ein Tipp eine Version öffnet',
+				stand: ALLTAG,
+				async messen(page) {
+					const aufruf = Date.now();
+					await page.goto(REZEPTE, { waitUntil: 'commit' });
+					const { selektor } = GEOEFFNETE_VERSION;
+					const gezeigt = await tippenBisEsWirkt(page, VERSION, GEOEFFNETE_VERSION, selektor);
+					return (gezeigt - aufruf) / 1000;
+				}
 			}
 		]
 	},
@@ -138,15 +154,15 @@ export const GRENZWERTE: Grenzwert[] = [
 			{
 				gemessenAn: '„Figur ändern“',
 				async messen(page) {
-					await page.goto('/?person=G', { waitUntil: 'networkidle' });
-					return dauer(await tippen(page, GIANG, AUSWAHL));
+					await page.goto(REZEPTE, { waitUntil: 'networkidle' });
+					return dauer(await tippen(page, FIGURWAHL, AUSWAHL));
 				}
 			},
 			{
 				gemessenAn: 'eine Figur in der Auswahl',
 				async messen(page) {
-					await page.goto('/?person=G', { waitUntil: 'networkidle' });
-					await tippen(page, GIANG, AUSWAHL);
+					await page.goto(REZEPTE, { waitUntil: 'networkidle' });
+					await tippen(page, FIGURWAHL, AUSWAHL);
 					return dauer(await tippen(page, FREIE_FIGUR, GEWAEHLTE_FIGUR));
 				}
 			},
@@ -192,6 +208,14 @@ export const GRENZWERTE: Grenzwert[] = [
 				async messen(page) {
 					await page.goto(VERLAUF, { waitUntil: 'networkidle' });
 					return dauer(await tippen(page, EINTRAG, GEWAEHLTER_EINTRAG));
+				}
+			},
+			{
+				gemessenAn: 'eine Version auf der Rezeptseite, bis sie offen ist',
+				stand: ALLTAG,
+				async messen(page) {
+					await page.goto(REZEPTE, { waitUntil: 'networkidle' });
+					return dauer(await tippen(page, VERSION, GEOEFFNETE_VERSION));
 				}
 			},
 			{
@@ -264,9 +288,9 @@ export const GRENZWERTE: Grenzwert[] = [
 			{
 				gemessenAn: 'Öffnen der Figurenauswahl',
 				async messen(page) {
-					await page.goto('/?person=G', { waitUntil: 'networkidle' });
+					await page.goto(REZEPTE, { waitUntil: 'networkidle' });
 					const abstaende = await bildabstaende(page, async () => {
-						await tippen(page, GIANG, AUSWAHL);
+						await tippen(page, FIGURWAHL, AUSWAHL);
 						await page.waitForTimeout(500);
 					});
 					return groessterRuckler(abstaende);
