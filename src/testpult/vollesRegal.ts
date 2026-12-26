@@ -22,7 +22,7 @@ type Kurzfassung = [
 	name: string,
 	roesterei: string,
 	roestgrad: Roestgrad,
-	laender: string,
+	herkunft: string,
 	geschmack: string
 ];
 type Angaben = Parameters<typeof speichern>[0]['angaben'];
@@ -51,7 +51,14 @@ const IM_SCHRANK: Kurzfassung[] = [
 	['Mitternachtssonne', 'Fjordlabor', 'mittel', 'GT', 'Karamell, Orange, Mandel, Vanille'],
 	['Laterne', 'Halbmond', 'dunkel', 'ID', 'Zeder, Muskat'],
 	['Passatwind', 'Rösterei Rückenwind', 'mittel', 'US', 'Macadamia, Ananas'],
-	['Kleiner Umweg', 'Rösterei Rückenwind', 'hell', 'PA', 'Bergamotte, Papaya, Rose']
+	['Kleiner Umweg', 'Rösterei Rückenwind', 'hell', 'PA', 'Bergamotte, Papaya, Rose'],
+	[
+		'Weltenbummler',
+		'Halbmond',
+		'mittel',
+		'mittelamerika, suedamerika, afrika, asien-pazifik',
+		'Nougat, Rosine'
+	]
 ];
 
 export const GETRUNKEN: Kurzfassung[] = [
@@ -107,13 +114,19 @@ export function regalFuellen(fotos: Fotos, jetzt: Date): void {
 	}
 }
 
-export function ausfuehren([name, roesterei, roestgrad, laender, geschmack]: Kurzfassung): Angaben {
+export function ausfuehren([
+	name,
+	roesterei,
+	roestgrad,
+	herkunft,
+	geschmack
+]: Kurzfassung): Angaben {
 	const liste = (text: string) => text.split(', ').filter(Boolean);
 	return {
 		name,
 		roesterei,
 		roestgrad,
-		herkunft: liste(laender),
+		herkunft: liste(herkunft),
 		geschmackswoerter: liste(geschmack)
 	};
 }

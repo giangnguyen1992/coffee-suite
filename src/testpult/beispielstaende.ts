@@ -35,9 +35,9 @@ export const BEISPIELSTAENDE = [
 		stand: 'volles-regal',
 		name: 'Volles Regal',
 		heute:
-			'Giang ist die Bohne, Helena der Milchtropfen. Im Regal stehen 20 Bohnen: ' +
-			'zwei offen, acht im Schrank, zehn schon getrunken. Nordlicht, Kiruna und Leuchtturm ' +
-			'haben ein Foto.',
+			'Giang ist die Bohne, Helena der Milchtropfen. Im Regal stehen 21 Bohnen: ' +
+			'zwei offen, neun im Schrank, zehn schon getrunken. Von Weltenbummler ist nur bekannt, ' +
+			'aus welchen Großregionen er stammt. Nordlicht, Kiruna und Leuchtturm haben ein Foto.',
 		spaeter: 'Nichts, das Regal ist voll.'
 	},
 	{

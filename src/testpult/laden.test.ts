@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { tagesname } from '#lib/datum.ts';
-import { LAENDER } from '#lib/laender.ts';
+import { istGrossregion, LAENDER } from '#lib/laender.ts';
 import { bohne, suchen } from '#lib/server/bohnenkatalog/index.ts';
 import { datenbank, datenbankStarten } from '#lib/server/datenbank/index.ts';
 import {
@@ -73,10 +73,10 @@ test('jeder Beispielstand ersetzt alles, und scheitert er, bleibt der vorige unv
 	expect(inhalt()).toEqual(vorher);
 });
 
-test('„Volles Regal“ zeigt 20 Bohnen, und jeder andere Stand räumt sie wieder ab', async () => {
+test('„Volles Regal“ zeigt 21 Bohnen, und jeder andere Stand räumt sie wieder ab', async () => {
 	for (const [stand, figuren] of Object.entries(INHALT)) {
 		await beispielstandLaden('volles-regal');
-		expect(inhalt().zeilen).toMatchObject({ bohne: 20, bohne_bild: 3 });
+		expect(inhalt().zeilen).toMatchObject({ bohne: 21, bohne_bild: 3 });
 		await beispielstandLaden(stand as Beispielstand);
 		expect(inhalt(), stand).toEqual({ figuren, zeilen: { person: 2 } });
 	}
@@ -88,7 +88,7 @@ test('„Volles Regal“ zeigt 20 Bohnen, und jeder andere Stand räumt sie wied
 	expect(mitBild.sort()).toEqual(['Kiruna', 'Leuchtturm', 'Nordlicht']);
 	const verschiedene = (werte: string[]) => new Set(werte).size;
 	expect(['offen', 'im-schrank', 'getrunken'].map((zustand) => im(zustand).length)).toEqual([
-		2, 8, 10
+		2, 9, 10
 	]);
 	expect(im('offen').map(({ imSchrank }) => imSchrank)).toContain(1);
 	expect([...im('offen'), ...im('getrunken')].every(({ hatShots }) => hatShots)).toBe(true);
@@ -99,11 +99,17 @@ test('„Volles Regal“ zeigt 20 Bohnen, und jeder andere Stand räumt sie wied
 
 	expect(verschiedene(alle.map(({ roestgrad }) => roestgrad))).toBe(3);
 	expect(verschiedene(alle.map(({ pastellfarbe }) => pastellfarbe))).toBe(8);
-	const laender = alle.flatMap(({ herkunft }) => herkunft);
+	const laender = alle
+		.flatMap(({ herkunft }) => herkunft)
+		.filter((herkunft) => !istGrossregion(herkunft));
 	const kaffeelaender = LAENDER.filter(({ erdteil }) => erdteil).map(({ land }) => land);
 	expect(verschiedene(laender)).toBeGreaterThanOrEqual(12);
 	expect(laender.some((land) => !kaffeelaender.includes(land))).toBe(true);
 	expect(alle.filter(({ herkunft }) => herkunft.length > 1).length).toBeGreaterThanOrEqual(2);
+	const nurAusGrossregionen = alle.filter(
+		({ herkunft }) => herkunft.length > 0 && herkunft.every(istGrossregion)
+	);
+	expect(nurAusGrossregionen).toHaveLength(1);
 	const ohneAngaben = alle.filter((eine) => !eine.roesterei && eine.herkunft.length === 0);
 	expect(ohneAngaben).toHaveLength(1);
 	const istAngegeben = (wert: unknown) =>
