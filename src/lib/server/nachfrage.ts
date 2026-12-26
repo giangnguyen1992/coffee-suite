@@ -10,12 +10,14 @@ import {
 	rezeptversionen,
 	shot,
 	shotAendern,
+	shothinweis,
+	shothinweise,
 	type Duell,
 	type Shot,
 	type Shotaenderung,
+	type Shothinweis,
 	type Tipp
 } from './rezeptbuch';
-import { istSelbesRezept, shothinweis, shothinweise, type Shothinweis } from './shothinweis';
 import type { Dran, Stand } from './theke';
 import { bohnenname, lesezeit, rezeptVon } from './verlaufsstand';
 
@@ -128,7 +130,10 @@ function nachfragenAn(
 	const hinweise = shothinweise(kuerzel, jetzt).filter(
 		({ shot: getrunkener, hinweis }) =>
 			hinweis.art !== 'verunglueckt' ||
-			!bestellungen.some((bestellte) => istSelbesRezept(bestellte, getrunkener))
+			!bestellungen.some(
+				({ bohneId, getraenk }) =>
+					bohneId === getrunkener.bohneId && getraenk === getrunkener.getraenk
+			)
 	);
 	const mitKnopf = hinweise.find(({ hinweis }) => hatKnopf(hinweis));
 	const gezeigter = mitKnopf ?? (ohneDuell ? undefined : hinweise[0]);

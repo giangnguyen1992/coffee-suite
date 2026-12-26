@@ -16,6 +16,7 @@ import {
 } from './rezeptbuch';
 import {
 	eingemahlen,
+	mitDuellen,
 	mitTipps,
 	spaeter,
 	STUNDE,
@@ -287,5 +288,22 @@ test.each(Object.entries(HINWEISE))(
 		else expect(person?.nachfragen.hinweis).toBeNull();
 	}
 );
+
+test('mehr als 40 jüngere Shots anderer Rezepte verdecken keinen Hinweis', () => {
+	const giang = mitTipps();
+	giang.regeln(-1, null);
+	const angenommen = giang.probieren();
+	if (angenommen.ergebnis !== 'angenommen') throw new Error('Der Tipp war überholt');
+	const shotId = giang.trinken(angenommen.rezeptversionId, ZU_SCHNELL);
+	const espresso = mitDuellen('G', giang.bohneId, { getraenk: 'espresso' });
+	for (let zahl = 0; zahl < 41; zahl++) espresso.trinken();
+
+	const jetzt = spaeter();
+	expect(nachfrage({ kuerzel: 'G', shotId }, jetzt)).toMatchObject({ hinweis: SCHNELL_IM_DUELL });
+	expect(mitNachfragen(stand(jetzt), jetzt).personen[0]?.nachfragen.hinweis).toMatchObject({
+		shotId,
+		...SCHNELL_IM_DUELL
+	});
+});
 
 type Lage = { giang: ReturnType<typeof mitTipps>; neue: number };

@@ -30,6 +30,7 @@ export { rezept } from './rezept';
 export { rezeptversion, rezeptversionen } from './rezeptversion';
 export { bleibtAussenVor } from './auffaellig';
 export { eintraegeLesen, GUELTIG, shotSchema } from './shot';
+export { shothinweis, shothinweise, type Shothinweis } from './shothinweis';
 export { shotEintragen, type Shotergebnis } from './shotEintragen';
 export {
 	druckverlaufSchema,
@@ -83,4 +84,4 @@ export function ueberblick(jetzt = new Date()) {
 	}));
 }
 
-export { freiIn, fristbeginn } from './fristen';
+export { freiIn } from './fristen';

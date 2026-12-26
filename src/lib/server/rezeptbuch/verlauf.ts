@@ -64,7 +64,7 @@ function gefilterte(
 	return juengsteLesen(hoechstens, bedingungen.join(' AND '), ...werte).map(mitAuffaellig);
 }
 
-function mitAuffaellig(gespeicherter: GespeicherterShot): Eintrag {
+export function mitAuffaellig(gespeicherter: GespeicherterShot): Eintrag {
 	return { ...gespeicherter, auffaellig: auffaelligLesen(gespeicherter.id) };
 }
 

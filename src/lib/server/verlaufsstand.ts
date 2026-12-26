@@ -4,12 +4,12 @@ import {
 	herausgenommene,
 	rezeptversion,
 	shot,
+	shothinweis,
 	verlauf,
 	type Eintrag,
 	type Shot,
 	type Verlaufsfilter
 } from './rezeptbuch';
-import { shothinweis } from './shothinweis';
 
 export type Verlaufsstand = ReturnType<typeof verlaufsstand>;
 export type Kurzeintrag = Verlaufsstand['eintraege'][number];
