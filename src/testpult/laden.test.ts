@@ -7,6 +7,7 @@ import {
 	geschmackskarte,
 	gueltigeShots,
 	kaufurteile,
+	meinGeschmack,
 	offeneZeugnisse,
 	zeugnisseVon
 } from '#lib/server/geschmack/index.ts';
@@ -38,6 +39,8 @@ const INHALT: Record<
 		| 'neue-packung'
 		| 'volles-regal'
 		| 'zeugnisse'
+		| 'erster-geschmack'
+		| 'hundert-bohnen'
 		| 'bohne-gealtert'
 		| 'duelle'
 		| 'auffaellig'
@@ -236,6 +239,12 @@ test('„Zeugnisse“ enthält zehn Bohnen und fragt nach Nordlicht, und jeder a
 			.filter((person) => person.kuerzel === kuerzel && person.quelle === 'claude');
 		expect(vonClaude, kuerzel).toHaveLength(1);
 	}
+	const steckbriefe = ['G', 'H'].map((kuerzel) => meinGeschmack({ kuerzel }).steckbrief);
+	expect(steckbriefe).toMatchObject([
+		{ zahlDerBohnen: 9, neuereZeugnisse: 1 },
+		{ zahlDerBohnen: 8, neuereZeugnisse: 0 }
+	]);
+	expect(steckbriefe.map((einer) => einer?.saetze.length)).toEqual([6, 2]);
 	expect(mitNachfragen(stand(jetzt), jetzt).personen).toMatchObject([
 		{ nachzutragende: [], nachfragen: { duell: null, regler: null, hinweis: null } },
 		{ nachzutragende: [], nachfragen: { duell: null, regler: null, hinweis: null } }
@@ -243,6 +252,68 @@ test('„Zeugnisse“ enthält zehn Bohnen und fragt nach Nordlicht, und jeder a
 	const shotsVonGiang = gueltigeShots({ kuerzel: 'G', packungId: packungId ?? 0 });
 	expect(shotsVonGiang.some(({ id }) => duell(id, jetzt)?.urteil === 'besser')).toBe(true);
 	expect(shotsVonGiang.some(({ staerke }) => staerke !== null)).toBe(true);
+});
+
+test('„Erster Geschmack“ und „Hundert Bohnen“ füllen die Geschmackskarte, und jeder andere Stand räumt sie ab', async () => {
+	const geschmackVon = (kuerzel: string) => {
+		const { bohnen, lieblingsecken, steckbrief } = meinGeschmack({ kuerzel });
+		const liebste = bohnen.filter(({ kaufurteil }) => kaufurteil === 'immer-wieder');
+		const ausreisser = liebste.length - lieblingsecken.flat().length;
+		return { bohnen: bohnen.length, ecken: lieblingsecken.length, ausreisser, steckbrief };
+	};
+	const laden = async (stand: Beispielstand) => {
+		await beispielstandLaden(stand);
+		return {
+			...inhalt(),
+			personen: ['G', 'H'].map(geschmackVon),
+			angaben: suchen(),
+			vonGiang: meinGeschmack({ kuerzel: 'G' }).bohnen.map(({ bohne, stelle, kaufurteil }) => ({
+				bohne,
+				stelle,
+				kaufurteil
+			}))
+		};
+	};
+	const geladene = [];
+	for (const [stand, figuren] of Object.entries(INHALT)) {
+		const erster = await laden('erster-geschmack');
+		expect(erster).toMatchObject({ figuren: BOHNE_UND_TROPFEN, zeilen: { bohne: 5, zeugnis: 5 } });
+		expect(erster.personen).toEqual([
+			{ bohnen: 5, ecken: 1, ausreisser: 1, steckbrief: null },
+			{ bohnen: 0, ecken: 0, ausreisser: 0, steckbrief: null }
+		]);
+		await beispielstandLaden(stand as Beispielstand);
+		expect(inhalt(), stand).toEqual({ figuren, zeilen: { person: 2 } });
+
+		geladene.push(await laden('hundert-bohnen'));
+		await beispielstandLaden(stand as Beispielstand);
+		expect(inhalt(), stand).toEqual({ figuren, zeilen: { person: 2 } });
+	}
+
+	const [hundert, nochmal] = geladene;
+	if (!hundert) throw new Error('„Hundert Bohnen“ wurde nie geladen');
+	expect(nochmal?.vonGiang).toEqual(hundert.vonGiang);
+	expect(hundert).toMatchObject({
+		figuren: BOHNE_UND_TROPFEN,
+		zeilen: { bohne: 100, zeugnis: 130 },
+		personen: [
+			{ bohnen: 100, ecken: 2, ausreisser: 1 },
+			{ bohnen: 30, ecken: 1 }
+		]
+	});
+	const jeStelle = Map.groupBy(hundert.vonGiang, ({ stelle }) => JSON.stringify(stelle));
+	const gleiche = [...jeStelle.values()].map(({ length }) => length);
+	expect(gleiche.filter((anzahl) => anzahl > 1)).toEqual([3]);
+	const { angaben } = hundert;
+	expect(new Set(angaben.map(({ roestgrad }) => roestgrad)).size).toBe(3);
+	expect(new Set(angaben.map(({ aufbereitung }) => aufbereitung)).size).toBe(6);
+	const erdteile = angaben.map(({ herkunft }) =>
+		herkunft.map((land) => LAENDER.find((eines) => eines.land === land)?.erdteil ?? null)
+	);
+	const einheitlich = erdteile.filter((dortige) => new Set(dortige).size === 1).flat();
+	expect(new Set(einheitlich).size).toBe(4);
+	expect(erdteile.some((dortige) => dortige.length === 0)).toBe(true);
+	expect(erdteile.some((dortige) => new Set(dortige).size > 1)).toBe(true);
 });
 
 async function vollStellen() {

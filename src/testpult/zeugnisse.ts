@@ -1,4 +1,9 @@
-import { zeugnisSpeichern, type Kaufurteil, type Stelle } from '#lib/server/geschmack/index.ts';
+import {
+	steckbriefSpeichern,
+	zeugnisSpeichern,
+	type Kaufurteil,
+	type Stelle
+} from '#lib/server/geschmack/index.ts';
 import {
 	bestellen,
 	dosisAendern,
@@ -15,7 +20,12 @@ import {
 import { kirunaKaufen } from './alltag';
 import { ausfuehren, GETRUNKEN, kaufen, NORDLICHT } from './vollesRegal';
 
-type Antwort = [fruchtig: number, kraeftig: number, kaufurteil: Kaufurteil, quelle?: 'claude'];
+export type Antwort = [
+	fruchtig: number,
+	kraeftig: number,
+	kaufurteil: Kaufurteil,
+	quelle?: 'claude'
+];
 type Packung = { bohneId: number; packungId: number };
 
 const TAG = 24 * 60 * 60 * 1000;
@@ -39,8 +49,30 @@ const ANTWORTEN: Record<string, Record<string, Antwort>> = {
 	Morgenmuffel: { G: [0.08, 0.3, 'immer-wieder'], H: [0.32, 0.93, 'nicht-nochmal'] }
 };
 const KIRUNA: Antwort = [0.78, 0.6, 'gern-mal', 'claude'];
+const STECKBRIEFE = [
+	{
+		kuerzel: 'G',
+		ueberschrift: 'Schokolade, Nuss und ordentlich Wumms.',
+		saetze: [
+			'Am liebsten magst du kräftige, dunkle Bohnen, die nach Kakao und Lakritz schmecken.',
+			'Im Flat White dürfen sie ruhig herb sein, dort überdeckt die Milch viel.',
+			'Mittlere Röstungen findest du nett, kaufst sie aber selten nach.',
+			'Nordlicht liegt dir am besten, wenn der Kakao vor der Kirsche kommt.',
+			'Helle Röstungen mit Zitrus oder Grapefruit waren bisher nichts für dich.',
+			'Unsicher: Beide hellen Bohnen kamen aus Ostafrika, eine aus Panama würde mehr zeigen.'
+		]
+	},
+	{
+		kuerzel: 'H',
+		ueberschrift: 'Früchte und Blüten, aber bitte sanft.',
+		saetze: [
+			'Du magst fruchtige Bohnen, die weich bleiben, etwa mit Zitrone und Jasmin.',
+			'Dunkle Röstungen sind dir auch im Cappuccino zu bitter.'
+		]
+	}
+];
 
-export function zeugnisseAnlegen(jetzt: Date): void {
+export function packungsleben(jetzt: Date) {
 	const vor = (tage: number) => new Date(jetzt.getTime() - tage * TAG);
 
 	const trinken = (packung: Packung, kuerzel: string, tage: number, version?: number) => {
@@ -81,14 +113,19 @@ export function zeugnisseAnlegen(jetzt: Date): void {
 	};
 	const austrinken = (packung: Packung, antwort: Record<string, Antwort>, tage: number) => {
 		packungOeffnen({ packungId: packung.packungId, jetzt: vor(tage) });
-		trinken(packung, 'G', tage - 1);
-		trinken(packung, 'H', tage - 2);
+		if (antwort.G) trinken(packung, 'G', tage - 1);
+		if (antwort.H) trinken(packung, 'H', tage - 2);
 		packungLeer({ packungId: packung.packungId, jetzt: vor(tage - 9) });
 		for (const kuerzel of ['G', 'H']) {
 			const seine = antwort[kuerzel];
 			if (seine) antworten(packung.packungId, kuerzel, seine, tage - 9);
 		}
 	};
+	return { vor, trinken, antworten, austrinken };
+}
+
+export function zeugnisseAnlegen(jetzt: Date): void {
+	const { vor, trinken, antworten, austrinken } = packungsleben(jetzt);
 
 	const bohnen = GETRUNKEN.filter(([name]) => name in ANTWORTEN);
 	bohnen.forEach((kurz, i) => {
@@ -125,6 +162,7 @@ export function zeugnisseAnlegen(jetzt: Date): void {
 	reglerSetzen({ shotId, staerke: -1, geschmack: 0, jetzt: vor(11) });
 	trinken(nordlicht, 'G', 9.5);
 
+	for (const steckbrief of STECKBRIEFE) steckbriefSpeichern({ ...steckbrief, jetzt: vor(6) });
 	const kiruna = kirunaKaufen(vor(12));
 	packungOeffnen({ packungId: kiruna.packungId, jetzt: vor(9) });
 	for (const tage of [8.5, 7.5, 6.5, 5.5, 4.5, 3.5]) trinken(kiruna, 'G', tage);

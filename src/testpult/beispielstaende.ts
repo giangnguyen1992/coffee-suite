@@ -48,7 +48,26 @@ export const BEISPIELSTAENDE = [
 			'getrunken und haben Zeugnisse von beiden, Sternwarte aus zwei Packungen und deshalb ' +
 			'Helenas Traumbohne. Nordlicht ist gerade leer geworden und wartet auf beide. Die Packung ' +
 			'davor trank nur Giang, „Immer wieder“: Sagt er es noch einmal, ist es seine Traumbohne. ' +
-			'Kiruna ist offen: Giangs Zeugnis kommt von Claude, Helena kann ihres schon geben.',
+			'Kiruna ist offen: Giangs Zeugnis kommt von Claude, Helena kann ihres schon geben. ' +
+			'Beide haben einen Steckbrief von Claude, seit Giangs kam ein Zeugnis dazu.',
+		spaeter: 'Nichts, der Stand ist vollständig.'
+	},
+	{
+		stand: 'erster-geschmack',
+		name: 'Erster Geschmack',
+		heute:
+			'Giang ist die Bohne, Helena der Milchtropfen. Giang hat fünf Bohnen beurteilt, vier mit ' +
+			'„Immer wieder“: Drei davon bilden seine Lieblingsecke, eine liegt weit weg. Helena hat ' +
+			'noch kein Zeugnis, und einen Steckbrief gibt es nicht.',
+		spaeter: 'Nichts, der Stand ist vollständig.'
+	},
+	{
+		stand: 'hundert-bohnen',
+		name: 'Hundert Bohnen',
+		heute:
+			'Giang ist die Bohne, Helena der Milchtropfen. Giang hat 100 Bohnen beurteilt, mit zwei ' +
+			'Lieblingsecken und einem Ausreißer, Helena 30 davon mit einer Ecke. Drei Bohnen liegen ' +
+			'an derselben Stelle. Manchen fehlt die Aufbereitung oder die Herkunft.',
 		spaeter: 'Nichts, der Stand ist vollständig.'
 	},
 	{

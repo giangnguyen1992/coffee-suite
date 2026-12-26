@@ -4,6 +4,7 @@ import { auffaelligeAnlegen } from './auffaellig';
 import type { Beispielstand } from './beispielstaende';
 import { gealterteBohneAnlegen } from './bohneGealtert';
 import { duelleAnlegen } from './duelle';
+import { erstenGeschmackAnlegen, hundertBohnenAnlegen } from './geschmacksstaende';
 import { langenVerlaufAnlegen } from './langerVerlauf';
 import { leerenUndFuellen } from './leeren';
 import { neuePackungAnlegen } from './neuePackung';
@@ -35,6 +36,14 @@ const VORBEREITUNGEN: Record<Beispielstand, () => Fuellung | Promise<Fuellung>> 
 	zeugnisse: () => () => {
 		figurenVerteilen();
 		zeugnisseAnlegen(new Date());
+	},
+	'erster-geschmack': () => () => {
+		figurenVerteilen();
+		erstenGeschmackAnlegen(new Date());
+	},
+	'hundert-bohnen': () => () => {
+		figurenVerteilen();
+		hundertBohnenAnlegen(new Date());
 	},
 	'bohne-gealtert': () => () => {
 		figurenVerteilen();
