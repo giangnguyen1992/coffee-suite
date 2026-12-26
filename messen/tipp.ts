@@ -85,8 +85,12 @@ export async function bildabstaende(
 	return abstaende(await zeiten.jsonValue());
 }
 
-export async function bildabstaendeSolange(page: Page, adresse: string, selektor: string) {
-	await page.addInitScript((selektor) => {
+export async function bildabstaendeSolange(
+	page: Page,
+	selektor: string,
+	ausloesen: () => Promise<unknown>
+) {
+	const sammeln = (selektor: string) => {
 		const gesammelt: number[] = [];
 		const merken = (zeit: number) => {
 			if (document.querySelector(selektor)) gesammelt.push(zeit);
@@ -96,11 +100,14 @@ export async function bildabstaendeSolange(page: Page, adresse: string, selektor
 		const sichtbare = () => {
 			const [gemalt] = performance.getEntriesByName('first-contentful-paint');
 			if (!gemalt) throw new Error('Der Browser hat nichts gezeichnet');
-			return gesammelt.slice(gesammelt.findLastIndex((zeit) => zeit <= gemalt.startTime));
+			const davor = gesammelt.findLastIndex((zeit) => zeit <= gemalt.startTime);
+			return gesammelt.slice(Math.max(0, davor));
 		};
 		requestAnimationFrame(merken);
-	}, selektor);
-	await page.goto(adresse, { waitUntil: 'commit' });
+	};
+	await page.addInitScript(sammeln, selektor);
+	await page.evaluate(sammeln, selektor);
+	await ausloesen();
 	const bilder = await page.waitForFunction(() => Reflect.get(window, 'sichtbare'));
 	return abstaende(z.array(z.number()).parse(await bilder.jsonValue()));
 }

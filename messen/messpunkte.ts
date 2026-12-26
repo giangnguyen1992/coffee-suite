@@ -67,6 +67,10 @@ const KRONENFLUG = 680;
 
 const GESCHMACKSKARTE = '.geschmackskarte';
 const GIANG_AUF_DER_BANK = '[data-platz="bank G"]';
+const HELENA_AUF_DER_KARTE = '[data-platz="karte H"]';
+const IMMER_WIEDER = '.stufe.immer-wieder';
+const GIANG_AUF_DER_TREPPE = '[data-platz="treppe G"]';
+const KRONE_IM_FLUG = '.krone.fliegt';
 const GIANG_AUF_DER_KARTE = { selektor: '[data-platz="karte G"]' };
 
 const SHOT = 'dialog[open]';
@@ -322,6 +326,11 @@ export const GRENZWERTE: Grenzwert[] = [
 				gemessenAn: 'Ziehen einer Figur im Zeugnis',
 				stand: ZEUGNISSE,
 				messen: async (page) => bilderProSekunde(await figurZiehen(page))
+			},
+			{
+				gemessenAn: 'Wurf der Krone am Ende des Zeugnisses',
+				stand: ZEUGNISSE,
+				messen: async (page) => bilderProSekunde(await kroneAufwerfen(page))
 			}
 		]
 	},
@@ -389,6 +398,11 @@ export const GRENZWERTE: Grenzwert[] = [
 				gemessenAn: 'Ziehen einer Figur im Zeugnis',
 				stand: ZEUGNISSE,
 				messen: async (page) => groessterRuckler(await figurZiehen(page))
+			},
+			{
+				gemessenAn: 'Wurf der Krone am Ende des Zeugnisses',
+				stand: ZEUGNISSE,
+				messen: async (page) => groessterRuckler(await kroneAufwerfen(page))
 			}
 		]
 	}
@@ -449,7 +463,8 @@ async function umdrehenImRegal(page: Page) {
 }
 
 async function ankunft(page: Page) {
-	return bildabstaendeSolange(page, await kartenadresse(page), FLUG);
+	const adresse = await kartenadresse(page);
+	return bildabstaendeSolange(page, FLUG, () => page.goto(adresse, { waitUntil: 'commit' }));
 }
 
 async function hineinfliegen(page: Page) {
@@ -527,6 +542,20 @@ async function figurZiehen(page: Page) {
 		await page.mouse.up();
 		await page.locator(GIANG_AUF_DER_KARTE.selektor).waitFor();
 	});
+}
+
+async function kroneAufwerfen(page: Page) {
+	await page.goto(await leereZeugnisadresse(page), { waitUntil: 'networkidle' });
+	const linksOben = { position: { x: 40, y: 40 } };
+	const karte = page.locator(GESCHMACKSKARTE);
+	const stufe = page.locator(IMMER_WIEDER);
+	await karte.tap();
+	await page.locator(GIANG_AUF_DER_KARTE.selektor).waitFor();
+	await karte.tap(linksOben);
+	await page.locator(HELENA_AUF_DER_KARTE).waitFor();
+	await stufe.tap(linksOben);
+	await page.locator(GIANG_AUF_DER_TREPPE).waitFor();
+	return bildabstaendeSolange(page, KRONE_IM_FLUG, () => stufe.tap(linksOben));
 }
 
 function bilderProSekunde(abstaende: number[]) {
