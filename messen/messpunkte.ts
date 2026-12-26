@@ -4,7 +4,8 @@ import { bildabstaende, bildabstaendeSolange, tippen, tippenBisEsWirkt } from '.
 export const VOLLES_REGAL = 'Volles Regal';
 const NEUE_PACKUNG = 'Neue Packung';
 const ALLTAG = 'Alltag';
-export const STAENDE = [VOLLES_REGAL, NEUE_PACKUNG, ALLTAG] as const;
+const DUELLE = 'Duelle';
+export const STAENDE = [VOLLES_REGAL, NEUE_PACKUNG, ALLTAG, DUELLE] as const;
 export type Stand = (typeof STAENDE)[number];
 
 export type Stelle = {
@@ -50,6 +51,11 @@ const GEWAEHLTER_EINTRAG = { selektor: '.liste a:is([aria-current], :active)' };
 const DETAILS = { selektor: 'article h2' };
 const KURVEN = '.kurven input';
 const ABGELESEN = { selektor: '.ablesung', text: 'g/s' };
+
+const DUELL = '/?person=G&shot=duelle-G-flat-white-20';
+const DER_NEUE = '.gegner.besser';
+const GEWAEHLTE_TASSE = { selektor: `${DER_NEUE}[aria-pressed="true"]` };
+const KRONENFLUG = 680;
 
 const SHOT = 'dialog[open]';
 const NADEL = `${SHOT} .nadel`;
@@ -196,6 +202,14 @@ export const GRENZWERTE: Grenzwert[] = [
 					await tippen(page, EINTRAG, DETAILS);
 					return dauer(await tippen(page, KURVEN, ABGELESEN));
 				}
+			},
+			{
+				gemessenAn: '„Der Neue“ im Duell, bis seine Tasse gewählt ist',
+				stand: DUELLE,
+				async messen(page) {
+					await duellMitKroneBeimAlten(page);
+					return dauer(await tippen(page, DER_NEUE, GEWAEHLTE_TASSE));
+				}
 			}
 		]
 	},
@@ -234,6 +248,11 @@ export const GRENZWERTE: Grenzwert[] = [
 			{
 				gemessenAn: 'Verschieben der Weltkarte',
 				messen: async (page) => bilderProSekunde(await verschieben(page))
+			},
+			{
+				gemessenAn: 'Flug der Krone zum Neuen',
+				stand: DUELLE,
+				messen: async (page) => bilderProSekunde(await kroneFliegt(page))
 			}
 		]
 	},
@@ -291,6 +310,11 @@ export const GRENZWERTE: Grenzwert[] = [
 			{
 				gemessenAn: 'Öffnen der Weltkarte, während ein neues Land landet',
 				messen: async (page) => groessterRuckler(await neuesLand(page, 'Weltkarte', WELTKARTE))
+			},
+			{
+				gemessenAn: 'Flug der Krone zum Neuen',
+				stand: DUELLE,
+				messen: async (page) => groessterRuckler(await kroneFliegt(page))
 			}
 		]
 	}
@@ -386,6 +410,24 @@ async function neuesLand(page: Page, ansicht: string, adresse: string) {
 		await page.getByRole('link', { name: ansicht }).tap();
 		await moment.waitFor();
 		await moment.waitFor({ state: 'detached' });
+	});
+}
+
+async function duellMitKroneBeimAlten(page: Page) {
+	await page.goto(DUELL, { waitUntil: 'networkidle' });
+	const aendern = page.getByRole('button', { name: 'Antwort ändern' });
+	if (await aendern.isVisible()) await aendern.tap();
+	await page.getByRole('button', { name: 'Dein Bester bisher' }).tap();
+	await aendern.tap();
+	await page.locator(DER_NEUE).waitFor();
+	await page.waitForTimeout(500);
+}
+
+async function kroneFliegt(page: Page) {
+	await duellMitKroneBeimAlten(page);
+	return bildabstaende(page, async () => {
+		await tippen(page, DER_NEUE, GEWAEHLTE_TASSE);
+		await page.waitForTimeout(KRONENFLUG);
 	});
 }
 
