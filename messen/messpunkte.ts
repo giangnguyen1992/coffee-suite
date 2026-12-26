@@ -5,7 +5,8 @@ export const VOLLES_REGAL = 'Volles Regal';
 const NEUE_PACKUNG = 'Neue Packung';
 const ALLTAG = 'Alltag';
 const DUELLE = 'Duelle';
-export const STAENDE = [VOLLES_REGAL, NEUE_PACKUNG, ALLTAG, DUELLE] as const;
+const ZEUGNISSE = 'Zeugnisse';
+export const STAENDE = [VOLLES_REGAL, NEUE_PACKUNG, ALLTAG, DUELLE, ZEUGNISSE] as const;
 export type Stand = (typeof STAENDE)[number];
 
 export type Stelle = {
@@ -63,6 +64,10 @@ const DUELL = '/?person=G&shot=kiruna-G-flat-white-20';
 const DER_NEUE = '.gegner.besser';
 const GEWAEHLTE_TASSE = { selektor: `${DER_NEUE}[aria-pressed="true"]` };
 const KRONENFLUG = 680;
+
+const GESCHMACKSKARTE = '.geschmackskarte';
+const GIANG_AUF_DER_BANK = '[data-platz="bank G"]';
+const GIANG_AUF_DER_KARTE = { selektor: '[data-platz="karte G"]' };
 
 const SHOT = 'dialog[open]';
 const NADEL = `${SHOT} .nadel`;
@@ -129,6 +134,23 @@ export const GRENZWERTE: Grenzwert[] = [
 					await page.goto(REZEPTE, { waitUntil: 'commit' });
 					const { selektor } = GEOEFFNETE_VERSION;
 					const gezeigt = await tippenBisEsWirkt(page, VERSION, GEOEFFNETE_VERSION, selektor);
+					return (gezeigt - aufruf) / 1000;
+				}
+			},
+			{
+				gemessenAn: 'Aufruf des Zeugnisses, bis ein Tipp eine Figur versetzt',
+				stand: ZEUGNISSE,
+				async messen(page) {
+					const adresse = await leereZeugnisadresse(page);
+					const aufruf = Date.now();
+					await page.goto(adresse, { waitUntil: 'commit' });
+					const { selektor } = GIANG_AUF_DER_KARTE;
+					const gezeigt = await tippenBisEsWirkt(
+						page,
+						GESCHMACKSKARTE,
+						GIANG_AUF_DER_KARTE,
+						selektor
+					);
 					return (gezeigt - aufruf) / 1000;
 				}
 			}
@@ -244,6 +266,14 @@ export const GRENZWERTE: Grenzwert[] = [
 					await duellMitKroneBeimAlten(page);
 					return dauer(await tippen(page, DER_NEUE, GEWAEHLTE_TASSE));
 				}
+			},
+			{
+				gemessenAn: 'die Geschmackskarte im Zeugnis, bis die Figur darauf steht',
+				stand: ZEUGNISSE,
+				async messen(page) {
+					await page.goto(await leereZeugnisadresse(page), { waitUntil: 'networkidle' });
+					return dauer(await tippen(page, GESCHMACKSKARTE, GIANG_AUF_DER_KARTE));
+				}
 			}
 		]
 	},
@@ -287,6 +317,11 @@ export const GRENZWERTE: Grenzwert[] = [
 				gemessenAn: 'Flug der Krone zum Neuen',
 				stand: DUELLE,
 				messen: async (page) => bilderProSekunde(await kroneFliegt(page))
+			},
+			{
+				gemessenAn: 'Ziehen einer Figur im Zeugnis',
+				stand: ZEUGNISSE,
+				messen: async (page) => bilderProSekunde(await figurZiehen(page))
 			}
 		]
 	},
@@ -349,6 +384,11 @@ export const GRENZWERTE: Grenzwert[] = [
 				gemessenAn: 'Flug der Krone zum Neuen',
 				stand: DUELLE,
 				messen: async (page) => groessterRuckler(await kroneFliegt(page))
+			},
+			{
+				gemessenAn: 'Ziehen einer Figur im Zeugnis',
+				stand: ZEUGNISSE,
+				messen: async (page) => groessterRuckler(await figurZiehen(page))
 			}
 		]
 	}
@@ -462,6 +502,30 @@ async function kroneFliegt(page: Page) {
 	return bildabstaende(page, async () => {
 		await tippen(page, DER_NEUE, GEWAEHLTE_TASSE);
 		await page.waitForTimeout(KRONENFLUG);
+	});
+}
+
+async function leereZeugnisadresse(page: Page) {
+	await page.goto('/testpult', { waitUntil: 'networkidle' });
+	await page.getByRole('button', { name: ZEUGNISSE }).click();
+	await page.getByText(`„${ZEUGNISSE}“ ist geladen.`).waitFor();
+	const start = await (await page.request.get('/')).text();
+	const [adresse] = /\/zeugnis\/\d+\?person=G/.exec(start) ?? [];
+	if (!adresse) throw new Error('An Giangs Figur wartet kein Zeugnis');
+	return adresse;
+}
+
+async function figurZiehen(page: Page) {
+	await page.goto(await leereZeugnisadresse(page), { waitUntil: 'networkidle' });
+	const figur = await page.locator(GIANG_AUF_DER_BANK).boundingBox();
+	const karte = await page.locator(GESCHMACKSKARTE).boundingBox();
+	if (!figur || !karte) throw new Error('Das Zeugnis ist nicht zu sehen');
+	return bildabstaende(page, async () => {
+		await page.mouse.move(figur.x + figur.width / 2, figur.y + figur.height / 2);
+		await page.mouse.down();
+		await page.mouse.move(karte.x + karte.width * 0.2, karte.y + 80, { steps: 60 });
+		await page.mouse.up();
+		await page.locator(GIANG_AUF_DER_KARTE.selektor).waitFor();
 	});
 }
 
