@@ -29,6 +29,7 @@
 	import Knopf from './Knopf.svelte';
 	import Krone from './Krone.svelte';
 	import Mahlgradfrage from './Mahlgradfrage.svelte';
+	import Mahlgradkurve from './Mahlgradkurve.svelte';
 	import Versionsangaben from './Versionsangaben.svelte';
 
 	type Meldung = { text: string; rezeptversionId?: number };
@@ -55,6 +56,7 @@
 	let ueberschrift: HTMLHeadingElement;
 	let zustand = $state.raw<Zustand>({ status: 'ruht' });
 	let frage = $state.raw<Frage>();
+	let zeigtKurve = $state(false);
 
 	const seite = $derived(frisch.stand);
 	const name = $derived(GETRAENKE[seite.getraenk]);
@@ -174,9 +176,12 @@
 				<p class="marke">Neu zum Probieren, Version {seite.tafel.kopf.nummer}</p>
 			{/if}
 		</div>
-		{#if seite.tafel}{@render werte(seite.tafel.kopf)}{/if}
+		{#if seite.tafel}{@render werte(seite.tafel)}{/if}
 	</header>
 
+	{#if zeigtKurve && seite.tafel?.mahlgradverlauf}
+		<Mahlgradkurve verlauf={seite.tafel.mahlgradverlauf} />
+	{/if}
 	{#if seite.tafel}
 		{@render rezept(seite.tafel)}
 	{:else}
@@ -269,11 +274,29 @@
 	</div>
 {/snippet}
 
-{#snippet werte({ mahlgrad, dosis, ertrag, temperatur }: Rezepttafel['kopf'])}
+{#snippet werte({ kopf, mahlgradverlauf }: Rezepttafel)}
+	{const { mahlgrad, dosis, ertrag, temperatur } = $derived(kopf)}
+	{const genannter = $derived(mahlgrad === null ? '–' : zahlen.format(mahlgrad))}
 	<dl>
 		<div>
 			<dt>Mahlgrad</dt>
-			<dd><b>{mahlgrad === null ? '–' : zahlen.format(mahlgrad)}</b></dd>
+			<dd>
+				{#if mahlgradverlauf}
+					<button
+						type="button"
+						aria-label="Mahlgrad {genannter}"
+						aria-expanded={zeigtKurve}
+						onclick={() => {
+							zeigtKurve = !zeigtKurve;
+						}}
+					>
+						<b>{genannter}</b>
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8.5l7 7 7-7" /></svg>
+					</button>
+				{:else}
+					<b>{genannter}</b>
+				{/if}
+			</dd>
 			{#if mahlgrad === null}
 				<dd class="klein">
 					{ohneMahlgrad(rezeptname)}
@@ -404,6 +427,35 @@
 			font-weight: 800;
 			line-height: 1;
 			letter-spacing: -0.02em;
+		}
+	}
+
+	button {
+		display: flex;
+		align-items: center;
+		gap: 0.25rem;
+		margin: -0.5rem;
+		padding: 0.5rem;
+		border: 0;
+		border-radius: 1rem;
+		background: none;
+		color: inherit;
+		font: inherit;
+		cursor: pointer;
+		touch-action: manipulation;
+		-webkit-tap-highlight-color: transparent;
+
+		& svg {
+			width: 1.125rem;
+			fill: none;
+			stroke: currentColor;
+			stroke-width: 3.2;
+			stroke-linecap: round;
+			stroke-linejoin: round;
+		}
+
+		&[aria-expanded='true'] svg {
+			rotate: 180deg;
 		}
 	}
 

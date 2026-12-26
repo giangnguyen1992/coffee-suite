@@ -221,9 +221,11 @@ function tafelLesen(wahl: Rezeptwahl, { dran, shot }: theke.Stand, jetzt: Date) 
 		dran.getraenk === wahl.getraenk &&
 		dran.bohneId === wahl.bohneId &&
 		dran.rezeptversionId !== vorgemerkte.id;
+	const werte = werteVon(kopf);
 	return {
 		wahl,
-		kopf: { ...werteVon(kopf), istBeste: kopf.istBeste, verhaeltnis: kopf.verhaeltnis },
+		mahlgradverlauf: werte.mahlgrad === null ? null : rezeptbuch.mahlgradverlauf(kopf.id, jetzt),
+		kopf: { ...werte, istBeste: kopf.istBeste, verhaeltnis: kopf.verhaeltnis },
 		muehle: muehleLesen(kopf.packung),
 		tipp: vorgemerkte.istBeste ? tippLesen(rezept, wahl, jetzt) : null,
 		liegende: liegtAnders ? { nummer: dran.nummer, shotLaeuft: shot !== null } : null,

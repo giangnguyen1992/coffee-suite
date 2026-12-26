@@ -1,5 +1,10 @@
 import { GETRAENKE } from './getraenke.ts';
-import type { Druckverlauf, Getraenk } from './server/rezeptbuch/index.ts';
+import type {
+	Druckverlauf,
+	Getraenk,
+	Mahlgradverlauf,
+	Packungsverlauf
+} from './server/rezeptbuch/index.ts';
 import type {
 	Aenderungsergebnis,
 	Versionsangaben,
@@ -103,6 +108,34 @@ export function druckverlaufssatz({ vorbruehen, stufen, abfall }: Druckverlauf):
 	]
 		.filter(Boolean)
 		.join(', ');
+}
+
+export function mahlgradtext(mahlgrad: number): string {
+	return zahlen.format(mahlgrad);
+}
+
+export function zeitachsentitel(ab: Mahlgradverlauf['ab']): string {
+	return ab === 'roestung' ? 'Tage nach der Röstung' : 'Tage nach dem Öffnen';
+}
+
+export function letzterMahlgrad({ stufen }: Packungsverlauf): number {
+	return (stufen.at(-1) ?? stufen[0]).mahlgrad;
+}
+
+export function endesatz(vorige: Packungsverlauf): string {
+	return `Die vorige Packung endete bei ${mahlgradtext(letzterMahlgrad(vorige))}.`;
+}
+
+export function mahlgradverlaufssatz({ ab, diese, vorige }: Mahlgradverlauf): string {
+	const stufentext = ({ stufen }: Packungsverlauf) =>
+		stufen.map(({ tag, mahlgrad }) => `ab Tag ${tag} ${mahlgradtext(mahlgrad)}`).join(', ');
+	return [
+		`Mahlgrad nach Tagen seit ${ab === 'roestung' ? 'der Röstung' : 'dem Öffnen'}.`,
+		`Diese Packung: ${stufentext(diese)}, heute Tag ${diese.bis}.`,
+		vorige && `Vorige Packung: ${stufentext(vorige)}, bis Tag ${vorige.bis}.`
+	]
+		.filter(Boolean)
+		.join(' ');
 }
 
 export function mahlgradwirkung(
