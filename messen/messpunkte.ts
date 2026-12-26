@@ -7,13 +7,15 @@ const ALLTAG = 'Alltag';
 const DUELLE = 'Duelle';
 const ZEUGNISSE = 'Zeugnisse';
 const LANGER_VERLAUF = 'Langer Verlauf';
+const HUNDERT_BOHNEN = 'Hundert Bohnen';
 export const STAENDE = [
 	VOLLES_REGAL,
 	NEUE_PACKUNG,
 	ALLTAG,
 	DUELLE,
 	ZEUGNISSE,
-	LANGER_VERLAUF
+	LANGER_VERLAUF,
+	HUNDERT_BOHNEN
 ] as const;
 export type Stand = (typeof STAENDE)[number];
 
@@ -81,6 +83,11 @@ const IMMER_WIEDER = '.stufe.immer-wieder';
 const GIANG_AUF_DER_TREPPE = '[data-platz="treppe G"]';
 const KRONE_IM_FLUG = '.krone.fliegt';
 const GIANG_AUF_DER_KARTE = { selektor: '[data-platz="karte G"]' };
+
+const MEIN_GESCHMACK = '/geschmack?person=G';
+const GRUPPE = '.legende button';
+const HERVORGEHOBEN = { selektor: '.punkt.blass' };
+const TROPFEN = '.ecke.faellt';
 
 const SHOT = 'dialog[open]';
 const NADEL = `${SHOT} .nadel`;
@@ -164,6 +171,17 @@ export const GRENZWERTE: Grenzwert[] = [
 						GIANG_AUF_DER_KARTE,
 						selektor
 					);
+					return (gezeigt - aufruf) / 1000;
+				}
+			},
+			{
+				gemessenAn: 'Aufruf von „Mein Geschmack“, bis ein Tipp in der Legende hervorhebt',
+				stand: HUNDERT_BOHNEN,
+				async messen(page) {
+					const aufruf = Date.now();
+					await page.goto(MEIN_GESCHMACK, { waitUntil: 'commit' });
+					const { selektor } = HERVORGEHOBEN;
+					const gezeigt = await tippenBisEsWirkt(page, GRUPPE, HERVORGEHOBEN, selektor);
 					return (gezeigt - aufruf) / 1000;
 				}
 			}
@@ -291,6 +309,14 @@ export const GRENZWERTE: Grenzwert[] = [
 					await page.goto(await leereZeugnisadresse(page), { waitUntil: 'networkidle' });
 					return dauer(await tippen(page, GESCHMACKSKARTE, GIANG_AUF_DER_KARTE));
 				}
+			},
+			{
+				gemessenAn: 'eine Gruppe in der Legende, bis sie auf der Karte hervorgehoben ist',
+				stand: HUNDERT_BOHNEN,
+				async messen(page) {
+					await tropfenFaellt(page);
+					return dauer(await tippen(page, GRUPPE, HERVORGEHOBEN));
+				}
 			}
 		]
 	},
@@ -344,6 +370,11 @@ export const GRENZWERTE: Grenzwert[] = [
 				gemessenAn: 'Wurf der Krone am Ende des Zeugnisses',
 				stand: ZEUGNISSE,
 				messen: async (page) => bilderProSekunde(await kroneAufwerfen(page))
+			},
+			{
+				gemessenAn: 'Tropfen der Lieblingsecke',
+				stand: HUNDERT_BOHNEN,
+				messen: async (page) => bilderProSekunde(await tropfenFaellt(page))
 			}
 		]
 	},
@@ -416,6 +447,11 @@ export const GRENZWERTE: Grenzwert[] = [
 				gemessenAn: 'Wurf der Krone am Ende des Zeugnisses',
 				stand: ZEUGNISSE,
 				messen: async (page) => groessterRuckler(await kroneAufwerfen(page))
+			},
+			{
+				gemessenAn: 'Tropfen der Lieblingsecke',
+				stand: HUNDERT_BOHNEN,
+				messen: async (page) => groessterRuckler(await tropfenFaellt(page))
 			}
 		]
 	}
@@ -586,6 +622,12 @@ async function kroneAufwerfen(page: Page) {
 	await stufe.tap(linksOben);
 	await page.locator(GIANG_AUF_DER_TREPPE).waitFor();
 	return bildabstaendeSolange(page, KRONE_IM_FLUG, () => stufe.tap(linksOben));
+}
+
+async function tropfenFaellt(page: Page) {
+	return bildabstaendeSolange(page, TROPFEN, () =>
+		page.goto(MEIN_GESCHMACK, { waitUntil: 'commit' })
+	);
 }
 
 function bilderProSekunde(abstaende: number[]) {
