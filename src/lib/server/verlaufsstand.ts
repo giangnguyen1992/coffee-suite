@@ -66,18 +66,18 @@ function vergleichZu(id: string, jetzt: Date) {
 	return { zeitpunkt, kurve, zielmenge: rezeptVon(vergleichsShot).ertrag };
 }
 
-function rezeptVon({ id, rezeptversionId }: Shot) {
+export function rezeptVon({ id, rezeptversionId }: Shot) {
 	const getrunkene = rezeptversion(rezeptversionId);
 	if (!getrunkene) throw new Error(`Dem Shot ${id} fehlt seine Rezeptversion`);
 	return getrunkene;
 }
 
-function bohnenname(id: number): string {
+export function bohnenname(id: number): string {
 	const gesuchte = bohne(id);
 	if (!gesuchte) throw new Error(`Die Bohne ${id} gibt es nicht`);
 	return gesuchte.name;
 }
 
-function lesezeit(): number {
+export function lesezeit(): number {
 	return performance.timeOrigin + performance.now();
 }
