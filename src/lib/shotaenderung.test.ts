@@ -1,4 +1,5 @@
 import { expect, test } from 'vite-plus/test';
+import type { Naechstengrund } from '#lib/server/nachfrage.ts';
 import type { Shotaenderung } from '#lib/server/rezeptbuch/index.ts';
 import { folgensatz } from './shotaenderung.ts';
 
@@ -18,6 +19,11 @@ const VERSION_4 = {
 	nachher: { rezeptversionId: 14, nummer: 4 }
 };
 const VERSION_5 = { vorher: VERSION_4.nachher, nachher: VERSION_4.vorher };
+const KOMMT = (nummer: number, grund: Naechstengrund) => ({
+	rezeptversionId: 10 + nummer,
+	nummer,
+	grund
+});
 const LAUFZEIT = { laufzeit: 28, ertrag: 36 };
 
 test('ein Satz sagt, was sich durch die Änderung sonst noch geändert hat', () => {
@@ -50,6 +56,20 @@ test('ein Satz sagt, was sich durch die Änderung sonst noch geändert hat', () 
 			},
 			'Dadurch ist Version 4 wieder die beste, ist die übliche Laufzeit jetzt 28 s für 36 g und zählt das Duell nicht mehr.'
 		],
+		[
+			{ alsNaechstes: { vorher: null, nachher: KOMMT(5, 'nochmal') } },
+			'Dadurch kommt Version 5 nochmal dran.'
+		],
+		[
+			{
+				alsNaechstes: { vorher: null, nachher: KOMMT(5, 'nochmal') },
+				beste: VERSION_4,
+				duellEntschieden: WEG
+			},
+			'Dadurch ist Version 4 wieder die beste, kommt Version 5 nochmal dran und zählt das Duell nicht mehr.'
+		],
+		[{ alsNaechstes: { vorher: KOMMT(5, 'nochmal'), nachher: null } }, null],
+		[{ alsNaechstes: { vorher: null, nachher: KOMMT(4, 'neue-packung') } }, null],
 		[{ vergleichsShotId: { vorher: 'a', nachher: 'b' } }, null],
 		[{}, null]
 	];

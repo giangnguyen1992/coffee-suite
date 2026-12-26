@@ -4,9 +4,12 @@ const zahl = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
 const aufzaehlung = new Intl.ListFormat('de');
 
 export function folgensatz(aenderung: Shotaenderung): string | null {
-	const { beste, eingemahlen, vorschlagOffen, ueblicheLaufzeit, duellEntschieden } = aenderung;
+	const { beste, alsNaechstes, eingemahlen, vorschlagOffen, ueblicheLaufzeit, duellEntschieden } =
+		aenderung;
 	const teile: string[] = [];
 	if (beste) teile.push(`ist Version ${beste.nachher.nummer} wieder die beste`);
+	const naechste = alsNaechstes?.nachher;
+	if (naechste?.grund === 'nochmal') teile.push(`kommt Version ${naechste.nummer} nochmal dran`);
 	if (eingemahlen) {
 		teile.push(`ist die Packung ${eingemahlen.nachher ? 'wieder' : 'nicht mehr'} eingemahlen`);
 	}
@@ -17,6 +20,11 @@ export function folgensatz(aenderung: Shotaenderung): string | null {
 	if (duellEntschieden && !duellEntschieden.nachher) teile.push('zählt das Duell nicht mehr');
 	if (duellEntschieden?.nachher && beste) teile.push('zählt das Duell wieder');
 	return teile.length > 0 ? `Dadurch ${aufzaehlung.format(teile)}.` : null;
+}
+
+export function mitFolgensatz(geschafft: string, aenderung: Shotaenderung): string {
+	const satz = folgensatz(aenderung);
+	return satz ? `${geschafft} ${satz}` : geschafft;
 }
 
 function laufzeitTeil(uebliche: NonNullable<Shotaenderung['ueblicheLaufzeit']>['nachher']): string {
