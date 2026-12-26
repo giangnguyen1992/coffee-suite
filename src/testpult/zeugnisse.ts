@@ -25,8 +25,9 @@ const LIEBLING: Record<string, Getraenk> = { G: 'flat-white', H: 'cappuccino' };
 
 const ERSTE_STERNWARTE: Record<string, Antwort> = {
 	G: [0.6, 0.8, 'immer-wieder'],
-	H: [0.2, 0.2, 'gern-mal']
+	H: [0.2, 0.2, 'immer-wieder']
 };
+const ERSTES_NORDLICHT: Antwort = [0.3, 0.55, 'immer-wieder'];
 const ANTWORTEN: Record<string, Record<string, Antwort>> = {
 	Sternwarte: { G: [0.36, 0.62, 'gern-mal'], H: [0.43, 0.3, 'immer-wieder'] },
 	Leuchtturm: { G: [0.88, 0.3, 'nicht-nochmal'], H: [0.8, 0.7, 'immer-wieder'] },
@@ -105,7 +106,14 @@ export function zeugnisseAnlegen(jetzt: Date): void {
 		);
 	});
 
-	const nordlicht = kaufen(NORDLICHT, vor(20));
+	const erstes = kaufen(NORDLICHT, vor(60));
+	packungOeffnen({ packungId: erstes.packungId, jetzt: vor(60) });
+	trinken(erstes, 'G', 59);
+	packungLeer({ packungId: erstes.packungId, jetzt: vor(51) });
+	antworten(erstes.packungId, 'G', ERSTES_NORDLICHT, 51);
+
+	const { bohneId } = erstes;
+	const nordlicht = { bohneId, packungId: packungSpeichern({ bohneId, jetzt: vor(20) }) };
 	packungOeffnen({ packungId: nordlicht.packungId, jetzt: vor(19) });
 	const { rezeptversionId } = trinken(nordlicht, 'G', 18);
 	for (const tage of [17, 15, 13]) trinken(nordlicht, 'G', tage);

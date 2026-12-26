@@ -1,9 +1,7 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
 import { darfAntworten, hatGueltigeShots } from './berechtigung';
-import { istVollstaendig, packungLesen, zeugnisLesen } from './zeugnis';
-
-const gezeigte = z.array(z.object({ bohneId: z.number(), packungId: z.number() }));
+import { hatGeantwortet, istVollstaendig, packungLesen, zeugnisLesen } from './zeugnis';
 
 const NOCH_LEER = {
 	stelle: null,
@@ -19,7 +17,7 @@ export function zeugnisseVon(packungId: number) {
 	const personen = personenLesen().flatMap((kuerzel) => {
 		const wahl = { kuerzel, packungId };
 		const zeugnis = zeugnisLesen(wahl);
-		if (!darfAntworten(wahl, packung, zeugnis)) return [];
+		if (!darfAntworten(wahl, packung, hatGeantwortet(zeugnis))) return [];
 		const { wirdGefragt, ...antwort } = zeugnis ?? NOCH_LEER;
 		return {
 			kuerzel,
@@ -29,22 +27,6 @@ export function zeugnisseVon(packungId: number) {
 		};
 	});
 	return { packungId, ...packung, personen };
-}
-
-export function zeugnispackungen() {
-	const zeilen = datenbank()
-		.prepare(
-			`SELECT bohne.id AS bohneId, packung.id AS packungId
-			FROM bohne JOIN packung ON packung.id = (
-				SELECT id FROM packung WHERE bohne_id = bohne.id AND geoeffnet_am IS NOT NULL
-				ORDER BY leer_am IS NOT NULL, leer_am DESC, id DESC LIMIT 1
-			)`
-		)
-		.all();
-	return gezeigte.parse(zeilen).flatMap(({ bohneId, packungId }) => {
-		const personen = zeugnisseVon(packungId)?.personen ?? [];
-		return personen.length > 0 ? [{ bohneId, packungId, personen }] : [];
-	});
 }
 
 function personenLesen(): string[] {

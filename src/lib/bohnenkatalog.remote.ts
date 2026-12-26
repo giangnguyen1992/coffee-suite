@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { command, form, query, requested } from '$app/server';
 import * as bohnenkatalog from '#lib/server/bohnenkatalog/index.ts';
 import * as rezeptbuch from '#lib/server/rezeptbuch/index.ts';
+import { kaufzeilen, kaufzeilenVon } from '#lib/server/zeugnisstand.ts';
 
 const angaben = bohnenkatalog.angabenSchema.shape;
 const eingabe = z.string().default('');
@@ -52,11 +53,15 @@ const mitLesezeit = <Stand extends object>(stand: Stand) => ({
 	gelesenUm: performance.timeOrigin + performance.now()
 });
 
-export const suchen = query(() => mitLesezeit({ bohnen: bohnenkatalog.suchen() }));
+export const suchen = query(() =>
+	mitLesezeit({ bohnen: bohnenkatalog.suchen(), kaufzeilen: kaufzeilen() })
+);
 
 export const vorraetige = query(() => mitLesezeit({ bohnen: bohnenkatalog.vorraetige() }));
 
-export const karte = query(z.int(), (id) => mitLesezeit(bohnenkatalog.kartenstand(id)));
+export const karte = query(z.int(), (id) =>
+	mitLesezeit({ ...bohnenkatalog.kartenstand(id), kaufzeilen: kaufzeilenVon(id) })
+);
 
 export const album = query(() => mitLesezeit({ plaetze: bohnenkatalog.album() }));
 

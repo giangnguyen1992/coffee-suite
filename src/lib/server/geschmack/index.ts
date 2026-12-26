@@ -1,4 +1,5 @@
 export { gueltigeShots } from './berechtigung';
+export { kaufurteile, traumbohnen } from './kaufurteile';
 export { offeneZeugnisse, spaeter, type OffenesZeugnis } from './nachfragen';
 export { zeugnisSpeichern } from './speichern';
 export {
@@ -8,4 +9,4 @@ export {
 	type Kaufurteil,
 	type Stelle
 } from './zeugnis';
-export { zeugnispackungen, zeugnisseVon } from './zeugnisse';
+export { zeugnisseVon } from './zeugnisse';

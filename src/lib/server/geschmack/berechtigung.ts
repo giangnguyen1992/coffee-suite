@@ -1,5 +1,5 @@
 import { bleibtAussenVor, eintraegeLesen, GUELTIG } from '../rezeptbuch';
-import type { Packung, Zeugnis, Zeugniswahl } from './zeugnis';
+import type { Packung, Zeugniswahl } from './zeugnis';
 
 const SHOTS_VOR_DEM_LEERWERDEN = 5;
 
@@ -15,9 +15,8 @@ export function hatGueltigeShots(wahl: Zeugniswahl, mindestens: number): boolean
 export function darfAntworten(
 	wahl: Zeugniswahl,
 	{ leerAm }: Packung,
-	zeugnis: Zeugnis | null
+	hatGeantwortet: boolean
 ): boolean {
-	const hatGeantwortet = zeugnis !== null && (zeugnis.stelle ?? zeugnis.kaufurteil) !== null;
 	return hatGeantwortet || hatGueltigeShots(wahl, leerAm ? 1 : SHOTS_VOR_DEM_LEERWERDEN);
 }
 

@@ -1,4 +1,5 @@
 import { tagImMonat } from './datum.ts';
+import type { Stimmung } from './figuren.ts';
 import { GETRAENKE } from './getraenke.ts';
 import { PASST, WORTE } from './reglerworte.ts';
 import type { Kaufurteil, Stelle } from './server/geschmack/index.ts';
@@ -9,6 +10,11 @@ export const KAUFURTEILE: Record<Kaufurteil, string> = {
 	'nicht-nochmal': 'Nicht nochmal',
 	'gern-mal': 'Gern mal',
 	'immer-wieder': 'Immer wieder'
+};
+export const URTEILSSTIMMUNG: Record<Kaufurteil, Stimmung> = {
+	'nicht-nochmal': 'pech',
+	'gern-mal': 'wartet',
+	'immer-wieder': 'sieg'
 };
 export const STUFEN = ['nicht-nochmal', 'gern-mal', 'immer-wieder'] as const;
 

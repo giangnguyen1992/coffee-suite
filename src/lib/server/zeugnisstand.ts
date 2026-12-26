@@ -3,8 +3,9 @@ import { datenbank } from './datenbank';
 import {
 	geschmackskarte,
 	gueltigeShots,
+	kaufurteile,
 	spaeter,
-	zeugnispackungen,
+	traumbohnen,
 	zeugnisseVon,
 	zeugnisSpeichern
 } from './geschmack';
@@ -15,6 +16,7 @@ export type Zeugnisstand = NonNullable<ReturnType<typeof zeugnisstand>>;
 export type Zeugnisperson = Zeugnisstand['personen'][number];
 export type Zeugnisseite = NonNullable<ReturnType<typeof zeugnisseite>>;
 export type Erinnerung = ReturnType<typeof erinnern>;
+export type Kaufzeile = ReturnType<typeof kaufzeilenVon>[number];
 
 type Gemeinsame = { packungId: number; kuerzel: string[] };
 type Ansicht = 'schritte' | 'bleibts-dabei' | 'nachsehen';
@@ -36,20 +38,31 @@ export function zeugnisstand(packungId: number, jetzt: Date) {
 		if (!figur || !zeugnis) return [];
 		const fruehere = geschmackskarte({ kuerzel, ohnePackungId: packungId });
 		const erinnerung = erinnern({ kuerzel, packungId, bohneId: bohne.id }, jetzt);
-		return { ...zeugnis, name, figur, fruehere, erinnerung };
+		const istTraumbohne = traumbohnen({ kuerzel }).includes(bohne.id);
+		return { ...zeugnis, name, figur, fruehere, erinnerung, istTraumbohne };
 	});
 	if (personen.length === 0) return null;
 	const istLeer = gelesene.leerAm !== null;
 	return { packungId, istLeer, bohne, personen, gelesenUm: lesezeit() };
 }
 
-export function zeugnislinks() {
-	const mitFigur = ueberblick().flatMap(({ kuerzel, figur }) => (figur ? kuerzel : []));
-	return zeugnispackungen().flatMap(({ personen, ...packung }) => {
-		const gezeigte = personen.filter(({ kuerzel }) => mitFigur.includes(kuerzel));
-		if (gezeigte.length === 0) return [];
-		return { ...packung, istVollstaendig: gezeigte.every((eine) => eine.istVollstaendig) };
-	});
+export function kaufzeilen(bohneId?: number) {
+	const mitFigur = ueberblick().flatMap(({ kuerzel, name, figur }) =>
+		figur ? { kuerzel, name, figur } : []
+	);
+	return new Map(
+		kaufurteile(bohneId).map(({ bohneId, personen }) => [
+			bohneId,
+			mitFigur.flatMap((person) => {
+				const beurteilung = personen.find(({ kuerzel }) => kuerzel === person.kuerzel);
+				return beurteilung ? { ...beurteilung, ...person } : [];
+			})
+		])
+	);
+}
+
+export function kaufzeilenVon(bohneId: number) {
+	return kaufzeilen(bohneId).get(bohneId) ?? [];
 }
 
 export function alleBestaetigen({ packungId, kuerzel }: Gemeinsame, jetzt: Date) {
@@ -83,6 +96,8 @@ function rundeBilden(
 	{ istLeer, personen }: Zeugnisstand,
 	kuerzel: string | null
 ): { runde: string[]; ansicht: Ansicht } {
+	const angefragte = personen.find((person) => person.kuerzel === kuerzel);
+	if (!istLeer && angefragte?.istVollstaendig) return { runde: [], ansicht: 'nachsehen' };
 	const gefragte = personen.filter(({ wirdGefragt }) => wirdGefragt || !istLeer);
 	const unvollstaendige = gefragte.filter((person) => !person.istVollstaendig);
 	const vollstaendige = gefragte.filter((person) => person.istVollstaendig && istLeer);

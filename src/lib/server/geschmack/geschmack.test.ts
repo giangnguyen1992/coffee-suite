@@ -10,8 +10,10 @@ import {
 import { eingemahlen, mitTipps, spaeter, verunglueckt } from '../rezeptbuch/vorbereitung';
 import {
 	geschmackskarte,
+	kaufurteile,
 	offeneZeugnisse,
 	spaeter as spaeterSagen,
+	traumbohnen,
 	zeugnisSpeichern,
 	zeugnisseVon
 } from './index';
@@ -159,4 +161,76 @@ test('die Herkunft wechselt nur mit der Stelle', () => {
 	expect(herkunftNach({ stelle: HIER })).toBe('app');
 	expect(herkunftNach({ kaufurteil: 'immer-wieder', quelle: 'claude' })).toBe('app');
 	expect(herkunftNach({ stelle: DORT, quelle: 'claude' })).toBe('claude');
+});
+
+test('Traumbohne ist, was bei den zwei jüngsten beurteilten Packungen einer Person „Immer wieder“ bekam', () => {
+	const { bohneId, packungId: erste, giang, helena } = eingemahlen();
+	helena.trinken();
+	const [dritte, zweite, vierte] = [1, 2, 3].map(() =>
+		packungSpeichern({ bohneId, jetzt: spaeter() })
+	) as [number, number, number];
+	const austrinken = (packungId: number) => {
+		packungOeffnen({ packungId, jetzt: spaeter() });
+		giang.trinken();
+		helena.trinken();
+		packungLeer({ packungId, jetzt: spaeter() });
+	};
+	const alle = () => ({ G: traumbohnen({ kuerzel: 'G' }), H: traumbohnen({ kuerzel: 'H' }) });
+
+	packungLeer({ packungId: erste, jetzt: spaeter() });
+	antworten(erste, { kaufurteil: 'immer-wieder' });
+	austrinken(zweite);
+	antworten(zweite, { kaufurteil: 'immer-wieder' }, 'H');
+	expect(alle()).toEqual({ G: [], H: [] });
+	antworten(zweite, { kaufurteil: 'immer-wieder' });
+	expect(alle()).toEqual({ G: [bohneId], H: [] });
+
+	austrinken(dritte);
+	antworten(dritte, { stelle: HIER });
+	expect(alle()).toEqual({ G: [bohneId], H: [] });
+	antworten(dritte, { kaufurteil: 'gern-mal' });
+	expect(alle()).toEqual({ G: [], H: [] });
+	austrinken(vierte);
+	antworten(vierte, { kaufurteil: 'immer-wieder' });
+	expect(alle()).toEqual({ G: [], H: [] });
+	antworten(dritte, { kaufurteil: 'immer-wieder' });
+	expect(alle()).toEqual({ G: [bohneId], H: [] });
+});
+
+test('ein Kaufurteil führt zur jüngsten Packung, zu der die Person antworten darf', () => {
+	const { bohneId, packungId: erste, giang } = eingemahlen();
+	const [zweite, dritte] = [1, 2].map(() => packungSpeichern({ bohneId, jetzt: spaeter() })) as [
+		number,
+		number
+	];
+	const oeffnen = (packungId: number) => packungOeffnen({ packungId, jetzt: spaeter() });
+	const trinken = (anzahl: number) => Array.from({ length: anzahl }, () => giang.trinken());
+	const nurGiang = (zeile: object) => [
+		{
+			bohneId,
+			personen: [{ kuerzel: 'G', kaufurteil: null, zuletzt: null, istTraumbohne: false, ...zeile }]
+		}
+	];
+	const weissNichtMehr = () =>
+		spaeterSagen({ kuerzel: 'G', packungId: erste, weissNichtMehr: true, jetzt: spaeter() });
+
+	expect(kaufurteile()).toEqual([]);
+	packungLeer({ packungId: erste, jetzt: spaeter() });
+	expect(kaufurteile()).toEqual(nurGiang({ packungId: erste }));
+	expect([weissNichtMehr(), weissNichtMehr()]).toEqual(['fragt-nochmal', 'beendet']);
+	oeffnen(zweite);
+	trinken(4);
+	expect(kaufurteile()).toEqual(nurGiang({ packungId: erste }));
+	antworten(erste, { kaufurteil: 'immer-wieder' });
+	expect(kaufurteile()).toEqual(nurGiang({ packungId: erste, kaufurteil: 'immer-wieder' }));
+
+	trinken(1);
+	expect(kaufurteile()).toEqual(nurGiang({ packungId: zweite, zuletzt: 'immer-wieder' }));
+	antworten(zweite, { kaufurteil: 'immer-wieder' });
+	const traum = { kaufurteil: 'immer-wieder', istTraumbohne: true };
+	expect(kaufurteile()).toEqual(nurGiang({ packungId: zweite, ...traum }));
+	packungLeer({ packungId: zweite, jetzt: spaeter() });
+	oeffnen(dritte);
+	expect(kaufurteile(bohneId)).toEqual(nurGiang({ packungId: zweite, ...traum }));
+	expect(kaufurteile(bohneId + 1)).toEqual([]);
 });

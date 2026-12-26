@@ -7,9 +7,9 @@
 	import FigurKoerper from './FigurKoerper.svelte';
 	import { lageLesen, wechselSpielen, type Wechsel } from './figurwechsel';
 
-	type Props = { figur: Figur | Getraenk; stimmung?: Stimmung; gleit?: string };
+	type Props = { figur: Figur | Getraenk; stimmung?: Stimmung; gleit?: string; still?: boolean };
 
-	let { figur, stimmung = 'wartet', gleit }: Props = $props();
+	let { figur, stimmung = 'wartet', gleit, still = false }: Props = $props();
 
 	const uid = $props.id();
 	const takt = Number(uid.replace(/\D/g, ''));
@@ -29,9 +29,10 @@
 
 	function wechselVorbereiten() {
 		if (stimmung === gezeigt) return;
-		wechsel = prefersReducedMotion.current
-			? undefined
-			: { von: gezeigt, nach: stimmung, lage: lageLesen(bild) };
+		wechsel =
+			still || prefersReducedMotion.current
+				? undefined
+				: { von: gezeigt, nach: stimmung, lage: lageLesen(bild) };
 		gezeigt = stimmung;
 	}
 
@@ -44,7 +45,7 @@
 </script>
 
 <svg
-	class={['figur', stimmung]}
+	class={['figur', stimmung, { still }]}
 	viewBox="0 0 220 236"
 	aria-hidden="true"
 	data-gleit={gleit}
@@ -115,6 +116,10 @@
 		.schlaeft .haltung {
 			animation-name: atmen;
 			animation-duration: 6.6s;
+		}
+
+		.still :is(.haltung, :global(.lid)) {
+			animation: none;
 		}
 	}
 

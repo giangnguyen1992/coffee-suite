@@ -5,13 +5,18 @@
 	import { GETRAENKE } from '#lib/getraenke.ts';
 	import { landname } from '#lib/laender.ts';
 	import type { Gefundene } from '#lib/server/bohnenkatalog/index.ts';
+	import type { Kaufzeile } from '#lib/server/zeugnisstand.ts';
 	import { verlaufsadresse } from '#lib/verlaufsadresse.ts';
 	import Bohnenbild from './Bohnenbild.svelte';
+	import Figur from './Figur.svelte';
+	import KaufzeileLink from './Kaufzeile.svelte';
 	import Knopf from './Knopf.svelte';
+	import Krone from './Krone.svelte';
 	import Roestgrad from './Roestgrad.svelte';
 
 	type Props = {
 		bohne: Gefundene;
+		kaufzeilen?: Kaufzeile[];
 		umgedreht: boolean;
 		onumdrehen: (umgedreht: boolean) => void;
 		gross?: boolean;
@@ -19,7 +24,17 @@
 		sticker?: Snippet;
 	};
 
-	let { bohne, umgedreht, onumdrehen, gross = false, knoepfe, sticker }: Props = $props();
+	let {
+		bohne,
+		kaufzeilen = [],
+		umgedreht,
+		onumdrehen,
+		gross = false,
+		knoepfe,
+		sticker
+	}: Props = $props();
+
+	const LISTE = new Intl.ListFormat('de');
 
 	let dreh: HTMLElement;
 	let vorn: HTMLElement;
@@ -27,6 +42,7 @@
 	let zurueck: HTMLElement;
 	let selbstGewendet = false;
 
+	const traeumende = $derived(kaufzeilen.filter(({ istTraumbohne }) => istTraumbohne));
 	const istOffen = $derived(bohne.zustand === 'offen');
 	const nenntVorrat = $derived(bohne.imSchrank > (istOffen ? 0 : 1));
 	const angaben = $derived(
@@ -114,6 +130,17 @@
 		>
 			<Bohnenbild {bohne} laden={gross ? 'zuerst' : istOffen ? undefined : 'lazy'}>
 				{#if istOffen}<strong class="aufkleber">offen</strong>{/if}
+				{#if traeumende.length > 0}
+					<span class="krone"><Krone /></span>
+					<span class="traeumende">
+						<span class="versteckt">
+							Traumbohne von {LISTE.format(traeumende.map(({ name }) => name))}
+						</span>
+						{#each traeumende as { kuerzel, figur } (kuerzel)}
+							<span class="figurbild"><Figur {figur} stimmung="sieg" still /></span>
+						{/each}
+					</span>
+				{/if}
 			</Bohnenbild>
 			<span class="schild">
 				{#if bohne.roesterei}<span>{bohne.roesterei}</span>{/if}
@@ -176,6 +203,11 @@
 					</div>
 				{/if}
 			</dl>
+			{#if kaufzeilen.length > 0}
+				<div class="kaufzeilen">
+					{#each kaufzeilen as zeile (zeile.kuerzel)}<KaufzeileLink {zeile} />{/each}
+				</div>
+			{/if}
 			<div class="knoepfe">
 				<Knopf klein leise href="/bohnen/{bohne.id}/aendern">Ändern</Knopf>
 				<Knopf klein leise href={verlaufsadresse({ bohneId: bohne.id })}>Verlauf</Knopf>
@@ -237,6 +269,32 @@
 		color: var(--auf-haupt);
 		font: 700 1.375rem / 1 var(--kopf);
 		rotate: 12deg;
+	}
+
+	.krone {
+		position: absolute;
+		top: 2%;
+		left: 35%;
+		width: 30%;
+	}
+
+	.traeumende {
+		position: absolute;
+		right: 0.75rem;
+		bottom: 0.625rem;
+		display: flex;
+	}
+
+	.figurbild {
+		width: 3.25rem;
+	}
+
+	.versteckt {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
 	}
 
 	.schild {
@@ -331,6 +389,16 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0 0.75em;
+	}
+
+	.kaufzeilen {
+		display: grid;
+		gap: 0.375rem;
+		margin-top: auto;
+	}
+
+	.kaufzeilen + .knoepfe {
+		margin-top: 0;
 	}
 
 	.knoepfe {

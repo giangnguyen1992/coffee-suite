@@ -6,8 +6,9 @@ import { datenbank, datenbankStarten } from '#lib/server/datenbank/index.ts';
 import {
 	geschmackskarte,
 	gueltigeShots,
+	kaufurteile,
 	offeneZeugnisse,
-	zeugnispackungen
+	zeugnisseVon
 } from '#lib/server/geschmack/index.ts';
 import { mitNachfragen } from '#lib/server/nachfrage.ts';
 import {
@@ -185,7 +186,7 @@ test('„Alltag“ enthält zwei Wochen voller Shots, und jeder andere Stand rä
 test('„Zeugnisse“ enthält zehn Bohnen und fragt nach Nordlicht, und jeder andere Stand räumt sie ab', async () => {
 	for (const [stand, figuren] of Object.entries(INHALT)) {
 		await beispielstandLaden('zeugnisse');
-		expect(inhalt().zeilen).toMatchObject({ bohne: 10, packung: 11, zeugnis: 19 });
+		expect(inhalt().zeilen).toMatchObject({ bohne: 10, packung: 12, zeugnis: 20 });
 		await beispielstandLaden(stand as Beispielstand);
 		expect(inhalt(), stand).toEqual({ figuren, zeilen: { person: 2 } });
 	}
@@ -193,31 +194,43 @@ test('„Zeugnisse“ enthält zehn Bohnen und fragt nach Nordlicht, und jeder a
 	await beispielstandLaden('zeugnisse');
 	const jetzt = new Date();
 	const mitPackung = (name: string) =>
-		zeugnispackungen().find(({ bohneId }) => bohne(bohneId)?.name === name);
+		kaufurteile().find(({ bohneId }) => bohne(bohneId)?.name === name);
 	const nordlicht = mitPackung('Nordlicht');
 	const kiruna = mitPackung('Kiruna');
+	const traumbohnen = kaufurteile().flatMap(({ bohneId, personen }) =>
+		personen.flatMap(({ kuerzel, istTraumbohne }) =>
+			istTraumbohne ? `${kuerzel}: ${bohne(bohneId)?.name}` : []
+		)
+	);
+	expect(traumbohnen).toEqual(['H: Sternwarte']);
+	expect(nordlicht?.personen).toMatchObject([
+		{ kuerzel: 'G', kaufurteil: null, zuletzt: 'immer-wieder' },
+		{ kuerzel: 'H', kaufurteil: null, zuletzt: null }
+	]);
 	expect(suchen()).toMatchObject([
 		{ name: 'Nordlicht', zustand: 'getrunken' },
 		{ name: 'Kiruna', zustand: 'offen' },
 		...Array.from({ length: 8 }, () => ({ zustand: 'getrunken' }))
 	]);
-	expect(kiruna?.personen).toMatchObject([
+	const { packungId } = nordlicht?.personen[0] ?? {};
+	const kirunasPackung = kiruna?.personen[0]?.packungId ?? 0;
+	expect(zeugnisseVon(kirunasPackung)?.personen).toMatchObject([
 		{ kuerzel: 'G', quelle: 'claude', istVollstaendig: true },
 		{ kuerzel: 'H', stelle: null, kaufurteil: null }
 	]);
-	expect(gueltigeShots({ kuerzel: 'G', packungId: kiruna?.packungId ?? 0 })).toHaveLength(6);
-	expect(gueltigeShots({ kuerzel: 'H', packungId: kiruna?.packungId ?? 0 })).toHaveLength(5);
+	expect(gueltigeShots({ kuerzel: 'G', packungId: kirunasPackung })).toHaveLength(6);
+	expect(gueltigeShots({ kuerzel: 'H', packungId: kirunasPackung })).toHaveLength(5);
 
-	const { packungId } = nordlicht ?? {};
 	for (const [kuerzel, fruehere] of [
-		['G', 9],
+		['G', 10],
 		['H', 8]
 	] as const) {
 		expect(offeneZeugnisse({ kuerzel })).toMatchObject([{ packungId, istVollstaendig: false }]);
 		expect(geschmackskarte({ kuerzel, ohnePackungId: packungId })).toHaveLength(fruehere);
-		const vonClaude = zeugnispackungen()
+		const vonClaude = kaufurteile()
 			.filter((eine) => eine.bohneId !== kiruna?.bohneId)
-			.flatMap(({ personen }) => personen)
+			.flatMap(({ personen }) => personen.filter((person) => person.kuerzel === kuerzel))
+			.flatMap((person) => zeugnisseVon(person.packungId)?.personen ?? [])
 			.filter((person) => person.kuerzel === kuerzel && person.quelle === 'claude');
 		expect(vonClaude, kuerzel).toHaveLength(1);
 	}

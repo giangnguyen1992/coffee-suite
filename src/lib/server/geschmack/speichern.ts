@@ -3,6 +3,7 @@ import { quelleSchema, type Quelle } from '../rezeptbuch';
 import { darfAntworten } from './berechtigung';
 import { frageBeenden } from './nachfragen';
 import {
+	hatGeantwortet,
 	istVollstaendig,
 	kaufurteilSchema,
 	packungLesen,
@@ -32,7 +33,9 @@ export function zeugnisSpeichern({
 		.transaction(() => {
 			const packung = packungLesen(packungId);
 			const bisheriges = zeugnisLesen(wahl);
-			if (!packung || !darfAntworten(wahl, packung, bisheriges)) return 'geschlossen';
+			if (!packung || !darfAntworten(wahl, packung, hatGeantwortet(bisheriges))) {
+				return 'geschlossen';
+			}
 			if (bestaetigtNur && !istVollstaendig(bisheriges)) return 'geschlossen';
 			if (!bestaetigtNur) antwortEintragen(wahl, antwort, jetzt);
 			if (packung.leerAm && istVollstaendig(zeugnisLesen(wahl))) frageBeenden(wahl);

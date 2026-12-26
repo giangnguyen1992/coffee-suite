@@ -12,8 +12,6 @@ export const zeugnisstand = query(
 	(packungId) => stand.zeugnisstand(packungId, new Date()) ?? error(404)
 );
 
-export const zeugnislinks = query(() => stand.zeugnislinks());
-
 export const zeugnisSpeichern = command(
 	einer.extend({
 		stelle: geschmack.stelleSchema.optional(),

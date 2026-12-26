@@ -45,9 +45,10 @@ export const BEISPIELSTAENDE = [
 		name: 'Zeugnisse',
 		heute:
 			'Giang ist die Bohne, Helena der Milchtropfen. Im Regal stehen zehn Bohnen. Acht sind ' +
-			'getrunken und haben Zeugnisse von beiden, Sternwarte aus zwei Packungen. Nordlicht ist ' +
-			'gerade leer geworden und wartet auf beide. Kiruna ist offen: Giangs Zeugnis kommt von ' +
-			'Claude, Helena kann ihres schon geben.',
+			'getrunken und haben Zeugnisse von beiden, Sternwarte aus zwei Packungen und deshalb ' +
+			'Helenas Traumbohne. Nordlicht ist gerade leer geworden und wartet auf beide. Die Packung ' +
+			'davor trank nur Giang, „Immer wieder“: Sagt er es noch einmal, ist es seine Traumbohne. ' +
+			'Kiruna ist offen: Giangs Zeugnis kommt von Claude, Helena kann ihres schon geben.',
 		spaeter: 'Nichts, der Stand ist vollständig.'
 	},
 	{

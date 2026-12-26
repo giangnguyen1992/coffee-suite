@@ -8,7 +8,7 @@
 	import { landname } from '#lib/laender.ts';
 	import { packungswegErzeugen } from '#lib/packungsweg.svelte.ts';
 	import type { Gefundene, Kartenstand } from '#lib/server/bohnenkatalog/index.ts';
-	import { zeugnisverweiseHalten } from '#lib/zeugnisverweise.svelte.ts';
+	import type { Kaufzeile } from '#lib/server/zeugnisstand.ts';
 	import { bildAusZwischenablage, eingefuegteDatei } from '#lib/zwischenablage.ts';
 	import Ankunft from './Ankunft.svelte';
 	import Bohnenkarte from './Bohnenkarte.svelte';
@@ -28,19 +28,17 @@
 
 	const LISTE = new Intl.ListFormat('de');
 
-	let { geladen }: { geladen: Kartenstand & { bohne: Gefundene } } = $props();
+	type Geladen = Kartenstand & { bohne: Gefundene; kaufzeilen: Kaufzeile[] };
+
+	let { geladen }: { geladen: Geladen } = $props();
 
 	const uid = $props.id();
 	const formular = bildSpeichern.for(uid);
 	const { bohneId, datei } = formular.fields;
 	const frisch = untrack(() => frischHalten(karte(geladen.bohne.id), { ...geladen, gelesenUm: 0 }));
-	const zeugnisse = zeugnisverweiseHalten();
 	const weg = packungswegErzeugen({
 		frisch,
-		onerledigt(bohneId) {
-			zeugnisse.auffrischen();
-			void vornZeigen(bohneId);
-		},
+		onerledigt: (bohneId) => void vornZeigen(bohneId),
 		fokusRetten: karteFokussieren
 	});
 
@@ -193,13 +191,14 @@
 		>
 			<Bohnenkarte
 				{bohne}
+				kaufzeilen={frisch.stand.kaufzeilen}
 				{umgedreht}
 				gross
 				onumdrehen={(gewendet) => {
 					umgedreht = gewendet;
 				}}
 			>
-				{#snippet knoepfe()}<Packungsknoepfe {bohne} {weg} {zeugnisse} />{/snippet}
+				{#snippet knoepfe()}<Packungsknoepfe {bohne} {weg} />{/snippet}
 				{#snippet sticker()}
 					{#if neueLaender[0]}
 						<span class={['landsticker', ankunft]}>

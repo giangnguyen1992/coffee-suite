@@ -65,6 +65,10 @@ export function packungLesen(packungId: number): Packung | null {
 	return zeile ? packungen.parse(zeile) : null;
 }
 
+export function hatGeantwortet(zeugnis: Zeugnis | null): boolean {
+	return zeugnis !== null && (zeugnis.stelle ?? zeugnis.kaufurteil) !== null;
+}
+
 export function istVollstaendig(zeugnis: Pick<Zeugnis, 'stelle' | 'kaufurteil'> | null): boolean {
 	return zeugnis !== null && zeugnis.stelle !== null && zeugnis.kaufurteil !== null;
 }
