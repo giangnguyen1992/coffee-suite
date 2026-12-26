@@ -1,10 +1,10 @@
 <script lang="ts">
 	import type { Antwortweg } from '#lib/nachfrageweg.svelte.ts';
-	import type { Karte, Nachfrage } from '#lib/server/nachfrage.ts';
+	import type { Karte, Reglernachfrage } from '#lib/server/nachfrage.ts';
 	import { mengensatz, naechstessatz, stehtsatz, tippsatz, unterschied } from '#lib/tippsaetze.ts';
 	import Knopf from './Knopf.svelte';
 
-	let { nachfrage, weg }: { nachfrage: Nachfrage; weg: Antwortweg } = $props();
+	let { nachfrage, weg }: { nachfrage: Reglernachfrage; weg: Antwortweg } = $props();
 
 	const zahlen = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
 

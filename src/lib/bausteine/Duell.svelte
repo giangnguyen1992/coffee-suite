@@ -2,7 +2,7 @@
 	import { tagesname, uhrzeit } from '#lib/datum.ts';
 	import type { Figur, Stimmung } from '#lib/figuren.ts';
 	import { GETRAENKE } from '#lib/getraenke.ts';
-	import type { Duellurteil } from '#lib/nachfrageweg.svelte.ts';
+	import type { Duellantwort, Duellurteil } from '#lib/nachfrageweg.svelte.ts';
 	import type { Getrunkener, Nachfrage } from '#lib/server/nachfrage.ts';
 	import type { Getraenk } from '#lib/server/rezeptbuch/index.ts';
 	import { eckdaten } from '#lib/shot/wertetext.ts';
@@ -19,7 +19,7 @@
 		figur: Figur;
 		gewaehlt: Duellurteil | null;
 		ansage: string;
-		waehlen: (urteil: Duellurteil) => void;
+		waehlen: (urteil: Duellantwort) => void;
 	};
 	type Seite = { urteil: 'besser' | 'schlechter'; name: string; getrunkener: Getrunkener };
 
@@ -52,7 +52,7 @@
 
 	$effect(kroneFliegenLassen);
 
-	function tippen(urteil: Duellurteil) {
+	function tippen(urteil: Duellantwort) {
 		kroneLagBei = tassen.querySelector('.krone')?.getBoundingClientRect();
 		const davor = { richter, neuerHatKrone };
 		waehlen(urteil);
@@ -112,7 +112,10 @@
 	{#snippet band()}
 		<div class="band">
 			<p role="status">{ansage}</p>
-			<Knopf leise klein onclick={() => tippen('weiss-nicht-mehr')}>Weiß nicht mehr</Knopf>
+			<div class="ohne-urteil">
+				<Knopf leise klein onclick={() => tippen('weiss-nicht-mehr')}>Weiß nicht mehr</Knopf>
+				<Knopf leise klein onclick={() => tippen('verunglueckt')}>Verunglückt</Knopf>
+			</div>
 		</div>
 	{/snippet}
 </Buehne>
@@ -294,6 +297,12 @@
 		justify-content: space-between;
 		gap: 0.75rem 1.5rem;
 		padding-top: clamp(2rem, 1.5rem + 1.6vw, 3rem);
+	}
+
+	.ohne-urteil {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem;
 	}
 
 	@media (width >= 700px) {

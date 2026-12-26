@@ -43,6 +43,7 @@
 	import { nachreichen } from '#lib/shot/nachreichen.svelte.ts';
 	import { wartende } from '#lib/shot/wartende.svelte.ts';
 	import { stand } from '#lib/theke.remote.ts';
+	import { auffaelligsatz } from '#lib/tippsaetze.ts';
 	import { verbindung } from '#lib/verbindung.svelte.ts';
 	import { waageHolen } from '#lib/waage/waage.svelte.ts';
 
@@ -356,8 +357,18 @@
 		suchend = undefined;
 	}
 
-	function nachfrageAn({ nachfragen, nachzutragende }: Person) {
-		return nachfragen.duell ?? (nachzutragende.some(wartetNicht) ? null : nachfragen.regler);
+	function blaseVon({ nachfragen, nachzutragende }: Person) {
+		const { duell, regler, hinweis } = nachfragen;
+		const aelteste = nachzutragende.find(wartetNicht);
+		if (duell) return { art: 'frage' as const, offene: duell };
+		if (aelteste) return { art: 'nachtrag' as const, aelteste };
+		if (regler) return { art: 'frage' as const, offene: regler };
+		return hinweis && { art: 'hinweis' as const, hinweis };
+	}
+
+	function brauchtPlatz(person: Person): boolean {
+		const gezeigte = blaseVon(person);
+		return gezeigte?.art === 'hinweis' && gezeigte.hinweis.art === 'auffaellig';
 	}
 
 	function wartetNicht({ bestellungId }: { bestellungId: number }): boolean {
@@ -506,7 +517,11 @@
 						>
 							<FigurBild
 								figur={gewaehlt.figur}
-								stimmung={gedrueckt ? 'laeuft' : nachfrageAn(gewaehlt) ? 'fragt' : 'wartet'}
+								stimmung={gedrueckt
+									? 'laeuft'
+									: blaseVon(gewaehlt)?.art === 'frage'
+										? 'fragt'
+										: 'wartet'}
 								gleit={kuerzel}
 							/>
 							<span class="aendern">Figur ändern</span>
@@ -524,7 +539,7 @@
 								>
 									<FigurBild
 										{figur}
-										stimmung={nachfrageAn(person) ? 'fragt' : 'wartet'}
+										stimmung={blaseVon(person)?.art === 'frage' ? 'fragt' : 'wartet'}
 										gleit={kuerzel}
 									/>
 									<span>{name}</span>
@@ -561,6 +576,8 @@
 					/>
 				</div>
 			{/key}
+		{:else if personen.some(brauchtPlatz)}
+			<div class="platz-fuer-blasen"></div>
 		{/if}
 
 		{#snippet band()}
@@ -598,9 +615,9 @@
 
 {#snippet blase(person: Person, spalte?: number)}
 	{const jetzt = $derived(new Date(theke.stand.gelesenUm))}
-	{const offene = $derived(nachfrageAn(person))}
-	{const aelteste = $derived(person.nachzutragende.find(wartetNicht))}
-	{#if offene}
+	{const gezeigte = $derived(blaseVon(person))}
+	{#if gezeigte?.art === 'frage'}
+		{const offene = $derived(gezeigte.offene)}
 		{const tag = $derived(relativerTag(offene.zeitpunkt, jetzt))}
 		<Sprechblase
 			titel="Wie war der?"
@@ -608,7 +625,8 @@
 			{spalte}
 			href={nachfrageadresse(person.kuerzel, offene.shotId)}
 		/>
-	{:else if aelteste}
+	{:else if gezeigte?.art === 'nachtrag'}
+		{const aelteste = $derived(gezeigte.aelteste)}
 		{const tag = $derived(relativerTag(aelteste.angetipptAm, jetzt))}
 		{const getraenk = $derived(GETRAENKE[aelteste.getraenk])}
 		<Sprechblase
@@ -616,6 +634,19 @@
 			text={tag === 'heute' ? getraenk : `${tag}, ${getraenk}`}
 			{spalte}
 			onclick={() => nachtragsweg.fragen(person, aelteste)}
+		/>
+	{:else if gezeigte?.art === 'hinweis'}
+		{const hinweis = $derived(gezeigte.hinweis)}
+		{const getraenk = $derived(GETRAENKE[hinweis.getraenk])}
+		{const istVerunglueckt = $derived(hinweis.art === 'verunglueckt')}
+		<Sprechblase
+			titel={hinweis.art === 'verunglueckt' ? 'Nochmal?' : auffaelligsatz(hinweis.richtung)}
+			text={istVerunglueckt
+				? `Dein ${getraenk} ging schief`
+				: `${getraenk}, zählt nicht fürs Duell`}
+			{spalte}
+			schmal
+			href={nachfrageadresse(person.kuerzel, hinweis.shotId)}
 		/>
 	{/if}
 {/snippet}
@@ -702,6 +733,12 @@
 
 	.tresen {
 		padding-top: calc(var(--schild) - 0.75rem);
+	}
+
+	@media (width < 700px) {
+		.platz-fuer-blasen {
+			height: 7.5rem;
+		}
 	}
 
 	.mensch {

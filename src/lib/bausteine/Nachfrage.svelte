@@ -9,6 +9,7 @@
 	import { verbindung } from '#lib/verbindung.svelte.ts';
 	import Duell from './Duell.svelte';
 	import Ergebnis from './Ergebnis.svelte';
+	import Shothinweis from './Shothinweis.svelte';
 
 	type Props = {
 		kuerzel: string;
@@ -22,7 +23,7 @@
 
 	let { kuerzel, shotId, istBeimKaffee, figur, theke, bildschirmWechseln, start }: Props = $props();
 
-	const ERGEBNIS_BLEIBT = 60 * 1000;
+	const BLEIBT_OHNE_TIPP = 60 * 1000;
 
 	let letzterTipp = $state(performance.now());
 
@@ -33,16 +34,16 @@
 	const weg = untrack(() =>
 		antwortwegErzeugen({ kuerzel, shotId, istBeimKaffee, frisch, theke, bildschirmWechseln })
 	);
-	const offene = $derived(frisch.stand.offene);
+	const offene = $derived(weg.offene);
 
-	$effect(ergebnisAblaufenLassen);
+	$effect(ohneTippVerlassen);
 	beiRueckkehr(() => void frisch.auffrischen(), angefragtUm);
 
-	function ergebnisAblaufenLassen() {
-		if (weg.ansicht !== 'ergebnis') return;
+	function ohneTippVerlassen() {
+		if (weg.ansicht !== 'ergebnis' && weg.ansicht !== 'hinweis') return;
 		const wecker = setTimeout(
 			() => void weg.verlassen(),
-			letzterTipp + ERGEBNIS_BLEIBT - performance.now()
+			letzterTipp + BLEIBT_OHNE_TIPP - performance.now()
 		);
 		return () => clearTimeout(wecker);
 	}
@@ -64,6 +65,8 @@
 		ansage={weg.istGescheitert ? KEINE_ANTWORT : 'Tipp auf die bessere Tasse'}
 		waehlen={weg.waehlen}
 	/>
+{:else if offene.art === 'hinweis'}
+	<Shothinweis nachfrage={offene} {figur} {weg} />
 {:else}
 	<Ergebnis nachfrage={offene} {figur} {weg} />
 {/if}

@@ -1,12 +1,12 @@
 <script lang="ts">
-	type Props = { titel: string; text: string; spalte?: number } & (
+	type Props = { titel: string; text: string; spalte?: number; schmal?: boolean } & (
 		| { href: string }
 		| { onclick: () => void }
 	);
 
-	let { titel, text, spalte, ...ziel }: Props = $props();
+	let { titel, text, spalte, schmal = false, ...ziel }: Props = $props();
 
-	const klasse = $derived(['blase', { neben: spalte === undefined }]);
+	const klasse = $derived(['blase', { neben: spalte === undefined, schmal }]);
 	const platz = $derived(spalte && `${spalte} / ${spalte + 1}`);
 </script>
 
@@ -69,6 +69,12 @@
 		left: 2rem;
 		rotate: 180deg;
 		translate: -50% -0.0625rem;
+	}
+
+	@media (width < 700px) {
+		.neben.schmal {
+			max-width: 12.75rem;
+		}
 	}
 
 	@media (width >= 700px) {

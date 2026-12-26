@@ -5,7 +5,7 @@ import type {
 	Stehtgrund,
 	Tippgrund
 } from './server/nachfrage.ts';
-import type { Getraenk } from './server/rezeptbuch/index.ts';
+import type { Eintrag, Getraenk } from './server/rezeptbuch/index.ts';
 
 export type Vergleichswerte = Omit<Rezeptwerte, 'mahlgrad'> & { mahlgrad?: number | null };
 
@@ -46,6 +46,11 @@ const NAECHSTE: Record<Naechstengrund, string> = {
 	nochmal: 'Der Neue kommt nochmal dran'
 };
 
+const AUFFAELLIG: Record<NonNullable<Eintrag['auffaellig']>, string> = {
+	'zu-schnell': 'Lief viel schneller als sonst',
+	'zu-langsam': 'Lief viel langsamer als sonst'
+};
+
 export function istPur(getraenk: Getraenk): boolean {
 	return getraenk === 'espresso';
 }
@@ -66,6 +71,10 @@ export function mengensatz({ grund, menge }: Mengenhinweis): string {
 
 export function naechstessatz(grund: Naechstengrund): string {
 	return NAECHSTE[grund];
+}
+
+export function auffaelligsatz(richtung: Eintrag['auffaellig']): string {
+	return richtung ? AUFFAELLIG[richtung] : 'Lief ganz anders als sonst';
 }
 
 export function unterschied(alte: Vergleichswerte, neue: Vergleichswerte): string {

@@ -3,7 +3,7 @@
 	import type { Figur } from '#lib/figuren.ts';
 	import { GETRAENKE } from '#lib/getraenke.ts';
 	import type { Antwortweg } from '#lib/nachfrageweg.svelte.ts';
-	import type { Nachfrage } from '#lib/server/nachfrage.ts';
+	import type { Reglernachfrage } from '#lib/server/nachfrage.ts';
 	import { eckdaten } from '#lib/shot/wertetext.ts';
 	import { istPur } from '#lib/tippsaetze.ts';
 	import FigurBild from './Figur.svelte';
@@ -11,7 +11,7 @@
 	import Tippkarte from './Tippkarte.svelte';
 	import Zurueck from './Zurueck.svelte';
 
-	type Props = { nachfrage: Nachfrage; figur: Figur; weg: Antwortweg };
+	type Props = { nachfrage: Reglernachfrage; figur: Figur; weg: Antwortweg };
 
 	let { nachfrage, figur, weg }: Props = $props();
 

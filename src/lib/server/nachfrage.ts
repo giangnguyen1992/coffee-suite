@@ -11,6 +11,7 @@ import {
 	type Shot,
 	type Tipp
 } from './rezeptbuch';
+import { istSelbesRezept, shothinweis, shothinweise, type Shothinweis } from './shothinweis';
 import type { Dran, Stand } from './theke';
 import { bohnenname, lesezeit, rezeptVon } from './verlaufsstand';
 
@@ -24,6 +25,7 @@ export type Regler = 'staerke' | 'geschmack';
 export type Rezeptwerte = ReturnType<typeof werteVon>;
 export type Getrunkener = ReturnType<typeof getrunkenLesen>;
 export type Nachfrage = NonNullable<ReturnType<typeof nachfrage>>;
+export type Reglernachfrage = Exclude<Nachfrage, { art: 'hinweis' }>;
 type OffeneNachfrage = ReturnType<typeof kurzfassen>;
 export type Tippgrund = Extract<Angebot, { von: 'regeln' }>['grund'];
 export type Stehtgrund = Extract<Tipp, { art: 'steht' }>['grund'];
@@ -74,37 +76,62 @@ export function nachfrage({ kuerzel, shotId }: { kuerzel: string; shotId: string
 	const neuer = shot(shotId);
 	const seinRezept = neuer && rezept(neuer, jetzt);
 	if (!seinRezept || neuer.kuerzel !== kuerzel) return null;
-	const seinDuell = duell(shotId, jetzt);
-	if (!(seinDuell ? istBeantwortbar(seinDuell) : reglerErneutGespeichert(neuer, jetzt)))
-		return null;
-
-	const { getraenk, bohneId, staerke, geschmack } = neuer;
-	const offene = {
+	const { getraenk, bohneId, rezeptversionId, staerke, geschmack } = neuer;
+	const getrunkene = {
 		shotId,
 		kuerzel,
 		getraenk,
 		bohneId,
 		bohne: bohnenname(bohneId),
+		rezeptversionId,
 		neuer: getrunkenLesen(neuer),
+		jetzt
+	};
+	const hinweis = shothinweis(neuer, jetzt);
+	if (hinweis) {
+		const kommtNochmal = vorgemerkteVersion(neuer, jetzt)?.id === rezeptversionId;
+		return { ...getrunkene, art: 'hinweis' as const, hinweis, kommtNochmal };
+	}
+	const seinDuell = duell(shotId, jetzt);
+	if (!(seinDuell ? istBeantwortbar(seinDuell) : reglerErneutGespeichert(neuer, jetzt)))
+		return null;
+
+	const offene = {
+		...getrunkene,
 		regler: { staerke, geschmack } satisfies Record<Regler, number | null>,
 		beste: { rezeptversionId: seinRezept.beste.id, ...werteVon(seinRezept.beste) },
-		karte: karteLesen(neuer, seinRezept, jetzt),
-		jetzt
+		karte: karteLesen(neuer, seinRezept, jetzt)
 	};
 	if (!seinDuell) return { ...offene, art: 'regler' as const };
 	return { ...offene, art: 'duell' as const, duell: duellLesen(seinDuell, neuer) };
 }
 
 function nachfragenAn(
-	{ duelle: offene, reglerfragen }: Stand['personen'][number],
+	{ kuerzel, bestellungen, duelle: offene, reglerfragen }: Stand['personen'][number],
 	jetzt: Date
-): Record<'duell' | 'regler', OffeneNachfrage | null> {
+): Record<'duell' | 'regler', OffeneNachfrage | null> & {
+	hinweis: (OffeneNachfrage & Shothinweis) | null;
+} {
 	const gefragtes = offene.find(kannEtwasAendern);
 	const ohneDuell = reglerfragen.find(({ shotId }) => !duell(shotId, jetzt));
+	const hinweise = shothinweise(kuerzel, jetzt).filter(
+		({ shot: getrunkener, hinweis }) =>
+			hinweis.art !== 'verunglueckt' ||
+			!bestellungen.some((bestellte) => istSelbesRezept(bestellte, getrunkener))
+	);
+	const mitKnopf = hinweise.find(({ hinweis }) => hatKnopf(hinweis));
+	const gezeigter = mitKnopf ?? (ohneDuell ? undefined : hinweise[0]);
 	return {
 		duell: gefragtes ? kurzfassen(gefragtes) : null,
-		regler: ohneDuell ? kurzfassen(ohneDuell) : null
+		regler: ohneDuell && !mitKnopf ? kurzfassen(ohneDuell) : null,
+		hinweis: gezeigter
+			? { ...kurzfassen({ shotId: gezeigter.shot.id, ...gezeigter.shot }), ...gezeigter.hinweis }
+			: null
 	};
+}
+
+function hatKnopf(hinweis: Shothinweis): boolean {
+	return hinweis.art === 'verunglueckt' || hinweis.kannDochZaehlen;
 }
 
 function kurzfassen({

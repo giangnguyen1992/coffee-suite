@@ -16,17 +16,21 @@ import {
 	tippAblehnen,
 	tippAnnehmen,
 	urteilen,
+	verungluecktSetzen,
+	zaehlenLassen,
 	zielUebernehmen
 } from './nachfrage.remote.ts';
-import type { Regler } from './server/nachfrage.ts';
+import type { Nachfrage, Regler } from './server/nachfrage.ts';
+import { mitFolgensatz } from './shotaenderung.ts';
 
 export type Duellurteil = Parameters<typeof urteilen>[0]['urteil'];
+export type Duellantwort = Duellurteil | 'verunglueckt';
 type Nachfragestand = FrischerStand<
 	Awaited<ReturnType<typeof import('./nachfrage.remote.ts').nachfrage>>
 >;
 export type Antwortweg = ReturnType<typeof antwortwegErzeugen>;
 
-type Tipp = { urteil: Duellurteil; getipptUm: number };
+type Tipp = { urteil: Duellantwort; getipptUm: number };
 type Antwort =
 	| { status: 'ruht' | 'gescheitert' }
 	| ({ status: 'laeuft'; naechster?: Tipp } & Tipp)
@@ -78,7 +82,10 @@ export function antwortwegErzeugen({
 	let reglerUnterwegs = false;
 	let abgelehnteMenge = $state<number>();
 
-	const offene = $derived(frisch.stand.offene);
+	let festgehaltene = $state.raw<Nachfrage | null>(null);
+
+	const offene = $derived(festgehaltene ?? frisch.stand.offene);
+	const reglernachfrage = $derived(offene?.art === 'hinweis' ? null : offene);
 	const ansicht = $derived.by(() => {
 		if (offene?.art !== 'duell') return offene?.art ?? 'geschlossen';
 		const { urteil } = offene.duell;
@@ -86,13 +93,18 @@ export function antwortwegErzeugen({
 		return istOffen || wirdGeaendert || antwort.status !== 'ruht' ? 'duell' : 'ergebnis';
 	});
 	const gewaehlt = $derived.by((): Duellurteil | null => {
-		if (antwort.status === 'laeuft') return (antwort.naechster ?? antwort).urteil;
-		if (antwort.status === 'gespeichert') return antwort.urteil;
+		const { urteil } = getippter() ?? {};
+		if (urteil) return urteil === 'verunglueckt' ? 'weiss-nicht-mehr' : urteil;
 		return offene?.art === 'duell' ? offene.duell.urteil : null;
 	});
 
 	$effect(ergebnisAbwarten);
 	$effect(geschlosseneVerlassen);
+
+	function getippter(): Tipp | undefined {
+		if (antwort.status === 'laeuft') return antwort.naechster ?? antwort;
+		return antwort.status === 'gespeichert' ? antwort : undefined;
+	}
 
 	function ergebnisAbwarten() {
 		if (antwort.status !== 'gespeichert') return;
@@ -103,7 +115,7 @@ export function antwortwegErzeugen({
 		return () => clearTimeout(wecker);
 	}
 
-	function dauerVon(urteil: Duellurteil): number {
+	function dauerVon(urteil: Duellantwort): number {
 		const fliegt = urteil === 'besser' && offene?.art === 'duell' && offene.duell.zaehlt;
 		return fliegt && !prefersReducedMotion.current ? MIT_KRONENFLUG_MS : OHNE_KRONENFLUG_MS;
 	}
@@ -131,15 +143,29 @@ export function antwortwegErzeugen({
 	}
 
 	async function antworten(tipp: Tipp): Promise<void> {
+		const { urteil } = tipp;
 		antwort = { status: 'laeuft', ...tipp };
-		const ergebnis = await schicken(() => urteilen({ ...wahl, urteil: tipp.urteil }));
+		if (urteil === 'verunglueckt') return verunglueckt();
+		const ergebnis = await schicken(() => urteilen({ ...wahl, urteil }));
 		if (antwort.naechster) return antworten(antwort.naechster);
 		if (!frisch.istDa) return;
 		if (ergebnis === undefined) antwort = { status: 'gescheitert' };
 		else if (ergebnis === 'geschlossen') antwort = { status: 'ruht' };
-		else if (tipp.urteil !== 'weiss-nicht-mehr') antwort = { ...antwort, status: 'gespeichert' };
+		else if (urteil !== 'weiss-nicht-mehr') antwort = { ...antwort, status: 'gespeichert' };
 		else if (istBeimKaffee) await zumKaffee();
 		else await verlassen('Macht nichts, der Neue kommt nochmal dran');
+	}
+
+	async function verunglueckt(): Promise<void> {
+		festgehaltene = offene;
+		const antwortet = await schicken(() => verungluecktSetzen({ ...wahl, verunglueckt: true }));
+		if (!frisch.istDa) return;
+		if (antwortet?.ergebnis === 'gespeichert') {
+			if (istBeimKaffee) return zumKaffee(offene?.rezeptversionId);
+			return verlassen(mitFolgensatz('Verunglückt, zählt nicht.', antwortet.aenderung));
+		}
+		antwort = { status: antwortet ? 'ruht' : 'gescheitert' };
+		festgehaltene = null;
 	}
 
 	async function reglerSchicken(): Promise<void> {
@@ -168,6 +194,21 @@ export function antwortwegErzeugen({
 		return ergebnis;
 	}
 
+	async function festhalten<Ergebnis>(
+		aufrufen: () => Promise<Ergebnis>
+	): Promise<Ergebnis | undefined> {
+		festgehaltene = offene;
+		return schrittTun(aufrufen);
+	}
+
+	function loslassen(ergebnis: string | undefined): void {
+		if (!frisch.istDa) return;
+		bildschirmWechseln(() => {
+			festgehaltene = null;
+			if (ergebnis === 'geschlossen') schritt = { status: 'ruht', meldung: UEBERHOLT };
+		});
+	}
+
 	function mengeAblehnen(menge: number) {
 		bildschirmWechseln(() => {
 			abgelehnteMenge = menge;
@@ -188,6 +229,9 @@ export function antwortwegErzeugen({
 
 	return {
 		istBeimKaffee,
+		get offene() {
+			return offene;
+		},
 		get ansicht() {
 			return ansicht;
 		},
@@ -201,7 +245,7 @@ export function antwortwegErzeugen({
 			return schritt;
 		},
 		get regler(): Record<Regler, number | null> {
-			const { staerke = null, geschmack = null } = offene?.regler ?? {};
+			const { staerke = null, geschmack = null } = reglernachfrage?.regler ?? {};
 			return {
 				staerke: offeneRegler.staerke ?? staerke,
 				geschmack: offeneRegler.geschmack ?? geschmack
@@ -211,7 +255,8 @@ export function antwortwegErzeugen({
 			const zielfrage = offene?.art === 'duell' ? offene.duell.zielfrage : null;
 			return zielfrage?.menge === abgelehnteMenge ? null : zielfrage;
 		},
-		waehlen(urteil: Duellurteil): void {
+		waehlen(urteil: Duellantwort): void {
+			if (antwort.status === 'laeuft' && getippter()?.urteil === 'verunglueckt') return;
 			const tipp = { urteil, getipptUm: performance.now() };
 			if (antwort.status === 'laeuft') {
 				antwort =
@@ -254,8 +299,25 @@ export function antwortwegErzeugen({
 		async soLassen(kennung: string): Promise<void> {
 			const ergebnis = await schrittTun(() => tippAblehnen({ ...wahl, kennung }));
 			if (ergebnis === 'ueberholt') schritt = { status: 'ruht', meldung: UEBERHOLT };
-			if (ergebnis !== 'abgelehnt' || !offene) return;
-			await (istBeimKaffee ? zumKaffee(offene.beste.rezeptversionId) : verlassen());
+			if (ergebnis !== 'abgelehnt' || !reglernachfrage) return;
+			await (istBeimKaffee ? zumKaffee(reglernachfrage.beste.rezeptversionId) : verlassen());
+		},
+		async nochmal(): Promise<void> {
+			await zumKaffee(offene?.rezeptversionId);
+		},
+		async zaehltDoch(): Promise<void> {
+			if (schritt.status === 'laeuft') return;
+			loslassen(await festhalten(() => zaehlenLassen(wahl)));
+		},
+		async dochNichtVerunglueckt(): Promise<void> {
+			if (schritt.status === 'laeuft') return;
+			const antwortet = await festhalten(() =>
+				verungluecktSetzen({ ...wahl, verunglueckt: false })
+			);
+			if (antwortet?.ergebnis === 'gespeichert' && !frisch.stand.offene) {
+				return verlassen(mitFolgensatz('Nicht mehr verunglückt.', antwortet.aenderung));
+			}
+			loslassen(antwortet?.ergebnis);
 		},
 		async fertig(): Promise<void> {
 			await (istBeimKaffee ? zumKaffee() : verlassen());

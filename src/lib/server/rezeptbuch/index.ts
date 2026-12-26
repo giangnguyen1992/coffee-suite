@@ -72,4 +72,4 @@ export function ueberblick(jetzt = new Date()) {
 	}));
 }
 
-export { freiIn } from './fristen';
+export { freiIn, fristbeginn } from './fristen';

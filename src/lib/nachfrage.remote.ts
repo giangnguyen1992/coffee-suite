@@ -29,10 +29,10 @@ export const reglerSetzen = command(
 	wahl.extend({ regler: z.enum(['staerke', 'geschmack']), stufe: z.int().min(-2).max(2) }),
 	({ regler, stufe, ...gesuchte }) => {
 		const jetzt = new Date();
-		const gespeicherte = offene.nachfrage(gesuchte, jetzt)?.regler;
-		if (!gespeicherte) return geaendert(gesuchte, 'geschlossen');
+		const gefragte = reglernachfrage(gesuchte, jetzt);
+		if (!gefragte) return geaendert(gesuchte, 'geschlossen');
 		const { shotId } = gesuchte;
-		const neue = { ...gespeicherte, [regler]: stufe };
+		const neue = { ...gefragte.regler, [regler]: stufe };
 		return geaendert(gesuchte, rezeptbuch.reglerSetzen({ shotId, ...neue, jetzt }));
 	}
 );
@@ -49,13 +49,44 @@ export const zielUebernehmen = command(
 	}
 );
 
+export const verungluecktSetzen = command(
+	wahl.extend({ verunglueckt: z.boolean() }),
+	({
+		verunglueckt,
+		...gesuchte
+	}):
+		| { ergebnis: 'geschlossen' }
+		| { ergebnis: 'gespeichert'; aenderung: rezeptbuch.Shotaenderung } => {
+		const jetzt = new Date();
+		const gefragte = offene.nachfrage(gesuchte, jetzt);
+		const passt = verunglueckt
+			? gefragte?.art === 'duell'
+			: hinweisVon(gefragte)?.art === 'verunglueckt';
+		if (!passt) {
+			return geaendert(gesuchte, { ergebnis: 'geschlossen' });
+		}
+		const aenderung = rezeptbuch.shotAendern({ id: gesuchte.shotId, verunglueckt, jetzt });
+		return geaendert(gesuchte, { ergebnis: 'gespeichert', aenderung });
+	}
+);
+
+export const zaehlenLassen = command(wahl, (gesuchte) => {
+	const jetzt = new Date();
+	const hinweis = hinweisVon(offene.nachfrage(gesuchte, jetzt));
+	if (hinweis?.art !== 'auffaellig' || !hinweis.kannDochZaehlen) {
+		return geaendert(gesuchte, 'geschlossen');
+	}
+	const { ergebnis } = rezeptbuch.zaehlenLassen({ shotId: gesuchte.shotId, jetzt });
+	return geaendert(gesuchte, ergebnis);
+});
+
 const antwort = wahl.extend({ kennung: z.string() });
 
 export const tippAnnehmen = command(
 	antwort,
 	({ kennung, ...gesuchte }): rezeptbuch.Annahmeergebnis => {
 		const jetzt = new Date();
-		const gefragte = offene.nachfrage(gesuchte, jetzt);
+		const gefragte = reglernachfrage(gesuchte, jetzt);
 		if (!gefragte) return geaendert(gesuchte, { ergebnis: 'ueberholt' });
 		return geaendert(gesuchte, rezeptbuch.tippAnnehmen({ ...rezeptVon(gefragte), kennung, jetzt }));
 	}
@@ -63,10 +94,19 @@ export const tippAnnehmen = command(
 
 export const tippAblehnen = command(antwort, ({ kennung, ...gesuchte }) => {
 	const jetzt = new Date();
-	const gefragte = offene.nachfrage(gesuchte, jetzt);
+	const gefragte = reglernachfrage(gesuchte, jetzt);
 	if (!gefragte) return geaendert(gesuchte, 'ueberholt');
 	return geaendert(gesuchte, rezeptbuch.tippAblehnen({ ...rezeptVon(gefragte), kennung, jetzt }));
 });
+
+function hinweisVon(gefragte: offene.Nachfrage | null) {
+	return gefragte?.art === 'hinweis' ? gefragte.hinweis : null;
+}
+
+function reglernachfrage(gesuchte: Wahl, jetzt: Date): offene.Reglernachfrage | null {
+	const gefragte = offene.nachfrage(gesuchte, jetzt);
+	return gefragte?.art === 'hinweis' ? null : gefragte;
+}
 
 function rezeptVon({ kuerzel, bohneId, getraenk }: offene.Nachfrage) {
 	return { kuerzel, bohneId, getraenk };
