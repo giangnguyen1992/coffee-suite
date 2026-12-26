@@ -189,6 +189,8 @@ Lege in Sentry ein eigenes Projekt für Node.js an, mit einer E-Mail bei jedem n
 
 Nur nach Giangs Ja. Ohne `commit` nimmt der Workflow den jüngsten Commit von `main`, und nur mit grüner CI. Der Server prüft selbst noch einmal, dass der Commit auf `main` liegt. Commits, in denen es `betrieb/auftrag.sh` noch nicht gab, lassen sich nicht deployen. Wähl auch keinen von vor dem ersten Deploy: Ältere zeigen das Log der App in der Ausgabe, wenn der Start scheitert, und die Läufe bei GitHub kann jeder lesen.
 
+Steht im Katalog schon eine Bohne mit einer Großregion als Herkunft, kann ein Commit von vor den Großregionen die Datenbank nicht mehr lesen: Start, Regal, Album und Weltkarte laden nicht, der Deploy ist trotzdem grün, denn `/healthz` merkt davon nichts. Spiel deshalb vor einem solchen Deploy die Kopie von vor dieser Bohne zurück.
+
 ```sh
 gh workflow run deploy.yml --ref main
 gh workflow run deploy.yml --ref main -f commit=<Commit>
