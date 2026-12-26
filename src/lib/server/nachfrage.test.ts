@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { datenbank, datenbankStarten } from './datenbank';
-import { mitNachfragen, nachfrage, vorgemerkt } from './nachfrage';
+import { mitNachfragen, nachfrage, shotAendernUndNaechstesNennen, vorgemerkt } from './nachfrage';
 import {
 	bestellen,
 	bestellungBeenden,
@@ -9,6 +9,7 @@ import {
 	packungLeer,
 	packungOeffnen,
 	packungSpeichern,
+	rezeptversionen,
 	shotAendern,
 	ueberblick,
 	zaehlenLassen
@@ -141,6 +142,47 @@ test.each(Object.entries(BIS_DAHIN))(
 			duell: { art: 'duell', shotId: offener }
 		};
 		expect(vorgemerkt(giang.wahl, jetzt)).toEqual(erwartet[vorgemerkte]);
+	}
+);
+
+const VOR_DER_WAHL: Record<string, (lage: Lage) => void> = {
+	'mit einem angenommenen Tipp': () => {},
+	'nach „Weiß nicht mehr“': ({ giang, neue }) => {
+		urteil(giang.trinken(neue), 'weiss-nicht-mehr');
+	},
+	'mit einem offenen Duell von davor': ({ giang, neue }) => {
+		giang.trinken(neue);
+	}
+};
+
+test.each(Object.entries(VOR_DER_WAHL))(
+	'von Hand zur besten gewählt ist sie %s vorgemerkt, ein Duell von danach wird gefragt',
+	(_, geschieht) => {
+		const giang = mitTipps();
+		giang.regeln(-1, null);
+		const angenommen = giang.probieren();
+		if (angenommen.ergebnis !== 'angenommen') throw new Error('Der Tipp war überholt');
+		geschieht({ giang, neue: angenommen.rezeptversionId });
+
+		const erste = rezeptversionen(giang.wahl).at(-1)?.id ?? 0;
+		for (const rezeptversionId of [erste, giang.alte]) {
+			expect(giang.waehlen(rezeptversionId)).toBe('gewechselt');
+			expect(vorgemerkt(giang.wahl, spaeter())).toEqual({ art: 'version', rezeptversionId });
+		}
+		for (const { shotId: id } of duelle(giang.wahl, spaeter())) {
+			const jetzt = spaeter();
+			expect(
+				shotAendernUndNaechstesNennen({ id, verunglueckt: true, jetzt }).alsNaechstes
+			).toBeNull();
+			expect(vorgemerkt(giang.wahl, jetzt)).toEqual({
+				art: 'version',
+				rezeptversionId: giang.alte
+			});
+		}
+
+		giang.trinken();
+		const shotId = giang.trinken(giang.versuch(17));
+		expect(vorgemerkt(giang.wahl, spaeter())).toEqual({ art: 'duell', shotId });
 	}
 );
 

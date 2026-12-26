@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
 import { command, query, requested } from '$app/server';
+import { shotAendernUndNaechstesNennen } from '#lib/server/nachfrage.ts';
 import * as rezeptbuch from '#lib/server/rezeptbuch/index.ts';
 import * as verlaufsstand from '#lib/server/verlaufsstand.ts';
 
@@ -25,6 +26,6 @@ export const shotAendern = command(
 			requested(verlaufsliste, 1).refreshAll(),
 			requested(shotdetails, 1).refreshAll()
 		]);
-		return rezeptbuch.shotAendern({ ...aenderung, jetzt: new Date() });
+		return shotAendernUndNaechstesNennen({ ...aenderung, jetzt: new Date() });
 	}
 );

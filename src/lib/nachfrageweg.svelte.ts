@@ -153,7 +153,10 @@ export function antwortwegErzeugen({
 		else if (ergebnis === 'geschlossen') antwort = { status: 'ruht' };
 		else if (urteil !== 'weiss-nicht-mehr') antwort = { ...antwort, status: 'gespeichert' };
 		else if (istBeimKaffee) await zumKaffee();
-		else await verlassen('Macht nichts, der Neue kommt nochmal dran');
+		else {
+			const { kommtNochmal } = frisch.stand.offene ?? {};
+			await verlassen(kommtNochmal ? 'Macht nichts, der Neue kommt nochmal dran' : 'Macht nichts');
+		}
 	}
 
 	async function verunglueckt(): Promise<void> {
@@ -161,7 +164,7 @@ export function antwortwegErzeugen({
 		const antwortet = await schicken(() => verungluecktSetzen({ ...wahl, verunglueckt: true }));
 		if (!frisch.istDa) return;
 		if (antwortet?.ergebnis === 'gespeichert') {
-			if (istBeimKaffee) return zumKaffee(offene?.rezeptversionId);
+			if (istBeimKaffee) return zumWartendenKaffee(offene?.rezeptversionId);
 			return verlassen(mitFolgensatz('Verunglückt, zählt nicht.', antwortet.aenderung));
 		}
 		antwort = { status: antwortet ? 'ruht' : 'gescheitert' };
@@ -220,6 +223,10 @@ export function antwortwegErzeugen({
 		const { getraenk, bohneId } = offene;
 		await goto(personenadresse(kuerzel), { replace: true });
 		getraenkweg.tippen({ kuerzel, getraenk, bohneId, rezeptversionId }, theke);
+	}
+
+	async function zumWartendenKaffee(sonst?: number): Promise<void> {
+		await zumKaffee((frisch.stand.offene ?? offene)?.wartendeId ?? sonst);
 	}
 
 	async function verlassen(danach?: string, adresse = '/'): Promise<void> {
@@ -300,7 +307,9 @@ export function antwortwegErzeugen({
 			const ergebnis = await schrittTun(() => tippAblehnen({ ...wahl, kennung }));
 			if (ergebnis === 'ueberholt') schritt = { status: 'ruht', meldung: UEBERHOLT };
 			if (ergebnis !== 'abgelehnt' || !reglernachfrage) return;
-			await (istBeimKaffee ? zumKaffee(reglernachfrage.beste.rezeptversionId) : verlassen());
+			await (istBeimKaffee
+				? zumWartendenKaffee(reglernachfrage.beste.rezeptversionId)
+				: verlassen());
 		},
 		async nochmal(): Promise<void> {
 			await zumKaffee(offene?.rezeptversionId);

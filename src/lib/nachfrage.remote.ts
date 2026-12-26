@@ -65,7 +65,8 @@ export const verungluecktSetzen = command(
 		if (!passt) {
 			return geaendert(gesuchte, { ergebnis: 'geschlossen' });
 		}
-		const aenderung = rezeptbuch.shotAendern({ id: gesuchte.shotId, verunglueckt, jetzt });
+		const geaendertes = { id: gesuchte.shotId, verunglueckt, jetzt };
+		const aenderung = offene.shotAendernUndNaechstesNennen(geaendertes);
 		return geaendert(gesuchte, { ergebnis: 'gespeichert', aenderung });
 	}
 );
