@@ -49,12 +49,28 @@ Eine Kaffeesorte einer Rösterei, die im Bohnenkatalog als eine Karte steht. Sie
 _Avoid_: Sorte, Kaffee
 
 **Herkunft**:
-Die Länder, aus denen eine **Bohne** stammt, bei einer Mischung mehrere, ohne Angabe auf der Tüte keines. Beim **Rezept** heißt Herkunft dagegen, woher sein Anfang kam, etwa von der anderen **Person**, und bei der **Rezeptversion**, wie genau dieser Stand entstand, etwa von Hand oder aus einem **Tipp**; eine neue Rezeptversion ändert die Herkunft des Rezepts nicht.
+Die Länder oder **Großregionen**, aus denen eine **Bohne** stammt, bei einer Mischung mehrere, ohne Angabe auf der Tüte keine. Beim **Rezept** heißt Herkunft dagegen, woher sein Anfang kam, etwa von der anderen **Person**, und bei der **Rezeptversion**, wie genau dieser Stand entstand, etwa von Hand oder aus einem **Tipp**; eine neue Rezeptversion ändert die Herkunft des Rezepts nicht.
 _Avoid_: Ursprung, Anbaugebiet
+
+**Großregion**:
+Mittelamerika, Südamerika, Afrika oder Asien und Pazifik als **Herkunft**, wenn auf der Tüte kein genaues Land steht. Sie ist kein **Kaffeeland** und weicht, sobald ein Land aus ihr bekannt ist.
+_Avoid_: Region ohne Zusatz, Erdteil, Kontinent
+
+**Anbauregion**:
+Ein Gebiet innerhalb eines Landes, in dem Kaffee wächst, etwa Sidamo in Äthiopien. Eine **Bohne** kann aus mehreren kommen.
+_Avoid_: Region ohne Zusatz, Anbaugebiet
 
 **Kaffeeland**:
 Ein Land mit einem Platz im Sammelalbum: eines der 26 festen oder eines, aus dem schon eine **Bohne** im Katalog steht. Es zählt als gesammelt, sobald eine **Bohne** diese **Herkunft** hat.
 _Avoid_: Anbauland, Sticker
+
+**Landeskunde**:
+Was die App über ein Land oder eine **Großregion** erzählt: ein Spruch, der typische Geschmack, die **Anbauregionen** und die **Fundstücke**. Sie beschreibt das Land, nicht die **Bohnen** im Katalog.
+_Avoid_: Länderinfo, Steckbrief, Wiki
+
+**Fundstück**:
+Eine einzelne überraschende, belegte Geschichte aus der **Landeskunde**. Eine Legende ist als solche erkennbar.
+_Avoid_: Fakt, Funfact, Trivia
 
 **Packung**:
 Eine einzelne gekaufte Tüte einer **Bohne**, mit eigenem Röstdatum, die neu **eingemahlen** werden muss.
