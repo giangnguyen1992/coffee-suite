@@ -3,6 +3,7 @@
 	import type { Moment } from '#lib/albummomente.svelte.ts';
 	import type { Punkt } from '#lib/kartenblick.ts';
 	import { TREIBGUT } from '#lib/kartenflug.svelte.ts';
+	import { istGrossregion } from '#lib/laender.ts';
 	import type { Ort } from '#lib/server/bohnenkatalog/index.ts';
 	import Bohnenspritzer from './Bohnenspritzer.svelte';
 	import Tuete from './Tuete.svelte';
@@ -19,12 +20,14 @@
 
 	let { ort, name, lage, moment, istFern, meldetSich, vermessen }: Props = $props();
 
-	const treibt = $derived(ort.land === TREIBGUT);
+	const istTreibgut = $derived(ort.land === TREIBGUT);
+	const istFloss = $derived(istGrossregion(ort.land));
+	const treibt = $derived(istTreibgut || istFloss);
 	const gestapelte = $derived(ort.bohnen.slice(0, 2).toReversed());
 	const zustand = $derived(ort.bohnen[0]?.zustand);
 	const ansage = $derived.by(() => {
 		const anzahl = ort.bohnen.length;
-		const wo = treibt ? 'Ohne Herkunft' : name;
+		const wo = istTreibgut ? 'Ohne Herkunft' : name;
 		return `${wo}, ${anzahl} ${anzahl === 1 ? 'Bohne' : 'Bohnen'}${moment ? ', neu' : ''}`;
 	});
 </script>
@@ -65,7 +68,7 @@
 			{/each}
 			{#if meldetSich && zustand === 'getrunken'}<span class="schnarcher">z</span>{/if}
 		</span>
-		{#if treibt}
+		{#if istTreibgut}
 			<svg class="ring" viewBox="0 0 120 40" aria-hidden="true">
 				<ellipse cx="60" cy="19" rx="55" ry="16" fill="#fff6ea" />
 				<path
@@ -73,6 +76,13 @@
 					d="M13 10Q22 5 34 4V34Q21 33 13 28ZM86 4Q98 5 107 10V28Q99 33 86 34Z"
 				/>
 				<path class="welle" d="M4 30q14-9 28 0t28 0 28 0 28 0" />
+			</svg>
+		{:else if istFloss}
+			<svg class="floss" viewBox="0 0 120 40" aria-hidden="true">
+				<path class="stamm hinten" d="M16 10H104" />
+				<path class="stamm" d="M12 22H108" />
+				<path class="seil" d="M32 3V29M88 3V29" />
+				<path class="welle" d="M4 31q14-9 28 0t28 0 28 0 28 0" />
 			</svg>
 		{/if}
 		{#if moment === 'laeuft'}<span class="spritzer"><Bohnenspritzer /></span>{/if}
@@ -153,6 +163,10 @@
 		font: 700 calc(var(--schrift) * 1.1) / 1 var(--kopf);
 	}
 
+	button:has(.floss) .anzahl {
+		right: calc(50% - var(--tuete) / 2 - 1.125rem);
+	}
+
 	b {
 		position: relative;
 		max-width: 12rem;
@@ -174,12 +188,28 @@
 		min-width: 7.5rem;
 	}
 
-	.ring {
+	.ring,
+	.floss {
 		position: absolute;
 		bottom: -10%;
 		left: 50%;
 		width: 130%;
 		translate: -50%;
+	}
+
+	.stamm {
+		stroke: #b9743a;
+		stroke-width: 14;
+		stroke-linecap: round;
+	}
+
+	.hinten {
+		stroke: #8f5426;
+	}
+
+	.seil {
+		stroke: #fff6ea;
+		stroke-width: 5;
 	}
 
 	.welle {

@@ -33,6 +33,7 @@ import {
 	bildVorbereiten,
 	bohne,
 	karte,
+	kartenstand,
 	loeschen,
 	speichern,
 	suchen,
@@ -477,6 +478,42 @@ test('auf der Weltkarte hat jede Herkunft einen Ort, und Bohnen ohne Herkunft si
 		'Offene ohne Herkunft',
 		'Ohne Herkunft im Schrank'
 	]);
+});
+
+test('eine Großregion ist kein Platz im Album, sondern ein Floß auf der Weltkarte', () => {
+	const kaufen = (name: string, herkunft: string[]) =>
+		neueBohne({ ...NORDLICHT, name, herkunft }, { jetzt: spaeter() });
+	const brasilien = kaufen('Brasilien', ['BR']);
+	const vorher = { album: album(), stand: kartenstand(brasilien.bohneId), karte: weltkarte() };
+	expect(vorher.karte.floesse).toEqual([]);
+
+	const offene = kaufen('Offene', ['afrika', 'mittelamerika']);
+	packungOeffnen({ packungId: offene.packungId, jetzt: spaeter() });
+	const weitere = kaufen('Weitere', ['afrika']);
+
+	expect(album()).toEqual(vorher.album);
+	for (const { bohneId } of [offene, weitere]) {
+		expect(kartenstand(bohneId)).toEqual({
+			bohne: karte(bohneId),
+			laender: [],
+			gesammelte: vorher.stand.gesammelte,
+			plaetze: vorher.stand.plaetze
+		});
+	}
+	expect(weltkarte()).toMatchObject({ orte: vorher.karte.orte, treibgut: [] });
+	const floss = { erdteil: null, flaeche: null, stelle: { x: expect.any(Number) } };
+	expect(weltkarte().floesse).toMatchObject([
+		{ land: 'mittelamerika', ...floss, bohnen: [{ name: 'Offene' }] },
+		{ land: 'afrika', ...floss, bohnen: [{ name: 'Offene' }, { name: 'Weitere' }] }
+	]);
+
+	const { bohneId: id } = weitere;
+	neueBohne({ ...NORDLICHT, name: 'Weitere', herkunft: ['afrika', 'CU'] }, { id });
+	expect(kartenstand(id)).toMatchObject({
+		laender: [{ land: 'CU' }],
+		gesammelte: ['BR', 'CU'],
+		plaetze: 27
+	});
 });
 
 async function bereit(datei: Uint8Array) {

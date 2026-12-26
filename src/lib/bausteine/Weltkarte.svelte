@@ -1,8 +1,10 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import type { landmomenteErzeugen } from '#lib/albummomente.svelte.ts';
 	import type { Figur } from '#lib/figuren.ts';
-	import { TREIBGUT, verwandte, type Kartenflug } from '#lib/kartenflug.svelte.ts';
+	import { hatFlaeche, verwandte, type Kartenflug } from '#lib/kartenflug.svelte.ts';
+	import { grossregionVon, istGrossregion } from '#lib/laender.ts';
 	import type { Ort } from '#lib/server/bohnenkatalog/index.ts';
 	import { beetAnlegen } from '#lib/straeucher.ts';
 	import Kartenleben from './Kartenleben.svelte';
@@ -25,6 +27,9 @@
 
 	const TAKT = 3000;
 	const MELDUNG = 1600;
+	const GLUEHZEIT = 0.7;
+	const GLUEHFOLGE = 0.22;
+	const LAENGSTES_AUFLEUCHTEN = 2.4;
 	const WOGEN =
 		'M70 250q5-5 10 0t10 0 10 0M130 320q5-5 10 0t10 0 10 0M430 175q5-5 10 0t10 0 10 0M400 280q5-5 10 0t10 0 10 0M470 380q5-5 10 0t10 0 10 0M660 330q5-5 10 0t10 0 10 0M700 300q5-5 10 0t10 0 10 0M900 200q5-5 10 0t10 0 10 0M930 340q5-5 10 0t10 0 10 0M60 120q5-5 10 0t10 0 10 0M210 380q5-5 10 0t10 0 10 0';
 
@@ -36,10 +41,13 @@
 	const gesammelte = $derived(vonWestNachOst.filter(({ bohnen }) => bohnen.length > 0));
 	const fehlende = $derived(vonWestNachOst.filter(({ bohnen }) => bohnen.length === 0));
 	const gelbe = $derived(
-		gesammelte.filter(({ land }) => land !== TREIBGUT && momente.von(land) !== 'wartet')
+		gesammelte.filter((ort) => hatFlaeche(ort) && momente.von(ort.land) !== 'wartet')
 	);
 	const wartende = $derived(
 		gesammelte.filter(({ land }) => ['wartet', 'laeuft'].includes(momente.von(land) ?? ''))
+	);
+	const gestecknadelte = $derived(
+		gesammelte.filter((ort) => !wartende.includes(ort) && !istGrossregion(ort.land))
 	);
 	const offener = $derived(orte.find(({ land }) => land === flug.offen));
 	const partner = $derived(offener ? verwandte(offener) : []);
@@ -50,9 +58,13 @@
 				: []
 		)
 	);
+	const offenesFloss = $derived(offener && istGrossregion(offener.land) ? offener.land : undefined);
+	const kaffeelaenderDesFlosses = $derived(
+		vonWestNachOst.filter(({ land }) => offenesFloss && grossregionVon(land) === offenesFloss)
+	);
 	const beet = $derived.by(() => {
 		const { blick, rahmen } = flug;
-		if (!offener || offener.land === TREIBGUT || !blick || !rahmen || flug.hebtAb) return;
+		if (!offener || !hatFlaeche(offener) || !blick || !rahmen || flug.hebtAb) return;
 		const andere = gesammelte.filter((ort) => ort !== offener);
 		return beetAnlegen({
 			ort: offener,
@@ -85,6 +97,10 @@
 		gemeldete = auswahl[Math.floor(Math.random() * auswahl.length)]?.land;
 		zuletztGemeldete = gemeldete;
 		setTimeout(() => (gemeldete = undefined), MELDUNG);
+	}
+
+	function gluehfolge(anzahl: number): number {
+		return Math.min(GLUEHFOLGE, (LAENGSTES_AUFLEUCHTEN - GLUEHZEIT) / (anzahl - 1));
 	}
 
 	function verbinden(von: Ort, nach: Ort): string {
@@ -186,11 +202,28 @@
 					{/each}
 				</g>
 				<g class="auflage" aria-hidden="true">
-					{#if offener && offener.land !== TREIBGUT}
+					{#if offenesFloss}
+						{#key offenesFloss}
+							{const beimOeffnen = untrack(() => kaffeelaenderDesFlosses)}
+							{const leuchtende = $derived(
+								prefersReducedMotion.current ? kaffeelaenderDesFlosses : beimOeffnen
+							)}
+							{#each leuchtende as ort, i (ort.land)}
+								<g
+									class="schein"
+									style:--gluehzeit="{GLUEHZEIT}s"
+									style:--gluehbeginn="{i * gluehfolge(beimOeffnen.length)}s"
+								>
+									{@render flaeche(ort)}
+								</g>
+							{/each}
+						{/key}
+					{/if}
+					{#if offener && hatFlaeche(offener)}
 						<g class="offen">{@render flaeche(offener)}</g>
 					{/if}
 					{#each faeden as { land, faden } (land)}<path class="faden" d={faden} />{/each}
-					{#each gesammelte.filter((ort) => !wartende.includes(ort)) as ort (ort.land)}
+					{#each gestecknadelte as ort (ort.land)}
 						<path class="strich" d={strichZu(ort)} marker-start="url(#{uid}-stecknadel)" />
 					{/each}
 				</g>
@@ -340,6 +373,12 @@
 		stroke-width: calc(5px / var(--k));
 	}
 
+	.schein {
+		fill: color-mix(in srgb, var(--milch), transparent 50%);
+		stroke: var(--milch);
+		stroke-width: calc(4px / var(--k));
+	}
+
 	.faden {
 		stroke: light-dark(var(--kaffee), var(--kurve));
 		stroke-width: calc(6px / var(--k));
@@ -394,11 +433,26 @@
 		.laeuft {
 			animation: vergehen 0.26s var(--aufschlag) backwards;
 		}
+
+		.schein {
+			opacity: 0;
+			animation: aufleuchten var(--gluehzeit) var(--gluehbeginn) ease-in-out;
+		}
+
+		:is(.fliegt, .buehne) .schein {
+			animation-play-state: paused;
+		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {
 		.laeuft {
 			animation: vergehen 0.4s;
+		}
+	}
+
+	@keyframes aufleuchten {
+		45% {
+			opacity: 1;
 		}
 	}
 

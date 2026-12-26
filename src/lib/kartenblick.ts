@@ -8,7 +8,13 @@ export type Ziel =
 	| { art: 'welt'; mitte: Punkt }
 	| { art: 'erdteil'; orte: Ort[] }
 	| { art: 'ort'; ort: Ort; istMischung: boolean };
-export type Tuete = { breite: number; hoehe: number; stelle: Punkt; istFest: boolean };
+export type Tuete = {
+	breite: number;
+	hoehe: number;
+	stelle: Punkt;
+	istFest: boolean;
+	hatVorrang: boolean;
+};
 
 const SCHMAL = 700;
 const WELT = { breite: 790, hoehe: 300, mitte: { x: 515, y: 240 } };
@@ -90,10 +96,10 @@ export type Halt = 'oben' | 'sichtbare' | 'alle';
 
 export function entzerren(tueten: Tuete[], rahmen: Kasten, halt: Halt): Punkt[] {
 	const plaetze = new Map<Tuete, { platz: Punkt; belegt: Kasten }>();
-	const grenzenVon = ({ istFest, stelle: { x, y } }: Tuete) => {
+	const grenzenVon = ({ istFest, hatVorrang, stelle: { x, y } }: Tuete) => {
 		const istImRahmen = liegtIn({ links: x, oben: y, rechts: x, unten: y }, rahmen);
 		if (istFest || halt === 'alle') return rahmen;
-		if (!istImRahmen) return UEBERALL;
+		if (hatVorrang || !istImRahmen) return UEBERALL;
 		return halt === 'oben' ? { ...UEBERALL, oben: rahmen.oben } : rahmen;
 	};
 	const belegen = (tuete: Tuete, platz: Punkt) =>
@@ -109,7 +115,7 @@ export function entzerren(tueten: Tuete[], rahmen: Kasten, halt: Halt): Punkt[] 
 	}
 
 	const last = (tuete: Tuete, platz: Punkt) => abstand(tuete.stelle, platz) ** 2;
-	const bewegliche = tueten.filter(({ istFest }) => !istFest);
+	const bewegliche = tueten.filter(({ istFest, hatVorrang }) => !istFest && !hatVorrang);
 	for (let runde = 0; runde < TAUSCHRUNDEN; runde++) {
 		for (const a of bewegliche) {
 			for (const b of bewegliche) {
@@ -141,8 +147,8 @@ export function entzerren(tueten: Tuete[], rahmen: Kasten, halt: Halt): Punkt[] 
 	return tueten.map((tuete) => plaetze.get(tuete)?.platz ?? tuete.stelle);
 }
 
-function gedraenge({ stelle, istFest }: Tuete, tueten: Tuete[]): number {
-	if (istFest) return Infinity;
+function gedraenge({ stelle, istFest, hatVorrang }: Tuete, tueten: Tuete[]): number {
+	if (istFest || hatVorrang) return Infinity;
 	return tueten.reduce((summe, andere) => summe + 1 / (NAH + abstand(stelle, andere.stelle)), 0);
 }
 

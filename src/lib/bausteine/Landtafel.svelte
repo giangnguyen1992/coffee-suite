@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { on } from 'svelte/events';
+	import { herkunftsanker } from '#lib/herkunftsanker.ts';
 	import { tafelbreite } from '#lib/kartenblick.ts';
 	import { TREIBGUT } from '#lib/kartenflug.svelte.ts';
-	import { landname } from '#lib/laender.ts';
+	import { istGrossregion, landname } from '#lib/laender.ts';
 	import type { Ort } from '#lib/server/bohnenkatalog/index.ts';
 	import Bohnenkarte from './Bohnenkarte.svelte';
 	import Knopf from './Knopf.svelte';
@@ -10,7 +11,7 @@
 	type Props = {
 		ort: Ort;
 		titelId?: string;
-		onspringen: (land: string) => void;
+		onspringen: (herkunft: string) => void;
 		onschliessen: () => void;
 	};
 
@@ -21,6 +22,7 @@
 
 	const land = $derived(ort.land);
 	const istTreibgut = $derived(land === TREIBGUT);
+	const irgendwo = $derived(land === 'asien-pazifik' ? 'Asien oder dem Pazifik' : landname(land));
 
 	$effect(titelFokussieren);
 
@@ -33,11 +35,13 @@
 		ueberschrift.focus({ preventScroll: true });
 	}
 
-	function laenderlinksAbfangen(tafel: HTMLElement) {
+	function herkunftslinksAbfangen(tafel: HTMLElement) {
 		return on(tafel, 'click', (ereignis) => {
 			const { target, metaKey, ctrlKey, shiftKey } = ereignis;
 			const link = target instanceof Element ? target.closest('a') : null;
-			const [, ziel] = /^#land-(\w+)$/.exec(link?.hash ?? '') ?? [];
+			const ziel = ort.bohnen
+				.flatMap(({ herkunft }) => herkunft)
+				.find((herkunft) => herkunftsanker(herkunft) === link?.hash);
 			if (!ziel || metaKey || ctrlKey || shiftKey) return;
 			ereignis.preventDefault();
 			onspringen(ziel);
@@ -48,7 +52,7 @@
 <aside
 	aria-labelledby={titelId}
 	style:--breite="{tafelbreite(ort.bohnen.length)}rem"
-	{@attach laenderlinksAbfangen}
+	{@attach herkunftslinksAbfangen}
 >
 	<header>
 		<div class="titel">
@@ -59,7 +63,13 @@
 					ueberschrift = element;
 				}}
 			>
-				{istTreibgut ? 'Treibgut' : landname(land)}
+				{#if istGrossregion(land)}
+					{#each landname(land).split(/(?=amerika$)/) as wortteil (wortteil)}
+						<span class="wortteil">{wortteil}</span>
+					{/each}
+				{:else}
+					{istTreibgut ? 'Treibgut' : landname(land)}
+				{/if}
 			</h2>
 			{#if ort.bohnen.length > 1}<p>{ort.bohnen.length} Bohnen</p>{/if}
 		</div>
@@ -67,6 +77,8 @@
 	</header>
 	{#if istTreibgut}
 		<p>Auf der Tüte steht keine Herkunft.</p>
+	{:else if istGrossregion(land)}
+		<p>Irgendwo aus {irgendwo}. Genauer verrät es die Tüte nicht.</p>
 	{:else if ort.bohnen.length === 0}
 		<p>Von hier war noch keine Tüte da.</p>
 	{/if}
@@ -147,6 +159,15 @@
 
 		&:focus {
 			outline: none;
+		}
+	}
+
+	.wortteil {
+		hyphens: manual;
+
+		& + &::before {
+			content: '\ad';
+			content: '\ad' / '';
 		}
 	}
 

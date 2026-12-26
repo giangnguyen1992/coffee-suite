@@ -3,6 +3,7 @@
 	import { on } from 'svelte/events';
 	import { tagAlsDatum, zeitpunktAlsDatum } from '#lib/datum.ts';
 	import { GETRAENKE } from '#lib/getraenke.ts';
+	import { herkunftsanker } from '#lib/herkunftsanker.ts';
 	import { landname } from '#lib/laender.ts';
 	import type { Gefundene } from '#lib/server/bohnenkatalog/index.ts';
 	import type { Kaufzeile } from '#lib/server/zeugnisstand.ts';
@@ -54,7 +55,7 @@
 						`${name}: ${GETRAENKE[getraenk]} ${mahlgrad.toLocaleString('de-DE')}`
 				)
 			},
-			{ titel: 'Herkunft', zeilen: bohne.herkunft, sindLaender: true },
+			{ titel: 'Herkunft', zeilen: bohne.herkunft, istHerkunft: true },
 			{ titel: 'Region', zeilen: [bohne.region] },
 			{ titel: 'Bohnen', zeilen: [zusammensetzung(bohne)] },
 			{ titel: 'Aufbereitung', zeilen: [bohne.aufbereitung] },
@@ -178,13 +179,13 @@
 				</button>
 			</div>
 			<dl>
-				{#each angaben as { titel, zeilen, halbeBreite, sindLaender } (titel)}
+				{#each angaben as { titel, zeilen, halbeBreite, istHerkunft } (titel)}
 					<div class={{ halb: halbeBreite }}>
 						<dt>{titel}</dt>
-						{#if sindLaender}
+						{#if istHerkunft}
 							<dd class="laender">
-								{#each zeilen as land (land)}
-									<a href="/bohnen/weltkarte#land-{land}">{landname(land ?? '')}</a>
+								{#each bohne.herkunft as herkunft (herkunft)}
+									<a href="/bohnen/weltkarte{herkunftsanker(herkunft)}">{landname(herkunft)}</a>
 								{/each}
 							</dd>
 						{:else}

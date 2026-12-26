@@ -13,6 +13,7 @@ import {
 	type Punkt,
 	type Ziel
 } from './kartenblick.ts';
+import { istGrossregion } from './laender.ts';
 import type { Ort } from './server/bohnenkatalog/index.ts';
 
 export const TREIBGUT = 'treibgut';
@@ -81,7 +82,10 @@ export function kartenflugErzeugen(orte: () => Ort[], anfang: string) {
 		const lagen = new Map<string, Punkt & { breite: number; hoehe: number; mal: number }>();
 		if (!mass || !blick || !rahmen) return lagen;
 		const fuss = FUSS * mass.rem;
-		const gemessene = orte().flatMap(({ land, stelle, kasten, bohnen }) => {
+		const schwimmendesHatVorrang =
+			ziel.art === 'welt' && orte().some(({ land }) => istGrossregion(land));
+		const gemessene = orte().flatMap((ort) => {
+			const { land, stelle, kasten, bohnen } = ort;
 			const groesse = groessen.get(land);
 			if (!groesse || bohnen.length === 0) return [];
 			const mal = land === offen ? VERGROESSERT : 1;
@@ -90,7 +94,8 @@ export function kartenflugErzeugen(orte: () => Ort[], anfang: string) {
 			const auf = { x: stelle.x * blick.k + blick.x, y: y + blick.y };
 			const { breite, hoehe } = groesse;
 			const tuete = { breite: breite * mal, hoehe: hoehe * mal, stelle: auf };
-			return [{ land, mal, ...tuete, istFest: land === offen }];
+			const hatVorrang = schwimmendesHatVorrang && !hatFlaeche(ort);
+			return [{ land, mal, ...tuete, istFest: land === offen, hatVorrang }];
 		});
 		const zeigtAlles = ziel.art === 'welt' && !istSchmal(mass);
 		const halt = ziel.art === 'ort' ? 'oben' : zeigtAlles ? 'alle' : 'sichtbare';
@@ -334,6 +339,10 @@ export function nachDemBild(tun: (vergangen: number) => void, warten = 0): () =>
 		cancelAnimationFrame(bild);
 		clearTimeout(wecker);
 	};
+}
+
+export function hatFlaeche({ land }: Ort): boolean {
+	return land !== TREIBGUT && !istGrossregion(land);
 }
 
 export function verwandte({ land, bohnen }: Ort): string[] {

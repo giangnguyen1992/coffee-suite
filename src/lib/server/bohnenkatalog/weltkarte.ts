@@ -1,3 +1,4 @@
+import { GROSSREGIONEN, type Grossregion } from '#lib/laender.ts';
 import { kaffeelaender, offeneZuerst } from './album';
 import gezeichnete from './weltkarte.json';
 
@@ -5,6 +6,25 @@ type Gezeichnet = {
 	flaeche: string | null;
 	stelle: { x: number; y: number };
 	kasten: { links: number; oben: number; rechts: number; unten: number };
+};
+
+const FLOSSLAGEN: Record<Grossregion, Pick<Gezeichnet, 'stelle' | 'kasten'>> = {
+	mittelamerika: {
+		stelle: { x: 164, y: 236 },
+		kasten: { links: 130, oben: 154, rechts: 262, unten: 240 }
+	},
+	suedamerika: {
+		stelle: { x: 200, y: 296 },
+		kasten: { links: 165, oben: 218, rechts: 375, unten: 430 }
+	},
+	afrika: {
+		stelle: { x: 436, y: 148 },
+		kasten: { links: 402, oben: 100, rechts: 612, unten: 372 }
+	},
+	'asien-pazifik': {
+		stelle: { x: 850, y: 212 },
+		kasten: { links: 586, oben: 88, rechts: 903, unten: 295 }
+	}
 };
 
 const laender: Partial<Record<string, Gezeichnet>> = gezeichnete.laender;
@@ -17,7 +37,14 @@ export function weltkarte() {
 	const alle = offeneZuerst();
 	return {
 		orte: kaffeelaender(alle).map((kaffeeland) => ({ ...kaffeeland, ...ortVon(kaffeeland.land) })),
-		treibgut: alle.filter(({ herkunft }) => herkunft.length === 0)
+		treibgut: alle.filter(({ herkunft }) => herkunft.length === 0),
+		floesse: GROSSREGIONEN.map(({ grossregion }) => ({
+			land: grossregion,
+			erdteil: null,
+			flaeche: null,
+			bohnen: alle.filter(({ herkunft }) => herkunft.includes(grossregion)),
+			...FLOSSLAGEN[grossregion]
+		})).filter(({ bohnen }) => bohnen.length > 0)
 	};
 }
 

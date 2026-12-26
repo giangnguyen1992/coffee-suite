@@ -10,6 +10,7 @@
 	import Zaehler from '#lib/bausteine/Zaehler.svelte';
 	import { weltkarte } from '#lib/bohnenkatalog.remote.ts';
 	import { frischHalten } from '#lib/frischerStand.svelte.ts';
+	import { herkunftsanker } from '#lib/herkunftsanker.ts';
 	import { kartenflugErzeugen, nachDemBild, TREIBGUT } from '#lib/kartenflug.svelte.ts';
 	import { ERDTEILE, landname } from '#lib/laender.ts';
 	import { beiRueckkehr } from '#lib/rueckkehr.svelte.ts';
@@ -36,13 +37,14 @@
 	let wartenBeenden: (() => void) | undefined;
 
 	const istGesammelt = ({ bohnen }: Ort) => bohnen.length > 0;
+	const istOffen = ({ bohnen }: Ort) => bohnen[0]?.zustand === 'offen';
 
 	const laender = $derived(frisch.stand.orte);
 	const orte = $derived.by((): Ort[] => {
-		const { treibgut } = frisch.stand;
-		if (treibgut.length === 0) return laender;
+		const { treibgut, floesse } = frisch.stand;
+		if (treibgut.length === 0) return [...laender, ...floesse];
 		const treibend = { land: TREIBGUT, erdteil: null, flaeche: null, bohnen: treibgut };
-		return [...laender, { ...treibend, ...TREIBSTELLE }];
+		return [...laender, ...floesse, { ...treibend, ...TREIBSTELLE }];
 	});
 	const gesammelt = $derived(laender.filter(istGesammelt).length);
 	const erdteile = $derived(
@@ -51,11 +53,15 @@
 			gesammelt: laender.filter((ort) => ort.erdteil === erdteil && istGesammelt(ort)).length
 		}))
 	);
-	const anfang = untrack(
-		() =>
-			laender.find(({ bohnen }) => bohnen[0]?.zustand === 'offen') ??
+	const anfang = untrack(() => {
+		const { floesse } = frisch.stand;
+		return (
+			laender.find(istOffen) ??
+			floesse.find(istOffen) ??
+			(gesammelt === 0 ? floesse[0] : undefined) ??
 			laender.find(({ land }) => land === 'ET')
-	);
+		);
+	});
 
 	const flug = kartenflugErzeugen(() => orte, anfang?.land ?? 'ET');
 	const offener = $derived(orte.find(({ land }) => land === flug.offen));
@@ -129,7 +135,7 @@
 	}
 
 	function ankerVon(land: string): string {
-		return land === TREIBGUT ? '#treibgut' : `#land-${land}`;
+		return land === TREIBGUT ? '#treibgut' : herkunftsanker(land);
 	}
 
 	function adresseAngleichen() {
