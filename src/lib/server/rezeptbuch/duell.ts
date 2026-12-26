@@ -16,10 +16,11 @@ import {
 	type Folge,
 	type Vergleichsstand
 } from './duellregel';
+import { fristbeginn } from './fristen';
 import { grundwertBeimEinmahlen, mitAbstand } from './grundwert';
 import { offenePackung, packungLesen } from './packung';
 import { besteRezeptversion, rezeptversionLesen, type Rezeptwahl } from './rezeptversion';
-import { eintraegeLesen, GUELTIG, UEBERHOLT } from './shot';
+import { GUELTIG, juengsteLesen, OHNE_GRENZE, UEBERHOLT } from './shot';
 import { istMitgerueckt } from './shotAuswerten';
 import { juengsterVergleichbarer } from './verlauf';
 import { ruhenderSieg, ruhendeVerfallenLassen } from './wechsel';
@@ -104,9 +105,17 @@ export function duelle({ kuerzel, bohneId, getraenk }: Rezeptwahl, jetzt: Date):
 }
 
 export function offeneDuelle(jetzt: Date): Duell[] {
-	return duelleLesen('urteil IS NULL', jetzt)
-		.filter(({ zustand }) => zustand === 'offen')
-		.reverse();
+	return offeneLesen('TRUE', jetzt).reverse();
+}
+
+function offeneLesen(bedingung: string, jetzt: Date, ...werte: number[]): Duell[] {
+	const beginn = fristbeginn(jetzt).toISOString();
+	return duelleLesen(
+		`${bedingung} AND urteil IS NULL AND shot.zeitpunkt >= ?`,
+		jetzt,
+		...werte,
+		beginn
+	).filter(({ zustand }) => zustand === 'offen');
 }
 
 export function alsNaechstesTrinken(
@@ -125,10 +134,10 @@ export function alsNaechstesTrinken(
 }
 
 function nochmalTrinken(beste: { id: number; rezeptId: number }, jetzt: Date): number | null {
-	const alle = duelleMitMarken('rezept.id = ?', jetzt, beste.rezeptId);
-	if (alle.some(({ zustand }) => zustand === 'offen')) return null;
+	if (offeneLesen('rezept.id = ?', jetzt, beste.rezeptId).length > 0) return null;
 
-	const [letzter] = eintraegeLesen(
+	const [letzter] = juengsteLesen(
+		1,
 		'rezept.id = ? AND shot.kein_shot = 0 AND shot.nur_verlauf = 0',
 		beste.rezeptId
 	);
@@ -139,7 +148,7 @@ function nochmalTrinken(beste: { id: number; rezeptId: number }, jetzt: Date): n
 		return beste.id;
 	}
 
-	const [juengstes] = alle;
+	const [juengstes] = juengsteMitMarken(1, 'rezept.id = ?', jetzt, beste.rezeptId);
 	if (juengstes && juengstes.rezeptversionId !== beste.id) {
 		const { shotGueltig, zustand, folge, rezeptversionId } = juengstes;
 		const ohneUrteil = zustand === 'auffaellig' || zustand === 'verfallen' || folge === 'nochmal';
@@ -149,16 +158,13 @@ function nochmalTrinken(beste: { id: number; rezeptId: number }, jetzt: Date): n
 }
 
 export function juengstesDuell(rezeptId: number, jetzt: Date): Duell | null {
-	return duelleLesen(`rezept.id = ? AND ${GUELTIG}`, jetzt, rezeptId)[0] ?? null;
+	return juengsteMitMarken(1, `rezept.id = ? AND ${GUELTIG}`, jetzt, rezeptId)[0] ?? null;
 }
 
 export function offenesDuell(rezeptId: number, seit: Date | null, jetzt: Date): Duell | null {
 	return (
-		duelleLesen('rezept.id = ? AND urteil IS NULL', jetzt, rezeptId).find(
-			(eines) =>
-				eines.zustand === 'offen' &&
-				kannEtwasAendern(eines) &&
-				!(seit !== null && seit > eines.zeitpunkt)
+		offeneLesen('rezept.id = ?', jetzt, rezeptId).find(
+			(eines) => kannEtwasAendern(eines) && !(seit !== null && seit > eines.zeitpunkt)
 		) ?? null
 	);
 }
@@ -232,14 +238,15 @@ function urteilSpeichern({
 	);
 }
 
-function duelleLesen(...auswahl: Parameters<typeof duelleMitMarken>): Duell[] {
-	return duelleMitMarken(...auswahl).map((gelesenes) => {
+function duelleLesen(bedingung: string, jetzt: Date, ...werte: (string | number)[]): Duell[] {
+	return juengsteMitMarken(OHNE_GRENZE, bedingung, jetzt, ...werte).map((gelesenes) => {
 		const { shotGueltig: _, ...angaben } = gelesenes;
 		return angaben;
 	});
 }
 
-function duelleMitMarken(
+function juengsteMitMarken(
+	hoechstens: number,
 	bedingung: string,
 	jetzt: Date,
 	...werte: (string | number)[]
@@ -256,9 +263,9 @@ function duelleMitMarken(
 			JOIN rezeptversion ON rezeptversion.id = shot.rezeptversion_id
 			JOIN rezept ON rezept.id = rezept_id
 			JOIN person ON person.id = person_id
-			WHERE ${bedingung} ORDER BY shot.zeitpunkt DESC, shot.rowid DESC`
+			WHERE ${bedingung} ORDER BY shot.zeitpunkt DESC, shot.rowid DESC LIMIT ?`
 		)
-		.all(...werte);
+		.all(...werte, hoechstens);
 	return gespeicherte.parse(zeilen).map(({ ueberholt, ...gelesenes }) => ({
 		...gelesenes,
 		zustand: duellzustandUm(jetzt, { ...gelesenes, ueberholt })
