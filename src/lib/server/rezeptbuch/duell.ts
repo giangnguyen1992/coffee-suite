@@ -20,7 +20,7 @@ import { fristbeginn } from './fristen';
 import { grundwertBeimEinmahlen, mitAbstand } from './grundwert';
 import { offenePackung, packungLesen } from './packung';
 import { besteRezeptversion, rezeptversionLesen, type Rezeptwahl } from './rezeptversion';
-import { GUELTIG, juengsteLesen, OHNE_GRENZE, UEBERHOLT } from './shot';
+import { gibtShot, GUELTIG, juengsteLesen, OHNE_GRENZE, UEBERHOLT } from './shot';
 import { istMitgerueckt } from './shotAuswerten';
 import { juengsterVergleichbarer } from './verlauf';
 import { ruhenderSieg, ruhendeVerfallenLassen } from './wechsel';
@@ -102,6 +102,10 @@ export function duelle({ kuerzel, bohneId, getraenk }: Rezeptwahl, jetzt: Date):
 		bohneId,
 		getraenkSchema.parse(getraenk)
 	);
+}
+
+export function gezeigterVergleich({ vergleichsShotId }: Duell): string | null {
+	return gibtShot('id = ? AND kein_shot = 0', vergleichsShotId) ? vergleichsShotId : null;
 }
 
 export function offeneDuelle(jetzt: Date): Duell[] {

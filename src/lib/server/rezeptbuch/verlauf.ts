@@ -7,15 +7,23 @@ import {
 	juengsteLesen,
 	kurveSchema,
 	OHNE_GRENZE,
+	SHOTS_MIT_REZEPT,
 	shotVerlangen,
 	type GespeicherterShot
 } from './shot';
-import { jsonAusText } from './werte';
+import { jsonAusText, zeitpunktAusText, type Getraenk } from './werte';
 import type { Auffaellig } from './zeitregel';
 
 export type Eintrag = GespeicherterShot & { auffaellig: Auffaellig | null };
-export type Verlaufsfilter = { kuerzel?: string; bohneId?: number };
+export type Verlaufsfilter = {
+	kuerzel?: string;
+	bohneId?: number;
+	getraenk?: Getraenk;
+	seit?: Date;
+};
 export type Shot = Eintrag & { kurve: z.infer<typeof kurveSchema> | null };
+
+const aeltere = z.object({ anzahl: z.number(), juengster: zeitpunktAusText.nullable() });
 
 export function shot(id: string): Shot | null {
 	return mitKurve(eintraegeLesen('shot.id = ?', id)[0]);
@@ -36,6 +44,22 @@ export function herausgenommene(filter: Verlaufsfilter = {}): Eintrag[] {
 	return gefilterte(filter, 'shot.kein_shot = 1');
 }
 
+export function aeltereShots({
+	seit,
+	...filter
+}: Verlaufsfilter & { seit: Date }): { anzahl: number; juengster: Date } | null {
+	const { bedingung, werte } = bedingungAus(filter, 'shot.kein_shot = 0 AND zeitpunkt < ?');
+	const { anzahl, juengster } = aeltere.parse(
+		datenbank()
+			.prepare(
+				`SELECT count(*) AS anzahl, max(zeitpunkt) AS juengster ${SHOTS_MIT_REZEPT}
+				WHERE ${bedingung}`
+			)
+			.get(seit.toISOString(), ...werte)
+	);
+	return juengster && { anzahl, juengster };
+}
+
 export function juengsterVergleichbarer(besteRezeptversionId: number): GespeicherterShot | null {
 	const ids = z.array(z.string()).parse(
 		datenbank()
@@ -50,22 +74,25 @@ export function juengsterVergleichbarer(besteRezeptversionId: number): Gespeiche
 	return juengster === undefined ? null : shotVerlangen(juengster);
 }
 
-function gefilterte(
-	{ kuerzel, bohneId }: Verlaufsfilter,
-	bedingung: string,
-	hoechstens = OHNE_GRENZE
-): Eintrag[] {
-	const bedingungen = [bedingung];
-	const werte: (string | number)[] = [];
-	if (kuerzel !== undefined) {
-		bedingungen.push('kuerzel = ?');
-		werte.push(kuerzel);
-	}
-	if (bohneId !== undefined) {
-		bedingungen.push('bohne_id = ?');
-		werte.push(bohneId);
-	}
-	return juengsteLesen(hoechstens, bedingungen.join(' AND '), ...werte).map(mitAuffaellig);
+function gefilterte(filter: Verlaufsfilter, auswahl: string, hoechstens = OHNE_GRENZE): Eintrag[] {
+	const { bedingung, werte } = bedingungAus(filter, auswahl);
+	return juengsteLesen(hoechstens, bedingung, ...werte).map(mitAuffaellig);
+}
+
+function bedingungAus({ kuerzel, bohneId, getraenk, seit }: Verlaufsfilter, auswahl: string) {
+	const filter = [
+		['kuerzel = ?', kuerzel],
+		['bohne_id = ?', bohneId],
+		['getraenk = ?', getraenk],
+		['zeitpunkt >= ?', seit?.toISOString()]
+	] as const;
+	const genannte = filter.flatMap(([bedingung, wert]) =>
+		wert === undefined ? [] : [{ bedingung, wert }]
+	);
+	return {
+		bedingung: [auswahl, ...genannte.map(({ bedingung }) => bedingung)].join(' AND '),
+		werte: genannte.map(({ wert }) => wert)
+	};
 }
 
 export function mitAuffaellig(gespeicherter: GespeicherterShot): Eintrag {

@@ -21,6 +21,11 @@ export function ohneMarke(shotSpalte: string): string {
 	return `NOT EXISTS (SELECT 1 FROM shot WHERE shot.id = ${shotSpalte} AND NOT (${GUELTIG}))`;
 }
 
+export const SHOTS_MIT_REZEPT = `FROM shot
+	JOIN rezeptversion ON rezeptversion.id = shot.rezeptversion_id
+	JOIN rezept ON rezept.id = rezept_id
+	JOIN person ON person.id = person_id`;
+
 export const OHNE_GRENZE = -1;
 
 const messwert = z.number().positive().nullable();
@@ -95,10 +100,7 @@ export function juengsteLesen(
 					sekunden_display AS sekundenDisplay, werte_von AS werteVon, quelle, staerke, geschmack,
 					verunglueckt, kein_shot AS keinShot, nur_verlauf AS nurVerlauf,
 					kuerzel, bohne_id AS bohneId, getraenk
-				FROM shot
-				JOIN rezeptversion ON rezeptversion.id = shot.rezeptversion_id
-				JOIN rezept ON rezept.id = rezept_id
-				JOIN person ON person.id = person_id
+				${SHOTS_MIT_REZEPT}
 				WHERE ${bedingung} ORDER BY zeitpunkt DESC, shot.rowid DESC
 				LIMIT ?`
 			)

@@ -9,6 +9,7 @@ export {
 	duell,
 	duelle,
 	duellurteilSchema,
+	gezeigterVergleich,
 	kannEtwasAendern,
 	urteilen,
 	type Duell,
@@ -23,9 +24,9 @@ export {
 } from './mahlgrad';
 export { mahlgradverlauf, type Mahlgradverlauf, type Packungsverlauf } from './mahlgradverlauf';
 export { naechsteVersion } from './naechsteVersion';
-export { packungLeer, packungOeffnen, packungSpeichern } from './packung';
+export { packungenVon, packungLeer, packungOeffnen, packungSpeichern } from './packung';
 export { hatShots, packungenLoeschen } from './packungenLoeschen';
-export { figurSchema, figurWaehlen } from './person';
+export { figurSchema, figurWaehlen, personenLesen } from './person';
 export { rezept } from './rezept';
 export { rezeptversion, rezeptversionen } from './rezeptversion';
 export { bleibtAussenVor } from './auffaellig';
@@ -58,8 +59,10 @@ export {
 export type { Tipp } from './tippfindung';
 export { korrekturSchema, type Korrektur } from './korrektur';
 export { shotAendern, type Shotaenderung } from './marken';
+export { startwerte } from './startwerte';
 export { zaehlenLassen } from './zaehlenLassen';
 export {
+	aeltereShots,
 	herausgenommene,
 	shot,
 	shotZuBestellung,
