@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { command, query } from '$app/server';
 import { mitNachfragen, vorgemerkt } from '#lib/server/nachfrage.ts';
 import { getraenkSchema, shotAendern } from '#lib/server/rezeptbuch/index.ts';
+import { aufIstAktivEintragen } from '#lib/server/rezeptstand.ts';
 import * as theke from '#lib/server/theke/index.ts';
 import { istErlaubterWert } from './shotwerte.ts';
 
@@ -71,7 +72,7 @@ const mahlgrad = z.number().refine((zahl) => istErlaubterWert('mahlgrad', zahl))
 export const mahlgradEintragen = command(
 	z.object({ gesehen, mahlgrad }),
 	(eingabe): theke.Eintragergebnis => {
-		const antwort = theke.mahlgradEintragen({ ...eingabe, jetzt: new Date() });
+		const antwort = aufIstAktivEintragen(eingabe, new Date());
 		const { stand: frischer, ...ergebnis } = antwort;
 		stand().set(mitLesezeit(frischer));
 		return ergebnis;

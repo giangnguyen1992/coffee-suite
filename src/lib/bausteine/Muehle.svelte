@@ -17,6 +17,7 @@
 		Rueckergebnis
 	} from '#lib/server/theke/index.ts';
 	import { notzettel } from '#lib/notzettel.svelte.ts';
+	import { mahlgradwirkung } from '#lib/rezeptsaetze.ts';
 	import { mahlgradEintragen, mahlgradZurueck, passtSo } from '#lib/theke.remote.ts';
 	import Knopf from './Knopf.svelte';
 	import Mahlgradfrage from './Mahlgradfrage.svelte';
@@ -78,15 +79,8 @@
 		frage = {
 			gesehen,
 			vorher: wert === null ? '' : format(wert),
-			wirkung: wirkungVon(gesehen)
+			wirkung: mahlgradwirkung(gesehen, dran)
 		};
-	}
-
-	function wirkungVon({ aenderungId, vorschlagId, eingemahlen }: Gesehen): string | undefined {
-		if (aenderungId === null) return;
-		return !eingemahlen || vorschlagId !== null
-			? `Alle Rezepte mit ${dran.bohne} rücken mit.`
-			: `Das gilt nur für deinen ${GETRAENKE[dran.getraenk]}.`;
 	}
 
 	async function frageSchliessen() {

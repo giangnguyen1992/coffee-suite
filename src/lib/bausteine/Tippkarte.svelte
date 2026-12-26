@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Antwortweg } from '#lib/nachfrageweg.svelte.ts';
 	import type { Karte, Reglernachfrage } from '#lib/server/nachfrage.ts';
-	import { mengensatz, naechstessatz, stehtsatz, tippsatz, unterschied } from '#lib/tippsaetze.ts';
+	import { mengensatz, naechstessatz, stehtworte, tippworte } from '#lib/tippsaetze.ts';
 	import Knopf from './Knopf.svelte';
 
 	let { nachfrage, weg }: { nachfrage: Reglernachfrage; weg: Antwortweg } = $props();
@@ -21,16 +21,10 @@
 
 	function inhaltVon(eine: Karte): { titel: string; text?: string | null } {
 		switch (eine.art) {
-			case 'tipp': {
-				const { tipp } = eine;
-				const anders = unterschied(nachfrage.beste, tipp);
-				if (tipp.von === 'claude') {
-					return { titel: `Claudes Tipp: ${anders}`, text: tipp.begruendung };
-				}
-				return { titel: `Nächstes Mal: ${anders}`, text: tippsatz(tipp.grund, nachfrage.getraenk) };
-			}
+			case 'tipp':
+				return tippworte(eine.tipp, nachfrage.beste, nachfrage.getraenk);
 			case 'steht':
-				return { titel: 'Passt, dein Rezept steht', text: stehtsatz(eine.grund) };
+				return stehtworte(eine.grund);
 			case 'regler-fehlen':
 				return {
 					titel: 'Noch kein Tipp',

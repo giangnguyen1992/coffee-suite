@@ -1,0 +1,151 @@
+import { GETRAENKE } from './getraenke.ts';
+import type { Druckverlauf, Getraenk } from './server/rezeptbuch/index.ts';
+import type {
+	Aenderungsergebnis,
+	Versionsangaben,
+	Versionsergebnis
+} from './server/rezeptstand.ts';
+import type { Muehle, Startquelle } from './server/theke/index.ts';
+import { istTippgrund, tippsatz, unterschied } from './tippsaetze.ts';
+
+type Rezeptname = { getraenk: Getraenk; bohne: string; istOffen: boolean };
+
+const zahlen = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
+
+const HERKUENFTE: Record<Exclude<Versionsangaben['herkunft'], Startquelle['art']>, string> = {
+	'von-hand': 'von Hand',
+	'von-hand-claude': 'von Hand, durch Claude',
+	tipp: 'Tipp',
+	'tipp-claude': 'Tipp von Claude',
+	'neues-ziel': 'neues Ziel nach dem Duell'
+};
+
+const ERGEBNISSE: Record<Versionsergebnis, string> = {
+	'als-naechstes': 'Kommt als Nächstes dran',
+	'duell-offen': 'Duell offen',
+	gewonnen: 'Gewonnen',
+	'gewonnen-mit-neuem-ziel': 'Gewonnen, mit neuem Ziel',
+	gleichstand: 'Gleichstand',
+	verloren: 'Verloren',
+	'ohne-urteil': 'Ohne Urteil',
+	'im-duell-gewonnen': 'Im Duell gewonnen',
+	'nie-getrunken': 'Noch nie getrunken',
+	start: 'Start',
+	'ohne-duell': 'Ohne Duell'
+};
+
+export function herkunftssatz(herkunft: Versionsangaben['herkunft']): string | undefined {
+	switch (herkunft) {
+		case 'eigenes-milchgetraenk':
+		case 'andere-person':
+		case 'startvorschlag':
+		case 'tabelle':
+			return undefined;
+		default:
+			return HERKUENFTE[herkunft];
+	}
+}
+
+export function startsatz(quelle: Startquelle): string {
+	switch (quelle.art) {
+		case 'eigenes-milchgetraenk':
+			return `Start wie dein ${GETRAENKE[quelle.getraenk]}`;
+		case 'andere-person':
+			return `Start wie bei ${quelle.name}`;
+		case 'startvorschlag':
+			return 'Start nach Claudes Vorschlag';
+		case 'tabelle':
+			return 'Startwerte nach Röstgrad';
+		default:
+			return quelle satisfies never;
+	}
+}
+
+export function ergebnissatz(ergebnis: Versionsergebnis): string {
+	return ERGEBNISSE[ergebnis];
+}
+
+export function versionstitel(version: Versionsangaben): string {
+	const { startquelle, vorgaenger, nummer } = version;
+	if (startquelle) return startsatz(startquelle);
+	if (!vorgaenger) return 'Start';
+	const anders = unterschied(vorgaenger, version) || 'Anderer Mahlgrad';
+	return vorgaenger.nummer === nummer - 1
+		? anders
+		: `${anders} gegenüber Version ${vorgaenger.nummer}`;
+}
+
+export function grundsatz(
+	{ herkunft, begruendung }: Pick<Versionsangaben, 'herkunft' | 'begruendung'>,
+	getraenk: Getraenk
+): string | null {
+	if (herkunft !== 'tipp' || begruendung === null) return begruendung;
+	return istTippgrund(begruendung) ? tippsatz(begruendung, getraenk) : null;
+}
+
+export function ohneMahlgrad({ istOffen }: Pick<Rezeptname, 'istOffen'>): string {
+	return istOffen ? 'noch keiner eingetragen' : 'keine Packung offen';
+}
+
+export function verhaeltnissatz(verhaeltnis: number): string {
+	const genau = `1:${zahlen.format(verhaeltnis)}`;
+	const amDisplay = `1:${zahlen.format(Math.round(verhaeltnis * 2) / 2)}`;
+	return genau === amDisplay ? genau : `${genau}. Am Display steht ${amDisplay}, das passt so.`;
+}
+
+export function druckverlaufssatz({ vorbruehen, stufen, abfall }: Druckverlauf): string {
+	const phase = ({ dauer, druck }: { dauer: number; druck: number }) =>
+		`${zahlen.format(dauer)} s bei ${zahlen.format(druck)} bar`;
+	const phasen = stufen.map(phase).join(', dann ');
+	return [
+		vorbruehen ? `Vorbrühen ${phase(vorbruehen)}, dann ${phasen}` : phasen,
+		abfall && `am Ende auf ${zahlen.format(abfall.druck)} bar`
+	]
+		.filter(Boolean)
+		.join(', ');
+}
+
+export function mahlgradwirkung(
+	{
+		aenderungId,
+		vorschlagId,
+		eingemahlen
+	}: Pick<Muehle, 'aenderungId' | 'vorschlagId' | 'eingemahlen'>,
+	{ getraenk, bohne }: Pick<Rezeptname, 'getraenk' | 'bohne'>
+): string | undefined {
+	if (aenderungId === null) return;
+	return !eingemahlen || vorschlagId !== null
+		? `Alle Rezepte mit ${bohne} rücken mit.`
+		: `Das gilt nur für deinen ${GETRAENKE[getraenk]}.`;
+}
+
+export function aenderungssatz(
+	{ ergebnis }: Exclude<Aenderungsergebnis, { ergebnis: 'gab-es-schon' | 'ueberholt' }>,
+	{ getraenk, bohne, istOffen }: Rezeptname
+): string {
+	const name = GETRAENKE[getraenk];
+	switch (ergebnis) {
+		case 'bereit':
+			return istOffen
+				? `Liegt beim nächsten ${name} bereit.`
+				: 'Liegt bereit, sobald wieder eine Packung offen ist.';
+		case 'jetzt-beste':
+			return 'Das ist jetzt dein bestes Rezept.';
+		case 'mitgerueckt':
+			return `Alle Rezepte mit ${bohne} sind mitgerückt.`;
+		case 'ist-beste': {
+			const danach = istOffen ? '' : ', sobald wieder eine Packung offen ist';
+			return `Das ist dein bestes Rezept. Tipp den ${name} an und dann „Doch wie bisher“${danach}.`;
+		}
+		case 'gewaehlt':
+			return istOffen
+				? `Ist jetzt die beste. Beim nächsten ${name} liegt sie auf der Maschine.`
+				: 'Ist jetzt die beste. Sie liegt auf der Maschine, sobald wieder eine Packung offen ist.';
+		case 'shot-laeuft':
+			return 'Shot läuft, danach geht es.';
+		case 'ausserhalb-der-grenzen':
+			return 'Die Maschine nimmt dieses Rezept nicht an.';
+		default:
+			return ergebnis satisfies never;
+	}
+}

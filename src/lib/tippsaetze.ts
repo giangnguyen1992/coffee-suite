@@ -5,7 +5,7 @@ import type {
 	Stehtgrund,
 	Tippgrund
 } from './server/nachfrage.ts';
-import type { Eintrag, Getraenk } from './server/rezeptbuch/index.ts';
+import type { Eintrag, Getraenk, Tipp } from './server/rezeptbuch/index.ts';
 
 export type Vergleichswerte = Omit<Rezeptwerte, 'mahlgrad'> & { mahlgrad?: number | null };
 
@@ -60,8 +60,16 @@ export function tippsatz(grund: Tippgrund, getraenk: Getraenk): string {
 	return typeof satz === 'string' ? satz : satz[istPur(getraenk) ? 'pur' : 'milch'];
 }
 
+export function istTippgrund(text: string): text is Tippgrund {
+	return Object.hasOwn(TIPPS, text);
+}
+
 export function stehtsatz(grund: Stehtgrund): string {
 	return STEHT[grund];
+}
+
+export function stehtworte(grund: Stehtgrund): { titel: string; text: string } {
+	return { titel: 'Passt, dein Rezept steht', text: stehtsatz(grund) };
 }
 
 export function mengensatz({ grund, menge }: Mengenhinweis): string {
@@ -75,6 +83,17 @@ export function naechstessatz(grund: Naechstengrund): string {
 
 export function auffaelligsatz(richtung: Eintrag['auffaellig']): string {
 	return richtung ? AUFFAELLIG[richtung] : 'Lief ganz anders als sonst';
+}
+
+export function tippworte(
+	tipp: Extract<Tipp, { art: 'tipp' }>,
+	beste: Vergleichswerte,
+	getraenk: Getraenk
+): { titel: string; text: string | null } {
+	const anders = unterschied(beste, tipp);
+	return tipp.von === 'claude'
+		? { titel: `Claudes Tipp: ${anders}`, text: tipp.begruendung }
+		: { titel: `Nächstes Mal: ${anders}`, text: tippsatz(tipp.grund, getraenk) };
 }
 
 export function unterschied(alte: Vergleichswerte, neue: Vergleichswerte): string {
