@@ -15,9 +15,14 @@ type Plaetze = Map<string, Platz>;
 const GLEITEN = 460;
 const ZUSAMMENRUECKEN = 1100;
 const ABTAUCHEN = 380;
+const WURF = 680;
+const WURFHOEHE = 150;
+const EINBLENDEN = 220;
 
 export function plaetzeMerken(buehne: Element): Plaetze {
-	const bilder = [...buehne.querySelectorAll<SVGSVGElement>('[data-gleit]')];
+	const bilder = [...buehne.querySelectorAll<SVGSVGElement>('[data-gleit]')].filter((bild) =>
+		bild.checkVisibility()
+	);
 	return new Map(
 		bilder.map((bild) => [
 			bild.dataset.gleit ?? '',
@@ -68,6 +73,24 @@ function gleiten({ bild, ort, stimmung }: Platz, alter: Platz): void {
 		{ duration, composite: 'add' }
 	);
 	wechselSpielen(bild, { von: alter.stimmung, nach: stimmung, lage: alter.lage });
+}
+
+export function kroneWerfen(krone: Element, von: DOMRect): Animation {
+	if (prefersReducedMotion.current) {
+		return krone.animate([{ opacity: 0 }, { opacity: 1 }], { duration: EINBLENDEN });
+	}
+	const nach = krone.getBoundingClientRect();
+	const x = von.left + von.width / 2 - (nach.left + nach.width / 2);
+	const y = von.top + von.height / 2 - (nach.top + nach.height / 2);
+	const hoehe = Math.min(WURFHOEHE, Math.abs(x) * 0.3);
+	const drehung = Math.sign(x) * 380;
+	const bilder = Array.from({ length: 25 }, (_, i) => {
+		const weg = i / 24;
+		const hoch = hoehe * 4 * weg * (1 - weg);
+		const ort = `translate(${x * (1 - weg)}px, ${y * (1 - weg) - hoch}px)`;
+		return { transform: `${ort} rotate(${drehung * (1 - weg)}deg)` };
+	});
+	return krone.animate(bilder, { duration: WURF, easing: 'linear' });
 }
 
 function einblenden(bild: SVGSVGElement): void {

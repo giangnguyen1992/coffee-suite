@@ -20,7 +20,7 @@ type Tipp = {
 	rezeptversionId?: number;
 	uebernehmen?: number;
 };
-type Antwort = Tippergebnis | { ergebnis: 'keine-antwort' };
+type Antwort = Awaited<ReturnType<typeof antippen>> | { ergebnis: 'keine-antwort' };
 type Besetzt = Extract<Tippergebnis, { ergebnis: 'besetzt' }>;
 type Stand =
 	| { status: 'ruht'; meldung?: string; nurBeimShot?: true }
@@ -33,7 +33,13 @@ export const UEBERHOLT = 'Das hat sich gerade geändert. Schau noch mal.';
 export const MELDUNGEN: Record<
 	Exclude<
 		Antwort['ergebnis'],
-		'besetzt' | 'aktiv' | 'abgeloest' | 'shot-laeuft' | 'nicht-erreichbar' | 'login-ungueltig'
+		| 'besetzt'
+		| 'aktiv'
+		| 'nachfrage'
+		| 'abgeloest'
+		| 'shot-laeuft'
+		| 'nicht-erreichbar'
+		| 'login-ungueltig'
 	>,
 	string
 > = {
@@ -66,13 +72,16 @@ async function senden(tipp: Tipp, theke: Thekenstand): Promise<void> {
 	const hatEigenenBildschirm = ['aktiv', 'nicht-erreichbar', 'login-ungueltig'].includes(
 		antwort.ergebnis
 	);
-	if (hatEigenenBildschirm && !gemerkter() && istAufSeiteVon(tipp)) {
+	if (hatEigenenBildschirm && !gemerkter() && istBeiGetraenkenVon(tipp)) {
 		const adresse = rezeptadresse(tipp);
 		await goto(adresse, { replace: adresse === page.url.pathname + page.url.search });
 	}
+	if (antwort.ergebnis === 'nachfrage' && !gemerkter() && istBeiGetraenkenVon(tipp)) {
+		await goto(`${rezeptadresse(tipp)}&shot=${antwort.shotId}`, { replace: true });
+	}
 	const naechster = gemerkter();
 	if (naechster) return senden(naechster, theke);
-	stand = istAufSeiteVon(tipp) ? ausgang(antwort, tipp, theke.stand.dran) : { status: 'ruht' };
+	stand = istBeiGetraenkenVon(tipp) ? ausgang(antwort, tipp, theke.stand.dran) : { status: 'ruht' };
 }
 
 async function abschicken(tipp: Tipp, theke: Thekenstand): Promise<Antwort> {
@@ -95,6 +104,7 @@ function ausgang(antwort: Antwort, tipp: Tipp, dran: Dran | null): Stand {
 		case 'besetzt':
 			return { status: 'fragt', tipp, bestellung: antwort.bestellung };
 		case 'aktiv':
+		case 'nachfrage':
 		case 'nicht-erreichbar':
 		case 'login-ungueltig':
 			return { status: 'ruht' };
@@ -118,8 +128,11 @@ function istDerselbe(einer: Tipp, anderer: Tipp): boolean {
 	);
 }
 
-function istAufSeiteVon({ kuerzel }: Tipp): boolean {
-	return page.route.id === '/' && page.url.searchParams.get('person') === kuerzel;
+function istBeiGetraenkenVon({ kuerzel }: Tipp): boolean {
+	const { searchParams } = page.url;
+	return (
+		page.route.id === '/' && searchParams.get('person') === kuerzel && !searchParams.has('shot')
+	);
 }
 
 export async function zumStart(): Promise<void> {
@@ -128,6 +141,10 @@ export async function zumStart(): Promise<void> {
 
 export function personenadresse(kuerzel: string): string {
 	return `/?person=${kuerzel}`;
+}
+
+export function nachfrageadresse(kuerzel: string, shotId: string): string {
+	return `${personenadresse(kuerzel)}&shot=${shotId}`;
 }
 
 export function rezeptadresse({ kuerzel, getraenk }: Pick<Tipp, 'kuerzel' | 'getraenk'>): string {

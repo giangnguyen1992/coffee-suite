@@ -2,11 +2,12 @@
 	import { untrack } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import type { Figur, Stimmung } from '#lib/figuren.ts';
+	import type { Getraenk } from '#lib/server/rezeptbuch/index.ts';
 	import FigurGesicht from './FigurGesicht.svelte';
 	import FigurKoerper from './FigurKoerper.svelte';
 	import { lageLesen, wechselSpielen, type Wechsel } from './figurwechsel';
 
-	type Props = { figur: Figur; stimmung?: Stimmung; gleit?: string };
+	type Props = { figur: Figur | Getraenk; stimmung?: Stimmung; gleit?: string };
 
 	let { figur, stimmung = 'wartet', gleit }: Props = $props();
 

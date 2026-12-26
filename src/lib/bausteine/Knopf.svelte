@@ -4,21 +4,22 @@
 	type Ziel =
 		| { href: string }
 		| { type: 'submit'; name?: string; value?: string | number; gesperrt?: boolean }
-		| { onclick: () => void; gesperrt?: boolean };
+		| { onclick: () => void; gesperrt?: boolean; gedrueckt?: boolean };
 
 	let {
 		children,
 		leise = false,
+		sanft = false,
 		klein = false,
 		...ziel
-	}: { children: Snippet; leise?: boolean; klein?: boolean } & Ziel = $props();
+	}: { children: Snippet; leise?: boolean; sanft?: boolean; klein?: boolean } & Ziel = $props();
 </script>
 
 {#if 'href' in ziel}
-	<a class={['knopf', { leise, klein }]} href={ziel.href}>{@render bild()}</a>
+	<a class={['knopf', { leise, sanft, klein }]} href={ziel.href}>{@render bild()}</a>
 {:else if 'type' in ziel}
 	<button
-		class={['knopf', { leise, klein }]}
+		class={['knopf', { leise, sanft, klein }]}
 		type="submit"
 		name={ziel.name}
 		value={ziel.value}
@@ -28,9 +29,10 @@
 	</button>
 {:else}
 	<button
-		class={['knopf', { leise, klein }]}
+		class={['knopf', { leise, sanft, klein }]}
 		type="button"
 		aria-disabled={ziel.gesperrt}
+		aria-pressed={ziel.gedrueckt}
 		onclick={() => {
 			if (!ziel.gesperrt) ziel.onclick();
 		}}
@@ -109,6 +111,22 @@
 		transform: translateY(0.5rem);
 	}
 
+	.sanft {
+		--haupt: var(--neben);
+		color: var(--tinte);
+		font-size: calc(var(--groesse-knopf) * 0.875);
+
+		&[aria-pressed='true'] {
+			--haupt: var(--tafel);
+			color: var(--auf-tafel);
+		}
+
+		& .bild::before,
+		& .bild::after {
+			mask: none;
+		}
+	}
+
 	.leise {
 		color: inherit;
 		font-size: calc(var(--groesse-knopf) * 0.875);
@@ -153,7 +171,8 @@
 			min-height: 6rem;
 		}
 
-		.leise {
+		.leise,
+		.sanft {
 			min-height: 5rem;
 		}
 	}

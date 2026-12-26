@@ -22,6 +22,7 @@
 	import type { Person } from '#lib/server/rezeptbuch/index.ts';
 	import type { Kurzeintrag } from '#lib/server/verlaufsstand.ts';
 	import { nachreichen } from '#lib/shot/nachreichen.svelte.ts';
+	import { gemesseneWerte } from '#lib/shot/wertetext.ts';
 	import { verlaufsliste } from '#lib/verlauf.remote.ts';
 	import { verlaufsadresse } from '#lib/verlaufsadresse.ts';
 	import FigurBild from './Figur.svelte';
@@ -34,7 +35,6 @@
 	let { personen, person, children }: Props = $props();
 
 	const JE_SEITE = 50;
-	const zahl = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
 
 	const uid = $props.id();
 	const direktGeoeffneter = untrack(() => page.params.shotId);
@@ -86,16 +86,6 @@
 
 	function tagVon({ zeitpunkt }: Kurzeintrag): string {
 		return tagesname(zeitpunkt, stand.jetzt);
-	}
-
-	function werteVon({ ertrag, laufzeit, sekundenDisplay }: Kurzeintrag): string {
-		const gramm = ertrag === null ? undefined : `${zahl.format(ertrag)} g`;
-		if (laufzeit !== null) {
-			return [gramm, `${zahl.format(laufzeit)} s`].filter(Boolean).join(' in ');
-		}
-		const display =
-			sekundenDisplay === null ? undefined : `${zahl.format(sekundenDisplay)} s am Display`;
-		return [gramm, display].filter(Boolean).join(', ') || 'ohne Werte';
 	}
 
 	function detailsOben() {
@@ -198,7 +188,7 @@
 				<b>{GETRAENKE[eintrag.getraenk]}<span class="wort">, {trinkende?.name}</span></b>
 				<span>
 					{#if mitTag}{tagVon(eintrag)},{/if}
-					{uhrzeit(eintrag.zeitpunkt)}, {eintrag.bohne}, {werteVon(eintrag)}
+					{uhrzeit(eintrag.zeitpunkt)}, {eintrag.bohne}, {gemesseneWerte(eintrag) ?? 'ohne Werte'}
 				</span>
 			</span>
 		</a>

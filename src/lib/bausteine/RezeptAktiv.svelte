@@ -3,20 +3,23 @@
 	import type { Thekenstand } from '#lib/getraenkweg.svelte.ts';
 	import type { Person } from '#lib/server/rezeptbuch/index.ts';
 	import type { Dran, Startquelle } from '#lib/server/theke/index.ts';
+	import { unterschied } from '#lib/tippsaetze.ts';
 	import { waageHolen } from '#lib/waage/waage.svelte.ts';
 	import Heldenbuehne from './Heldenbuehne.svelte';
+	import Knopf from './Knopf.svelte';
 	import Muehle from './Muehle.svelte';
 	import Shotband from './Shotband.svelte';
 	import Waagenanzeige from './Waagenanzeige.svelte';
 
 	type Props = {
 		figur: NonNullable<Person['figur']>;
-		dran: Dran;
+		dran: NonNullable<Thekenstand['stand']['dran']>;
 		theke: Thekenstand;
 		shotLaeuft: boolean;
+		wieBisher: (besteId: number) => void;
 	};
 
-	let { figur, dran, theke, shotLaeuft }: Props = $props();
+	let { figur, dran, theke, shotLaeuft, wieBisher }: Props = $props();
 
 	let ueberschrift: HTMLHeadingElement;
 
@@ -64,7 +67,7 @@
 	}
 </script>
 
-<Heldenbuehne {figur} {dran} knapp={ohneUebertragen} klebt>
+<Heldenbuehne {figur} {dran} knapp={ohneUebertragen || dran.zumProbieren !== null} klebt>
 	<h1
 		tabindex="-1"
 		{@attach (element: HTMLHeadingElement) => {
@@ -79,6 +82,15 @@
 	</h1>
 	{#if ohneUebertragen && dran.aufDerMaschine.art === 'rezept'}
 		<p class="liegt">Dort liegt noch Version {dran.aufDerMaschine.nummer}.</p>
+	{/if}
+	{#if dran.zumProbieren}
+		{const { besteId, beste, neue } = $derived(dran.zumProbieren)}
+		<div class="neu">
+			<p>Neu zum Probieren: {unterschied(beste, neue)}</p>
+			{#if !shotLaeuft}
+				<Knopf sanft klein onclick={() => wieBisher(besteId)}>Doch wie bisher</Knopf>
+			{/if}
+		</div>
 	{/if}
 	{#if muehle && dran.mahlgrad.art === 'eingetragen' && muehle.umstellenVon !== null}
 		<p class="umstellen">
@@ -126,6 +138,21 @@
 <style>
 	.liegt {
 		margin-top: 0.25rem;
+	}
+
+	.neu {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.75rem;
+		margin-top: 0.375rem;
+		font-size: clamp(0.9375rem, 0.65rem + 1.2vw, 1.625rem);
+		text-align: left;
+		text-wrap: balance;
+
+		& ~ dl {
+			margin-block: 0.75rem 0.5rem;
+		}
 	}
 
 	.umstellen {
@@ -184,6 +211,11 @@
 	}
 
 	@media (width >= 700px) {
+		.neu {
+			justify-content: start;
+			gap: 1.25rem;
+		}
+
 		.umstellen {
 			margin-inline: 0;
 		}

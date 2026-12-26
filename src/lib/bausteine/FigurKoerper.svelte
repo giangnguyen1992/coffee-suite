@@ -1,19 +1,25 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { Figur } from '#lib/figuren.ts';
+	import type { Getraenk } from '#lib/server/rezeptbuch/index.ts';
+	import Gefaess from './Gefaess.svelte';
 
 	type Paar = [links: number, rechts: number, y: number];
 	type Bau = {
 		haut: string;
 		gesicht: [x: number, y: number];
-		arme: Paar;
+		arme?: Paar;
 		beine: Paar;
 		rumpf: Snippet;
 	};
 
-	let { figur, jubelt, children }: { figur: Figur; jubelt: boolean; children: Snippet } = $props();
+	type Props = { figur: Figur | Getraenk; jubelt: boolean; children: Snippet };
 
-	const BAUTEN: Record<Figur, Bau> = {
+	let { figur, jubelt, children }: Props = $props();
+
+	const TASSENBEINE: Paar = [82, 128, 190];
+
+	const BAUTEN: Record<Figur | Getraenk, Bau> = {
 		bohne: {
 			haut: '#a34a24',
 			gesicht: [107, 108],
@@ -83,13 +89,17 @@
 			arme: [28, 188, 128],
 			beine: [84, 136, 190],
 			rumpf: keks
-		}
+		},
+		'flat-white': { haut: '#fff', gesicht: [101, 136], beine: TASSENBEINE, rumpf: flatWhite },
+		cappuccino: { haut: '#fff', gesicht: [101, 136], beine: TASSENBEINE, rumpf: cappuccino },
+		latte: { haut: '#fff6ea', gesicht: [104, 102], beine: TASSENBEINE, rumpf: latte },
+		espresso: { haut: '#fff', gesicht: [98, 150], beine: TASSENBEINE, rumpf: espresso }
 	};
 	const { haut, gesicht, arme, beine, rumpf } = $derived(BAUTEN[figur]);
 </script>
 
 <g class="koerper" style:--haut={haut}>
-	{#if jubelt}{@render erhobeneArme(arme)}{/if}
+	{#if jubelt && arme}{@render erhobeneArme(arme)}{/if}
 	{@render stehendeBeine(beine)}
 	{@render rumpf()}
 	<g transform="translate({gesicht.join(' ')})">{@render children()}</g>
@@ -105,6 +115,22 @@
 
 {#snippet stehendeBeine([links, rechts, y]: Paar)}
 	<path class="bein" d="M{links} {y}V228h-14M{rechts} {y}V228h14" />
+{/snippet}
+
+{#snippet flatWhite()}
+	<g transform="translate(0 20)"><Gefaess getraenk="flat-white" /></g>
+{/snippet}
+
+{#snippet cappuccino()}
+	<g transform="translate(0 12)"><Gefaess getraenk="cappuccino" /></g>
+{/snippet}
+
+{#snippet latte()}
+	<g transform="translate(0 5)"><Gefaess getraenk="latte" /></g>
+{/snippet}
+
+{#snippet espresso()}
+	<g transform="translate(0 36)"><Gefaess getraenk="espresso" /></g>
 {/snippet}
 
 {#snippet bohne()}

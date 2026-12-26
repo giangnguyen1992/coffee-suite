@@ -11,6 +11,7 @@
 	import Shotbildschirm from '#lib/bausteine/Shotbildschirm.svelte';
 	import { browserfehlerSchicken } from '#lib/browserfehler.ts';
 	import { zumStart } from '#lib/getraenkweg.svelte.ts';
+	import { nachfrageweg } from '#lib/nachfrageweg.svelte.ts';
 	import { nachtragsweg } from '#lib/nachtragsweg.svelte.ts';
 	import { laufenderShotErzeugen, laufenderShotSetzen } from '#lib/shot/laufenderShot.svelte.ts';
 	import { nachreichen } from '#lib/shot/nachreichen.svelte.ts';
@@ -74,6 +75,7 @@
 	function meldungGesehen() {
 		shot.meldungGesehen();
 		nachtragsweg.meldungGesehen();
+		nachfrageweg.meldungGesehen();
 		nachreichen.meldungGesehen();
 	}
 </script>

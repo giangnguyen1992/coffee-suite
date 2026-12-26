@@ -11,6 +11,7 @@
 	import Getraenkewahl from '#lib/bausteine/Getraenkewahl.svelte';
 	import { figurenBewegen, plaetzeMerken } from '#lib/bausteine/gleiten.ts';
 	import Knopf from '#lib/bausteine/Knopf.svelte';
+	import Nachfrage from '#lib/bausteine/Nachfrage.svelte';
 	import NichtUebertragen from '#lib/bausteine/NichtUebertragen.svelte';
 	import Notzettel from '#lib/bausteine/Notzettel.svelte';
 	import RezeptAktiv from '#lib/bausteine/RezeptAktiv.svelte';
@@ -20,6 +21,7 @@
 	import Uhrsymbol from '#lib/bausteine/Uhrsymbol.svelte';
 	import Zurueck from '#lib/bausteine/Zurueck.svelte';
 	import { vorraetige } from '#lib/bohnenkatalog.remote.ts';
+	import { relativerTag, uhrzeit } from '#lib/datum.ts';
 	import type { Figur } from '#lib/figuren.ts';
 	import { frischHalten } from '#lib/frischerStand.svelte.ts';
 	import { neuLadenWennGesperrt } from '#lib/gesperrt.ts';
@@ -27,9 +29,11 @@
 	import {
 		getraenkweg,
 		KEINE_ANTWORT,
+		nachfrageadresse,
 		personenadresse,
 		rezeptadresse
 	} from '#lib/getraenkweg.svelte.ts';
+	import { nachfrageweg } from '#lib/nachfrageweg.svelte.ts';
 	import { nachtragsweg } from '#lib/nachtragsweg.svelte.ts';
 	import { notzettel } from '#lib/notzettel.svelte.ts';
 	import { figurWaehlen } from '#lib/rezeptbuch.remote.ts';
@@ -41,6 +45,8 @@
 	import { stand } from '#lib/theke.remote.ts';
 	import { verbindung } from '#lib/verbindung.svelte.ts';
 	import { waageHolen } from '#lib/waage/waage.svelte.ts';
+
+	type Person = (typeof theke.stand.personen)[number];
 
 	const RUHT_NACH = 3 * 60 * 1000;
 
@@ -99,6 +105,7 @@
 			? dran
 			: undefined
 	);
+	const gefragterShot = $derived(gewaehlt?.figur ? page.url.searchParams.get('shot') : null);
 	const bereit = $derived(aktives && istAufSeinerSeite(aktives) ? aktives : undefined);
 	const nichtUebertragenes = $derived(
 		gescheitertes && istAufSeinerSeite(gescheitertes) ? gescheitertes : undefined
@@ -114,15 +121,19 @@
 				? 'ruhe'
 				: verbindung.istWeg
 					? 'notzettel'
-					: bereit
-						? 'bereit'
-						: nichtUebertragenes
-							? 'gescheitert'
-							: 'start',
+					: gefragterShot
+						? `nachfrage ${gefragterShot}`
+						: bereit
+							? 'bereit'
+							: nichtUebertragenes
+								? 'gescheitert'
+								: 'start',
 			gewaehlt?.kuerzel
 		].join(' ')
 	);
-	const gespeichertes = $derived(shot.meldung ?? nachtragsweg.gespeichert ?? nachreichen.meldung);
+	const gespeichertes = $derived(
+		shot.meldung ?? nachtragsweg.gespeichert ?? nachreichen.meldung ?? nachfrageweg.meldung
+	);
 	const zeile = $derived.by((): { text: string; href?: string } | undefined => {
 		if (gespeichertes) return { text: gespeichertes };
 		if (shotLaeuft) return { text: 'Shot läuft' };
@@ -266,6 +277,15 @@
 		vorher = undefined;
 	}
 
+	function mitGleiten(wechseln: () => void) {
+		figurenMerken();
+		wechseln();
+		void tick().then(() => {
+			bildschirmWechseln();
+			if (document.activeElement === document.body) ueberschriftFokussieren();
+		});
+	}
+
 	function verlorenenFokusSuchen() {
 		void [bildschirm, theke.stand, waage.zustand.verbindung];
 		void fokusRetten();
@@ -336,6 +356,10 @@
 		suchend = undefined;
 	}
 
+	function nachfrageAn({ nachfragen, nachzutragende }: Person) {
+		return nachfragen.duell ?? (nachzutragende.some(wartetNicht) ? null : nachfragen.regler);
+	}
+
 	function wartetNicht({ bestellungId }: { bestellungId: number }): boolean {
 		return !wartende.alle.some((shot) => shot.bestellungId === bestellungId);
 	}
@@ -383,8 +407,32 @@
 		></div>
 		{#if verbindung.istWeg}
 			<Notzettel stand={theke.stand} />
+		{:else if gefragterShot && gewaehlt?.figur}
+			{const { kuerzel } = $derived(gewaehlt)}
+			{#key page.url.search}
+				<svelte:boundary onerror={(fehler) => void nachfrageweg.ladenGescheitert(kuerzel, fehler)}>
+					<Nachfrage
+						{kuerzel}
+						shotId={gefragterShot}
+						istBeimKaffee={page.url.searchParams.has('getraenk')}
+						figur={gewaehlt.figur}
+						{theke}
+						bildschirmWechseln={mitGleiten}
+						{start}
+					/>
+					{#snippet failed()}{@render start()}{/snippet}
+				</svelte:boundary>
+			{/key}
 		{:else if bereit && gewaehlt?.figur}
-			<RezeptAktiv figur={gewaehlt.figur} dran={bereit} {theke} {shotLaeuft} />
+			{const { kuerzel, getraenk, bohneId } = $derived(bereit)}
+			<RezeptAktiv
+				figur={gewaehlt.figur}
+				dran={bereit}
+				{theke}
+				{shotLaeuft}
+				wieBisher={(rezeptversionId) =>
+					getraenkweg.tippen({ kuerzel, getraenk, bohneId, rezeptversionId }, theke)}
+			/>
 		{:else if nichtUebertragenes && gewaehlt?.figur}
 			{const { kuerzel, getraenk, bohneId, rezeptversionId } = $derived(nichtUebertragenes)}
 			<NichtUebertragen
@@ -458,14 +506,15 @@
 						>
 							<FigurBild
 								figur={gewaehlt.figur}
-								stimmung={gedrueckt ? 'laeuft' : 'wartet'}
+								stimmung={gedrueckt ? 'laeuft' : nachfrageAn(gewaehlt) ? 'fragt' : 'wartet'}
 								gleit={kuerzel}
 							/>
 							<span class="aendern">Figur ändern</span>
 						</button>
 						{@render blase(gewaehlt)}
 					{:else}
-						{#each personen as { kuerzel, name, figur, nachzutragende }, stelle (kuerzel)}
+						{#each personen as person, stelle (person.kuerzel)}
+							{const { kuerzel, name, figur } = $derived(person)}
 							{#if figur}
 								<a
 									class="mensch"
@@ -473,7 +522,11 @@
 									href={personenadresse(kuerzel)}
 									onclick={() => void theke.auffrischen()}
 								>
-									<FigurBild {figur} gleit={kuerzel} />
+									<FigurBild
+										{figur}
+										stimmung={nachfrageAn(person) ? 'fragt' : 'wartet'}
+										gleit={kuerzel}
+									/>
 									<span>{name}</span>
 								</a>
 							{:else}
@@ -487,7 +540,7 @@
 									<span>{name}</span>
 								</button>
 							{/if}
-							{@render blase({ kuerzel, name, nachzutragende }, stelle + 1)}
+							{@render blase(person, stelle + 1)}
 						{/each}
 					{/if}
 				</div>
@@ -543,15 +596,24 @@
 	</Buehne>
 {/snippet}
 
-{#snippet blase(
-	person: Pick<(typeof personen)[number], 'kuerzel' | 'name' | 'nachzutragende'>,
-	spalte?: number
-)}
-	{const [aelteste] = $derived(person.nachzutragende.filter(wartetNicht))}
-	{#if aelteste}
+{#snippet blase(person: Person, spalte?: number)}
+	{const jetzt = $derived(new Date(theke.stand.gelesenUm))}
+	{const offene = $derived(nachfrageAn(person))}
+	{const aelteste = $derived(person.nachzutragende.find(wartetNicht))}
+	{#if offene}
+		{const tag = $derived(relativerTag(offene.zeitpunkt, jetzt))}
 		<Sprechblase
-			nachzutragende={aelteste}
-			jetzt={new Date(theke.stand.gelesenUm)}
+			titel="Wie war der?"
+			text="{tag}, {uhrzeit(offene.zeitpunkt)}, {GETRAENKE[offene.getraenk]}"
+			{spalte}
+			href={nachfrageadresse(person.kuerzel, offene.shotId)}
+		/>
+	{:else if aelteste}
+		{const tag = $derived(relativerTag(aelteste.angetipptAm, jetzt))}
+		{const getraenk = $derived(GETRAENKE[aelteste.getraenk])}
+		<Sprechblase
+			titel="Kaffee von {uhrzeit(aelteste.angetipptAm)}?"
+			text={tag === 'heute' ? getraenk : `${tag}, ${getraenk}`}
 			{spalte}
 			onclick={() => nachtragsweg.fragen(person, aelteste)}
 		/>

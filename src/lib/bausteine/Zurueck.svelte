@@ -1,24 +1,39 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 
-	let { href, children }: { href: string; children: Snippet } = $props();
+	type Ziel = { href: string; ersetzt?: boolean } | { onclick: () => void };
+
+	let { children, ...ziel }: { children: Snippet } & Ziel = $props();
 </script>
 
-<a {href}>
+{#if 'href' in ziel}
+	<a class="zurueck" href={ziel.href} data-sveltekit-replacestate={ziel.ersetzt || undefined}>
+		{@render inhalt()}
+	</a>
+{:else}
+	<button class="zurueck" type="button" onclick={ziel.onclick}>{@render inhalt()}</button>
+{/if}
+
+{#snippet inhalt()}
 	<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5L7.5 12l7 7" /></svg>
 	{@render children()}
-</a>
+{/snippet}
 
 <style>
-	a {
+	.zurueck {
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
 		min-height: 3rem;
-		padding-right: 0.75rem;
+		padding: 0 0.75rem 0 0;
+		border: 0;
+		background: none;
 		color: inherit;
+		font: inherit;
 		font-weight: 800;
 		text-decoration: none;
+		cursor: pointer;
+		touch-action: manipulation;
 
 		& svg {
 			width: 1.25em;

@@ -1,33 +1,30 @@
 <script lang="ts">
-	import { relativerTag, uhrzeit } from '#lib/datum.ts';
-	import { GETRAENKE } from '#lib/getraenke.ts';
-	import type { Nachzutragende } from '#lib/server/theke/index.ts';
+	type Props = { titel: string; text: string; spalte?: number } & (
+		| { href: string }
+		| { onclick: () => void }
+	);
 
-	type Props = {
-		nachzutragende: Nachzutragende;
-		jetzt: Date;
-		spalte?: number;
-		onclick: () => void;
-	};
+	let { titel, text, spalte, ...ziel }: Props = $props();
 
-	let { nachzutragende, jetzt, spalte, onclick }: Props = $props();
-
-	const tag = $derived(relativerTag(nachzutragende.angetipptAm, jetzt));
-	const getraenk = $derived(GETRAENKE[nachzutragende.getraenk]);
+	const klasse = $derived(['blase', { neben: spalte === undefined }]);
+	const platz = $derived(spalte && `${spalte} / ${spalte + 1}`);
 </script>
 
-<button
-	class={{ neben: spalte === undefined }}
-	type="button"
-	style:grid-column={spalte && `${spalte} / ${spalte + 1}`}
-	{onclick}
->
-	<b>Kaffee von {uhrzeit(nachzutragende.angetipptAm)}?</b>
-	<span>{tag === 'heute' ? getraenk : `${tag}, ${getraenk}`}</span>
-</button>
+{#if 'href' in ziel}
+	<a class={klasse} style:grid-column={platz} href={ziel.href}>{@render inhalt()}</a>
+{:else}
+	<button class={klasse} type="button" style:grid-column={platz} onclick={ziel.onclick}>
+		{@render inhalt()}
+	</button>
+{/if}
+
+{#snippet inhalt()}
+	<b>{titel}</b>
+	<span>{text}</span>
+{/snippet}
 
 <style>
-	button {
+	.blase {
 		position: absolute;
 		inset: calc(100% + 0.25rem) 0 auto;
 		width: fit-content;
@@ -43,13 +40,14 @@
 		color: var(--auf-tafel);
 		font: 600 clamp(0.9375rem, 0.75rem + 0.77vw, 1.375rem) / 1.1 var(--text);
 		text-align: left;
+		text-decoration: none;
 		text-wrap: balance;
 		cursor: pointer;
 		touch-action: manipulation;
 		-webkit-tap-highlight-color: transparent;
 	}
 
-	button::before {
+	.blase::before {
 		content: '';
 		position: absolute;
 		bottom: 100%;
@@ -74,7 +72,7 @@
 	}
 
 	@media (width >= 700px) {
-		button {
+		.blase {
 			padding: 0.75rem 1.25rem 0.875rem;
 			border-radius: 1.75rem;
 		}

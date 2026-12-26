@@ -1,13 +1,11 @@
 import { z } from 'zod';
 import { command, query } from '$app/server';
+import { mitNachfragen, vorgemerkt } from '#lib/server/nachfrage.ts';
 import { getraenkSchema } from '#lib/server/rezeptbuch/index.ts';
 import * as theke from '#lib/server/theke/index.ts';
 import { istErlaubterWert } from './shotwerte.ts';
 
-const mitLesezeit = (stand: theke.Stand) => ({
-	...stand,
-	gelesenUm: performance.timeOrigin + performance.now()
-});
+const mitLesezeit = (stand: theke.Stand) => mitNachfragen(stand, new Date());
 
 export const stand = query(() => mitLesezeit(theke.stand(new Date())));
 
@@ -19,8 +17,19 @@ export const antippen = command(
 		rezeptversionId: z.int().optional(),
 		uebernehmen: z.int().optional()
 	}),
-	async (tipp): Promise<theke.Tippergebnis> => {
-		const { stand: frischer, ...ergebnis } = await theke.antippen({ ...tipp, jetzt: new Date() });
+	async (tipp): Promise<theke.Tippergebnis | { ergebnis: 'nachfrage'; shotId: string }> => {
+		const jetzt = new Date();
+		let { rezeptversionId } = tipp;
+		if (rezeptversionId === undefined) {
+			const naechstes = vorgemerkt(tipp, jetzt);
+			if (naechstes.art === 'duell') {
+				stand().set(mitLesezeit(theke.stand(jetzt)));
+				return { ergebnis: 'nachfrage', shotId: naechstes.shotId };
+			}
+			({ rezeptversionId } = naechstes);
+		}
+		const antwort = await theke.antippen({ ...tipp, rezeptversionId, jetzt });
+		const { stand: frischer, ...ergebnis } = antwort;
 		stand().set(mitLesezeit(frischer));
 		return ergebnis;
 	}
