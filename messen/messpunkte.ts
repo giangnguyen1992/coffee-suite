@@ -60,7 +60,9 @@ const STICKER = '[id^="land-"] button';
 const LAND = { selektor: 'dialog[open]' };
 
 const WELTKARTE = '/bohnen/weltkarte';
-const KARTENTUETE = 'button[data-land]';
+const KARTENTUETE = 'button[data-land="MX"]';
+const FLOSS = 'button[data-land="mittelamerika"]';
+const SCHEIN = '.schein';
 const LANDTAFEL = { selektor: '[aria-labelledby="landtafel-titel"]' };
 const FLUGZEIT = 900;
 
@@ -350,7 +352,15 @@ export const GRENZWERTE: Grenzwert[] = [
 			},
 			{
 				gemessenAn: 'Hineinfliegen in ein Land der Weltkarte',
-				messen: async (page) => bilderProSekunde(await hineinfliegen(page))
+				messen: async (page) => bilderProSekunde(await hineinfliegen(page, KARTENTUETE))
+			},
+			{
+				gemessenAn: 'Hineinfliegen in eine Großregion der Weltkarte',
+				messen: async (page) => bilderProSekunde(await hineinfliegen(page, FLOSS))
+			},
+			{
+				gemessenAn: 'Aufleuchten der Kaffeeländer einer Großregion auf der Weltkarte',
+				messen: async (page) => bilderProSekunde(await aufleuchten(page))
 			},
 			{
 				gemessenAn: 'Verschieben der Weltkarte',
@@ -423,7 +433,15 @@ export const GRENZWERTE: Grenzwert[] = [
 			},
 			{
 				gemessenAn: 'Hineinfliegen in ein Land der Weltkarte',
-				messen: async (page) => groessterRuckler(await hineinfliegen(page))
+				messen: async (page) => groessterRuckler(await hineinfliegen(page, KARTENTUETE))
+			},
+			{
+				gemessenAn: 'Hineinfliegen in eine Großregion der Weltkarte',
+				messen: async (page) => groessterRuckler(await hineinfliegen(page, FLOSS))
+			},
+			{
+				gemessenAn: 'Aufleuchten der Kaffeeländer einer Großregion auf der Weltkarte',
+				messen: async (page) => groessterRuckler(await aufleuchten(page))
 			},
 			{
 				gemessenAn: 'Verschieben der Weltkarte',
@@ -533,12 +551,31 @@ async function ankunft(page: Page) {
 	return bildabstaendeSolange(page, FLUG, () => page.goto(adresse, { waitUntil: 'commit' }));
 }
 
-async function hineinfliegen(page: Page) {
+async function hineinfliegen(page: Page, tuete: string) {
 	await page.goto(WELTKARTE, { waitUntil: 'networkidle' });
 	return bildabstaende(page, async () => {
-		await tippen(page, KARTENTUETE, LANDTAFEL);
+		await tippen(page, tuete, LANDTAFEL);
 		await page.waitForTimeout(FLUGZEIT);
 	});
+}
+
+async function aufleuchten(page: Page) {
+	await page.goto(WELTKARTE, { waitUntil: 'networkidle' });
+	await tippen(page, FLOSS, LANDTAFEL);
+	await scheinAbwarten(page, 'running');
+	return bildabstaende(page, () => scheinAbwarten(page, 'finished'));
+}
+
+async function scheinAbwarten(page: Page, zustand: AnimationPlayState) {
+	await page.waitForFunction(
+		([selektor, zustand]) => {
+			const scheine = [...document.querySelectorAll(selektor)];
+			const laufende = scheine.flatMap((schein) => schein.getAnimations());
+			if (zustand === 'finished') return scheine.length > 0 && laufende.length === 0;
+			return laufende.some(({ playState }) => playState === zustand);
+		},
+		[SCHEIN, zustand] as const
+	);
 }
 
 async function verschieben(page: Page) {
