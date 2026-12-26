@@ -1,13 +1,19 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
 import { ohneMarke } from './shot';
-import { gespeicherterWechselgrundSchema, jaNein } from './werte';
+import { gespeicherterWechselgrundSchema, jaNein, zeitpunktAusText } from './werte';
 
 const VERFALLEN = gespeicherterWechselgrundSchema.enum.verfallen;
 
 const RUHT_NICHT = `(beste_wechsel.grund = 'start' OR ${ohneMarke('beste_wechsel.shot_id')})`;
 
 export const WECHSEL_GILT = `(beste_wechsel.grund <> '${VERFALLEN}' AND ${RUHT_NICHT})`;
+
+const ENTSCHIEDEN_AM = `iif(
+	beste_wechsel.grund = 'von-hand' AND beste_wechsel.shot_id IS NOT NULL,
+	(SELECT zeitpunkt FROM shot WHERE shot.id = beste_wechsel.shot_id),
+	gewechselt_am
+)`;
 
 const wechsel = z.object({ getrunkeneId: z.number().nullable(), gilt: jaNein });
 
@@ -35,11 +41,24 @@ export function wurdeSeitdemEntschieden(rezeptId: number, zeitpunkt: Date): bool
 					SELECT 1
 					FROM beste_wechsel JOIN rezeptversion ON rezeptversion.id = beste_wechsel.rezeptversion_id
 					WHERE rezept_id = ? AND beste_wechsel.grund <> 'start' AND ${WECHSEL_GILT}
-						AND gewechselt_am > ?
+						AND ${ENTSCHIEDEN_AM} > ?
 				)`
 			)
 			.pluck()
 			.get(rezeptId, zeitpunkt.toISOString())
+	);
+}
+
+export function zuletztVonHandGewaehlt(rezeptId: number): Date | null {
+	return zeitpunktAusText.nullable().parse(
+		datenbank()
+			.prepare(
+				`SELECT max(${ENTSCHIEDEN_AM})
+				FROM beste_wechsel JOIN rezeptversion ON rezeptversion.id = beste_wechsel.rezeptversion_id
+				WHERE rezept_id = ? AND beste_wechsel.grund = 'von-hand' AND ${WECHSEL_GILT}`
+			)
+			.pluck()
+			.get(rezeptId)
 	);
 }
 

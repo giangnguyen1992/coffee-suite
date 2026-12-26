@@ -2,11 +2,13 @@ import { isDeepStrictEqual } from 'node:util';
 import { datenbank } from '../datenbank';
 import { duell } from './duell';
 import { istEntschieden } from './duellregel';
+import { einmahlungLesen } from './einmahlung';
 import { korrekturSchema, werteBerichtigen, type Korrektur } from './korrektur';
 import { offenePackung, packungLesen } from './packung';
 import { rezept } from './rezept';
 import { rezeptversionLesen } from './rezeptversion';
-import { eintraegeLesen, GUELTIG, shotVerlangen } from './shot';
+import { gibtShot, GUELTIG, shotVerlangen } from './shot';
+import { wirkungNachholen } from './shotwirkung';
 import { ueblicheLaufzeit } from './ueblicheLaufzeit';
 import { offenerVorschlag } from './vorschlag';
 
@@ -33,6 +35,8 @@ export function shotAendern({
 		.transaction((): Shotaenderung => {
 			const bisheriger = shotVerlangen(id);
 			const vorher = standLesen(id, jetzt);
+			const einmahlungDavor = einmahlungLesen(bisheriger.packungId);
+			const warGueltig = istGueltig(id);
 			datenbank()
 				.prepare('UPDATE shot SET kein_shot = ?, verunglueckt = ? WHERE id = ?')
 				.run(
@@ -41,6 +45,7 @@ export function shotAendern({
 					id
 				);
 			werteBerichtigen(id, korrektur);
+			if (!warGueltig && istGueltig(id)) wirkungNachholen(id, einmahlungDavor, jetzt);
 			const nachher = standLesen(id, jetzt);
 			return {
 				beste: geaendert(vorher.beste, nachher.beste),
@@ -62,7 +67,6 @@ function standLesen(shotId: string, jetzt: Date) {
 	const { beste, alsNaechstes, vergleichsShot } = gelesenes;
 	const offene = offenePackung(wahl.bohneId);
 	const folge = duell(shotId, jetzt)?.folge ?? null;
-	const istGueltig = eintraegeLesen(`shot.id = ? AND ${GUELTIG}`, shotId).length > 0;
 	return {
 		beste: { rezeptversionId: beste.id, nummer: beste.nummer },
 		alsNaechstes: alsNaechstes && {
@@ -73,8 +77,12 @@ function standLesen(shotId: string, jetzt: Date) {
 		ueblicheLaufzeit: ueblicheLaufzeit(rezeptversionId),
 		eingemahlen: packungLesen(packungId).eingemahlenAm !== null,
 		vorschlagOffen: offene !== null && offenerVorschlag(offene) !== null,
-		duellEntschieden: istGueltig && istEntschieden(folge)
+		duellEntschieden: istGueltig(shotId) && istEntschieden(folge)
 	};
+}
+
+function istGueltig(shotId: string): boolean {
+	return gibtShot(`id = ? AND ${GUELTIG}`, shotId);
 }
 
 function geaendert<Wert>(vorher: Wert, nachher: Wert): { vorher: Wert; nachher: Wert } | null {

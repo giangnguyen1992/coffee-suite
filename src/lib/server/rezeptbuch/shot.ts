@@ -40,7 +40,8 @@ export const shotSchema = z.object({
 	sekundenDisplay: messwert,
 	werteVon: z.enum(['waage', 'hand']),
 	kurve: kurveSchema.nullable(),
-	quelle: quelleSchema
+	quelle: quelleSchema,
+	verunglueckt: z.literal(true).optional()
 });
 
 const eintraege = z.array(

@@ -1,17 +1,18 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
 import { auffaelligLesen } from './auffaellig';
-import { besteWechseln } from './beste';
 import { bestellungLesen, zustandSetzen } from './bestellung';
 import { duellAnlegen, vergleichsstand } from './duell';
 import { laufzeitBeruecksichtigen, mengeBeruecksichtigen } from './duellregel';
 import { einmahlungLesen } from './einmahlung';
 import { zuAlt } from './fristen';
+import { shotAendern } from './marken';
 import { ertragVon, mengeBeurteilen } from './mengenregel';
 import { geoeffnetePackung } from './packung';
 import { besteRezeptversion, rezeptversionLesen } from './rezeptversion';
 import { GUELTIG, shotSchema } from './shot';
 import { shotAuswerten } from './shotAuswerten';
+import { besteDurchShot } from './shotwirkung';
 import { wurdeSeitdemEntschieden } from './wechsel';
 import { zeitpunktAusText } from './werte';
 
@@ -42,6 +43,7 @@ export function shotEintragen({ jetzt, ...eingabe }: Eingabe & { jetzt: Date }):
 			const vorhandener = gespeicherterShot(neuer);
 			if (vorhandener !== null) {
 				kurveErgaenzen(vorhandener, neuer.kurve);
+				if (neuer.verunglueckt) shotAendern({ id: vorhandener, verunglueckt: true, jetzt });
 				return { ergebnis: 'schon-da', shotId: vorhandener };
 			}
 			if (bestellung?.zustand === 'gab-keinen') return { ergebnis: 'verworfen' };
@@ -63,8 +65,16 @@ export function shotEintragen({ jetzt, ...eingabe }: Eingabe & { jetzt: Date }):
 				const nachLaufzeit = laufzeitBeruecksichtigen(stand, auffaelligLesen(neuer.id));
 				const menge = mengeBeurteilen(neuer.ertrag, ertragVon(getrunkene));
 				duellAnlegen(neuer.id, mengeBeruecksichtigen(nachLaufzeit, menge));
-			} else if (trittAn) {
-				besteWechseln(neuer.rezeptversionId, 'start', jetzt, { shotId: neuer.id });
+			}
+			if (neuer.verunglueckt) {
+				alsVerunglueckt(neuer.id);
+				return { ergebnis: 'gespeichert', shotId: neuer.id };
+			}
+			if (trittAn) {
+				besteDurchShot({ id: neuer.id, am: jetzt }, getrunkene, {
+					istErster: juengster === null,
+					kannDuellGeben: stand?.duell != null
+				});
 			}
 			shotAuswerten(neuer.id, neuer.packungId, einmahlungDavor, jetzt);
 			return { ergebnis: 'gespeichert', shotId: neuer.id };
@@ -94,6 +104,10 @@ function juengsterGueltiger(rezeptId: number): Date | null {
 			.pluck()
 			.get(rezeptId)
 	);
+}
+
+function alsVerunglueckt(id: string): void {
+	datenbank().prepare('UPDATE shot SET verunglueckt = 1 WHERE id = ?').run(id);
 }
 
 function zeileSpeichern(neuer: Eingabe, nurVerlauf: boolean): void {

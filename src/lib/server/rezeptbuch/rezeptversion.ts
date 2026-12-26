@@ -74,9 +74,12 @@ export function angabenVon(gelesene: Gespeicherte) {
 	return angaben;
 }
 
-export function juengsteRezeptversion(rezeptId: number): Gespeicherte {
+export function juengsteOhneClaudesTipps(rezeptId: number): Gespeicherte {
 	const [juengste] = gespeicherteLesen(
-		'rezept_id = ? AND nummer = (SELECT max(nummer) FROM rezeptversion WHERE rezept_id = rezept.id)',
+		`rezept_id = ? AND nummer = (
+			SELECT max(nummer) FROM rezeptversion AS eine
+			WHERE eine.rezept_id = rezept.id AND eine.herkunft <> 'tipp-claude'
+		)`,
 		rezeptId
 	);
 	if (!juengste) throw new Error(`Das Rezept ${rezeptId} hat keine Rezeptversion`);

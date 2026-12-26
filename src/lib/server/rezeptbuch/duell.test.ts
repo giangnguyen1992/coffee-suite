@@ -109,7 +109,7 @@ test('der erste gültige Shot eines Rezepts macht seine Rezeptversion zur besten
 		expect(duell(naechster, spaeter())).toBeNull();
 
 		giang.trinken(duenne);
-		expect(giang.besteId()).toBe(dichte);
+		expect(giang.besteId()).toBe(mahltEin ? dichte : duenne);
 	}
 });
 

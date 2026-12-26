@@ -1,6 +1,9 @@
+import { isDeepStrictEqual } from 'node:util';
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { datenbank, datenbankStarten } from '../datenbank';
 import {
+	duell,
+	naechsteVersion,
 	neuesZielUebernehmen,
 	packungLeer,
 	packungOeffnen,
@@ -9,9 +12,11 @@ import {
 	rezeptversionen,
 	shot,
 	shotAendern,
+	type Duell,
 	type Shotaenderung
 } from './index';
 import {
+	bestellt,
 	eingemahlen,
 	mitDuellen,
 	mitTipps,
@@ -399,3 +404,154 @@ test('was nichts bewirkt, meldet nichts, und zwei Marken müssen beide weg', () 
 	expect(giang.stand()).toEqual(vorher);
 	for (const marke of MARKEN) expect(() => markieren('unbekannt', marke)).toThrow('unbekannt');
 });
+
+type Person = ReturnType<typeof mitDuellen>;
+type Verungluecktes = {
+	bereitlegen: () => { giang: Person; getrunkene: number; laufzeit?: number };
+	duellgrund: Duell['zaehltGrund'] | null;
+	bleibtDran?: false;
+	wirdBeste?: true;
+	betrifftPackung?: true;
+};
+
+const nachkaufen = (giang: Person) => {
+	const { bohneId } = giang.stand().beste;
+	packungLeer({ packungId: giang.packung().id, jetzt: spaeter() });
+	const packungId = packungSpeichern({ bohneId, jetzt: spaeter() });
+	packungOeffnen({ packungId, jetzt: spaeter() });
+};
+const mitAngenommenem = () => {
+	const giang = mitTipps();
+	giang.regeln(-1, null);
+	const angenommen = giang.probieren();
+	if (angenommen.ergebnis !== 'angenommen') throw new Error('Der Tipp war überholt');
+	return { giang, helena: giang.helena, getrunkene: angenommen.rezeptversionId };
+};
+const mitGeaenderter = () => {
+	const { giang, helena } = eingemahlen();
+	return { giang, helena, getrunkene: giang.versuch(17) };
+};
+const mitFremdEingemahlener = (lage: ReturnType<typeof mitGeaenderter>) => {
+	lage.helena.trinken();
+	nachkaufen(lage.giang);
+	lage.helena.trinken();
+	return lage;
+};
+
+const VERUNGLUECKTE: Record<string, Verungluecktes> = {
+	'von Hand geändert, zählendes Duell': {
+		bereitlegen: mitGeaenderter,
+		duellgrund: 'vergleich-passt'
+	},
+	'angenommener Tipp, zählendes Duell': {
+		bereitlegen: mitAngenommenem,
+		duellgrund: 'vergleich-passt'
+	},
+	'angenommener Tipp, auffällig': {
+		bereitlegen: () => ({ ...mitAngenommenem(), laufzeit: 15 }),
+		duellgrund: 'auffaellig'
+	},
+	'von Hand geändert, Duell zählt nicht': {
+		bereitlegen: () => mitFremdEingemahlener(mitGeaenderter()),
+		duellgrund: 'neue-packung'
+	},
+	'angenommener Tipp, Duell zählt nicht': {
+		bereitlegen: () => mitFremdEingemahlener(mitAngenommenem()),
+		duellgrund: 'neue-packung',
+		bleibtDran: false
+	},
+	'von Hand geändert, mahlt ein und beendet einen Vorschlag': {
+		bereitlegen: () => {
+			const lage = mitGeaenderter();
+			nachkaufen(lage.giang);
+			lage.helena.trinken(lage.helena.besteId(), { laufzeit: 60 });
+			return { ...lage, laufzeit: 15 };
+		},
+		duellgrund: null,
+		wirdBeste: true,
+		betrifftPackung: true
+	},
+	'die beste, zum zweiten Mal zu schnell': {
+		bereitlegen: () => {
+			const { giang, alte } = eingemahlen();
+			giang.trinken(alte, { laufzeit: 22 });
+			return { giang, getrunkene: alte, laufzeit: 22 };
+		},
+		duellgrund: null,
+		betrifftPackung: true
+	},
+	'der erste Shot des Rezepts, mit einer anderen als der besten': {
+		bereitlegen: () => {
+			const { giang } = nichtEingemahlen();
+			const getrunkene = giang.besteId();
+			giang.versuch(17);
+			return { giang, getrunkene, laufzeit: 15 };
+		},
+		duellgrund: null,
+		bleibtDran: false,
+		wirdBeste: true,
+		betrifftPackung: true
+	}
+};
+
+test.each(Object.entries(VERUNGLUECKTE))(
+	'verunglückt gespeichert zählt ein Shot nie, und zurückgenommen, als wäre er es nie gewesen: %s',
+	(_, { bereitlegen, duellgrund, bleibtDran = true, wirdBeste, betrifftPackung }) => {
+		const { giang, getrunkene, laufzeit = 30 } = bereitlegen();
+		const am = spaeter();
+		const trinken = (weiteres = {}) =>
+			giang.trinken(getrunkene, { id: 'pech', laufzeit, zeitpunkt: am, jetzt: am, ...weiteres });
+		const { kuerzel, bohneId, getraenk } = giang.stand().beste;
+		const dran = () => naechsteVersion({ kuerzel, bohneId, getraenk }, spaeter());
+		const lesen = () => {
+			const { beste, packung, vergleichsShot } = giang.stand();
+			return { beste, packung, vergleichsShot };
+		};
+		const allesLesen = (id: string) => ({
+			stand: giang.stand(),
+			versionen: rezeptversionen({ kuerzel, bohneId, getraenk }),
+			duell: duell(id, am),
+			dran: dran()
+		});
+		const davor = lesen();
+		const bisherDran = dran()?.rezeptversion.id;
+
+		datenbank().exec('SAVEPOINT davor');
+		const ohneMarke = allesLesen(trinken());
+		expect(ohneMarke.duell?.zaehltGrund ?? null).toBe(duellgrund);
+		expect(ohneMarke.stand.beste.id !== davor.beste.id).toBe(wirdBeste ?? false);
+		expect(isDeepStrictEqual(ohneMarke.stand.packung, davor.packung)).toBe(!betrifftPackung);
+		datenbank().exec('ROLLBACK TO davor');
+
+		const id = trinken({ verunglueckt: true });
+		expect(lesen()).toEqual(davor);
+		expect(dran()?.rezeptversion.id).toBe(bleibtDran ? getrunkene : bisherDran);
+
+		datenbank().exec('SAVEPOINT markiert');
+		markieren(id, 'verunglueckt', false);
+		expect(allesLesen(id)).toEqual(ohneMarke);
+		datenbank().exec('ROLLBACK TO markiert');
+
+		const gewaehlte = giang.versuch(18.5);
+		giang.waehlen(gewaehlte);
+		markieren(id, 'verunglueckt', false);
+		expect(giang.besteId()).toBe(gewaehlte);
+	}
+);
+
+test.each(['gleiche ID', 'gleiche Bestellung'])(
+	'ein zweiter Versuch mit Marke markiert den Shot, der schon gespeichert ist: %s',
+	(fall) => {
+		const { bohneId, giang, alte } = eingemahlen();
+		const { id: bestellungId } = bestellt('G', bohneId, 'latte', { jetzt: spaeter() });
+		const gespeicherter = giang.trinken(alte, { bestellungId });
+		const id = fall === 'gleiche ID' ? gespeicherter : 'zweiter';
+		const nochmal = { id, bestellungId, laufzeit: 30, jetzt: spaeter() };
+
+		giang.shot(30, nochmal);
+		expect(shot(gespeicherter)).toMatchObject({ verunglueckt: false });
+		giang.shot(30, { ...nochmal, verunglueckt: true });
+		expect(shot(gespeicherter)).toMatchObject({ verunglueckt: true, laufzeit: 30 });
+		expect(shot('zweiter')).toBeNull();
+	}
+);
