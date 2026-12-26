@@ -1,5 +1,6 @@
 import { figurWaehlen } from '#lib/server/rezeptbuch/index.ts';
 import { alltagAnlegen } from './alltag';
+import { auffaelligeAnlegen } from './auffaellig';
 import type { Beispielstand } from './beispielstaende';
 import { gealterteBohneAnlegen } from './bohneGealtert';
 import { duelleAnlegen } from './duelle';
@@ -37,6 +38,10 @@ const VORBEREITUNGEN: Record<Beispielstand, () => Fuellung | Promise<Fuellung>> 
 	duelle: () => () => {
 		figurenVerteilen();
 		duelleAnlegen(new Date());
+	},
+	auffaellig: () => () => {
+		figurenVerteilen();
+		auffaelligeAnlegen(new Date());
 	}
 };
 

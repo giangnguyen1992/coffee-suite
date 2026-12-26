@@ -21,7 +21,10 @@ afterEach(() => datenbank().close());
 
 const BOHNE_UND_TROPFEN = { G: 'bohne', H: 'tropfen' };
 const INHALT: Record<
-	Exclude<Beispielstand, 'alltag' | 'neue-packung' | 'volles-regal' | 'bohne-gealtert' | 'duelle'>,
+	Exclude<
+		Beispielstand,
+		'alltag' | 'neue-packung' | 'volles-regal' | 'bohne-gealtert' | 'duelle' | 'auffaellig'
+	>,
 	object
 > = {
 	leer: { G: null, H: null },

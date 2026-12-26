@@ -52,7 +52,7 @@ const DETAILS = { selektor: 'article h2' };
 const KURVEN = '.kurven input';
 const ABGELESEN = { selektor: '.ablesung', text: 'g/s' };
 
-const DUELL = '/?person=G&shot=duelle-G-flat-white-20';
+const DUELL = '/?person=G&shot=kiruna-G-flat-white-20';
 const DER_NEUE = '.gegner.besser';
 const GEWAEHLTE_TASSE = { selektor: `${DER_NEUE}[aria-pressed="true"]` };
 const KRONENFLUG = 680;

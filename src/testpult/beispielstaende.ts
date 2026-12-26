@@ -63,6 +63,15 @@ export const BEISPIELSTAENDE = [
 			'offen. Zu Giangs Flat White wartet ein Duell: 4 g weniger in die Tasse. Helenas Cappuccino ' +
 			'ist zu viel geworden, 43 g statt 36 g. Giangs erster Espresso wartet auf die zwei Regler.',
 		spaeter: 'Nichts, der Stand ist vollständig.'
+	},
+	{
+		stand: 'auffaellig',
+		name: 'Auffällig',
+		heute:
+			'Giang ist die Bohne, Helena der Milchtropfen. Von Kiruna ist eine eingemahlene Packung ' +
+			'offen. Giangs Flat White mit 4 g weniger in die Tasse lief viel zu schnell und kann doch ' +
+			'zählen. Helenas Cappuccino mit ihrem besten Rezept lief viel zu langsam.',
+		spaeter: 'Nichts, der Stand ist vollständig.'
 	}
 ] as const;
 
