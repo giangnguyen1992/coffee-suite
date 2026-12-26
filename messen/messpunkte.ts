@@ -34,6 +34,8 @@ const GEWAEHLTE_FIGUR = { selektor: 'dialog button[aria-pressed="true"] .sieg' }
 const REZEPTE = '/rezepte?person=G';
 const FIGURWAHL = '.figurwahl';
 const VERSION = 'ol a';
+const MAHLGRAD = 'dd button';
+const MAHLGRADLINIE = { selektor: '.linie.diese' };
 const GEOEFFNETE_VERSION = { selektor: 'h1 + p' };
 
 const REGAL = '/bohnen';
@@ -216,6 +218,14 @@ export const GRENZWERTE: Grenzwert[] = [
 				async messen(page) {
 					await page.goto(REZEPTE, { waitUntil: 'networkidle' });
 					return dauer(await tippen(page, VERSION, GEOEFFNETE_VERSION));
+				}
+			},
+			{
+				gemessenAn: 'der Mahlgrad auf der Rezeptseite, bis die Linie dieser Packung gezeichnet ist',
+				stand: NEUE_PACKUNG,
+				async messen(page) {
+					await page.goto(REZEPTE, { waitUntil: 'networkidle' });
+					return dauer(await tippen(page, MAHLGRAD, MAHLGRADLINIE));
 				}
 			},
 			{
