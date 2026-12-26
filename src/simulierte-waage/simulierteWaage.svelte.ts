@@ -5,6 +5,8 @@ const DIENST = 0xfff0;
 const MESSUNG = 0xfff1;
 const BEFEHLE = 0xfff2;
 const AUSSCHALTEN = 'a5 5a 03 0b 00 00 65 31';
+const TARIEREN = 'a5 5a 03 0d 00 00 64 d1';
+const TARA_WIRKT_NACH_MS = 400;
 const GEWICHT_KOPF = [0xa5, 0x5a, 0x01, 0x01, 0x00, 0x09];
 const GEWICHT_BYTES = 17;
 const GLEICHMAESSIG_MS = 100;
@@ -27,6 +29,8 @@ export function simulierteWaage({ punkte, tempo, mitFlag }: Vorgabe) {
 	let sendet = false;
 	let aufbauMs = 0;
 	let lauscht: AbortSignal | undefined;
+	let gewicht = naechster[1];
+	let nullpunkt = 0;
 
 	const uhr = {
 		jetzt: () => Math.min(kurvenzeit(), naechster[0]),
@@ -50,6 +54,7 @@ export function simulierteWaage({ punkte, tempo, mitFlag }: Vorgabe) {
 			const befehl = [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join(' ');
 			befehle.push(befehl);
 			if (befehl === AUSSCHALTEN) ausschalten();
+			if (befehl === TARIEREN) void nullen();
 		}
 	});
 
@@ -101,11 +106,17 @@ export function simulierteWaage({ punkte, tempo, mitFlag }: Vorgabe) {
 		begonnen = performance.now();
 		while (!ende.signal.aborted) {
 			while (naechster[0] <= kurvenzeit()) {
-				if (sendet) senden(naechster[1]);
+				gewicht = naechster[1];
+				if (sendet) senden(gewicht - nullpunkt);
 				naechster = folge.next().value;
 			}
 			await uhr.warten(naechster[0] - kurvenzeit(), ende.signal);
 		}
+	}
+
+	async function nullen() {
+		await uhr.warten(TARA_WIRKT_NACH_MS, ende.signal);
+		nullpunkt = gewicht;
 	}
 
 	function kurvenzeit() {

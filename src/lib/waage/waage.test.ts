@@ -5,7 +5,7 @@ import {
 	simulierteWaage,
 	type SimulierteWaage
 } from '../../simulierte-waage/simulierteWaage.svelte.ts';
-import { erkennen, type Messpunkt } from './erkennung.ts';
+import { erkennen, verfolgen, type Lage, type Messpunkt } from './erkennung.ts';
 import { leser } from './protokoll.ts';
 import { waageErzeugen } from './waage.svelte.ts';
 
@@ -13,6 +13,7 @@ const ZERSCHNITTEN = 7;
 
 const SHOT = 'shot-2026-12-24T09-19-27';
 const MINUTE = 60_000;
+const NEUE_KURVEN = ['tasse-runter-andere-tasse-dann-shot', 'tasse-zu-spaet', 'tara-im-shot'];
 
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
@@ -29,6 +30,59 @@ test.each(kurven)('$name', ({ inhalt }) => {
 	const { punkte, zielmenge, erwartet } = kurveSchema.parse(inhalt);
 	const kurve = punkte.map(([ms, gramm]) => [ms, gramm] as const);
 	expect(erkennen(kurve, zielmenge)).toMatchObject(erwartet);
+});
+
+test('die Lage folgt jeder Tasse und kennt denselben Nullpunkt wie der Shot danach', () => {
+	const { punkte, zielmenge } = kurveLaden('tasse-runter-andere-tasse-dann-shot');
+	const lageBis = (ende: number) => lageUm(punkte, ende, zielmenge);
+
+	expect(lageBis(-9100)).toMatchObject({ art: 'bereit', nullpunkt: 0 });
+	expect(lageBis(-8000)).toMatchObject({ art: 'unruhig', nullpunkt: 0 });
+	expect(lageBis(-7818)).toMatchObject({ art: 'bereit', nullpunkt: 248.6 });
+	expect(lageBis(-1500)).toEqual({ art: 'unruhig' });
+	expect(lageBis(3500)).toMatchObject({ art: 'unruhig', nullpunkt: 0 });
+	expect(lageBis(4125)).toMatchObject({ art: 'bereit', nullpunkt: 181.3 });
+
+	const abErstemTropfen = punkte.filter(([ms]) => ms >= 13_603 && ms <= 15_703);
+	const arten = abErstemTropfen.map(([ms]) => lageBis(ms)?.art);
+	expect(arten).toEqual([...arten.slice(1).fill('tropft'), 'laeuft']);
+	const [laeuft] = erkennen(punkte, zielmenge).filter(({ art }) => art === 'laeuft');
+	expect(laeuft).toMatchObject({ nullpunkt: lageBis(15_703)?.nullpunkt });
+});
+
+test('„Tara“ während ein Shot läuft ändert nichts, und ein Wackler gibt es nicht frei', () => {
+	for (const name of [SHOT, 'shot-1-tasse-4-s-weg-nach-ende']) {
+		const { punkte, zielmenge } = kurveLaden(name);
+		const ohneTara = erkennen(punkte, zielmenge);
+		const imShot = punkte.filter(([ms]) => lageUm(punkte, ms, zielmenge)?.art === 'laeuft');
+		expect(imShot.length).toBeGreaterThan(100);
+		for (const [ms] of imShot) expect(erkennen(punkte, zielmenge, ms)).toEqual(ohneTara);
+	}
+
+	const { punkte, zielmenge } = kurveLaden('shot-1-wackler-bei-14-komma-5-s');
+	const getropft = punkte.filter(
+		([ms, gramm]) => ms >= 13_603 && ms < 17_323 && Math.round((gramm - 0.2) * 10) >= 3
+	);
+	const arten = getropft.map(([ms]) => lageUm(punkte, ms, zielmenge)?.art);
+	expect(new Set(arten)).toEqual(new Set(['tropft']));
+});
+
+test('eine zu späte Tasse meldet den verpassten Shot, die bisherigen Kurven melden nie einen', () => {
+	const verpassteIn = (name: string) => {
+		const { punkte, zielmenge } = kurveLaden(name);
+		return punkte.filter(([ms]) => lageUm(punkte, ms, zielmenge)?.verpasstAb !== undefined);
+	};
+	const { punkte, zielmenge } = kurveLaden('tasse-zu-spaet');
+	expect(lageUm(punkte, 20_000, zielmenge)?.verpasstAb).toBe(13_303);
+	const verpasste = verpassteIn('tasse-zu-spaet');
+	expect(verpasste).toEqual(
+		expect.arrayContaining(punkte.filter(([ms]) => ms > 16_300 && ms < 25_400))
+	);
+	expect(verpasste[0]?.[0]).toBe(16_303);
+	expect(verpasste.at(-1)?.[0]).toBeLessThan(28_000);
+	const bisherige = kurven.filter(({ name }) => !NEUE_KURVEN.includes(name));
+	expect(bisherige).toHaveLength(36);
+	for (const { name } of bisherige) expect([name, verpassteIn(name)]).toEqual([name, []]);
 });
 
 const mitRohdaten = kurven.filter(({ inhalt }) => inhalt.roh);
@@ -162,6 +216,34 @@ test('10 Minuten nach dem letzten Betrieb geht die Waage aus und eingeschaltet v
 	expect(simuliert.befehle).toHaveLength(2);
 });
 
+test('„Tara“ nullt sofort, die Waage zieht nach, und der Shot danach ergibt dasselbe', async () => {
+	const { punkte, zielmenge } = kurveLaden('tasse-runter-andere-tasse-dann-shot');
+	const waage = waageErzeugen();
+	const simuliert = simulierteWaage({ punkte, tempo: 1, mitFlag: true });
+	waage.anschliessen(simuliert.quelle);
+	const verfolgt = () => verfolgen(waage.zustand.kurve, zielmenge, waage.zustand.tariertUm);
+	const gewicht = () => waage.zustand.kurve.at(-1)?.[1];
+
+	await abspielenBis(simuliert, 3200);
+	expect(verfolgt().lage).toMatchObject({ art: 'unruhig', nullpunkt: 0 });
+	waage.tarieren();
+	expect(verfolgt().lage).toEqual({ art: 'bereit', nullpunkt: 181.3 });
+
+	const gemeldete = new Set();
+	for (let ms = 3250; ms < 6000; ms += 50) {
+		await abspielenBis(simuliert, ms);
+		gemeldete.add(gewicht());
+		expect(verfolgt().lage).toEqual({ art: 'bereit', nullpunkt: gewicht() });
+	}
+	expect(gemeldete).toEqual(new Set([181.3, 0]));
+	expect(simuliert.befehle).toEqual(['a5 5a 03 0d 00 00 64 d1']);
+
+	await abspielenBis(simuliert, 32_000);
+	expect(verfolgt().ereignisse).toContainEqual(
+		expect.objectContaining({ art: 'fertig', ertrag: 35.6, laufzeit: 11.8 })
+	);
+});
+
 test('was eine alte Quelle oder ein abgebrochener Versuch noch schickt, ändert nichts', async () => {
 	const waage = waageErzeugen();
 	const alte = ruhigeWaage(1);
@@ -201,6 +283,13 @@ test('gleichmäßige Abstände spielt sie ungleichmäßig ab, die Erkennung blei
 		erwartet.map(nurArtUndErtrag)
 	);
 });
+
+function lageUm(punkte: readonly Messpunkt[], ende: number, zielmenge: number): Lage | undefined {
+	return verfolgen(
+		punkte.filter(([ms]) => ms <= ende),
+		zielmenge
+	).lage;
+}
 
 function ruhigeWaage(gramm: number, { mitFlag } = { mitFlag: true }) {
 	return simulierteWaage({ punkte: [[0, gramm]], tempo: 1, mitFlag });

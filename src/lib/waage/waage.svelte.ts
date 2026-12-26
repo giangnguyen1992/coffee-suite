@@ -1,6 +1,6 @@
 import { createContext } from 'svelte';
 import type { Messpunkt } from './erkennung.ts';
-import { AUSSCHALTEN, leser } from './protokoll.ts';
+import { AUSSCHALTEN, leser, TARIEREN } from './protokoll.ts';
 import type { Geraet, Merkmal, Quelle, Uhr } from './quelle.ts';
 import { ruheErzeugen } from './ruhe.ts';
 
@@ -22,11 +22,13 @@ export const [waageHolen, waageSetzen] = createContext<Waage>();
 export function waageErzeugen() {
 	let verbindung = $state<Verbindung>('sucht');
 	let kurve = $state.raw<readonly Messpunkt[]>([]);
+	let tariertUm = $state<number>();
 	let quelle: Quelle | undefined;
 	let ruhe = ruheErzeugen();
 	let suche = new AbortController();
 	let lauschrunde: AbortController | undefined;
 	let benutzt: Geraet | undefined;
+	let steuerung: Merkmal | undefined;
 
 	function anschliessen(neue: Quelle): void {
 		trennen();
@@ -42,6 +44,7 @@ export function waageErzeugen() {
 		quelle = undefined;
 		ruhe = ruheErzeugen();
 		kurve = [];
+		tariertUm = undefined;
 		verbindung = 'sucht';
 	}
 
@@ -126,6 +129,7 @@ export function waageErzeugen() {
 		geraet.addEventListener('gattserverdisconnected', () => ende.abort(), { signal });
 		signal.addEventListener('abort', () => {
 			benutzt = undefined;
+			steuerung = undefined;
 			geraet.gatt.disconnect();
 			resolve(hatGewicht);
 		});
@@ -167,13 +171,20 @@ export function waageErzeugen() {
 			kurve = [...kurve.filter(([ms]) => ms >= jetzt - KURVE_MS), [jetzt, gramm]];
 			if (!hatGewicht) {
 				hatGewicht = true;
+				steuerung = befehle;
 				verbindung = 'verbunden';
 				ruhe.gebraucht(jetzt);
 			}
-			if (ruhe.sollAusschalten(gramm, jetzt)) {
-				void befehle.writeValueWithoutResponse(AUSSCHALTEN).catch(nurErwartete);
-			}
+			if (ruhe.sollAusschalten(gramm, jetzt)) schicken(befehle, AUSSCHALTEN);
 		}
+	}
+
+	function tarieren(): void {
+		const [letzterMesswertUm] = kurve.at(-1) ?? [];
+		if (!quelle || !steuerung || letzterMesswertUm === undefined) return;
+		tariertUm = letzterMesswertUm;
+		ruhe.gebraucht(quelle.uhr.jetzt());
+		schicken(steuerung, TARIEREN);
 	}
 
 	function istVerbundenMit(geraet: Geraet): boolean {
@@ -187,11 +198,15 @@ export function waageErzeugen() {
 			},
 			get kurve() {
 				return kurve;
+			},
+			get tariertUm() {
+				return tariertUm;
 			}
 		},
 		anschliessen,
 		trennen,
 		verbinden,
+		tarieren,
 		getraenkAngetippt() {
 			if (quelle) ruhe.gebraucht(quelle.uhr.jetzt());
 		},
@@ -199,6 +214,10 @@ export function waageErzeugen() {
 			lauschrunde?.abort();
 		}
 	};
+}
+
+function schicken(steuerung: Merkmal, befehl: Uint8Array<ArrayBuffer>): void {
+	void steuerung.writeValueWithoutResponse(befehl).catch(nurErwartete);
 }
 
 function nachAblauf(uhr: Uhr, ms: number, abbruch: AbortSignal): AbortSignal {

@@ -7,6 +7,7 @@ const MELDUNG = 1;
 const GEWICHT = 1;
 
 export const AUSSCHALTEN = Uint8Array.of(0xa5, 0x5a, 0x03, 0x0b, 0x00, 0x00, 0x65, 0x31);
+export const TARIEREN = Uint8Array.of(0xa5, 0x5a, 0x03, 0x0d, 0x00, 0x00, 0x64, 0xd1);
 
 export function leser(): (nachricht: Uint8Array) => number[] {
 	let rest = new Uint8Array();

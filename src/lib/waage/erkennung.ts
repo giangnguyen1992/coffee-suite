@@ -1,4 +1,19 @@
-export type Messpunkt = readonly [ms: number, gramm: number];
+import {
+	ANGESTOSSEN_ZEHNTEL,
+	letzterBis,
+	LUECKE_MS,
+	punktLesen,
+	SPRUNG_ZEHNTEL,
+	steigt,
+	stoerungFinden,
+	ZUGABE_MS_JE_ZEHNTEL,
+	type Messpunkt,
+	type Punkt,
+	type Stoerung
+} from './punkt.ts';
+import { fliesstSeit, neuesSteigen, steigenVerfolgen, type Steigen } from './verpasst.ts';
+
+export type { Messpunkt } from './punkt.ts';
 
 export type Ereignis =
 	| { art: 'laeuft'; um: number; beginn: number; nullpunkt: number }
@@ -14,14 +29,11 @@ export type Ereignis =
 	| { art: 'weiter'; um: number; beginn: number }
 	| { art: 'keinShot'; um: number; grund: Stoerung | 'troepfelt' | 'tasseWeg' | 'zuWenig' };
 
-type Stoerung = 'sprung' | 'zuSchnell';
-
-interface Punkt {
-	ms: number;
-	zehntel: number;
-	abstand: number;
-	springt: boolean;
-}
+export type Lage = {
+	art: 'bereit' | 'unruhig' | 'tropft' | 'laeuft';
+	nullpunkt?: number;
+	verpasstAb?: number;
+};
 
 interface Wartet {
 	art: 'wartet';
@@ -61,23 +73,16 @@ interface Schritt {
 	ereignis?: Ereignis;
 }
 
-const LUECKE_MS = 300;
+const TARA_MS = 1000;
 const RUHIG_MS = 1000;
 const RUHIG_ZEHNTEL = 2;
 const TROPFEN_ZEHNTEL = 3;
 const UNTER_NULL_ZEHNTEL = -10;
-const SPRUNG_ZEHNTEL = 30;
-const ZUGABE_MS_JE_ZEHNTEL = 10;
-const ZU_SCHNELL_MS = 1000;
-const ZU_SCHNELL_ZEHNTEL = 100;
 const NACH_STOERUNG_MS = 1000;
 const UNGESTOERT_MS = 2000;
-const STEIGT_MS = 1000;
-const STEIGT_ZEHNTEL = 1;
 const SHOT_AB_ZEHNTEL = 10;
 const SHOT_UNTER_ZEHNTEL = 800;
 const TROEPFELT_MS = 15_000;
-const ANGESTOSSEN_ZEHNTEL = 10;
 const FERTIG_ZEHNTEL = 3;
 const FERTIG_MS = 4000;
 const FERTIG_FRUEH_MS = 10_000;
@@ -95,32 +100,69 @@ const RUECKKEHR_ZEHNTEL = 20;
 const RUECKKEHR_RUHIG_MS = 500;
 const RUECKKEHR_RUHIG_ZEHNTEL = 30;
 
-export function erkennen(punkte: readonly Messpunkt[], zielmenge: number): Ereignis[] {
-	const ereignisse: Ereignis[] = [];
-	const verlauf: Punkt[] = [];
-	let phase: Phase = { art: 'wartet' };
-	for (const messpunkt of punkte) {
-		const jetzt = punktLesen(messpunkt, verlauf.at(-1));
-		verlauf.push(jetzt);
-		if (phase.art !== 'laeuft' && phase.abgehoben && istZurueck(phase.abgehoben, verlauf, jetzt)) {
-			const { shot } = phase.abgehoben;
-			phase = { ...shot, hoechster: jetzt.zehntel, ruheAb: jetzt.ms, wegSeit: undefined };
-			ereignisse.push({ art: 'weiter', um: jetzt.ms, beginn: shot.beginn });
-		}
-		const schritt = weitergehen(phase, verlauf, jetzt, zielmenge * 10);
-		phase = schritt.phase;
-		if (schritt.ereignis) ereignisse.push(schritt.ereignis);
-	}
-	return ereignisse;
+export function erkennen(
+	punkte: readonly Messpunkt[],
+	zielmenge: number,
+	tariertUm?: number
+): Ereignis[] {
+	return verfolgen(punkte, zielmenge, tariertUm).ereignisse;
 }
 
-function punktLesen([ms, gramm]: Messpunkt, vorher: Punkt | undefined): Punkt {
-	const zehntel = Math.round(gramm * 10);
-	if (!vorher) return { ms, zehntel, abstand: 0, springt: false };
-	const abstand = ms - vorher.ms;
-	const zugabe = abstand > LUECKE_MS ? abstand / ZUGABE_MS_JE_ZEHNTEL : 0;
-	const springt = Math.abs(zehntel - vorher.zehntel) > SPRUNG_ZEHNTEL + zugabe;
-	return { ms, zehntel, abstand, springt };
+export function verfolgen(
+	punkte: readonly Messpunkt[],
+	zielmenge: number,
+	tariertUm = -Infinity
+): { ereignisse: Ereignis[]; lage?: Lage } {
+	const ereignisse: Ereignis[] = [];
+	const verlauf: Punkt[] = [];
+	const beimTipp = punkte.findLastIndex(([ms]) => ms <= tariertUm);
+	let nulltBis = beimTipp < 0 ? tariertUm + TARA_MS : -Infinity;
+	let phase: Phase = { art: 'wartet' };
+	let steigen: Steigen | undefined;
+	for (const [stelle, messpunkt] of punkte.entries()) {
+		const jetzt = punktLesen(messpunkt, verlauf.at(-1));
+		verlauf.push(jetzt);
+		steigen = steigen ? steigenVerfolgen(steigen, verlauf, jetzt) : neuesSteigen(jetzt);
+		if (jetzt.ms > nulltBis) {
+			if (
+				phase.art !== 'laeuft' &&
+				phase.abgehoben &&
+				istZurueck(phase.abgehoben, verlauf, jetzt)
+			) {
+				const { shot } = phase.abgehoben;
+				phase = { ...shot, hoechster: jetzt.zehntel, ruheAb: jetzt.ms, wegSeit: undefined };
+				ereignisse.push({ art: 'weiter', um: jetzt.ms, beginn: shot.beginn });
+			}
+			const lief = phase.art === 'laeuft';
+			const schritt = weitergehen(phase, verlauf, jetzt, zielmenge * 10);
+			phase = schritt.phase;
+			if (stelle === beimTipp && phase.art !== 'laeuft') nulltBis = tariertUm + TARA_MS;
+			if (schritt.ereignis && (lief || jetzt.ms > nulltBis)) ereignisse.push(schritt.ereignis);
+		}
+		if (jetzt.ms <= nulltBis) {
+			phase = { art: 'wartet', nullpunkt: jetzt.zehntel };
+			steigen = neuesSteigen(jetzt);
+		}
+	}
+	const letzter = verlauf.at(-1);
+	if (!letzter || !steigen) return { ereignisse };
+	return { ereignisse, lage: lageLesen(phase, letzter, fliesstSeit(steigen, letzter)) };
+}
+
+function lageLesen(phase: Phase, { zehntel }: Punkt, fliesstAb: number | undefined): Lage {
+	const verpasstAb = phase.art === 'laeuft' ? undefined : fliesstAb;
+	const { nullpunkt } = phase;
+	if (nullpunkt === undefined) return { art: 'unruhig', verpasstAb };
+	return { art: artLesen(phase, zehntel - nullpunkt), nullpunkt: nullpunkt / 10, verpasstAb };
+}
+
+function artLesen(phase: Phase, inTasse: number): Lage['art'] {
+	if (phase.art === 'laeuft') return 'laeuft';
+	const wirdGeprueft = phase.art === 'prueft';
+	const istGestoert = wirdGeprueft && phase.stoerung !== undefined;
+	if (Math.abs(inTasse) < TROPFEN_ZEHNTEL && !istGestoert) return 'bereit';
+	const tropft = inTasse >= TROPFEN_ZEHNTEL && inTasse < SHOT_UNTER_ZEHNTEL;
+	return tropft && wirdGeprueft && !phase.tropfen.springt ? 'tropft' : 'unruhig';
 }
 
 function weitergehen(phase: Phase, verlauf: Punkt[], jetzt: Punkt, ziel: number): Schritt {
@@ -168,9 +210,8 @@ function pruefen(phase: Prueft, verlauf: Punkt[], jetzt: Punkt): Schritt {
 		if (inTasse < UNTER_NULL_ZEHNTEL) return keinShot(phase.stoerung ?? 'tasseWeg');
 	}
 
-	const steigt = jetzt.zehntel - letzterBis(verlauf, jetzt.ms - STEIGT_MS).zehntel > STEIGT_ZEHNTEL;
 	const wieShot = inTasse >= SHOT_AB_ZEHNTEL && inTasse < SHOT_UNTER_ZEHNTEL;
-	if (ungestoert >= UNGESTOERT_MS && wieShot && steigt) {
+	if (ungestoert >= UNGESTOERT_MS && wieShot && steigt(verlauf, jetzt)) {
 		const gezaehlt = verlauf.slice(verlauf.lastIndexOf(ungestoertAb));
 		if (ungestoertAb !== tropfen) {
 			gezaehlt.unshift({ ...tropfen, zehntel: nullpunkt + TROPFEN_ZEHNTEL });
@@ -276,13 +317,6 @@ function endeFinden(gezaehlt: Punkt[], letzter: Punkt, nullpunkt: number): numbe
 	return letzter.ms;
 }
 
-function stoerungFinden(verlauf: Punkt[], jetzt: Punkt, ab: Punkt): Stoerung | undefined {
-	if (jetzt.springt) return 'sprung';
-	const vorher =
-		verlauf.findLast((punkt) => punkt === ab || punkt.ms <= jetzt.ms - ZU_SCHNELL_MS) ?? ab;
-	return jetzt.zehntel - vorher.zehntel > ZU_SCHNELL_ZEHNTEL ? 'zuSchnell' : undefined;
-}
-
 function istRuhig(verlauf: Punkt[], jetzt: Punkt): boolean {
 	const ab = jetzt.ms - RUHIG_MS;
 	const sekunde = fensterAb(verlauf, ab);
@@ -306,8 +340,4 @@ function istZurueck({ shot, um }: Abgehoben, verlauf: Punkt[], jetzt: Punkt): bo
 
 function fensterAb(verlauf: Punkt[], ms: number): Punkt[] {
 	return verlauf.slice(verlauf.findLastIndex((punkt) => punkt.ms < ms) + 1);
-}
-
-function letzterBis(punkte: Punkt[], ms: number): Punkt {
-	return punkte.findLast((punkt) => punkt.ms <= ms) ?? punkte[0];
 }
