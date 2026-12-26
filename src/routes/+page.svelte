@@ -359,16 +359,18 @@
 	}
 
 	function blaseVon({ nachfragen, nachzutragende }: Person) {
-		const { duell, regler, hinweis } = nachfragen;
+		const { duell, regler, hinweis, zeugnis } = nachfragen;
 		const aelteste = nachzutragende.find(wartetNicht);
 		if (duell) return { art: 'frage' as const, offene: duell };
 		if (aelteste) return { art: 'nachtrag' as const, aelteste };
 		if (regler) return { art: 'frage' as const, offene: regler };
-		return hinweis && { art: 'hinweis' as const, hinweis };
+		if (hinweis) return { art: 'hinweis' as const, hinweis };
+		return zeugnis && { art: 'zeugnis' as const, zeugnis };
 	}
 
 	function brauchtPlatz(person: Person): boolean {
 		const gezeigte = blaseVon(person);
+		if (gezeigte?.art === 'zeugnis') return true;
 		return gezeigte?.art === 'hinweis' && gezeigte.hinweis.art === 'auffaellig';
 	}
 
@@ -644,6 +646,15 @@
 			{spalte}
 			schmal
 			href={nachfrageadresse(person.kuerzel, hinweis.shotId)}
+		/>
+	{:else if gezeigte?.art === 'zeugnis'}
+		{const { packungId, bohne, leerAm, istVollstaendig } = $derived(gezeigte.zeugnis)}
+		<Sprechblase
+			titel={istVollstaendig ? `Bleibt’s bei ${bohne}?` : `Wie war ${bohne}?`}
+			text="Seit {relativerTag(leerAm, jetzt).replace(/^vor /, '')} leer"
+			{spalte}
+			schmal
+			href="/zeugnis/{packungId}?person={person.kuerzel}"
 		/>
 	{/if}
 {/snippet}

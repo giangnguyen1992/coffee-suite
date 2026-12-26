@@ -30,6 +30,7 @@
 		width: fit-content;
 		margin-inline: auto;
 		display: grid;
+		grid-template-columns: minmax(0, auto);
 		gap: 0.125rem;
 		max-width: calc(100% - 0.5rem);
 		min-height: 3rem;
@@ -41,6 +42,7 @@
 		font: 600 clamp(0.9375rem, 0.75rem + 0.77vw, 1.375rem) / 1.1 var(--text);
 		text-align: left;
 		text-decoration: none;
+		overflow-wrap: break-word;
 		text-wrap: balance;
 		cursor: pointer;
 		touch-action: manipulation;
@@ -91,6 +93,14 @@
 
 	b {
 		font: 700 1.2em / 1.1 var(--kopf);
+	}
+
+	.schmal b {
+		display: -webkit-box;
+		overflow: hidden;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 4;
+		line-clamp: 4;
 	}
 
 	span::first-letter {

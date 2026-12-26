@@ -6,10 +6,19 @@ const uhr = new Intl.DateTimeFormat('de-DE', {
 	minute: '2-digit',
 	timeZone: 'Europe/Berlin'
 });
+const monatstag = new Intl.DateTimeFormat('de-DE', {
+	day: 'numeric',
+	month: 'long',
+	timeZone: 'Europe/Berlin'
+});
 const ohneUhrzeit = new Intl.DateTimeFormat('de-DE', { ...KURZ, timeZone: 'UTC' });
 
 export function zeitpunktAlsDatum(zeitpunkt: Date): string {
 	return zuHause.format(zeitpunkt);
+}
+
+export function tagImMonat(zeitpunkt: Date): string {
+	return monatstag.format(zeitpunkt);
 }
 
 export function tagAlsDatum(tag: string): string {

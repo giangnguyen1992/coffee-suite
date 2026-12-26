@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
+import { offeneZeugnisse, type OffenesZeugnis } from './geschmack';
 import {
 	duell,
 	duelle,
@@ -132,6 +133,7 @@ function nachfragenAn(
 	jetzt: Date
 ): Record<'duell' | 'regler', OffeneNachfrage | null> & {
 	hinweis: (OffeneNachfrage & Shothinweis) | null;
+	zeugnis: OffenesZeugnis | null;
 } {
 	const gefragtes = offene.find(kannEtwasAendern);
 	const ohneDuell = reglerfragen.find(({ shotId }) => !duell(shotId, jetzt));
@@ -147,7 +149,8 @@ function nachfragenAn(
 		regler: ohneDuell && !mitKnopf ? kurzfassen(ohneDuell) : null,
 		hinweis: gezeigter
 			? { ...kurzfassen({ shotId: gezeigter.shot.id, ...gezeigter.shot }), ...gezeigter.hinweis }
-			: null
+			: null,
+		zeugnis: offeneZeugnisse({ kuerzel })[0] ?? null
 	};
 }
 

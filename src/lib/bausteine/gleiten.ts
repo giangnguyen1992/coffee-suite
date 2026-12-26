@@ -13,6 +13,7 @@ interface Platz {
 type Plaetze = Map<string, Platz>;
 
 const GLEITEN = 460;
+const HUEPFEN = 430;
 const ZUSAMMENRUECKEN = 1100;
 const ABTAUCHEN = 380;
 const WURF = 680;
@@ -54,12 +55,25 @@ export function figurenBewegen(buehne: Element, abgang: Element, vorher: Plaetze
 }
 
 function gleiten({ bild, ort, stimmung }: Platz, alter: Platz): void {
-	const x = alter.ort.left + alter.ort.width / 2 - (ort.left + ort.width / 2);
-	const y = alter.ort.bottom - ort.bottom;
-	const groesse = alter.ort.height / ort.height;
 	const duration = stimmung === 'schlaeft' ? ZUSAMMENRUECKEN : GLEITEN;
-	const hoehe = Math.min(60, Math.hypot(x, y) * 0.16);
 	if (alter.istHinterDerTheke) hinterDieTheke(bild, duration);
+	imBogenBewegen(bild, { von: alter.ort, nach: ort, duration });
+	wechselSpielen(bild, { von: alter.stimmung, nach: stimmung, lage: alter.lage });
+}
+
+export function huepfen(bild: Element, von: DOMRect): void {
+	if (prefersReducedMotion.current) return;
+	imBogenBewegen(bild, { von, nach: bild.getBoundingClientRect(), duration: HUEPFEN });
+}
+
+function imBogenBewegen(
+	bild: Element,
+	{ von, nach, duration }: { von: DOMRect; nach: DOMRect; duration: number }
+): void {
+	const x = von.left + von.width / 2 - (nach.left + nach.width / 2);
+	const y = von.bottom - nach.bottom;
+	const groesse = von.height / nach.height;
+	const hoehe = Math.min(60, Math.hypot(x, y) * 0.16);
 	bild.animate(
 		[{ transform: `translate(${x}px, ${y}px) scale(${groesse})` }, { transform: 'none' }],
 		{ duration, easing: 'ease-in-out' }
@@ -72,7 +86,6 @@ function gleiten({ bild, ort, stimmung }: Platz, alter: Platz): void {
 		],
 		{ duration, composite: 'add' }
 	);
-	wechselSpielen(bild, { von: alter.stimmung, nach: stimmung, lage: alter.lage });
 }
 
 export function kroneWerfen(krone: Element, von: DOMRect): Animation {

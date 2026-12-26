@@ -52,12 +52,17 @@ export const nachfrageweg = {
 	meldungGesehen(): void {
 		meldung = undefined;
 	},
+	verlassen,
 	async ladenGescheitert(kuerzel: string, fehler: unknown): Promise<void> {
 		await neuLadenWennGesperrt(fehler);
-		await goto(personenadresse(kuerzel), { replace: true });
-		meldung = KEINE_ANTWORT;
+		await verlassen(KEINE_ANTWORT, personenadresse(kuerzel));
 	}
 };
+
+async function verlassen(danach?: string, adresse = '/'): Promise<void> {
+	await goto(adresse, { replace: true });
+	meldung = danach;
+}
 
 export function antwortwegErzeugen({
 	kuerzel,
@@ -227,11 +232,6 @@ export function antwortwegErzeugen({
 
 	async function zumWartendenKaffee(sonst?: number): Promise<void> {
 		await zumKaffee((frisch.stand.offene ?? offene)?.wartendeId ?? sonst);
-	}
-
-	async function verlassen(danach?: string, adresse = '/'): Promise<void> {
-		await goto(adresse, { replace: true });
-		meldung = danach;
 	}
 
 	return {

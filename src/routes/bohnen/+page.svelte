@@ -11,6 +11,7 @@
 	import { gesehenAbgleichen } from '#lib/gesehen.ts';
 	import { packungswegErzeugen } from '#lib/packungsweg.svelte.ts';
 	import { beiRueckkehr } from '#lib/rueckkehr.svelte.ts';
+	import { zeugnisverweiseHalten } from '#lib/zeugnisverweise.svelte.ts';
 
 	const FAECHER = [
 		{ zustand: 'offen', titel: 'Offen' },
@@ -23,9 +24,13 @@
 	const bohnen = $derived(frisch.stand.bohnen);
 	let umgedrehte = $state<number>();
 	let kopf: Katalogkopf;
+	const zeugnisse = zeugnisverweiseHalten();
 	const weg = packungswegErzeugen({
 		frisch,
-		onerledigt: (bohneId) => void vornZeigen(bohneId),
+		onerledigt(bohneId) {
+			zeugnisse.auffrischen();
+			void vornZeigen(bohneId);
+		},
 		fokusRetten(bohneId) {
 			karteFokussieren(bohneId);
 			if (document.activeElement === document.body) kopf.fokussieren();
@@ -87,7 +92,7 @@
 						>
 							{#snippet knoepfe()}
 								<Knopf klein leise href="/bohnen/{bohne.id}">Bild</Knopf>
-								<Packungsknoepfe {bohne} {weg} />
+								<Packungsknoepfe {bohne} {weg} {zeugnisse} />
 							{/snippet}
 						</Bohnenkarte>
 					</li>

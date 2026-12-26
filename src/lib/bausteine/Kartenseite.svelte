@@ -8,6 +8,7 @@
 	import { landname } from '#lib/laender.ts';
 	import { packungswegErzeugen } from '#lib/packungsweg.svelte.ts';
 	import type { Gefundene, Kartenstand } from '#lib/server/bohnenkatalog/index.ts';
+	import { zeugnisverweiseHalten } from '#lib/zeugnisverweise.svelte.ts';
 	import { bildAusZwischenablage, eingefuegteDatei } from '#lib/zwischenablage.ts';
 	import Ankunft from './Ankunft.svelte';
 	import Bohnenkarte from './Bohnenkarte.svelte';
@@ -33,9 +34,13 @@
 	const formular = bildSpeichern.for(uid);
 	const { bohneId, datei } = formular.fields;
 	const frisch = untrack(() => frischHalten(karte(geladen.bohne.id), { ...geladen, gelesenUm: 0 }));
+	const zeugnisse = zeugnisverweiseHalten();
 	const weg = packungswegErzeugen({
 		frisch,
-		onerledigt: (bohneId) => void vornZeigen(bohneId),
+		onerledigt(bohneId) {
+			zeugnisse.auffrischen();
+			void vornZeigen(bohneId);
+		},
 		fokusRetten: karteFokussieren
 	});
 
@@ -194,7 +199,7 @@
 					umgedreht = gewendet;
 				}}
 			>
-				{#snippet knoepfe()}<Packungsknoepfe {bohne} {weg} />{/snippet}
+				{#snippet knoepfe()}<Packungsknoepfe {bohne} {weg} {zeugnisse} />{/snippet}
 				{#snippet sticker()}
 					{#if neueLaender[0]}
 						<span class={['landsticker', ankunft]}>
