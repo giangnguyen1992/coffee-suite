@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import type { Figur, Stimmung } from '#lib/figuren.ts';
 	import type { Getraenk } from '#lib/server/rezeptbuch/index.ts';
@@ -15,7 +14,7 @@
 	const takt = Number(uid.replace(/\D/g, ''));
 
 	let bild: SVGSVGElement;
-	let gezeigt = untrack(() => stimmung);
+	let gezeigt: Stimmung | undefined;
 	let wechsel: Wechsel | undefined;
 	let laufend: Animation[] = [];
 
@@ -28,12 +27,12 @@
 	$effect(wechselZeigen);
 
 	function wechselVorbereiten() {
-		if (stimmung === gezeigt) return;
+		const nach = stimmung;
+		if (gezeigt === undefined || nach === gezeigt) return;
 		wechsel =
 			still || prefersReducedMotion.current
 				? undefined
-				: { von: gezeigt, nach: stimmung, lage: lageLesen(bild) };
-		gezeigt = stimmung;
+				: { von: gezeigt, nach, lage: lageLesen(bild) };
 	}
 
 	function wechselZeigen() {
@@ -41,6 +40,7 @@
 		for (const animation of laufend) animation.cancel();
 		laufend = wechsel ? wechselSpielen(bild, wechsel) : [];
 		wechsel = undefined;
+		gezeigt = stimmung;
 	}
 </script>
 
