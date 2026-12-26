@@ -31,9 +31,17 @@ const MIT_WOCHENTAG = {
 const wochentag = new Intl.DateTimeFormat('de-DE', MIT_WOCHENTAG);
 const wochentagMitJahr = new Intl.DateTimeFormat('de-DE', { ...MIT_WOCHENTAG, year: 'numeric' });
 
+export function kalendertagVon(zeitpunkt: Date): string {
+	return kalendertag.format(zeitpunkt);
+}
+
+export function tageZwischen(von: string, bis: string): number {
+	return (Date.parse(bis) - Date.parse(von)) / TAG;
+}
+
 export function tagesname(zeitpunkt: Date, jetzt: Date): string {
-	const [tag, heute] = [kalendertag.format(zeitpunkt), kalendertag.format(jetzt)];
-	const tageHer = (Date.parse(heute) - Date.parse(tag)) / TAG;
+	const [tag, heute] = [kalendertagVon(zeitpunkt), kalendertagVon(jetzt)];
+	const tageHer = tageZwischen(tag, heute);
 	if (tageHer === 0) return 'Heute';
 	if (tageHer === 1) return 'Gestern';
 	const istDiesesJahr = tag.slice(0, 4) === heute.slice(0, 4);
@@ -43,6 +51,5 @@ export function tagesname(zeitpunkt: Date, jetzt: Date): string {
 const relativ = new Intl.RelativeTimeFormat('de-DE', { numeric: 'auto' });
 
 export function relativerTag(zeitpunkt: Date, jetzt: Date): string {
-	const abstand = Date.parse(kalendertag.format(zeitpunkt)) - Date.parse(kalendertag.format(jetzt));
-	return relativ.format(abstand / TAG, 'day');
+	return relativ.format(tageZwischen(kalendertagVon(jetzt), kalendertagVon(zeitpunkt)), 'day');
 }

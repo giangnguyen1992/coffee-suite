@@ -85,10 +85,7 @@ function aenderungSpeichern(von: number | null, { jetzt, ...neuer }: NeuerGrundw
 }
 
 export function grundwertUebernehmen(bohneId: number, packungId: number, jetzt: Date): void {
-	const [vorige] = packungenMitGrundwertLesen(
-		bohneId,
-		'packung.bohne_id = @bohneId ORDER BY geoeffnet_am DESC, packung.id DESC'
-	);
+	const [vorige] = zuletztGeoeffnete(bohneId);
 	if (!vorige) return;
 	aenderungSpeichern(vorige.grundwert, {
 		packungId,
@@ -99,6 +96,13 @@ export function grundwertUebernehmen(bohneId: number, packungId: number, jetzt: 
 		shotId: null,
 		jetzt
 	});
+}
+
+export function zuletztGeoeffnete(bohneId: number) {
+	return packungenMitGrundwertLesen(
+		bohneId,
+		'packung.bohne_id = @bohneId ORDER BY geoeffnet_am DESC, packung.id DESC'
+	);
 }
 
 export function grundwertBeimEinmahlen(packungId: number, eingemahlenAm: Date | null): number {

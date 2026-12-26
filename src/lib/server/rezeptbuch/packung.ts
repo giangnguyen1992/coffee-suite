@@ -6,6 +6,7 @@ import { roestdatumSchema } from './werte';
 
 const packungen = z.object({
 	bohneId: z.number(),
+	roestdatum: z.string().nullable(),
 	geoeffnetAm: z.string().nullable(),
 	leerAm: z.string().nullable()
 });
@@ -15,7 +16,7 @@ const offenePackungenSchema = z.array(z.object({ id: z.number(), bohneId: z.numb
 export function packungLesen(id: number) {
 	const zeile = datenbank()
 		.prepare(
-			`SELECT bohne_id AS bohneId, geoeffnet_am AS geoeffnetAm, leer_am AS leerAm
+			`SELECT bohne_id AS bohneId, roestdatum, geoeffnet_am AS geoeffnetAm, leer_am AS leerAm
 			FROM packung WHERE id = ?`
 		)
 		.get(id);

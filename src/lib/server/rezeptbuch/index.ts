@@ -20,6 +20,7 @@ export {
 	mitrueckenBeantworten,
 	type Mahlgradergebnis
 } from './mahlgrad';
+export { mahlgradverlauf, type Mahlgradverlauf, type Packungsverlauf } from './mahlgradverlauf';
 export { packungLeer, packungOeffnen, packungSpeichern } from './packung';
 export { hatShots, packungenLoeschen } from './packungenLoeschen';
 export { figurSchema, figurWaehlen } from './person';
