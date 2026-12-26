@@ -10,6 +10,7 @@ type Aenderung = { kuerzel: string; getraenk: Getraenk } & (
 	| { art: 'tipp'; bohneId: number; rezeptversionId?: number }
 	| { art: 'mahlgrad'; neuer: number | null }
 	| { art: 'ohne-uebertragen' }
+	| { art: 'rezept' }
 );
 type UngewisserTipp = { getraenk: Getraenk; bohneId: number; bohne?: string; nummer?: number };
 
@@ -58,17 +59,19 @@ export const notzettel = {
 		aenderung: Aenderung
 	): Promise<Antwort> {
 		const abgeschicktUm = performance.now();
-		unterwegs++;
+		const trifftDieBestellung = aenderung.art !== 'rezept';
+		if (trifftDieBestellung) unterwegs++;
 		try {
 			const antwort = await theke.mitFrischemStand(aufrufen);
 			if (theke.anfrage.current) notzettel.merken(theke.anfrage.current, abgeschicktUm);
 			return antwort;
 		} catch (fehler) {
+			if (!trifftDieBestellung) throw fehler;
 			if (bliebOhneAntwort(fehler)) verlorene = { ...aenderung, verlorenUm: performance.now() };
 			else bereite = undefined;
 			throw fehler;
 		} finally {
-			unterwegs--;
+			if (trifftDieBestellung) unterwegs--;
 		}
 	}
 };

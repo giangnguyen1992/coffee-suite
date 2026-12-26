@@ -11,13 +11,23 @@
 		figur: Figur;
 		stimmung?: Stimmung;
 		dran: Dran;
+		rezepte?: string;
 		knapp?: boolean;
 		klebt?: boolean;
 		children: Snippet;
 		band: Snippet;
 	};
 
-	let { figur, stimmung, dran, knapp = false, klebt = false, children, band }: Props = $props();
+	let {
+		figur,
+		stimmung,
+		dran,
+		rezepte,
+		knapp = false,
+		klebt = false,
+		children,
+		band
+	}: Props = $props();
 </script>
 
 <Buehne schmal {klebt} {band}>
@@ -25,13 +35,21 @@
 		<div class={['bereit', { knapp }]}>
 			<header><Zurueck href="/">Start</Zurueck></header>
 			<div class="held">
-				<FigurBild {figur} {stimmung} gleit={dran.kuerzel} />
+				{#if rezepte}
+					<a href={rezepte} aria-label="Meine Rezepte">{@render bild()}</a>
+				{:else}
+					{@render bild()}
+				{/if}
 				<div class="gefaess"><Gefaess getraenk={dran.getraenk} /></div>
 			</div>
 			<div class="rezept">{@render children()}</div>
 		</div>
 	{/snippet}
 </Buehne>
+
+{#snippet bild()}
+	<FigurBild {figur} {stimmung} gleit={dran.kuerzel} />
+{/snippet}
 
 <style>
 	.bereit {
@@ -51,12 +69,20 @@
 	.held {
 		position: relative;
 
-		& > :global(.figur) {
+		& :global(.figur) {
 			height: clamp(8rem, 22dvh, 12rem);
 		}
 	}
 
+	.held a {
+		display: block;
+		border-radius: 2rem;
+		touch-action: manipulation;
+		-webkit-tap-highlight-color: transparent;
+	}
+
 	.gefaess {
+		pointer-events: none;
 		position: absolute;
 		right: -22%;
 		bottom: -3%;
@@ -83,7 +109,7 @@
 	}
 
 	.knapp {
-		& .held > :global(.figur) {
+		& .held :global(.figur) {
 			height: clamp(5rem, 22dvh - 3.5rem, 8.5rem);
 		}
 
@@ -108,7 +134,7 @@
 		.knapp .held {
 			align-self: center;
 
-			& > :global(.figur) {
+			& :global(.figur) {
 				height: clamp(11rem, min(28vw, 46dvh), 22rem);
 			}
 		}

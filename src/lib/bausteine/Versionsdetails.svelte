@@ -1,0 +1,244 @@
+<script lang="ts">
+	import { tick, untrack } from 'svelte';
+	import { afterNavigate } from '$app/navigation';
+	import { tagesname, uhrzeit } from '#lib/datum.ts';
+	import { frischHalten } from '#lib/frischerStand.svelte.ts';
+	import { GETRAENKE } from '#lib/getraenke.ts';
+	import { KEINE_ANTWORT } from '#lib/getraenkweg.svelte.ts';
+	import { versionsseite, zurBestenMachen } from '#lib/rezepte.remote.ts';
+	import {
+		aenderungssatz,
+		druckverlaufssatz,
+		ohneMahlgrad,
+		verhaeltnissatz
+	} from '#lib/rezeptsaetze.ts';
+	import { rezepteadresse, rezeptaenderungSchicken, rezepttheke } from '#lib/rezeptweg.svelte.ts';
+	import { beiRueckkehr } from '#lib/rueckkehr.svelte.ts';
+	import type { Versionsseite } from '#lib/server/rezeptstand.ts';
+	import { druckplan } from '#lib/shot/druckplan.ts';
+	import { vergleichsreihe } from '#lib/shot/messreihe.ts';
+	import { gemesseneWerte } from '#lib/shot/wertetext.ts';
+	import { verlaufsadresse } from '#lib/verlaufsadresse.ts';
+	import Knopf from './Knopf.svelte';
+	import Shotkurven from './Shotkurven.svelte';
+	import Versionsangaben from './Versionsangaben.svelte';
+	import Zurueck from './Zurueck.svelte';
+
+	type Zustand = { status: 'ruht'; meldung?: string } | { status: 'laeuft' };
+
+	let { geladen }: { geladen: Versionsseite } = $props();
+
+	const { theke } = rezepttheke();
+	const frisch = untrack(() => frischHalten(versionsseite(geladen.angaben.id), geladen));
+
+	let ueberschrift: HTMLHeadingElement;
+	let zustand = $state.raw<Zustand>({ status: 'ruht' });
+
+	const seite = $derived(frisch.stand);
+	const angaben = $derived(seite.angaben);
+	const kuerzel = $derived(seite.person.kuerzel);
+	const titel = $derived(`${GETRAENKE[seite.getraenk]}, Version ${angaben.nummer}`);
+	const kurven = $derived.by(() => {
+		if (!seite.gezeichneter) return;
+		const { kurve, zielmenge, druckverlauf, zeitpunkt, vergleich } = seite.gezeichneter;
+		const reihe = vergleichsreihe(kurve, zielmenge);
+		const verglichene = vergleich && vergleichsreihe(vergleich.kurve, vergleich.zielmenge);
+		return (
+			reihe && {
+				wann: wann(zeitpunkt),
+				reihe,
+				zielmenge,
+				plan: druckplan(druckverlauf),
+				vergleich: verglichene ? { reihe: verglichene, wann: wann(vergleich.zeitpunkt) } : undefined
+			}
+		);
+	});
+
+	beiRueckkehr(() => void frisch.auffrischen());
+
+	afterNavigate(({ from }) => {
+		if (from) ueberschrift.focus({ preventScroll: true });
+	});
+
+	function wann(zeitpunkt: Date): string {
+		return `${tagesname(zeitpunkt, seite.jetzt)}, ${uhrzeit(zeitpunkt)}`;
+	}
+
+	async function zurBesten() {
+		const { person, getraenk } = seite;
+		zustand = { status: 'laeuft' };
+		const antwort = await rezeptaenderungSchicken(() => zurBestenMachen(angaben.id), {
+			theke,
+			frisch,
+			aenderung: { art: 'rezept', kuerzel: person.kuerzel, getraenk }
+		});
+		if (!frisch.istDa) return;
+		const { name, istOffen } = seite.bohne;
+		const meldung = antwort
+			? aenderungssatz(antwort, { getraenk, bohne: name, istOffen })
+			: KEINE_ANTWORT;
+		zustand = { status: 'ruht', meldung };
+		await tick();
+		if (document.activeElement === document.body) ueberschrift.focus();
+	}
+</script>
+
+<svelte:head>
+	<title>{titel} · Bohnzo</title>
+</svelte:head>
+
+<div class="seite">
+	<Zurueck href={rezepteadresse({ kuerzel, getraenk: seite.getraenk, bohneId: seite.bohne.id })}>
+		Meine Rezepte
+	</Zurueck>
+	<article>
+		<header>
+			<h1
+				tabindex="-1"
+				{@attach (element: HTMLHeadingElement) => {
+					ueberschrift = element;
+				}}
+			>
+				{titel}
+			</h1>
+			<p>{seite.person.name}, mit {seite.bohne.name}</p>
+		</header>
+		<Versionsangaben
+			{angaben}
+			getraenk={seite.getraenk}
+			mahlgradgrund={ohneMahlgrad(seite.bohne)}
+		/>
+		<p>{verhaeltnissatz(angaben.verhaeltnis)}</p>
+		{#if !angaben.istBeste}
+			<div class="knopf">
+				<Knopf klein gesperrt={zustand.status === 'laeuft'} onclick={() => void zurBesten()}>
+					Zur besten machen
+				</Knopf>
+			</div>
+		{/if}
+		<div class="meldung" role="status">
+			{#if zustand.status === 'ruht' && zustand.meldung}<p>{zustand.meldung}</p>{/if}
+		</div>
+		<section>
+			<h2>Geplanter Druck</h2>
+			<p>{druckverlaufssatz(angaben.druckverlauf)}</p>
+		</section>
+		<section>
+			<h2>Kurven</h2>
+			{#if kurven}
+				{const { wann: vom, ...gezeichnete } = $derived(kurven)}
+				<p>{vom}</p>
+				<Shotkurven {...gezeichnete} />
+			{:else}
+				<p>Zu dieser Version gibt es noch keine Kurve.</p>
+			{/if}
+		</section>
+		{#if seite.shots.length > 0}
+			<section>
+				<h2>Shots</h2>
+				<ul>
+					{#each seite.shots as shot (shot.id)}
+						<li>
+							<a href={verlaufsadresse(kuerzel, shot.id)}>
+								<b>{wann(shot.zeitpunkt)}</b>
+								{gemesseneWerte(shot) ?? 'ohne Werte'}
+							</a>
+						</li>
+					{/each}
+				</ul>
+			</section>
+		{/if}
+	</article>
+</div>
+
+<style>
+	.seite {
+		display: grid;
+		grid-template-columns: minmax(0, 64rem);
+		align-content: start;
+		justify-content: center;
+		gap: 0.75rem;
+		min-width: 0;
+		padding: 0.75rem var(--rand) 3rem;
+	}
+
+	article {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1.125rem;
+		padding: clamp(1.25rem, 0.75rem + 1.6vw, 2rem);
+		border-radius: 2.25rem;
+		background: var(--tafel);
+		color: var(--auf-tafel);
+
+		& :global(:focus-visible) {
+			outline-color: var(--auf-tafel);
+		}
+	}
+
+	header {
+		display: grid;
+		gap: 0.375rem;
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+
+	h1 {
+		font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.75rem);
+	}
+
+	h1:focus {
+		outline: none;
+	}
+
+	h2 {
+		margin: 0;
+		font: 700 clamp(1.375rem, 1.2rem + 0.8vw, 1.75rem) / 1.1 var(--kopf);
+	}
+
+	section {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0.5rem;
+	}
+
+	.knopf {
+		padding-bottom: 0.375rem;
+	}
+
+	.meldung:empty {
+		display: none;
+	}
+
+	.meldung p {
+		width: fit-content;
+		padding: 0.375rem 1rem;
+		border-radius: 1rem;
+		background: var(--haupt);
+		color: var(--auf-haupt);
+	}
+
+	ul {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	li a {
+		display: flex;
+		flex-wrap: wrap;
+		align-content: center;
+		gap: 0 0.75rem;
+		min-height: 3rem;
+		padding-block: 0.25rem;
+		color: inherit;
+		text-decoration: none;
+
+		& b {
+			text-decoration: underline;
+			text-underline-offset: 0.2em;
+		}
+
+		touch-action: manipulation;
+	}
+</style>

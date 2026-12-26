@@ -7,18 +7,20 @@
 	type Props = {
 		person: Stand['personen'][number];
 		bohnen: OffeneBohne[];
+		vorgewaehlte: number;
 		gedrueckt: Getraenk | undefined;
 		tippen: (getraenk: Getraenk, bohneId: number) => void;
 	};
 
-	let { person, bohnen, gedrueckt, tippen }: Props = $props();
+	let { person, bohnen, vorgewaehlte, gedrueckt, tippen }: Props = $props();
 
 	const uid = $props.id();
 	let selbstGewaehlt = $state<number>();
 	let beimErstenTipp = $state.raw<{ letztes: Getraenk | null }>();
 
 	const bohneId = $derived(
-		bohnen.some(({ id }) => id === selbstGewaehlt) ? selbstGewaehlt : person.letzteBohneId
+		[selbstGewaehlt, vorgewaehlte].find((id) => bohnen.some((bohne) => bohne.id === id)) ??
+			person.letzteBohneId
 	);
 	const letztes = $derived(beimErstenTipp ? beimErstenTipp.letztes : person.letztesGetraenk);
 	const vorn = $derived(letztes ?? 'flat-white');

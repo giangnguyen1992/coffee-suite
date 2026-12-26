@@ -2,7 +2,9 @@
 	import { GETRAENKE } from '#lib/getraenke.ts';
 	import type { Thekenstand } from '#lib/getraenkweg.svelte.ts';
 	import type { Person } from '#lib/server/rezeptbuch/index.ts';
-	import type { Dran, Startquelle } from '#lib/server/theke/index.ts';
+	import type { Dran } from '#lib/server/theke/index.ts';
+	import { startsatz } from '#lib/rezeptsaetze.ts';
+	import { rezepteadresse } from '#lib/rezeptweg.svelte.ts';
 	import { unterschied } from '#lib/tippsaetze.ts';
 	import { waageHolen } from '#lib/waage/waage.svelte.ts';
 	import Heldenbuehne from './Heldenbuehne.svelte';
@@ -50,24 +52,15 @@
 				return mahlgrad satisfies never;
 		}
 	}
-
-	function woher(quelle: Startquelle): string {
-		switch (quelle.art) {
-			case 'eigenes-milchgetraenk':
-				return `Start wie dein ${GETRAENKE[quelle.getraenk]}`;
-			case 'andere-person':
-				return `Start wie bei ${quelle.name}`;
-			case 'startvorschlag':
-				return 'Start nach Claudes Vorschlag';
-			case 'tabelle':
-				return 'Startwerte nach Röstgrad';
-			default:
-				return quelle satisfies never;
-		}
-	}
 </script>
 
-<Heldenbuehne {figur} {dran} knapp={ohneUebertragen || dran.zumProbieren !== null} klebt>
+<Heldenbuehne
+	{figur}
+	{dran}
+	rezepte={rezepteadresse(dran)}
+	knapp={ohneUebertragen || dran.zumProbieren !== null}
+	klebt
+>
 	<h1
 		tabindex="-1"
 		{@attach (element: HTMLHeadingElement) => {
@@ -122,7 +115,7 @@
 		Maschine von allein.
 	</p>
 	<p class="klein">
-		mit {dran.bohne}{#if dran.startquelle}<br />{woher(dran.startquelle)}{/if}
+		mit {dran.bohne}{#if dran.startquelle}<br />{startsatz(dran.startquelle)}{/if}
 	</p>
 	{#snippet band()}
 		{#if istVerbunden}

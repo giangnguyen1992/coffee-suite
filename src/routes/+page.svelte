@@ -37,6 +37,7 @@
 	import { nachtragsweg } from '#lib/nachtragsweg.svelte.ts';
 	import { notzettel } from '#lib/notzettel.svelte.ts';
 	import { figurWaehlen } from '#lib/rezeptbuch.remote.ts';
+	import { rezepteadresse } from '#lib/rezeptweg.svelte.ts';
 	import { beiRueckkehr } from '#lib/rueckkehr.svelte.ts';
 	import { laufenderShotHolen } from '#lib/shot/laufenderShot.svelte.ts';
 	import type { Dran } from '#lib/server/theke/index.ts';
@@ -509,12 +510,7 @@
 				<div class="leute">
 					{#if gewaehlt?.figur}
 						{const kuerzel = $derived(gewaehlt.kuerzel)}
-						<button
-							class="mensch"
-							type="button"
-							data-kuerzel={kuerzel}
-							onclick={() => auswahlOeffnen(kuerzel)}
-						>
+						<a class="mensch" data-kuerzel={kuerzel} href={rezepteadresse({ kuerzel })}>
 							<FigurBild
 								figur={gewaehlt.figur}
 								stimmung={gedrueckt
@@ -524,8 +520,8 @@
 										: 'wartet'}
 								gleit={kuerzel}
 							/>
-							<span class="aendern">Figur ändern</span>
-						</button>
+							<span class="rezepte">Meine Rezepte</span>
+						</a>
 						{@render blase(gewaehlt)}
 					{:else}
 						{#each personen as person, stelle (person.kuerzel)}
@@ -568,6 +564,7 @@
 					<Getraenkewahl
 						person={gewaehlt}
 						bohnen={offeneBohnen}
+						vorgewaehlte={Number(page.url.searchParams.get('bohne'))}
 						{gedrueckt}
 						tippen={(getraenk, bohneId) => {
 							waage.getraenkAngetippt();
@@ -836,7 +833,7 @@
 		gap: 0.375em;
 	}
 
-	.aendern {
+	.rezepte {
 		padding: 0.5rem 1.375rem 0.625rem;
 		border-radius: 3rem;
 		background: var(--tafel);

@@ -149,8 +149,9 @@ export async function zumHinweis({
 	await goto(nachfrageadresse(kuerzel, shotId));
 }
 
-export function personenadresse(kuerzel: string): string {
-	return `/?person=${kuerzel}`;
+export function personenadresse(kuerzel: string, bohneId?: number): string {
+	const adresse = `/?person=${kuerzel}`;
+	return bohneId === undefined ? adresse : `${adresse}&bohne=${bohneId}`;
 }
 
 export function nachfrageadresse(kuerzel: string, shotId: string): string {
