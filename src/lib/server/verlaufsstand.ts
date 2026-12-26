@@ -8,6 +8,7 @@ import {
 	type Eintrag,
 	type Shot
 } from './rezeptbuch';
+import { shothinweis } from './shothinweis';
 
 export type Verlaufsstand = ReturnType<typeof verlaufsstand>;
 export type Kurzeintrag = Verlaufsstand['eintraege'][number];
@@ -23,7 +24,18 @@ export function verlaufsstand(
 		const name = bohnennamen.get(bohneId) ?? bohnenname(bohneId);
 		bohnennamen.set(bohneId, name);
 		const { id, kuerzel, getraenk, zeitpunkt, ertrag, laufzeit, sekundenDisplay } = eintrag;
-		return { id, kuerzel, getraenk, zeitpunkt, ertrag, laufzeit, sekundenDisplay, bohne: name };
+		const { verunglueckt, auffaellig } = eintrag;
+		const messwerte = { ertrag, laufzeit, sekundenDisplay };
+		return {
+			id,
+			kuerzel,
+			getraenk,
+			zeitpunkt,
+			...messwerte,
+			verunglueckt,
+			auffaellig,
+			bohne: name
+		};
 	};
 	return {
 		eintraege: gelesene.slice(0, hoechstens).map(verkuerzen),
@@ -38,7 +50,7 @@ export function shotdetails(id: string, jetzt: Date) {
 	const gesuchter = shot(id);
 	if (!gesuchter) return null;
 	const { kuerzel, getraenk, zeitpunkt, ertrag, laufzeit, sekundenDisplay } = gesuchter;
-	const { mahlgrad, keinShot, kurve } = gesuchter;
+	const { mahlgrad, keinShot, verunglueckt, auffaellig, kurve } = gesuchter;
 	return {
 		id,
 		kuerzel,
@@ -49,6 +61,9 @@ export function shotdetails(id: string, jetzt: Date) {
 		sekundenDisplay,
 		mahlgrad,
 		keinShot,
+		verunglueckt,
+		auffaellig,
+		kannNochmal: shothinweis(gesuchter, jetzt)?.art === 'verunglueckt',
 		kurve,
 		bohne: bohnenname(gesuchter.bohneId),
 		zielmenge: rezeptVon(gesuchter).ertrag,

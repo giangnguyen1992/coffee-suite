@@ -23,6 +23,7 @@
 	import type { Kurzeintrag } from '#lib/server/verlaufsstand.ts';
 	import { nachreichen } from '#lib/shot/nachreichen.svelte.ts';
 	import { gemesseneWerte } from '#lib/shot/wertetext.ts';
+	import { auffaelligsatz } from '#lib/tippsaetze.ts';
 	import { verlaufsliste } from '#lib/verlauf.remote.ts';
 	import { verlaufsadresse } from '#lib/verlaufsadresse.ts';
 	import FigurBild from './Figur.svelte';
@@ -178,11 +179,14 @@
 		<a
 			id="shot-{eintrag.id}"
 			href={verlaufsadresse(person?.kuerzel, eintrag.id)}
+			class={{ verunglueckt: eintrag.verunglueckt }}
 			aria-current={eintrag.id === page.params.shotId ? 'page' : undefined}
 			data-sveltekit-reset="false"
 		>
 			<span class="figurplatz">
-				{#if trinkende?.figur}<FigurBild figur={trinkende.figur} />{/if}
+				{#if trinkende?.figur}
+					<FigurBild figur={trinkende.figur} stimmung={eintrag.verunglueckt ? 'pech' : 'wartet'} />
+				{/if}
 			</span>
 			<span class="text">
 				<b>{GETRAENKE[eintrag.getraenk]}<span class="wort">, {trinkende?.name}</span></b>
@@ -190,6 +194,11 @@
 					{#if mitTag}{tagVon(eintrag)},{/if}
 					{uhrzeit(eintrag.zeitpunkt)}, {eintrag.bohne}, {gemesseneWerte(eintrag) ?? 'ohne Werte'}
 				</span>
+				{#if eintrag.verunglueckt}
+					<span>Verunglückt</span>
+				{:else if eintrag.auffaellig}
+					<span>{auffaelligsatz(eintrag.auffaellig)}</span>
+				{/if}
 			</span>
 		</a>
 	</li>
@@ -242,6 +251,17 @@
 		--glieder: var(--auf-tafel);
 		background: var(--tafel);
 		color: var(--auf-tafel);
+	}
+
+	.verunglueckt {
+		& .figurplatz {
+			filter: grayscale(1);
+			opacity: 0.5;
+		}
+
+		& .text {
+			opacity: 0.8;
+		}
 	}
 
 	.figurplatz {

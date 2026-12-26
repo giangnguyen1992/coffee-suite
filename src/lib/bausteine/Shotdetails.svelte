@@ -6,12 +6,13 @@
 	import { frischHalten } from '#lib/frischerStand.svelte.ts';
 	import { neuLadenWennGesperrt } from '#lib/gesperrt.ts';
 	import { GETRAENKE } from '#lib/getraenke.ts';
-	import { KEINE_ANTWORT } from '#lib/getraenkweg.svelte.ts';
+	import { KEINE_ANTWORT, nachfrageadresse } from '#lib/getraenkweg.svelte.ts';
 	import type { Korrektur, Person } from '#lib/server/rezeptbuch/index.ts';
 	import type { Shotdetails } from '#lib/server/verlaufsstand.ts';
 	import { druckplan } from '#lib/shot/druckplan.ts';
 	import { vergleichsreihe } from '#lib/shot/messreihe.ts';
-	import { folgensatz } from '#lib/shotaenderung.ts';
+	import { mitFolgensatz } from '#lib/shotaenderung.ts';
+	import { auffaelligsatz } from '#lib/tippsaetze.ts';
 	import { shotAendern, shotdetails } from '#lib/verlauf.remote.ts';
 	import { verlaufsadresse } from '#lib/verlaufsadresse.ts';
 	import Knopf from './Knopf.svelte';
@@ -41,6 +42,9 @@
 			', '
 		)
 	);
+	const marke = $derived(
+		shot.verunglueckt ? 'Verunglückt' : shot.auffaellig && auffaelligsatz(shot.auffaellig)
+	);
 	const laeuft = $derived(zustand.status === 'laeuft');
 	const reihe = $derived(shot.kurve && vergleichsreihe(shot.kurve, shot.zielmenge));
 	const vergleich = $derived.by(() => {
@@ -69,7 +73,10 @@
 		await fokusHalten();
 	}
 
-	async function schicken(aenderung: Korrektur & { keinShot?: boolean }, geschafft: string) {
+	async function schicken(
+		aenderung: Korrektur & { keinShot?: boolean; verunglueckt?: boolean },
+		geschafft: string
+	) {
 		if (laeuft) return;
 		const { formular } = zustand;
 		zustand = { status: 'laeuft', formular };
@@ -80,8 +87,7 @@
 					shotAendern({ id: shot.id, ...aenderung }).updates(frisch.anfrage, liste.anfrage)
 				)
 			);
-			const satz = folgensatz(folgen);
-			zustand = { status: 'offen', meldung: satz ? `${geschafft} ${satz}` : geschafft };
+			zustand = { status: 'offen', meldung: mitFolgensatz(geschafft, folgen) };
 		} catch (fehler) {
 			if (!frisch.istDa) return;
 			await neuLadenWennGesperrt(fehler);
@@ -130,6 +136,7 @@
 			</h2>
 			<p>{tagesname(shot.zeitpunkt, shot.jetzt)}, {uhrzeit(shot.zeitpunkt)} mit {shot.bohne}</p>
 			{#if shot.keinShot}<p class="marke">Herausgenommen</p>{/if}
+			{#if marke}<p class="marke">{marke}</p>{/if}
 		</div>
 		{#if !zustand.formular}{@render werte()}{/if}
 	</header>
@@ -166,6 +173,28 @@
 				>
 					War kein Shot
 				</Knopf>
+				{#if shot.verunglueckt}
+					<Knopf
+						klein
+						leise
+						gesperrt={laeuft}
+						onclick={() => void schicken({ verunglueckt: false }, 'Nicht mehr verunglückt.')}
+					>
+						Doch nicht verunglückt
+					</Knopf>
+					{#if shot.kannNochmal}
+						<Knopf sanft klein href={nachfrageadresse(shot.kuerzel, shot.id)}>Nochmal</Knopf>
+					{/if}
+				{:else}
+					<Knopf
+						klein
+						leise
+						gesperrt={laeuft}
+						onclick={() => void schicken({ verunglueckt: true }, 'Als verunglückt markiert.')}
+					>
+						War verunglückt
+					</Knopf>
+				{/if}
 			{/if}
 		</div>
 	{/if}

@@ -15,7 +15,11 @@ export const shotdetails = query(
 );
 
 export const shotAendern = command(
-	rezeptbuch.korrekturSchema.extend({ id: z.string(), keinShot: z.boolean().optional() }),
+	rezeptbuch.korrekturSchema.extend({
+		id: z.string(),
+		keinShot: z.boolean().optional(),
+		verunglueckt: z.boolean().optional()
+	}),
 	async (aenderung) => {
 		await Promise.all([
 			requested(verlaufsliste, 1).refreshAll(),
