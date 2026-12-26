@@ -5,6 +5,7 @@
 	import { GETRAENKE } from '#lib/getraenke.ts';
 	import { landname } from '#lib/laender.ts';
 	import type { Gefundene } from '#lib/server/bohnenkatalog/index.ts';
+	import { verlaufsadresse } from '#lib/verlaufsadresse.ts';
 	import Bohnenbild from './Bohnenbild.svelte';
 	import Knopf from './Knopf.svelte';
 	import Roestgrad from './Roestgrad.svelte';
@@ -177,6 +178,7 @@
 			</dl>
 			<div class="knoepfe">
 				<Knopf klein leise href="/bohnen/{bohne.id}/aendern">Ändern</Knopf>
+				<Knopf klein leise href={verlaufsadresse({ bohneId: bohne.id })}>Verlauf</Knopf>
 				{@render knoepfe?.()}
 			</div>
 		</div>

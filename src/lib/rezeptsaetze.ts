@@ -138,6 +138,15 @@ export function mahlgradverlaufssatz({ ab, diese, vorige }: Mahlgradverlauf): st
 		.join(' ');
 }
 
+export function leererVerlaufssatz(person: string | undefined, bohne: string | undefined): string {
+	if (person === undefined) {
+		return bohne === undefined
+			? 'Hier steht noch kein Shot.'
+			: `Mit ${bohne} steht hier kein Shot.`;
+	}
+	return `Von ${person} steht hier kein Shot${bohne === undefined ? '' : ` mit ${bohne}`}.`;
+}
+
 export function mahlgradwirkung(
 	{
 		aenderungId,

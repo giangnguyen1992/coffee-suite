@@ -6,5 +6,5 @@
 </script>
 
 {#key data.details.id}
-	<Shotdetails geladen={data.details} personen={data.personen} />
+	<Shotdetails geladen={data.details} personen={data.personen} bohneId={data.bohne?.id} />
 {/key}

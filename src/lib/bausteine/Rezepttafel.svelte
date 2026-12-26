@@ -25,6 +25,7 @@
 	import { beiRueckkehr } from '#lib/rueckkehr.svelte.ts';
 	import type { Aenderungsergebnis, Rezeptseite, Rezepttafel } from '#lib/server/rezeptstand.ts';
 	import { stehtworte, tippworte } from '#lib/tippsaetze.ts';
+	import { verlaufsadresse } from '#lib/verlaufsadresse.ts';
 	import Dosisfrage from './Dosisfrage.svelte';
 	import Knopf from './Knopf.svelte';
 	import Krone from './Krone.svelte';
@@ -171,7 +172,15 @@
 					{name}
 				</h2>
 			</div>
-			{#if seite.bohne}<p>mit {seite.bohne.name}</p>{/if}
+			{#if seite.bohne}
+				{const { id: bohneId, name: bohnenname } = $derived(seite.bohne)}
+				<p>
+					mit {bohnenname}
+					<a class="verlauf" href={verlaufsadresse({ kuerzel: seite.person.kuerzel, bohneId })}>
+						Verlauf
+					</a>
+				</p>
+			{/if}
 			{#if seite.tafel && !seite.tafel.kopf.istBeste}
 				<p class="marke">Neu zum Probieren, Version {seite.tafel.kopf.nummer}</p>
 			{/if}
@@ -457,6 +466,13 @@
 		&[aria-expanded='true'] svg {
 			rotate: 180deg;
 		}
+	}
+
+	.verlauf {
+		display: inline-block;
+		margin: -0.5rem 0 -0.5rem 0.5rem;
+		padding-block: 0.5rem;
+		color: inherit;
 	}
 
 	.klein {

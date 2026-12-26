@@ -21,12 +21,16 @@
 	import Werteformular, { type Formularwerte } from './Werteformular.svelte';
 	import Zurueck from './Zurueck.svelte';
 
-	type Props = { geladen: Shotdetails; personen: Pick<Person, 'kuerzel' | 'name'>[] };
+	type Props = {
+		geladen: Shotdetails;
+		personen: Pick<Person, 'kuerzel' | 'name'>[];
+		bohneId: number | undefined;
+	};
 	type Zustand = ({ status: 'offen'; meldung?: string } | { status: 'laeuft' }) & {
 		formular?: Formularwerte;
 	};
 
-	let { geladen, personen }: Props = $props();
+	let { geladen, personen, bohneId }: Props = $props();
 
 	const zahl = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
 	const verlauf = verlaufHolen();
@@ -46,6 +50,7 @@
 		shot.verunglueckt ? 'Verunglückt' : shot.auffaellig && auffaelligsatz(shot.auffaellig)
 	);
 	const laeuft = $derived(zustand.status === 'laeuft');
+	const kuerzel = $derived(page.url.searchParams.get('person') ?? undefined);
 	const reihe = $derived(shot.kurve && vergleichsreihe(shot.kurve, shot.zielmenge));
 	const vergleich = $derived.by(() => {
 		if (!shot.vergleich) return;
@@ -119,9 +124,7 @@
 />
 
 <div class="zurueck">
-	<Zurueck href={verlaufsadresse(page.url.searchParams.get('person') ?? undefined)}>
-		Verlauf
-	</Zurueck>
+	<Zurueck href={verlaufsadresse({ kuerzel, bohneId })}>Verlauf</Zurueck>
 </div>
 <article>
 	<header>

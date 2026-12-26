@@ -6,7 +6,8 @@ import {
 	shot,
 	verlauf,
 	type Eintrag,
-	type Shot
+	type Shot,
+	type Verlaufsfilter
 } from './rezeptbuch';
 import { shothinweis } from './shothinweis';
 
@@ -15,10 +16,10 @@ export type Kurzeintrag = Verlaufsstand['eintraege'][number];
 export type Shotdetails = NonNullable<ReturnType<typeof shotdetails>>;
 
 export function verlaufsstand(
-	{ kuerzel, hoechstens }: { kuerzel?: string; hoechstens: number },
+	{ hoechstens, ...filter }: Verlaufsfilter & { hoechstens: number },
 	jetzt: Date
 ) {
-	const gelesene = verlauf({ kuerzel, hoechstens: hoechstens + 1 });
+	const gelesene = verlauf({ ...filter, hoechstens: hoechstens + 1 });
 	const bohnennamen = new Map<number, string>();
 	const verkuerzen = ({ bohneId, ...eintrag }: Eintrag) => {
 		const name = bohnennamen.get(bohneId) ?? bohnenname(bohneId);
@@ -40,7 +41,7 @@ export function verlaufsstand(
 	return {
 		eintraege: gelesene.slice(0, hoechstens).map(verkuerzen),
 		hatAeltere: gelesene.length > hoechstens,
-		herausgenommene: herausgenommene({ kuerzel }).map(verkuerzen),
+		herausgenommene: herausgenommene(filter).map(verkuerzen),
 		jetzt,
 		gelesenUm: lesezeit()
 	};

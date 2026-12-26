@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import FigurBild from '#lib/bausteine/Figur.svelte';
 	import Verlaufsliste from '#lib/bausteine/Verlaufsliste.svelte';
@@ -9,30 +10,60 @@
 
 	let { data, children }: LayoutProps = $props();
 
+	let ueberschrift: HTMLHeadingElement;
 	let zuletztBekannte = untrack(ausAdresse);
-	const { personen, gewaehlte } = $derived(
+	const { personen, bohne, gewaehlte } = $derived(
 		data.personen ? (zuletztBekannte = ausAdresse()) : zuletztBekannte
 	);
+	let filterbohne = untrack(() => bohne);
 
 	function ausAdresse() {
-		const { personen } = data;
+		const { personen, bohne } = data;
 		const gewaehlte = personen.find(
 			({ kuerzel }) => kuerzel === page.url.searchParams.get('person')
 		);
-		return { personen, gewaehlte };
+		return { personen, bohne, gewaehlte };
 	}
+
+	afterNavigate(({ to }) => {
+		const istFilterEntfernt = filterbohne !== undefined && bohne === undefined;
+		if (istFilterEntfernt && to?.route.id === '/verlauf') {
+			ueberschrift.focus({ preventScroll: true });
+		}
+		filterbohne = bohne;
+	});
 </script>
 
 <div class={['verlauf', { offen: page.params.shotId }]}>
 	<header>
 		<Zurueck href="/">Start</Zurueck>
-		<h1>Verlauf</h1>
+		<h1
+			tabindex="-1"
+			{@attach (element: HTMLHeadingElement) => {
+				ueberschrift = element;
+			}}
+		>
+			Verlauf
+		</h1>
+		{#if bohne}
+			<a
+				class="filter"
+				href={verlaufsadresse({ kuerzel: gewaehlte?.kuerzel })}
+				aria-label="Filter {bohne.name} entfernen"
+				data-sveltekit-reset="false"
+			>
+				{bohne.name}
+				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>
+			</a>
+		{/if}
 	</header>
 	<nav aria-label="Shots von" data-sveltekit-reset="false">
-		<a href={verlaufsadresse(undefined)} aria-current={gewaehlte ? undefined : 'page'}>Alle</a>
+		<a href={verlaufsadresse({ bohneId: bohne?.id })} aria-current={gewaehlte ? undefined : 'page'}>
+			Alle
+		</a>
 		{#each personen as { kuerzel, name, figur } (kuerzel)}
 			<a
-				href={verlaufsadresse(kuerzel)}
+				href={verlaufsadresse({ kuerzel, bohneId: bohne?.id })}
 				aria-current={kuerzel === gewaehlte?.kuerzel ? 'page' : undefined}
 			>
 				{#if figur}<FigurBild {figur} />{/if}
@@ -40,8 +71,8 @@
 			</a>
 		{/each}
 	</nav>
-	{#key gewaehlte?.kuerzel}
-		<Verlaufsliste {personen} person={gewaehlte}>{@render children()}</Verlaufsliste>
+	{#key `${gewaehlte?.kuerzel} ${bohne?.id}`}
+		<Verlaufsliste {personen} person={gewaehlte} {bohne}>{@render children()}</Verlaufsliste>
 	{/key}
 </div>
 
@@ -76,7 +107,12 @@
 		}
 	}
 
-	nav a {
+	h1:focus {
+		outline: none;
+	}
+
+	nav a,
+	.filter {
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
@@ -89,6 +125,20 @@
 		text-decoration: none;
 		touch-action: manipulation;
 		-webkit-tap-highlight-color: transparent;
+	}
+
+	.filter {
+		min-width: 0;
+		overflow-wrap: anywhere;
+
+		& svg {
+			flex: none;
+			width: 1em;
+			fill: none;
+			stroke: currentColor;
+			stroke-width: 3.4;
+			stroke-linecap: round;
+		}
 	}
 
 	[aria-current] {

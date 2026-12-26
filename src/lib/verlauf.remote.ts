@@ -6,7 +6,11 @@ import * as rezeptbuch from '#lib/server/rezeptbuch/index.ts';
 import * as verlaufsstand from '#lib/server/verlaufsstand.ts';
 
 export const verlaufsliste = query(
-	z.object({ kuerzel: z.string().optional(), hoechstens: z.int().positive() }),
+	z.object({
+		kuerzel: z.string().optional(),
+		bohneId: z.int().optional(),
+		hoechstens: z.int().positive()
+	}),
 	(auswahl) => verlaufsstand.verlaufsstand(auswahl, new Date())
 );
 

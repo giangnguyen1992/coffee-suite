@@ -18,6 +18,7 @@
 	import { frischHalten } from '#lib/frischerStand.svelte.ts';
 	import { GETRAENKE } from '#lib/getraenke.ts';
 	import { KEINE_ANTWORT } from '#lib/getraenkweg.svelte.ts';
+	import { leererVerlaufssatz } from '#lib/rezeptsaetze.ts';
 	import { beiRueckkehr } from '#lib/rueckkehr.svelte.ts';
 	import type { Person } from '#lib/server/rezeptbuch/index.ts';
 	import type { Kurzeintrag } from '#lib/server/verlaufsstand.ts';
@@ -30,10 +31,15 @@
 	import Knopf from './Knopf.svelte';
 
 	type Trinkende = Pick<Person, 'kuerzel' | 'name' | 'figur'>;
-	type Props = { personen: Trinkende[]; person: Trinkende | undefined; children: Snippet };
+	type Props = {
+		personen: Trinkende[];
+		person: Trinkende | undefined;
+		bohne: { id: number; name: string } | undefined;
+		children: Snippet;
+	};
 	type Nachladen = { status: 'ruht'; meldung?: string } | { status: 'laeuft' };
 
-	let { personen, person, children }: Props = $props();
+	let { personen, person, bohne, children }: Props = $props();
 
 	const JE_SEITE = 50;
 
@@ -46,7 +52,9 @@
 	});
 
 	let hoechstens = $state(JE_SEITE);
-	const anfrage = $derived(verlaufsliste({ kuerzel: person?.kuerzel, hoechstens }));
+	const anfrage = $derived(
+		verlaufsliste({ kuerzel: person?.kuerzel, bohneId: bohne?.id, hoechstens })
+	);
 	const kommtAusDemSpeicher = untrack(() => anfrage.ready);
 	const angefragtUm = kommtAusDemSpeicher ? undefined : performance.now();
 	let gesehenerWechsel = nachreichen.standwechsel;
@@ -54,6 +62,7 @@
 
 	let liste: HTMLElement;
 	let rechts: HTMLElement;
+	let offener = direktGeoeffneter;
 	let nachladen = $state.raw<Nachladen>({ status: 'ruht' });
 
 	const stand = $derived(frisch.stand);
@@ -71,19 +80,16 @@
 
 	afterNavigate(({ from, to, type }) => {
 		if (!from) return;
-		if (to?.params?.shotId) {
+		const vorher = offener;
+		offener = to?.params?.shotId;
+		if (offener) {
 			if (type !== 'popstate') detailsOben();
 			return;
 		}
-		const istSelbeListe = personIn(from.url) === personIn(to?.url);
-		const geschlossener = istSelbeListe ? from.params?.shotId : undefined;
+		const geschlossener = to?.route.id === '/verlauf' ? vorher : undefined;
 		if (geschlossener || kommtAusDemSpeicher) void frisch.auffrischen();
 		if (geschlossener) void eintragZeigen(geschlossener);
 	});
-
-	function personIn(adresse: URL | null | undefined): string | null | undefined {
-		return adresse?.searchParams.get('person');
-	}
 
 	function tagVon({ zeitpunkt }: Kurzeintrag): string {
 		return tagesname(zeitpunkt, stand.jetzt);
@@ -143,7 +149,7 @@
 			</ul>
 		</section>
 	{:else}
-		<p>{person ? `Von ${person.name} steht hier kein Shot.` : 'Hier steht noch kein Shot.'}</p>
+		<p>{leererVerlaufssatz(person?.name, bohne?.name)}</p>
 	{/each}
 	{#if stand.hatAeltere}
 		<div>
@@ -178,7 +184,11 @@
 	<li>
 		<a
 			id="shot-{eintrag.id}"
-			href={verlaufsadresse(person?.kuerzel, eintrag.id)}
+			href={verlaufsadresse({
+				kuerzel: person?.kuerzel,
+				bohneId: bohne?.id,
+				shotId: eintrag.id
+			})}
 			class={{ verunglueckt: eintrag.verunglueckt }}
 			aria-current={eintrag.id === page.params.shotId ? 'page' : undefined}
 			data-sveltekit-reset="false"
@@ -192,7 +202,9 @@
 				<b>{GETRAENKE[eintrag.getraenk]}<span class="wort">, {trinkende?.name}</span></b>
 				<span>
 					{#if mitTag}{tagVon(eintrag)},{/if}
-					{uhrzeit(eintrag.zeitpunkt)}, {eintrag.bohne}, {gemesseneWerte(eintrag) ?? 'ohne Werte'}
+					{uhrzeit(eintrag.zeitpunkt)},
+					{#if !bohne}{eintrag.bohne},{/if}
+					{gemesseneWerte(eintrag) ?? 'ohne Werte'}
 				</span>
 				{#if eintrag.verunglueckt}
 					<span>Verunglückt</span>

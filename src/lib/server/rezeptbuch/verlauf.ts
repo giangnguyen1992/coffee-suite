@@ -13,6 +13,7 @@ import { jsonAusText } from './werte';
 import type { Auffaellig } from './zeitregel';
 
 export type Eintrag = GespeicherterShot & { auffaellig: Auffaellig | null };
+export type Verlaufsfilter = { kuerzel?: string; bohneId?: number };
 export type Shot = Eintrag & { kurve: z.infer<typeof kurveSchema> | null };
 
 export function shot(id: string): Shot | null {
@@ -20,14 +21,14 @@ export function shot(id: string): Shot | null {
 }
 
 export function verlauf({
-	kuerzel,
-	hoechstens = OHNE_GRENZE
-}: { kuerzel?: string; hoechstens?: number } = {}): Eintrag[] {
-	return vonPerson(kuerzel, 'shot.kein_shot = 0', hoechstens);
+	hoechstens,
+	...filter
+}: Verlaufsfilter & { hoechstens?: number } = {}): Eintrag[] {
+	return gefilterte(filter, 'shot.kein_shot = 0', hoechstens);
 }
 
-export function herausgenommene({ kuerzel }: { kuerzel?: string } = {}): Eintrag[] {
-	return vonPerson(kuerzel, 'shot.kein_shot = 1');
+export function herausgenommene(filter: Verlaufsfilter = {}): Eintrag[] {
+	return gefilterte(filter, 'shot.kein_shot = 1');
 }
 
 export function vergleichsShot(besteRezeptversionId: number): Shot | null {
@@ -38,16 +39,22 @@ export function vergleichsShot(besteRezeptversionId: number): Shot | null {
 	);
 }
 
-function vonPerson(
-	kuerzel: string | undefined,
+function gefilterte(
+	{ kuerzel, bohneId }: Verlaufsfilter,
 	bedingung: string,
 	hoechstens = OHNE_GRENZE
 ): Eintrag[] {
-	const eintraege =
-		kuerzel === undefined
-			? juengsteLesen(hoechstens, bedingung)
-			: juengsteLesen(hoechstens, `${bedingung} AND kuerzel = ?`, kuerzel);
-	return eintraege.map(mitAuffaellig);
+	const bedingungen = [bedingung];
+	const werte: (string | number)[] = [];
+	if (kuerzel !== undefined) {
+		bedingungen.push('kuerzel = ?');
+		werte.push(kuerzel);
+	}
+	if (bohneId !== undefined) {
+		bedingungen.push('bohne_id = ?');
+		werte.push(bohneId);
+	}
+	return juengsteLesen(hoechstens, bedingungen.join(' AND '), ...werte).map(mitAuffaellig);
 }
 
 function mitAuffaellig(gespeicherter: GespeicherterShot): Eintrag {

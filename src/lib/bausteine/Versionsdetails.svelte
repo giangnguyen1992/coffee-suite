@@ -139,7 +139,7 @@
 				<ul>
 					{#each seite.shots as shot (shot.id)}
 						<li>
-							<a href={verlaufsadresse(kuerzel, shot.id)}>
+							<a href={verlaufsadresse({ kuerzel, bohneId: seite.bohne.id, shotId: shot.id })}>
 								<b>{wann(shot.zeitpunkt)}</b>
 								{gemesseneWerte(shot) ?? 'ohne Werte'}
 							</a>
