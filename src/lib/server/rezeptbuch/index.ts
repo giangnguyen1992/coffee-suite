@@ -26,7 +26,8 @@ export { hatShots, packungenLoeschen } from './packungenLoeschen';
 export { figurSchema, figurWaehlen } from './person';
 export { rezept } from './rezept';
 export { rezeptversion, rezeptversionen } from './rezeptversion';
-export { shotSchema } from './shot';
+export { bleibtAussenVor } from './auffaellig';
+export { eintraegeLesen, GUELTIG, shotSchema } from './shot';
 export { shotEintragen, type Shotergebnis } from './shotEintragen';
 export {
 	druckverlaufSchema,
