@@ -5,6 +5,7 @@
 	import { wartende } from '#lib/shot/wartende.svelte.ts';
 	import { verbindung } from '#lib/verbindung.svelte.ts';
 	import { waageHolen } from '#lib/waage/waage.svelte.ts';
+	import { wessen } from '#lib/wessen.ts';
 	import Buehne from './Buehne.svelte';
 	import FigurBild from './Figur.svelte';
 	import Knopf from './Knopf.svelte';
@@ -32,10 +33,6 @@
 			jetzt = Date.now();
 		}, notzettel.aufzeichenbarBis - Date.now());
 		return () => clearTimeout(wecker);
-	}
-
-	function wessen(name: string): string {
-		return /[sßxz]$/i.test(name) ? `${name}’` : `${name}s`;
 	}
 
 	async function nochmalVersuchen() {

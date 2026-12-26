@@ -17,6 +17,10 @@ const HUEPFEN = 430;
 const ZUSAMMENRUECKEN = 1100;
 const ABTAUCHEN = 380;
 const WURF = 680;
+const AUSHOLEN = 640;
+const AUFWERFEN = 760;
+const SPRUNG = { delay: 260, duration: 620 };
+const INS_KNIE = 0.2;
 const WURFHOEHE = 150;
 const EINBLENDEN = 220;
 
@@ -61,20 +65,20 @@ function gleiten({ bild, ort, stimmung }: Platz, alter: Platz): void {
 	wechselSpielen(bild, { von: alter.stimmung, nach: stimmung, lage: alter.lage });
 }
 
-export function huepfen(bild: Element, von: DOMRect): void {
-	if (prefersReducedMotion.current) return;
-	imBogenBewegen(bild, { von, nach: bild.getBoundingClientRect(), duration: HUEPFEN });
+export function huepfen(bild: Element, von: DOMRect): Animation | undefined {
+	if (prefersReducedMotion.current) return undefined;
+	return imBogenBewegen(bild, { von, nach: bild.getBoundingClientRect(), duration: HUEPFEN });
 }
 
 function imBogenBewegen(
 	bild: Element,
 	{ von, nach, duration }: { von: DOMRect; nach: DOMRect; duration: number }
-): void {
+): Animation {
 	const x = von.left + von.width / 2 - (nach.left + nach.width / 2);
 	const y = von.bottom - nach.bottom;
 	const groesse = von.height / nach.height;
 	const hoehe = Math.min(60, Math.hypot(x, y) * 0.16);
-	bild.animate(
+	const bewegung = bild.animate(
 		[{ transform: `translate(${x}px, ${y}px) scale(${groesse})` }, { transform: 'none' }],
 		{ duration, easing: 'ease-in-out' }
 	);
@@ -86,16 +90,21 @@ function imBogenBewegen(
 		],
 		{ duration, composite: 'add' }
 	);
+	return bewegung;
 }
 
-export function kroneWerfen(krone: Element, von: DOMRect): Animation {
+export function kroneWerfen(
+	krone: Element,
+	von: DOMRect,
+	{ delay = 0, duration = WURF, mindesthoehe = 0 } = {}
+): Animation {
 	if (prefersReducedMotion.current) {
 		return krone.animate([{ opacity: 0 }, { opacity: 1 }], { duration: EINBLENDEN });
 	}
 	const nach = krone.getBoundingClientRect();
 	const x = von.left + von.width / 2 - (nach.left + nach.width / 2);
 	const y = von.top + von.height / 2 - (nach.top + nach.height / 2);
-	const hoehe = Math.min(WURFHOEHE, Math.abs(x) * 0.3);
+	const hoehe = Math.min(WURFHOEHE, Math.max(mindesthoehe, Math.abs(x) * 0.3));
 	const drehung = Math.sign(x) * 380;
 	const bilder = Array.from({ length: 25 }, (_, i) => {
 		const weg = i / 24;
@@ -103,7 +112,42 @@ export function kroneWerfen(krone: Element, von: DOMRect): Animation {
 		const ort = `translate(${x * (1 - weg)}px, ${y * (1 - weg) - hoch}px)`;
 		return { transform: `${ort} rotate(${drehung * (1 - weg)}deg)` };
 	});
-	return krone.animate(bilder, { duration: WURF, easing: 'linear' });
+	return krone.animate(bilder, { delay, duration, easing: 'linear', fill: 'backwards' });
+}
+
+export function kroneAufwerfen(
+	krone: Element,
+	figur: Element,
+	nach: Animation | undefined
+): Animation {
+	const wartet = nach?.playState === 'running' ? HUEPFEN - Number(nach.currentTime) : 0;
+	const { left, top, width, height } = figur.getBoundingClientRect();
+	const flug = kroneWerfen(krone, new DOMRect(left, top, width, 0), {
+		delay: wartet + AUSHOLEN,
+		duration: AUFWERFEN,
+		mindesthoehe: height
+	});
+	if (prefersReducedMotion.current) return flug;
+	const sprung = { ...SPRUNG, delay: wartet + SPRUNG.delay };
+	figur.animate(
+		[
+			{ transform: 'none' },
+			{ transform: `scale(1.12, ${1 - INS_KNIE})`, offset: 0.35 },
+			{ transform: 'translateY(-36%) scale(0.92, 1.14)', offset: 0.7 },
+			{ transform: 'none' }
+		],
+		sprung
+	);
+	krone.animate(
+		[
+			{ transform: 'none' },
+			{ transform: `translateY(${height * INS_KNIE}px)`, offset: 0.35 },
+			{ transform: 'none', offset: 0.6 },
+			{ transform: 'none' }
+		],
+		{ ...sprung, composite: 'add' }
+	);
+	return flug;
 }
 
 function einblenden(bild: SVGSVGElement): void {

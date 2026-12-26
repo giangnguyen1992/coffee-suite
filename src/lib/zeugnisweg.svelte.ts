@@ -35,6 +35,10 @@ export function zeugniswegErzeugen({
 	const fehltEineStelle = seite.stand.personen.some(
 		({ kuerzel, stelle }) => seite.runde.includes(kuerzel) && !stelle
 	);
+	const nochOhneKrone = seite.stand.personen.flatMap(({ kuerzel, istTraumbohne }) =>
+		istTraumbohne ? [] : kuerzel
+	);
+	let kroneLiegt = false;
 	let runde = $state.raw(seite.runde);
 	let schritt = $state<Feld | 'nachsehen'>(
 		ansicht !== 'schritte' ? 'nachsehen' : fehltEineStelle ? 'karte' : 'treppe'
@@ -88,6 +92,18 @@ export function zeugniswegErzeugen({
 		}
 		return fehlende.length < gefragte.length ? fehlende[0] : undefined;
 	});
+	const istUnterwegs = $derived(Object.values(unterwegs).some(Boolean));
+	const traegtKrone = $derived.by(() => {
+		const istVerdient =
+			schritt === 'nachsehen' && personen.some(({ istTraumbohne }) => istTraumbohne);
+		return (kroneLiegt = istVerdient && (kroneLiegt || !istUnterwegs));
+	});
+	const neuTraeumende = $derived(
+		personen.filter(
+			({ kuerzel, istTraumbohne }) =>
+				traegtKrone && istTraumbohne && nochOhneKrone.includes(kuerzel)
+		)
+	);
 	const alleHabenGeantwortet = $derived(
 		schritt !== 'nachsehen' &&
 			fehlende.length === 0 &&
@@ -95,7 +111,7 @@ export function zeugniswegErzeugen({
 			!knopfLaeuft &&
 			!versuch &&
 			griffe === 0 &&
-			!Object.values(unterwegs).some(Boolean)
+			!istUnterwegs
 	);
 
 	$effect(weiterGehen);
@@ -206,7 +222,13 @@ export function zeugniswegErzeugen({
 			return meldung;
 		},
 		get istBeschaeftigt() {
-			return knopfLaeuft || Object.values(unterwegs).some(Boolean);
+			return knopfLaeuft || istUnterwegs;
+		},
+		get traegtKrone() {
+			return traegtKrone;
+		},
+		get neuTraeumende() {
+			return neuTraeumende;
 		},
 		antippen(kuerzel: string): void {
 			angetippt = kuerzel;

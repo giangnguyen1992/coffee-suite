@@ -9,18 +9,26 @@
 		KAUFURTEILE,
 		ortssatz,
 		stelleInWorten,
-		STUFEN
+		STUFEN,
+		URTEILSSTIMMUNG
 	} from '#lib/geschmackssaetze.ts';
 	import { beiRueckkehr } from '#lib/rueckkehr.svelte.ts';
-	import type { Kaufurteil, Stelle } from '#lib/server/geschmack/index.ts';
+	import type { Stelle } from '#lib/server/geschmack/index.ts';
 	import type { Zeugnisperson, Zeugnisseite } from '#lib/server/zeugnisstand.ts';
-	import { zeugniswegErzeugen, type Antwort, type Punkt } from '#lib/zeugnisweg.svelte.ts';
+	import { wessen } from '#lib/wessen.ts';
+	import {
+		zeugniswegErzeugen,
+		type Antwort,
+		type Feld,
+		type Punkt
+	} from '#lib/zeugnisweg.svelte.ts';
 	import Bohnenbild from './Bohnenbild.svelte';
 	import Buehne from './Buehne.svelte';
 	import Geschmackskarte from './Geschmackskarte.svelte';
-	import { huepfen } from './gleiten.ts';
+	import { huepfen, kroneAufwerfen } from './gleiten.ts';
 	import Kaufurteile from './Kaufurteile.svelte';
 	import Knopf from './Knopf.svelte';
+	import Krone from './Krone.svelte';
 	import Zeugnisfigur from './Zeugnisfigur.svelte';
 	import Zurueck from './Zurueck.svelte';
 
@@ -28,11 +36,6 @@
 
 	const KLICK_NACH_DEM_ZIEHEN = 80;
 	const ALLEIN = 9;
-	const STIMMUNG: Record<Kaufurteil, Stimmung> = {
-		'immer-wieder': 'sieg',
-		'gern-mal': 'wartet',
-		'nicht-nochmal': 'pech'
-	};
 
 	const frisch = untrack(() => frischHalten(zeugnisstand(geladen.stand.packungId), geladen.stand));
 	const weg = untrack(() => zeugniswegErzeugen({ seite: geladen, frisch, bildschirmWechseln }));
@@ -41,6 +44,8 @@
 	let ueberschrift: HTMLHeadingElement;
 	let ueber = $state.raw<Antwort>();
 	let losgelassenUm = -Infinity;
+	let huepfer: Animation | undefined;
+	let kroneFliegt = $state(false);
 
 	const bohne = $derived(frisch.stand.bohne);
 	const dran = $derived(weg.dran);
@@ -56,6 +61,8 @@
 			case 'treppe':
 				return `${bohne.name} wieder kaufen?`;
 			case 'nachsehen':
+				if (weg.neuTraeumende.length > 1) return 'Eure Traumbohne!';
+				if (weg.neuTraeumende[0]) return `${wessen(weg.neuTraeumende[0].name)} Traumbohne!`;
 				if (weg.bleibtsDabei) return 'Bleibt’s dabei?';
 				return weg.istNotiert ? 'Ist notiert' : bohne.name;
 			default:
@@ -74,8 +81,9 @@
 				? 'Danke!'
 				: `${anrede}Zieh dich weiter, wenn was nicht stimmt.`;
 		}
-		return weg.bleibtsDabei
-			? 'Packung leer. Wenn sich was geändert hat, zieh deine Figur.'
+		if (weg.bleibtsDabei) return 'Packung leer. Wenn sich was geändert hat, zieh deine Figur.';
+		return weg.neuTraeumende.length > 0
+			? 'Zwei Zeugnisse, zweimal „Immer wieder“'
 			: 'Wenn was nicht stimmt, zieh deine Figur.';
 	});
 
@@ -138,14 +146,29 @@
 	async function hinstellen(antwort: Antwort) {
 		if (istNochVomZiehen()) return;
 		const { kuerzel } = dran;
-		const figurAuf = (platz: string) =>
-			szene.querySelector(`[data-platz="${platz} ${kuerzel}"] .figur`);
 		const platz = antwort.stelle ? 'karte' : 'treppe';
-		const vorher = (figurAuf(platz) ?? figurAuf('bank'))?.getBoundingClientRect();
+		const vorher = (figurAuf(platz, kuerzel) ?? figurAuf('bank', kuerzel))?.getBoundingClientRect();
 		weg.antworten(kuerzel, antwort);
 		await tick();
-		const gelandete = figurAuf(platz);
-		if (gelandete && vorher) huepfen(gelandete, vorher);
+		const gelandete = figurAuf(platz, kuerzel);
+		if (gelandete && vorher) huepfer = huepfen(gelandete, vorher);
+	}
+
+	function figurAuf(platz: Feld | 'bank', kuerzel: string): Element | null {
+		return szene.querySelector(`[data-platz="${platz} ${kuerzel}"] .figur`);
+	}
+
+	function kroneHolen(krone: HTMLElement) {
+		const [neue] = untrack(() => weg.neuTraeumende);
+		const werfende = neue && figurAuf('bank', neue.kuerzel);
+		if (!werfende) return;
+		const landen = () => {
+			kroneFliegt = false;
+		};
+		kroneFliegt = true;
+		const flug = kroneAufwerfen(krone, werfende, huepfer);
+		flug.finished.then(landen, landen);
+		return () => flug.cancel();
 	}
 
 	function losgelassen({ kuerzel }: Zeugnisperson, ziel: Antwort | undefined) {
@@ -158,6 +181,9 @@
 	}
 
 	const griffe = {
+		get still() {
+			return kroneFliegt;
+		},
 		weg,
 		zielBei,
 		worteZu,
@@ -273,7 +299,7 @@
 									<Zeugnisfigur
 										{person}
 										platz="treppe"
-										stimmung={STIMMUNG[kaufurteil]}
+										stimmung={URTEILSSTIMMUNG[kaufurteil]}
 										name={namensschild(person, { kaufurteil })}
 										{...griffe}
 									/>
@@ -285,7 +311,12 @@
 			{/if}
 			<div class="akte">
 				<div class="erinnerung">
-					<div class="tuete"><Bohnenbild {bohne} /></div>
+					<div class={['tuete', { gekroent: weg.traegtKrone }]}>
+						<Bohnenbild {bohne} />
+						{#if weg.traegtKrone}
+							<span class={['krone', { fliegt: kroneFliegt }]} {@attach kroneHolen}><Krone /></span>
+						{/if}
+					</div>
 					<ul aria-label="Was die App schon weiß">
 						{#each erinnerungszeilen(dran.erinnerung) as zeile (zeile)}<li>{zeile}</li>{/each}
 					</ul>
@@ -370,7 +401,8 @@
 		min-height: 0;
 	}
 
-	:is(.karte, .kaufurteile, .akte):has(:global(.gezogen)) {
+	:is(.karte, .kaufurteile, .akte):has(:global(.gezogen)),
+	.akte:has(.fliegt) {
 		position: relative;
 		z-index: 5;
 	}
@@ -411,6 +443,21 @@
 		--bildecken: 1rem;
 		flex: none;
 		width: clamp(3rem, 2.2rem + 3.2vw, 6rem);
+	}
+
+	.gekroent {
+		position: relative;
+		width: clamp(4.25rem, min(1.6rem + 10vw, 20dvh), 11rem);
+		margin-top: 1rem;
+	}
+
+	.krone {
+		position: absolute;
+		bottom: 78%;
+		left: 17%;
+		z-index: 1;
+		width: 66%;
+		pointer-events: none;
 	}
 
 	ul {

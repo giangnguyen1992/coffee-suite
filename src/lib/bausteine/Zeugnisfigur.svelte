@@ -11,6 +11,7 @@
 		platz: Feld | 'bank';
 		stimmung: Stimmung;
 		name: string;
+		still: boolean;
 		weg: Zeugnisweg;
 		zielBei: (fuesse: Punkt, zeiger: Punkt) => Antwort | undefined;
 		worteZu: (person: Zeugnisperson, antwort: Antwort) => string;
@@ -32,6 +33,7 @@
 		platz,
 		stimmung,
 		name,
+		still,
 		weg,
 		zielBei,
 		worteZu,
@@ -141,7 +143,9 @@
 		knopf = element;
 	}}
 >
-	<span class="bild"><FigurBild figur={person.figur} stimmung={zug ? 'laeuft' : stimmung} /></span>
+	<span class="bild">
+		<FigurBild figur={person.figur} stimmung={zug ? 'laeuft' : stimmung} {still} />
+	</span>
 	{#if zug}
 		{#if zug.ueber}
 			<span
