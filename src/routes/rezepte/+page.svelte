@@ -3,12 +3,11 @@
 	import Auswahl from '#lib/bausteine/Auswahl.svelte';
 	import FigurBild from '#lib/bausteine/Figur.svelte';
 	import Gefaess from '#lib/bausteine/Gefaess.svelte';
+	import Personenkopf from '#lib/bausteine/Personenkopf.svelte';
 	import Rezepttafel from '#lib/bausteine/Rezepttafel.svelte';
-	import Zurueck from '#lib/bausteine/Zurueck.svelte';
 	import type { Figur } from '#lib/figuren.ts';
 	import { neuLadenWennGesperrt } from '#lib/gesperrt.ts';
 	import { GETRAENKE, REIHENFOLGE } from '#lib/getraenke.ts';
-	import { personenadresse } from '#lib/getraenkweg.svelte.ts';
 	import { figurWaehlen } from '#lib/rezeptbuch.remote.ts';
 	import { rezepteadresse, rezepttheke } from '#lib/rezeptweg.svelte.ts';
 	import type { PageProps } from './$types';
@@ -53,8 +52,8 @@
 </svelte:head>
 
 <div class="rezepte">
+	<div class="oben"><Personenkopf {kuerzel} {bohneId} /></div>
 	<aside>
-		<Zurueck href={personenadresse(kuerzel, bohneId)}>Getränke</Zurueck>
 		<div class="kopf">
 			<button class="figurwahl" type="button" onclick={auswahlOeffnen}>
 				{#if person?.figur}<FigurBild figur={person.figur} />{/if}
@@ -113,6 +112,10 @@
 		gap: 0.875rem;
 		min-width: 0;
 		padding: 0.75rem var(--rand) 3rem;
+	}
+
+	.oben {
+		grid-column: 1 / -1;
 	}
 
 	aside {
