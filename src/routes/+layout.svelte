@@ -44,8 +44,8 @@
 	}
 
 	function shotVerfolgen() {
-		const { kurve } = waage.zustand;
-		untrack(() => shot.kurveLesen(kurve));
+		const { kurve, tariertUm } = waage.zustand;
+		untrack(() => shot.kurveLesen(kurve, tariertUm));
 	}
 
 	function verlorenenShotNachtragen() {

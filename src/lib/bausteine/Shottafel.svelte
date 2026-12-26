@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { laufenderShotHolen, type Bildschirm } from '#lib/shot/laufenderShot.svelte.ts';
+	import { mengenhinweis, type Mengenhinweis } from '#lib/shot/mengenhinweis.ts';
 	import Knopf from './Knopf.svelte';
 
 	type Props = { bildschirm: Extract<Bildschirm, { werte: unknown }>; tafel?: HTMLElement };
@@ -11,12 +12,17 @@
 		{ wert: 'ertrag', einheit: 'g', wort: 'Gramm' },
 		{ wert: 'laufzeit', einheit: 's', wort: 'Sekunden' }
 	] as const;
+	const HINWEISE: Record<Mengenhinweis, string> = {
+		'waage-auf-null': 'Die Waage sprang mitten im Shot auf 0. Schau, ob die Menge stimmt.',
+		'tasse-mitgewogen': 'Die Tasse kam wohl erst mit dem Kaffee. Schau, ob die Menge stimmt.'
+	};
 	const BOHNEN = Array.from({ length: 10 }, (_, stelle) => 10 - stelle);
 
 	const zahl = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
 	const shot = laufenderShotHolen();
 
 	const frist = $derived(bildschirm.status === 'fertig' ? bildschirm.schliesstUm : undefined);
+	const hinweis = $derived(mengenhinweis(shot.punkte, bildschirm.stand.beginn));
 </script>
 
 <button
@@ -43,6 +49,7 @@
 		<p role="alert">Gespeichert auf diesem Gerät, wird nachgereicht</p>
 		<div class="antworten"><Knopf onclick={shot.tafelSchliessen}>Alles klar</Knopf></div>
 	{:else}
+		<p class="hinweis" role="status">{hinweis && HINWEISE[hinweis]}</p>
 		<div class="regler">
 			{#each REGLER as { wert, einheit, wort } (wert)}
 				<div>
@@ -119,6 +126,7 @@
 	}
 
 	h1,
+	.hinweis,
 	.regler p,
 	.uhr {
 		pointer-events: none;
@@ -126,6 +134,12 @@
 
 	[role='alert'] {
 		margin-top: 1.25rem;
+	}
+
+	.hinweis:not(:empty) {
+		margin-top: 0.75rem;
+		font-size: clamp(1.0625rem, 0.9rem + 0.8vw, 1.625rem);
+		text-wrap: balance;
 	}
 
 	.regler {
@@ -245,6 +259,7 @@
 	@media (prefers-reduced-motion: no-preference) {
 		.tafel::before,
 		h1,
+		.hinweis,
 		.regler p,
 		.bild,
 		.uhr {

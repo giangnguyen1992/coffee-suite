@@ -4,7 +4,7 @@ import { notzettel } from '#lib/notzettel.svelte.ts';
 import type { Shotangaben, Shotende } from '#lib/server/theke/index.ts';
 import { profilpruefung, shotAbbrechen, shotBegonnen } from '#lib/theke.remote.ts';
 import { bliebOhneAntwort, verbindung } from '#lib/verbindung.svelte.ts';
-import { erkennen, type Messpunkt } from '#lib/waage/erkennung.ts';
+import { verfolgen, type Lage, type Messpunkt } from '#lib/waage/erkennung.ts';
 import { shotMerken, shotVergessen, type GemerkterShot } from './gemerkterShot.ts';
 import { kurveZuschneiden } from './kurve.ts';
 import { nachreichen, shotSchicken } from './nachreichen.svelte.ts';
@@ -52,11 +52,14 @@ export function laufenderShotErzeugen(vorDemSchliessen: () => Promise<void>) {
 	let bildschirm = $state.raw<Bildschirm>({ status: 'zu' });
 	let verfolgter = $state.raw<Verfolgter>();
 	let punkte = $state.raw<readonly Messpunkt[]>([]);
+	let lage = $state.raw<Lage>();
+	let verpassteBestellung = $state<number>();
 	let meldung = $state<string>();
 	let fensterAb = -Infinity;
 	let gelesenBis = -Infinity;
 	let erledigtBis = -Infinity;
 	let letzterMesswertUm = 0;
+	let letztesTara: number | undefined;
 	let wecker: ReturnType<typeof setTimeout> | undefined;
 
 	const gezeigteId = $derived(bildschirm.status === 'zu' ? undefined : verfolgter?.shotId);
@@ -77,7 +80,7 @@ export function laufenderShotErzeugen(vorDemSchliessen: () => Promise<void>) {
 		return { shotId: verfolgter.shotId, bestellungId, kuerzel, name, getraenk };
 	}
 
-	function kurveLesen(kurve: readonly Messpunkt[]): void {
+	function kurveLesen(kurve: readonly Messpunkt[], tariertUm?: number): void {
 		const [letzter] = kurve.at(-1) ?? [];
 		if (letzter === undefined || letzter < gelesenBis) {
 			fensterAb = gelesenBis = erledigtBis = -Infinity;
@@ -93,12 +96,21 @@ export function laufenderShotErzeugen(vorDemSchliessen: () => Promise<void>) {
 		punkte = kurve.slice(kurve.findIndex(([ms]) => ms >= fensterAb));
 		const antwort = verfolgter?.antwort;
 		const zielmenge = antwort?.art === 'zaehlt' ? antwort.angaben.ertrag : ZIELMENGE;
-		const ereignisse = erkennen(punkte, zielmenge);
-		const neue = ereignisse.filter(({ um }) => um > erledigtBis);
+		const verfolgt = verfolgen(punkte, zielmenge, tariertUm);
+		lage = verfolgt.lage;
+		if (lage?.art === 'laeuft' || tariertUm !== letztesTara) verpassteBestellung = undefined;
+		letztesTara = tariertUm;
+		if (lage?.verpasstAb !== undefined) verpasstMerken(lage.verpasstAb);
+		const neue = verfolgt.ereignisse.filter(({ um }) => um > erledigtBis);
 		if (verfolgter) standNehmen(verfolgter, shotVerfolgen(neue));
 		const letztes = neue.at(-1);
 		const stand = letztes?.art === 'laeuft' ? shotVerfolgen([letztes]) : undefined;
 		if (!verfolgter && stand && hatAnfang(stand)) beginnen(stand);
+	}
+
+	function verpasstMerken(verpasstAb: number): void {
+		const bestellte = notzettel.aufzeichenbar(Date.now() - (gelesenBis - verpasstAb));
+		verpassteBestellung = bestellte?.bestellungId ?? verpassteBestellung;
 	}
 
 	function hatAnfang({ beginn }: Shotstand): boolean {
@@ -354,6 +366,12 @@ export function laufenderShotErzeugen(vorDemSchliessen: () => Promise<void>) {
 		},
 		get punkte() {
 			return punkte;
+		},
+		get lage() {
+			return lage;
+		},
+		get verpassteBestellung() {
+			return verpassteBestellung;
 		},
 		get meldung() {
 			return meldung;

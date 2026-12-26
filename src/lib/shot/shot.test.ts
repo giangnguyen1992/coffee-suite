@@ -4,10 +4,12 @@ import { kurveSchema as gespeicherteKurve } from '#lib/server/rezeptbuch/shot.ts
 import { erkennen, type Ereignis, type Messpunkt } from '#lib/waage/erkennung.ts';
 import { kurveSchema } from '../../simulierte-waage/kurvendatei.ts';
 import { kurveInGramm, kurveZuschneiden } from './kurve.ts';
+import { mengenhinweis } from './mengenhinweis.ts';
 import { shotVerfolgen } from './shotstand.ts';
 
 const ordner = new URL('../waage/kurven/', import.meta.url);
 const TAFEL_MS = 10_000;
+const WACKLER_AUS_SHOT_2 = [-7.6, -7.6, -11.3, -8.8, -4.3, -4.3, -1.5, -0.2];
 
 function kurveLaden(name: string) {
 	const inhalt = readFileSync(new URL(`${name}.json`, ordner), 'utf8');
@@ -79,4 +81,69 @@ test('Pausen und eine zurückgestellte Tasse gehören zum selben Shot', () => {
 		{ art: 'keinShot', um: 26_000, grund: 'zuWenig' }
 	]);
 	expect(nachtropfen).toMatchObject({ art: 'fertig', beginn: 0, ertrag: 26, laufzeit: 12 });
+});
+
+test('nur eine Waage, die im Shot auf 0 sprang, und eine mitgewogene Tasse geben einen Hinweis', () => {
+	const hinweiseIn = (punkte: Messpunkt[], zielmenge: number) =>
+		erkennen(punkte, zielmenge)
+			.filter((ereignis) => ereignis.art === 'fertig')
+			.map(({ beginn }) => mengenhinweis(punkte, beginn));
+	const shot1 = kurveLaden('shot-2026-12-24T09-19-27').punkte;
+	const verschieben = (dazu: (ms: number) => number, punkte = shot1) =>
+		punkte.map(([ms, gramm]): Messpunkt => [ms, gramm + dazu(ms)]);
+
+	const taraImShot = kurveLaden('tara-im-shot').punkte;
+	expect(hinweiseIn(taraImShot, 36)).toEqual(['waage-auf-null']);
+	const ausschlagNachTara = verschieben((ms) => (ms === 15_403 ? 4 : 0), taraImShot);
+	expect(hinweiseIn(ausschlagNachTara, 36)).toEqual(['waage-auf-null']);
+	const shot3 = kurveLaden('shot-2026-12-24T09-36-50').punkte;
+	for (const um of [13_445, 13_565, 13_685]) {
+		const beimTara = shot3.find(([ms]) => ms === um)?.[1] ?? NaN;
+		const fruehesTara = verschieben((ms) => (ms < um ? 0 : -beimTara), shot3);
+		expect(hinweiseIn(fruehesTara, 36)).toEqual(['waage-auf-null']);
+	}
+	const shot2 = kurveLaden('shot-2026-12-24T09-28-44').punkte;
+	const ausschlagAmAnfang = verschieben((ms) => (ms === 12_191 ? 5 : 0), shot2);
+	expect(hinweiseIn(ausschlagAmAnfang, 36)).toEqual([undefined]);
+	const amAnfang = shot3.findIndex(([ms]) => ms === 14_645);
+	const mitEchtemWackler = shot3.map(([ms, gramm], stelle): Messpunkt => {
+		return [ms, gramm + (WACKLER_AUS_SHOT_2[stelle - amAnfang] ?? 0)];
+	});
+	expect(hinweiseIn(mitEchtemWackler, 36)).toEqual([undefined]);
+
+	const ungenullteTasse = verschieben((ms) => (ms <= 21_883 ? 248.6 : -25));
+	expect(hinweiseIn(ungenullteTasse, 36)).toEqual(['waage-auf-null']);
+	const leichteTasseKommtSpaet = verschieben((ms) => (ms < 13_303 ? 0 : 60));
+	expect(hinweiseIn(leichteTasseKommtSpaet, 36)).toEqual(['tasse-mitgewogen']);
+
+	const tasseSchwingtNach = verschieben((ms) => (ms < 13_303 ? 0 : ms < 13_700 ? 75 : 60));
+	expect(hinweiseIn(tasseSchwingtNach, 36)).toEqual(['tasse-mitgewogen']);
+
+	const wackler = [
+		{ gramm: 20, von: 14_000, bis: 14_800 },
+		{ gramm: 20, von: 14_000, bis: 15_200 },
+		{ gramm: -20, von: 14_000, bis: 14_800 },
+		{ gramm: -2.5, von: 14_003, bis: 14_803 },
+		{ gramm: -8, von: 15_603, bis: 16_403 }
+	];
+	for (const { gramm, von, bis } of wackler) {
+		const mitWackler = verschieben((ms) => (ms >= von && ms < bis ? gramm : 0));
+		expect(hinweiseIn(mitWackler, 36)).toEqual([undefined]);
+	}
+
+	const tasseKurzWeg = shot1.map(([ms, gramm]): Messpunkt => [
+		ms,
+		ms > 26_000 && ms < 29_000 ? 0 : gramm + 248.6
+	]);
+	expect(new Set(hinweiseIn(tasseKurzWeg, 36))).toEqual(new Set([undefined]));
+
+	const bisherige = readdirSync(ordner)
+		.map((datei) => datei.replace('.json', ''))
+		.filter((name) => !['tara-im-shot', 'tasse-zu-spaet'].includes(name));
+	const hinweise = bisherige.flatMap((name) => {
+		const { punkte, zielmenge } = kurveLaden(name);
+		return hinweiseIn(punkte, zielmenge);
+	});
+	expect(hinweise.length).toBeGreaterThan(36);
+	expect(new Set(hinweise)).toEqual(new Set([undefined]));
 });
