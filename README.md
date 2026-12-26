@@ -6,7 +6,7 @@ Du brauchst Node 24 ab 24.11.0 und pnpm 11.
 
 ```sh
 pnpm install                                          # einrichten
-pnpm exec playwright install --only-shell chromium    # einmalig, für pnpm test:e2e
+pnpm exec playwright install --only-shell chromium webkit    # einmalig, für pnpm test:e2e
 pnpm dev                                              # starten, auf http://localhost:5173
 pnpm fellow                                           # die simulierte Fellow starten, an der Adresse aus FELLOW_HOST
 pnpm check                                            # prüfen: Formatierung, Linting, Typen, Svelte
