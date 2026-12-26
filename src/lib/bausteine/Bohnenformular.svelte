@@ -4,6 +4,7 @@
 	import { goto } from '$app/navigation';
 	import { navigating } from '$app/state';
 	import { loeschen, packungSpeichern, speichern } from '#lib/bohnenkatalog.remote.ts';
+	import { AUFBEREITUNGEN } from '#lib/einfaerbung.ts';
 	import { neuLadenWennGesperrt } from '#lib/gesperrt.ts';
 	import { landname } from '#lib/laender.ts';
 	import { PASTELLFARBEN } from '#lib/pastellfarben.ts';
@@ -230,7 +231,7 @@
 			list: `${uid}-aufbereitungen`
 		})}
 		<datalist id="{uid}-aufbereitungen">
-			{#each ['gewaschen', 'natural', 'honey', 'anaerob'] as aufbereitung (aufbereitung)}
+			{#each AUFBEREITUNGEN as aufbereitung (aufbereitung)}
 				<option value={aufbereitung}></option>
 			{/each}
 		</datalist>

@@ -23,6 +23,10 @@ const SPRUNG = { delay: 260, duration: 620 };
 const INS_KNIE = 0.2;
 const WURFHOEHE = 150;
 const EINBLENDEN = 220;
+const FALLEN = 560;
+const AUFKLATSCHEN = 160;
+const AUSBREITEN = 1000;
+const SCHILD = 340;
 
 export function plaetzeMerken(buehne: Element): Plaetze {
 	const bilder = [...buehne.querySelectorAll<SVGSVGElement>('[data-gleit]')].filter((bild) =>
@@ -148,6 +152,48 @@ export function kroneAufwerfen(
 		{ ...sprung, composite: 'add' }
 	);
 	return flug;
+}
+
+export function tropfenFallen(ecke: Element): Animation[] {
+	const teil = (klasse: string) => ecke.querySelector(`.${klasse}`);
+	const [tropfen, flaeche, schild] = [teil('tropfen'), teil('flaeche'), teil('schild')];
+	if (!tropfen || !flaeche) return [];
+	if (prefersReducedMotion.current) {
+		return [flaeche, schild].flatMap(
+			(einer) => einer?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: EINBLENDEN }) ?? []
+		);
+	}
+	const hoehe = tropfen.getBoundingClientRect().bottom - ecke.getBoundingClientRect().top;
+	const spaeter = (delay: number, duration: number) =>
+		({ delay, duration, fill: 'backwards' }) as const;
+	const fall = tropfen.animate(
+		[
+			{ transform: `translateY(${-hoehe}px) scale(0.5)`, opacity: 0 },
+			{ transform: `translateY(${-hoehe}px)`, opacity: 1, offset: 0.12, easing: 'ease-in' },
+			{ transform: 'scale(0.9, 1.15)', opacity: 1, offset: FALLEN / (FALLEN + AUFKLATSCHEN) },
+			{ transform: 'scale(2.6, 0.2)', opacity: 0 }
+		],
+		{ duration: FALLEN + AUFKLATSCHEN }
+	);
+	const ausbreiten = flaeche.animate(
+		[
+			{ transform: 'scale(0.05)', opacity: 0 },
+			{ transform: 'scale(0.15)', opacity: 1, offset: 0.08, easing: 'ease-in-out' },
+			{ transform: 'scale(1.08)', offset: 0.7, easing: 'ease-in-out' },
+			{ transform: 'scale(0.98)', offset: 0.86, easing: 'ease-out' },
+			{ transform: 'none' }
+		],
+		spaeter(FALLEN, AUSBREITEN)
+	);
+	const aufhaengen = schild?.animate(
+		[
+			{ transform: 'translateY(40%) scale(0.4)', opacity: 0 },
+			{ transform: 'scale(1.1)', opacity: 1, offset: 0.7 },
+			{ transform: 'none' }
+		],
+		spaeter(FALLEN + AUSBREITEN, SCHILD)
+	);
+	return [fall, ausbreiten, aufhaengen].flatMap((bewegung) => bewegung ?? []);
 }
 
 function einblenden(bild: SVGSVGElement): void {

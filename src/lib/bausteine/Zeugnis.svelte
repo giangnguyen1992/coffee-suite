@@ -12,6 +12,7 @@
 		STUFEN,
 		URTEILSSTIMMUNG
 	} from '#lib/geschmackssaetze.ts';
+	import { kroneMerken } from '#lib/gesehen.ts';
 	import { beiRueckkehr } from '#lib/rueckkehr.svelte.ts';
 	import type { Stelle } from '#lib/server/geschmack/index.ts';
 	import type { Zeugnisperson, Zeugnisseite } from '#lib/server/zeugnisstand.ts';
@@ -166,6 +167,7 @@
 			kroneFliegt = false;
 		};
 		kroneFliegt = true;
+		kroneMerken();
 		const flug = kroneAufwerfen(krone, werfende, huepfer);
 		flug.finished.then(landen, landen);
 		return () => flug.cancel();
