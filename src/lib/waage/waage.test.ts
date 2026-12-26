@@ -67,11 +67,10 @@ test('„Tara“ während ein Shot läuft ändert nichts, und ein Wackler gibt e
 	expect(new Set(arten)).toEqual(new Set(['tropft']));
 });
 
-test('eine zu späte Tasse meldet den verpassten Shot, die bisherigen Kurven melden nie einen', () => {
-	const verpassteIn = (name: string) => {
-		const { punkte, zielmenge } = kurveLaden(name);
-		return punkte.filter(([ms]) => lageUm(punkte, ms, zielmenge)?.verpasstAb !== undefined);
-	};
+const bisherige = kurven.filter(({ name }) => !NEUE_KURVEN.includes(name));
+
+test('eine zu späte Tasse meldet den verpassten Shot, solange es fließt', () => {
+	expect(bisherige).toHaveLength(36);
 	const { punkte, zielmenge } = kurveLaden('tasse-zu-spaet');
 	expect(lageUm(punkte, 20_000, zielmenge)?.verpasstAb).toBe(13_303);
 	const verpasste = verpassteIn('tasse-zu-spaet');
@@ -80,9 +79,10 @@ test('eine zu späte Tasse meldet den verpassten Shot, die bisherigen Kurven mel
 	);
 	expect(verpasste[0]?.[0]).toBe(16_303);
 	expect(verpasste.at(-1)?.[0]).toBeLessThan(28_000);
-	const bisherige = kurven.filter(({ name }) => !NEUE_KURVEN.includes(name));
-	expect(bisherige).toHaveLength(36);
-	for (const { name } of bisherige) expect([name, verpassteIn(name)]).toEqual([name, []]);
+});
+
+test.each(bisherige)('$name meldet bei keinem Messwert einen verpassten Shot', ({ name }) => {
+	expect(verpassteIn(name)).toEqual([]);
 });
 
 const mitRohdaten = kurven.filter(({ inhalt }) => inhalt.roh);
@@ -289,6 +289,14 @@ function lageUm(punkte: readonly Messpunkt[], ende: number, zielmenge: number): 
 		punkte.filter(([ms]) => ms <= ende),
 		zielmenge
 	).lage;
+}
+
+function verpassteIn(name: string): Messpunkt[] {
+	const { punkte, zielmenge } = kurveLaden(name);
+	return punkte.filter((_, stelle) => {
+		const { lage } = verfolgen(punkte.slice(0, stelle + 1), zielmenge);
+		return lage?.verpasstAb !== undefined;
+	});
 }
 
 function ruhigeWaage(gramm: number, { mitFlag } = { mitFlag: true }) {
