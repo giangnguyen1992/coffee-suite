@@ -13,7 +13,7 @@
 			{#if istDa}<p>Neue Version</p>{/if}
 		</div>
 		{#if istDa}
-			<Knopf onclick={() => location.reload()}>Neu laden</Knopf>
+			<Knopf sanft klein onclick={() => location.reload()}>Neu laden</Knopf>
 		{/if}
 	</div>
 </div>
@@ -37,8 +37,8 @@
 		justify-content: center;
 		gap: 0 clamp(1rem, 0.5rem + 2vw, 2rem);
 		max-width: calc(100vw - 1.5rem);
-		padding: 0.5rem 0.625rem 0.875rem 1.5rem;
-		border: 0.1875rem solid var(--auf-tafel);
+		padding: 0.625rem 0.75rem 0.875rem 1.5rem;
+		box-shadow: 0 0.5rem color-mix(in srgb, var(--tief), transparent 80%);
 		border-radius: 3rem;
 		background: var(--tafel);
 		color: var(--auf-tafel);

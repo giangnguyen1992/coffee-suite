@@ -168,9 +168,8 @@
 		font: inherit;
 	}
 
-	input[aria-invalid='true'],
-	input:read-only {
-		border-style: dashed;
+	input[aria-invalid='true'] {
+		border-color: var(--kurve);
 	}
 
 	.meldung {

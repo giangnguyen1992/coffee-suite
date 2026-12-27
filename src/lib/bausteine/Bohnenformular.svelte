@@ -467,7 +467,7 @@
 	}
 
 	.feld input[aria-invalid='true'] {
-		border-style: dashed;
+		border-color: var(--kurve);
 	}
 
 	.wahl {

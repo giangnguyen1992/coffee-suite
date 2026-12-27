@@ -97,7 +97,7 @@
 	}
 
 	[aria-invalid='true'] {
-		border-style: dashed;
+		border-color: var(--kurve);
 	}
 
 	.meldung {

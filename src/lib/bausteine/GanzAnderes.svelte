@@ -35,7 +35,7 @@
 	<Knopf klein leise aufgeklappt={istOffen} onclick={umschalten}>Etwas ganz anderes?</Knopf>
 	{#if istOffen}
 		<p class="satz">{satz}</p>
-		<Knopf klein onclick={() => void kopieren()}>Satz kopieren</Knopf>
+		<Knopf klein sanft onclick={() => void kopieren()}>Satz kopieren</Knopf>
 	{/if}
 	<p role="status">{meldung}</p>
 </div>
@@ -45,8 +45,8 @@
 		max-width: 34rem;
 		margin-block: 0.75rem;
 		padding: 0.75rem 1.25rem;
-		border: 0.125rem dashed currentColor;
 		border-radius: 1.5rem;
+		background: color-mix(in oklab, currentColor, transparent 89%);
 		overflow-wrap: anywhere;
 		text-wrap: balance;
 		user-select: text;
