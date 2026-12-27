@@ -6,6 +6,7 @@ import {
 	packungLeer,
 	packungOeffnen,
 	packungSpeichern,
+	reglerSetzen,
 	rezeptversion,
 	shotEintragen,
 	urteilen,
@@ -90,6 +91,9 @@ export function langenVerlaufAnlegen(jetzt: Date): void {
 			jetzt: am
 		});
 		if (dosis) urteilen({ shotId, urteil: 'besser', quelle: 'app', jetzt: am });
+		const regler = { staerke: (stelle % 5) - 2, geschmack: (stelle % 3) - 1 };
+		const ergebnis = reglerSetzen({ shotId, ...regler, jetzt: am });
+		if (ergebnis !== 'gespeichert') throw new Error(`Die Regler von ${shotId} sind geschlossen`);
 	}
 	neueDosis(beste, WARTENDE_DOSIS, vor(1));
 }

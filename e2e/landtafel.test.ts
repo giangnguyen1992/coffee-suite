@@ -1,3 +1,4 @@
+import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { expect, test, type Locator } from '@playwright/test';
 import {
 	adresseVon,
@@ -8,6 +9,7 @@ import {
 	neuePackungLaden,
 	zurueckkehren
 } from './geraete';
+import { MCP_SCHLUESSEL } from './passwort';
 
 test('die Landtafel wechselt, schließt und verliert ihr Floß ohne Fehler, auch in WebKit und Handygröße', async ({
 	browser
@@ -87,6 +89,46 @@ test('die Landtafel wechselt, schließt und verliert ihr Floß ohne Fehler, auch
 		});
 	}
 	await handy.context().browser()?.close();
+});
+
+test('auf der Weltkarte wachsen in einem Land höchstens sieben Sträucher, und kleine Länder bekommen keine Schilder', async ({
+	browser,
+	baseURL
+}) => {
+	const page = await geraetFreischalten(browser);
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await beispielstandLaden(page, 'Volles Regal');
+	const client = new Client({ name: 'playwright', version: '1.0.0' });
+	await client.connect(
+		new StreamableHTTPClientTransport(new URL('/mcp', baseURL), {
+			requestInit: { headers: { authorization: `Bearer ${MCP_SCHLUESSEL}` } }
+		})
+	);
+	const angaben = { name: 'Korallenriff', roestgrad: 'mittel', herkunft: ['Australien'] };
+	await client.callTool({ name: 'bohneSpeichern', arguments: { angaben } });
+	await client.close();
+	await page.goto('/bohnen/weltkarte', { waitUntil: 'networkidle' });
+
+	const bepflanzen = async (land: string) => {
+		await page.getByRole('button', { name: `${land}, ` }).press('Enter');
+		await expect(page.getByRole('complementary')).toHaveAccessibleName(land);
+		await expect(page.locator('.strauch')).not.toHaveCount(0);
+		return {
+			straeucher: await page.locator('.strauch').count(),
+			schilder: await page.locator('.strauch .schild').count()
+		};
+	};
+	expect((await bepflanzen('Australien')).straeucher).toBe(7);
+	for (const land of ['Brasilien', 'Kolumbien']) {
+		const { straeucher, schilder } = await bepflanzen(land);
+		expect(straeucher, land).toBeLessThanOrEqual(7);
+		expect(schilder, land).toBeGreaterThan(0);
+	}
+	for (const land of ['Ruanda', 'Guatemala', 'El Salvador']) {
+		const { straeucher, schilder } = await bepflanzen(land);
+		expect(straeucher, land).toBeLessThanOrEqual(7);
+		expect(schilder, land).toBe(0);
+	}
 });
 
 function istSeitlichGanzZuSehen(karte: Locator): Promise<boolean> {

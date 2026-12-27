@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
+import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
 import { tagesname } from '#lib/datum.ts';
 import { TAG } from '#lib/dauer.ts';
 import { istGrossregion, LAENDER } from '#lib/laender.ts';
@@ -31,7 +31,10 @@ import { beispielstandLaden } from './laden';
 import { neuePackungAnlegen } from './neuePackung';
 
 beforeEach(() => datenbankStarten(':memory:'));
-afterEach(() => datenbank().close());
+afterEach(() => {
+	datenbank().close();
+	vi.useRealTimers();
+});
 
 const BOHNE_UND_TROPFEN = { G: 'bohne', H: 'tropfen' };
 const INHALT: Record<
@@ -156,6 +159,7 @@ test('„Neue Packung“ ist offen, aber nicht eingemahlen, und jeder andere Sta
 });
 
 test('„Alltag“ enthält zwei Wochen voller Shots, und jeder andere Stand räumt sie ab', async () => {
+	vi.setSystemTime('2026-12-24T12:00:00+01:00');
 	for (const [stand, figuren] of Object.entries(INHALT)) {
 		await beispielstandLaden('alltag');
 		expect(inhalt().zeilen).toMatchObject({ bohne: 1, packung: 1 });
@@ -406,6 +410,9 @@ test('„Langer Verlauf“ hat 500 Shots, und Giangs geändertes Milchgetränk w
 	await beispielstandLaden('langer-verlauf');
 	const shots = verlauf();
 	expect(shots).toHaveLength(500);
+	expect(shots.every(({ staerke, geschmack }) => staerke !== null && geschmack !== null)).toBe(
+		true
+	);
 	expect(
 		shots.filter(({ kuerzel, getraenk }) => kuerzel === 'G' && getraenk === 'milchgetraenk').length
 	).toBeGreaterThanOrEqual(300);

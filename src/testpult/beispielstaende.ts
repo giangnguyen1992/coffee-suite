@@ -109,8 +109,9 @@ export const BEISPIELSTAENDE = [
 		name: 'Langer Verlauf',
 		enthaelt:
 			'Giang ist die Bohne, Helena der Milchtropfen. Beide trinken seit einem halben Jahr nur ' +
-			'Kiruna, zehn Packungen und 500 Shots, die meisten davon Giangs Milchgetränk. Für ihn wartet ' +
-			'eine von Hand geänderte Dosis auf ihren ersten Shot.'
+			'Kiruna, zehn Packungen und 500 Shots, die meisten davon Giangs Milchgetränk. Zu jedem ' +
+			'stehen Stärke und Geschmack. Für Giang wartet eine von Hand geänderte Dosis auf ihren ' +
+			'ersten Shot.'
 	},
 	{
 		stand: 'alte-getraenke',

@@ -1,29 +1,38 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { createServer } from 'node:net';
 import { setTimeout } from 'node:timers/promises';
 import { expect, test } from 'vite-plus/test';
 import { freienPortVerlangen } from '../src/lib/server/umgebung';
 import { sperreNehmen } from './sperre';
 
+const AUCH_UNTER_LAST = { timeout: 60_000 };
+
 test.each(['abgeschossen', 'fertig'])(
 	'eine zweite Messung wartet, bis die erste %s ist',
+	AUCH_UNTER_LAST,
 	async (ende) => {
-		const sperrport = await freienPortFinden();
 		const erste = { ordner: '/erfunden/nebenan', port: 4999 };
 		const halter = spawn(
 			process.execPath,
 			[
 				'--input-type=module',
 				'--eval',
-				`import { sperreNehmen } from './messen/sperre.ts';
-				await sperreNehmen(${JSON.stringify(erste)}, console.log, ${sperrport});
-				console.log('hält');
+				`import { once } from 'node:events';
+				import { createServer } from 'node:net';
+				import { sperreNehmen } from './messen/sperre.ts';
+				const sucher = createServer().listen(0, '127.0.0.1');
+				await once(sucher, 'listening');
+				const { port } = sucher.address();
+				sucher.close();
+				await once(sucher, 'close');
+				await sperreNehmen(${JSON.stringify(erste)}, console.log, port);
+				console.log(port);
 				process.stdin.resume();`
 			],
 			{ stdio: ['pipe', 'pipe', 'inherit'] }
 		);
-		expect(String(await once(halter.stdout, 'data'))).toBe('hält\n');
+		const sperrport = Number(String(await once(halter.stdout, 'data')));
+		expect(sperrport).toBeGreaterThan(0);
 
 		const meldung = Promise.withResolvers<string>();
 		const genommen = sperreNehmen(
@@ -40,12 +49,3 @@ test.each(['abgeschossen', 'fertig'])(
 		await expect(freienPortVerlangen(sperrport)).rejects.toThrow('ist belegt');
 	}
 );
-
-async function freienPortFinden() {
-	const server = createServer().listen(0, '127.0.0.1');
-	await once(server, 'listening');
-	const adresse = server.address();
-	server.close();
-	if (adresse === null || typeof adresse === 'string') throw new Error('Kein Port');
-	return adresse.port;
-}

@@ -6,6 +6,7 @@ import { feature } from 'topojson-client';
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { z } from 'zod';
 import { MINUTE, STUNDE } from '#lib/dauer.ts';
+import { LAENDER } from '#lib/laender.ts';
 import { datenbank, datenbankStarten } from '../datenbank';
 import { milchprofilAnlegen } from '../maschine/vorbereitung';
 import {
@@ -491,6 +492,20 @@ test('auf der Weltkarte hat jede Herkunft einen Ort, und Bohnen ohne Herkunft si
 		'Offene ohne Herkunft',
 		'Ohne Herkunft im Schrank'
 	]);
+});
+
+test('jedes Land der Liste steht in der Weltkarte', () => {
+	const herkunft = LAENDER.map(({ land }) => land);
+	anlegen({ ...NORDLICHT, herkunft });
+
+	const { orte } = weltkarte();
+	expect(orte.map(({ land }) => land)).toEqual(herkunft);
+	for (const { land, stelle, kasten } of orte) {
+		const { links, oben, rechts, unten } = kasten;
+		expect(rechts - links, land).toBeGreaterThan(0);
+		expect(unten - oben, land).toBeGreaterThan(0);
+		expect(stelle.x >= 0 && stelle.x <= 1000 && stelle.y >= 0 && stelle.y <= 480, land).toBe(true);
+	}
 });
 
 test.each([
