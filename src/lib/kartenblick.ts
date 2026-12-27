@@ -114,7 +114,10 @@ export function entzerren(tueten: Tuete[], rahmen: Kasten, halt: Halt): Punkt[] 
 		return freierPlatz(tuete, belegt, grenzen, naeherAls);
 	};
 
-	for (const tuete of tueten.toSorted((a, b) => gedraenge(b, tueten) - gedraenge(a, tueten))) {
+	const nachGedraenge = tueten
+		.map((tuete) => ({ tuete, enge: gedraenge(tuete, tueten) }))
+		.sort((a, b) => b.enge - a.enge);
+	for (const { tuete } of nachGedraenge) {
 		const platz = freienFinden(tuete, grenzenVon(tuete)) ?? freienFinden(tuete, UEBERALL);
 		belegen(tuete, platz ?? tuete.stelle);
 	}

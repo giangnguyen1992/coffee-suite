@@ -83,15 +83,16 @@ export function kartenflugErzeugen(
 				return reise satisfies never;
 		}
 	});
-	const rahmen = $derived(mass && rahmenFuer(ziel, mass));
-	const blick = $derived(mass && blickAuf(ziel, mass));
+	const zielart = $derived(ziel.art);
+	const rahmen = $derived.by(nurVeraendertes(() => mass && rahmenFuer(ziel, mass)));
+	const blick = $derived.by(nurVeraendertes(() => mass && blickAuf(ziel, mass)));
 	const offen = $derived(ziel.art === 'ort' ? ziel.ort.land : undefined);
 	const tueten = $derived.by(() => {
 		const lagen = new Map<string, Punkt & { breite: number; hoehe: number; mal: number }>();
 		if (!mass || !blick || !rahmen) return lagen;
 		const fuss = FUSS * mass.rem;
 		const schwimmendesHatVorrang =
-			ziel.art === 'welt' && orte().some(({ land }) => istGrossregion(land));
+			zielart === 'welt' && orte().some(({ land }) => istGrossregion(land));
 		const gemessene = orte().flatMap((ort) => {
 			const { land, stelle, kasten, bohnen } = ort;
 			const groesse = groessen.get(land);
@@ -105,8 +106,8 @@ export function kartenflugErzeugen(
 			const hatVorrang = schwimmendesHatVorrang && !hatFlaeche(ort);
 			return [{ land, mal, ...tuete, istFest: land === offen, hatVorrang }];
 		});
-		const zeigtAlles = ziel.art === 'welt' && !istSchmal(mass);
-		const halt = ziel.art === 'ort' ? 'oben' : zeigtAlles ? 'alle' : 'sichtbare';
+		const zeigtAlles = zielart === 'welt' && !istSchmal(mass);
+		const halt = zielart === 'ort' ? 'oben' : zeigtAlles ? 'alle' : 'sichtbare';
 		entzerren(gemessene, rahmen, halt).forEach((punkt, i) => {
 			const tuete = gemessene[i];
 			if (tuete) lagen.set(tuete.land, { ...tuete, ...punkt });
@@ -359,6 +360,15 @@ export function kartenflugErzeugen(
 		if (bisher?.breite === breite && bisher.hoehe === hoehe) return;
 		groessen.set(land, { breite, hoehe, teile: teileVon(tuete) });
 	}
+}
+
+function nurVeraendertes<Wert>(berechnen: () => Wert): () => Wert {
+	let bisher: { wert: Wert } | undefined;
+	return () => {
+		const wert = berechnen();
+		if (JSON.stringify(wert) !== JSON.stringify(bisher?.wert)) bisher = { wert };
+		return bisher?.wert ?? wert;
+	};
 }
 
 function teileVon(tuete: HTMLElement): Kasten[] {
