@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { BEUGUNG } from '#lib/getraenke.ts';
 	import type { Antwortweg } from '#lib/nachfrageweg.svelte.ts';
 	import type { Karte, Reglernachfrage } from '#lib/server/nachfrage.ts';
 	import { nochmalworte } from '#lib/mutigsaetze.ts';
@@ -31,7 +30,7 @@
 				return {
 					titel: 'Noch kein Tipp',
 					text: eine.istDieser
-						? `Sag mir unten, wie ${BEUGUNG[nachfrage.getraenk].es} war.`
+						? null
 						: 'Vom Besten weiß ich nicht, wie er war. Nach dem nächsten frag ich dich.'
 				};
 			case 'nochmal':
