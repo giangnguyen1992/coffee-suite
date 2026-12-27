@@ -121,6 +121,18 @@ export function packungSpeichern(eingabe: {
 		.immediate();
 }
 
+export function roestdatumBerichtigen(eingabe: {
+	packungId: number;
+	roestdatum: string | null;
+}): void {
+	const { packungId } = eingabe;
+	const roestdatum = roestdatumSchema.nullable().parse(eingabe.roestdatum);
+	const { changes } = datenbank()
+		.prepare('UPDATE packung SET roestdatum = ? WHERE id = ?')
+		.run(roestdatum, packungId);
+	if (changes === 0) throw new Error(`Die Packung ${packungId} gibt es nicht`);
+}
+
 export function packungOeffnen({
 	packungId,
 	andere,

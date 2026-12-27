@@ -4,7 +4,7 @@ import { personenLesen } from './person';
 import { reglerfragen } from './tipp';
 
 export { bestellen, bestellungBeenden, type Bestellergebnis, type Bestellung } from './bestellung';
-export { BEGRUENDUNG_HOECHSTENS } from './begruendung';
+export { BEGRUENDUNG_HOECHSTENS, istZuLang } from './begruendung';
 export { besteWaehlen } from './beste';
 export { besteAufAnsage, type Bestenansageergebnis } from './besteAufAnsage';
 export {
@@ -30,7 +30,14 @@ export { mahlgradVonClaude } from './mahlgradVonClaude';
 export { mahlgradWaehrend } from './mahlgradWaehrend';
 export { mahlgradverlauf, type Mahlgradverlauf, type Packungsverlauf } from './mahlgradverlauf';
 export { naechsteVersion } from './naechsteVersion';
-export { packungenVon, packungLeer, packungOeffnen, packungSpeichern } from './packung';
+export { ertragVon } from './mengenregel';
+export {
+	packungenVon,
+	packungLeer,
+	packungOeffnen,
+	packungSpeichern,
+	roestdatumBerichtigen
+} from './packung';
 export { hatShots, packungenLoeschen } from './packungenLoeschen';
 export { figurSchema, figurWaehlen, personenLesen } from './person';
 export { rezept } from './rezept';
@@ -69,7 +76,7 @@ export {
 export type { Tipp } from './tippfindung';
 export { korrekturSchema, type Korrektur } from './korrektur';
 export { shotAendern, type Shotaenderung } from './marken';
-export { startwerte } from './startwerte';
+export { artVon, startwerte, type Art } from './startwerte';
 export { vonClaude } from './vonClaude';
 export { zaehlenLassen } from './zaehlenLassen';
 export {

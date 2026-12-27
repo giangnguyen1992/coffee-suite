@@ -53,7 +53,7 @@ function gleicheRoesterei(eine: Kennzeichen, andere: Kennzeichen): boolean {
 	return vergleichbar(eine.roesterei ?? '') === vergleichbar(andere.roesterei ?? '');
 }
 
-function istDieselbe(vorher: Kennzeichen, nachher: Kennzeichen): boolean {
+export function istDieselbe(vorher: Kennzeichen, nachher: Kennzeichen): boolean {
 	return heisstGleich(vorher, nachher) && gleicheRoesterei(vorher, nachher);
 }
 
