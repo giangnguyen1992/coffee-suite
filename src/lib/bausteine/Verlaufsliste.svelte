@@ -32,6 +32,7 @@
 	import FigurBild from './Figur.svelte';
 	import Knopf from './Knopf.svelte';
 	import VonClaude from './VonClaude.svelte';
+	import Winkel from './Winkel.svelte';
 
 	type Trinkende = Pick<Person, 'kuerzel' | 'name' | 'figur'>;
 	type Props = {
@@ -173,7 +174,7 @@
 	</div>
 	{#if stand.herausgenommene.length > 0}
 		<details>
-			<summary>Herausgenommen ({stand.herausgenommene.length})</summary>
+			<summary>Herausgenommen</summary>
 			<ul>
 				{#each stand.herausgenommene as eintrag (eintrag.id)}{@render zeile(eintrag, true)}{/each}
 			</ul>
@@ -219,15 +220,16 @@
 					{#if mitTag}{tagVon(eintrag)},{/if}
 					{uhrzeit(eintrag.zeitpunkt)},
 					{#if !bohne}{eintrag.bohne},{/if}
-					{gemesseneWerte(eintrag) ?? 'ohne Werte'}
+					<span class="werte">{gemesseneWerte(eintrag) ?? 'ohne Werte'}</span>
 				</span>
 				{#if eintrag.verunglueckt}
 					<span>Verunglückt</span>
 				{:else if eintrag.auffaellig}
 					<span>{auffaelligsatz(eintrag.auffaellig)}</span>
 				{/if}
-				{#if eintrag.vonClaude}<span><VonClaude /></span>{/if}
+				{#if eintrag.vonClaude && !von}<span><VonClaude /></span>{/if}
 			</span>
+			<Winkel />
 		</a>
 	</li>
 {/snippet}
@@ -253,6 +255,7 @@
 				{#if text}<span>{text}</span>{/if}
 				{#if begruendung}<span class="begruendung">{begruendung}</span>{/if}
 			</span>
+			<Winkel />
 		</a>
 	</li>
 {/snippet}
@@ -332,6 +335,7 @@
 	}
 
 	.text {
+		flex: 1;
 		display: grid;
 		min-width: 0;
 		overflow-wrap: anywhere;
@@ -344,6 +348,10 @@
 		& > span {
 			font-size: 0.9em;
 		}
+	}
+
+	.werte {
+		white-space: nowrap;
 	}
 
 	.begruendung {

@@ -125,8 +125,8 @@
 		gap: 0.5rem;
 		min-height: 3.25rem;
 		padding: 0 1.125rem;
-		border: 0.125rem solid color-mix(in oklab, var(--tinte), transparent 50%);
 		border-radius: 3rem;
+		background: color-mix(in oklab, var(--tinte), transparent 86%);
 		color: inherit;
 		font-weight: 800;
 		text-decoration: none;
@@ -150,7 +150,6 @@
 
 	[aria-current] {
 		--glieder: var(--grund);
-		border-color: var(--tinte);
 		background: var(--tinte);
 		color: var(--grund);
 	}
