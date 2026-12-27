@@ -6,6 +6,7 @@
 	import Bohnensymbol from './Bohnensymbol.svelte';
 	import Packungsfrage from './Packungsfrage.svelte';
 	import Packungswahl from './Packungswahl.svelte';
+	import Winkel from './Winkel.svelte';
 
 	type Props = {
 		frisch: FrischerStand<Awaited<ReturnType<typeof vorraetige>>>;
@@ -58,6 +59,7 @@
 >
 	<Bohnensymbol />
 	<span>{offen}</span>
+	<Winkel unten />
 </button>
 
 {#if waehlt}
@@ -80,9 +82,8 @@
 		gap: 0.375em;
 		min-width: 0;
 		min-height: 3rem;
-		padding: 0 0 0.25rem;
+		padding: 0;
 		border: 0;
-		border-bottom: 0.25rem dotted currentColor;
 		background: none;
 		color: inherit;
 		font: 600 clamp(1.25rem, 1.05rem + 0.8vw, 2rem) / 1.1 var(--kopf);

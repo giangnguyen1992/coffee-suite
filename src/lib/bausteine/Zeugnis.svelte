@@ -539,7 +539,7 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 0.75rem 1.5rem;
-		padding-top: clamp(1.75rem, 1.3rem + 1.6vw, 2.75rem);
+		padding-top: clamp(2.25rem, 1.3rem + 1.6vw, 2.75rem);
 		text-wrap: balance;
 	}
 

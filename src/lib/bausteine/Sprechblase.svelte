@@ -1,5 +1,5 @@
 <script lang="ts">
-	type Props = { titel: string; text: string; spalte?: number; schmal?: boolean } & (
+	type Props = { titel: string; text?: string; spalte?: number; schmal?: boolean } & (
 		| { href: string }
 		| { onclick: () => void }
 	);
@@ -20,7 +20,7 @@
 
 {#snippet inhalt()}
 	<b>{titel}</b>
-	<span>{text}</span>
+	{#if text}<span>{text}</span>{/if}
 {/snippet}
 
 <style>

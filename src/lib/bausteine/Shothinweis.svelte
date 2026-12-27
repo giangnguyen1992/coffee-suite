@@ -110,6 +110,6 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 0.75rem 1.5rem;
-		padding-top: clamp(2rem, 1.5rem + 1.6vw, 3rem);
+		padding-top: clamp(2.25rem, 1.5rem + 1.6vw, 3rem);
 	}
 </style>

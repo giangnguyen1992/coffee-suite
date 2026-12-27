@@ -182,7 +182,7 @@
 
 	.band {
 		column-gap: 2rem;
-		padding-top: clamp(2.25rem, 2rem + 1vw, 2.75rem);
+		padding-top: clamp(2.25rem, 1.5rem + 3.2vw, 5rem);
 		text-wrap: balance;
 	}
 

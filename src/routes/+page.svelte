@@ -19,6 +19,7 @@
 	import Sprechblase from '#lib/bausteine/Sprechblase.svelte';
 	import Uebernahmefrage from '#lib/bausteine/Uebernahmefrage.svelte';
 	import Uhrsymbol from '#lib/bausteine/Uhrsymbol.svelte';
+	import Winkel from '#lib/bausteine/Winkel.svelte';
 	import Zurueck from '#lib/bausteine/Zurueck.svelte';
 	import { vorraetige } from '#lib/bohnenkatalog.remote.ts';
 	import { relativerTag, uhrzeit } from '#lib/datum.ts';
@@ -586,15 +587,15 @@
 			{#if gewaehlt}
 				<p class="hinweis" role="status">{ansage}</p>
 			{:else}
-				<div class={['ansage', { hinweis: zeile }]}>
+				<div class="ansage">
 					{#if zeile && !zeile.href}
 						<p class="zeile" role="status">{zeile.text}</p>
 					{:else if zeile}
 						<a class="zeile" href={zeile.href} onclick={() => void theke.auffrischen()}>
 							{zeile.text}
+							<Winkel />
 						</a>
 					{/if}
-					<p>Tipp deine Figur an</p>
 					<div class="bohnen">
 						<Knopf href="/bohnen" leise>
 							<span class="mit-symbol">
@@ -651,10 +652,9 @@
 			href={nachfrageadresse(person.kuerzel, hinweis.shotId)}
 		/>
 	{:else if gezeigte?.art === 'zeugnis'}
-		{const { packungId, bohne, leerAm, istVollstaendig } = $derived(gezeigte.zeugnis)}
+		{const { packungId, bohne, istVollstaendig } = $derived(gezeigte.zeugnis)}
 		<Sprechblase
 			titel={istVollstaendig ? `Bleibt’s bei ${bohne}?` : `Wie war ${bohne}?`}
-			text="Seit {relativerTag(leerAm, jetzt).replace(/^vor /, '')} leer"
 			{spalte}
 			schmal
 			href="/zeugnis/{packungId}?person={person.kuerzel}"
@@ -788,20 +788,23 @@
 	}
 
 	.ansage {
-		display: grid;
-		grid-template-columns: 1fr auto;
+		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.25rem 0.5rem;
-		text-wrap: balance;
+		justify-content: space-between;
+		gap: 0.75rem 1.5rem;
+		padding-top: clamp(2.5rem, 1.75rem + 3.2vw, 5.25rem);
 	}
 
 	.zeile {
-		grid-column: 1 / -1;
-		align-content: center;
+		display: flex;
+		flex: 1 1 16rem;
+		align-items: center;
+		gap: 0.375em;
 		min-height: 3rem;
 		color: inherit;
-		text-decoration-thickness: 0.125em;
-		text-underline-offset: 0.2em;
+		text-decoration: none;
+		text-wrap: balance;
 
 		&:focus-visible {
 			outline-color: currentColor;
@@ -809,30 +812,16 @@
 		}
 	}
 
-	@media (width >= 700px) {
-		.zeile {
-			grid-column: auto;
-			font-size: 0.8em;
-		}
-
-		.hinweis .bohnen {
-			grid-area: 1 / 2 / span 2;
-		}
-	}
-
 	.bohnen {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.75rem;
+		margin-left: auto;
 	}
 
 	@media (width < 700px) {
-		.ansage {
-			padding-top: 1.75rem;
-		}
-
 		.bohnen {
-			grid-column: 1 / -1;
+			flex: 1 0 100%;
 			justify-content: space-between;
 		}
 	}
