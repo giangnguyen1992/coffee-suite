@@ -28,6 +28,7 @@
 		border-radius: 1.75rem;
 		background: var(--tafel);
 		color: var(--auf-tafel);
+		text-wrap: balance;
 	}
 
 	h2 {

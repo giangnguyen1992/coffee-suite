@@ -76,7 +76,7 @@
 	{figur}
 	{dran}
 	rezepte={rezepteadresse(dran)}
-	knapp={ohneUebertragen || dran.zumProbieren !== null}
+	knapp={ohneUebertragen || dran.zumProbieren !== null || claudesTipp !== null}
 	klebt
 >
 	<h1
@@ -130,17 +130,19 @@
 	<Muehle {dran} {muehle} {theke} {shotLaeuft} fokusRetten={() => ueberschrift.focus()} />
 	{#if claudesTipp}
 		{const { tipp, liegende } = $derived(claudesTipp)}
-		<Vorschlagskarte {...tippworte(tipp, liegende, dran.getraenk)}>
-			{#snippet knoepfe()}
-				<Knopf
-					klein
-					gesperrt={probieren.status === 'laeuft'}
-					onclick={() => void tippProbieren(tipp.kennung)}
-				>
-					Probieren
-				</Knopf>
-			{/snippet}
-		</Vorschlagskarte>
+		<div class="tipp">
+			<Vorschlagskarte {...tippworte(tipp, liegende, dran.getraenk)}>
+				{#snippet knoepfe()}
+					<Knopf
+						klein
+						gesperrt={probieren.status === 'laeuft'}
+						onclick={() => void tippProbieren(tipp.kennung)}
+					>
+						Probieren
+					</Knopf>
+				{/snippet}
+			</Vorschlagskarte>
+		</div>
 	{/if}
 	<div role="status">
 		{#if meldung}<p class="meldung">{meldung}</p>{/if}
@@ -192,6 +194,10 @@
 		color: var(--auf-haupt);
 		font-size: 1.25em;
 		font-weight: 800;
+	}
+
+	.tipp {
+		margin-bottom: 0.75rem;
 	}
 
 	.meldung {
