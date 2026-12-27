@@ -66,6 +66,11 @@ const SCHEIN = '.schein';
 const LANDTAFEL = { selektor: '[aria-labelledby="landtafel-titel"]' };
 const FLUGZEIT = 900;
 
+const POSTKARTE = '.postkarte button';
+const POSTKARTE_DREHT_SICH = { gedreht: '.postkarte .dreh' };
+const POSTKARTE_IM_FLUG = '.postkarte .fliegt';
+const LEERER_PLATZ = '[id^="land-"] button.fehlt';
+
 const VERLAUF = '/verlauf';
 const EINTRAG = '.liste a';
 const GEWAEHLTER_EINTRAG = { selektor: '.liste a:is([aria-current], :active)' };
@@ -256,6 +261,20 @@ export const GRENZWERTE: Grenzwert[] = [
 				}
 			},
 			{
+				gemessenAn: 'ein leerer Platz im Album, bis sein Land offen ist',
+				async messen(page) {
+					await page.goto(ALBUM, { waitUntil: 'networkidle' });
+					return dauer(await tippen(page, LEERER_PLATZ, LAND));
+				}
+			},
+			{
+				gemessenAn: 'die Postkarte auf der Weltkarte, bis sie sich dreht',
+				async messen(page) {
+					await postkarteFliegtHerein(page);
+					return dauer(await tippen(page, POSTKARTE, POSTKARTE_DREHT_SICH));
+				}
+			},
+			{
 				gemessenAn: '„+“ auf der Tafel nach dem Shot',
 				stand: NEUE_PACKUNG,
 				async messen(page) {
@@ -367,6 +386,14 @@ export const GRENZWERTE: Grenzwert[] = [
 				messen: async (page) => bilderProSekunde(await verschieben(page))
 			},
 			{
+				gemessenAn: 'Hereinfliegen der Postkarte',
+				messen: async (page) => bilderProSekunde(await postkarteFliegtHerein(page))
+			},
+			{
+				gemessenAn: 'Umdrehen der Postkarte',
+				messen: async (page) => bilderProSekunde(await postkarteUmdrehen(page))
+			},
+			{
 				gemessenAn: 'Flug der Krone zum Neuen',
 				stand: DUELLE,
 				messen: async (page) => bilderProSekunde(await kroneFliegt(page))
@@ -446,6 +473,14 @@ export const GRENZWERTE: Grenzwert[] = [
 			{
 				gemessenAn: 'Verschieben der Weltkarte',
 				messen: async (page) => groessterRuckler(await verschieben(page))
+			},
+			{
+				gemessenAn: 'Hereinfliegen der Postkarte',
+				messen: async (page) => groessterRuckler(await postkarteFliegtHerein(page))
+			},
+			{
+				gemessenAn: 'Umdrehen der Postkarte',
+				messen: async (page) => groessterRuckler(await postkarteUmdrehen(page))
 			},
 			{
 				gemessenAn: 'Öffnen der Weltkarte, während ein neues Land landet',
@@ -585,6 +620,19 @@ async function verschieben(page: Page) {
 		await page.mouse.down();
 		await page.mouse.move(300, 350, { steps: 60 });
 		await page.mouse.up();
+	});
+}
+
+async function postkarteFliegtHerein(page: Page) {
+	await page.goto(WELTKARTE, { waitUntil: 'networkidle' });
+	return bildabstaendeSolange(page, POSTKARTE_IM_FLUG, () => tippen(page, KARTENTUETE, LANDTAFEL));
+}
+
+async function postkarteUmdrehen(page: Page) {
+	await postkarteFliegtHerein(page);
+	return bildabstaende(page, async () => {
+		await tippen(page, POSTKARTE, POSTKARTE_DREHT_SICH);
+		await page.waitForTimeout(600);
 	});
 }
 
