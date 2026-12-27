@@ -8,6 +8,7 @@ import { duelleAnlegen } from './duelle';
 import { erstenGeschmackAnlegen, hundertBohnenAnlegen } from './geschmacksstaende';
 import { langenVerlaufAnlegen } from './langerVerlauf';
 import { leerenUndFuellen } from './leeren';
+import { mutigHeuteAnlegen } from './mutigHeute';
 import { neuePackungAnlegen } from './neuePackung';
 import { fotosVorbereiten, regalFuellen } from './vollesRegal';
 import { zeugnisseAnlegen } from './zeugnisse';
@@ -54,6 +55,10 @@ const VORBEREITUNGEN: Record<Beispielstand, () => Fuellung | Promise<Fuellung>> 
 	duelle: () => () => {
 		figurenVerteilen();
 		duelleAnlegen(new Date());
+	},
+	'mutig-heute': () => () => {
+		figurenVerteilen();
+		mutigHeuteAnlegen(new Date());
 	},
 	auffaellig: () => () => {
 		figurenVerteilen();

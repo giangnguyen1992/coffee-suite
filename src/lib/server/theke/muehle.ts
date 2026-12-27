@@ -31,14 +31,15 @@ const ausloeser = z.object({ person: z.string(), getraenk: getraenkSchema });
 const zahl = z.number().optional();
 
 export function muehleLesen({ packungId, rezeptversionId }: Bestellung, bestellte: Bestellte) {
-	const { packung } = bestellte;
+	const { packung, istVersuch } = bestellte;
 	if (packung?.id !== packungId) return null;
 	const { eingemahlen, vorschlag, letzteAenderung } = packung;
 	const kennungen = {
 		packungId,
 		aenderungId: letzteAenderung?.id ?? null,
 		vorschlagId: vorschlag?.id ?? null,
-		eingemahlen
+		eingemahlen,
+		istVersuch
 	};
 	const nichts = {
 		ersterVorschlag: null,
@@ -53,12 +54,16 @@ export function muehleLesen({ packungId, rezeptversionId }: Bestellung, bestellt
 	}
 	if (!istErlaubterWert('mahlgrad', letzteAenderung.auf)) return { ...kennungen, ...nichts };
 	const angebotener = vorschlagLesen(vorschlag);
-	return {
+	const gezeigte = {
 		...kennungen,
-		ersterVorschlag: null,
-		vorschlag: angebotener,
+		...nichts,
 		umstellenVon: umstellenVon(letzteAenderung.auf),
-		mitgerueckt: mitgerueckt(bestellte, packung, letzteAenderung),
+		mitgerueckt: mitgerueckt(bestellte, packung, letzteAenderung)
+	};
+	if (istVersuch) return gezeigte;
+	return {
+		...gezeigte,
+		vorschlag: angebotener,
 		passtSo: vorschlag
 			? angebotener === null
 			: !eingemahlen && istBestaetigbar(rezeptversionId, packungId, letzteAenderung.auf),

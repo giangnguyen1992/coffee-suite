@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Antwortweg } from '#lib/nachfrageweg.svelte.ts';
 	import type { Karte, Reglernachfrage } from '#lib/server/nachfrage.ts';
+	import { nochmalworte } from '#lib/mutigsaetze.ts';
 	import { mengensatz, naechstessatz, stehtworte, tippworte } from '#lib/tippsaetze.ts';
 	import Knopf from './Knopf.svelte';
 
@@ -32,6 +33,8 @@
 						? 'Sag mir unten, wie er war.'
 						: 'Vom Besten weiß ich nicht, wie er war. Nach dem nächsten frag ich dich.'
 				};
+			case 'nochmal':
+				return nochmalworte(eine);
 			case 'menge':
 				return { titel: mengensatz(eine) };
 			case 'als-naechstes':
@@ -59,6 +62,9 @@
 			Ja, {zahlen.format(zielfrage.menge)} g
 		</Knopf>
 		<Knopf sanft {gesperrt} onclick={() => weg.zielAblehnen(zielfrage.menge)}>Nein</Knopf>
+	{:else if karte.art === 'nochmal'}
+		<Knopf {gesperrt} onclick={() => void weg.versuchWiederholen(karte.kennung)}>Nochmal</Knopf>
+		<Knopf sanft {gesperrt} onclick={() => void weg.fertig()}>So lassen</Knopf>
 	{:else if karte.art === 'tipp'}
 		{#if weg.istBeimKaffee || karte.istVormerkbar}
 			<Knopf {gesperrt} onclick={() => void weg.probieren(karte.tipp.kennung)}>Probieren</Knopf>

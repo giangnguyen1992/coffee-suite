@@ -16,6 +16,7 @@
 		ohneMahlgrad,
 		verhaeltnissatz
 	} from '#lib/rezeptsaetze.ts';
+	import { mutigworte, wartesatz } from '#lib/mutigsaetze.ts';
 	import { rezepteadresse } from '#lib/rezepteadresse.ts';
 	import {
 		aufDieMaschine,
@@ -28,6 +29,7 @@
 	import { stehtworte, tippworte } from '#lib/tippsaetze.ts';
 	import { verlaufsadresse } from '#lib/verlaufsadresse.ts';
 	import Dosisfrage from './Dosisfrage.svelte';
+	import GanzAnderes from './GanzAnderes.svelte';
 	import Knopf from './Knopf.svelte';
 	import Krone from './Krone.svelte';
 	import Mahlgradfrage from './Mahlgradfrage.svelte';
@@ -40,6 +42,7 @@
 	type Kopf = Rezepttafel['kopf'];
 	type Muehle = NonNullable<Rezepttafel['muehle']>;
 	type Tippangebot = NonNullable<Rezepttafel['tipp']>;
+	type Entdecker = Extract<Rezepttafel['mutiges'], { art: 'vorschlag' }>['entdecker'];
 	type Frage = { rezeptversionId: number; vorher: string } & (
 		| { art: 'dosis' }
 		| { art: 'mahlgrad'; muehle: Muehle; wirkung?: string }
@@ -238,7 +241,7 @@
 	{/if}
 {/if}
 
-{#snippet rezept({ wahl, kopf, muehle, liegende, tipp, versionen }: Rezepttafel)}
+{#snippet rezept({ wahl, kopf, muehle, liegende, tipp, mutiges, versionen }: Rezepttafel)}
 	<p>{verhaeltnissatz(kopf.verhaeltnis)}</p>
 	<div class="knoepfe">
 		<Knopf klein {gesperrt} onclick={() => dosisFragen(kopf)}>Dosis ändern</Knopf>
@@ -272,6 +275,11 @@
 		</div>
 	{/if}
 	{#if tipp}{@render tippzeile(tipp, kopf)}{/if}
+	{#if mutiges?.art === 'vorschlag'}
+		{@render mutigzeile(mutiges.entdecker, kopf)}
+	{:else if mutiges?.art === 'frage'}
+		<GanzAnderes getraenk={seite.getraenk} bohne={rezeptname.bohne} person={seite.person.name} />
+	{/if}
 	<ol>
 		{#each versionen as angaben (angaben.id)}
 			<li>
@@ -296,6 +304,25 @@
 				{tipp.art === 'steht' ? 'Weiter probieren' : 'Probieren'}
 			</Knopf>
 		{/if}
+	</div>
+{/snippet}
+
+{#snippet mutigzeile(entdecker: Entdecker, kopf: Kopf)}
+	{const { titel, werte: anders, text } = $derived(mutigworte(entdecker, kopf))}
+	{const { kennung, wartet } = $derived(entdecker)}
+	<div class="hinweis">
+		<p>
+			<b>{titel}</b><br />{anders}{#if text}<br />{text}{/if}
+			{#if wartet}<br />{wartesatz(wartet)}{/if}
+		</p>
+		<Knopf
+			klein
+			leise
+			gesperrt={gesperrt || wartet !== null}
+			onclick={() => void claudesTippProbieren(kennung)}
+		>
+			Probieren
+		</Knopf>
 	</div>
 {/snippet}
 

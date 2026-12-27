@@ -12,6 +12,7 @@ import {
 	type Thekenstand
 } from './getraenkweg.svelte.ts';
 import {
+	nochmalAnnehmen,
 	reglerSetzen,
 	tippAblehnen,
 	tippAnnehmen,
@@ -170,6 +171,8 @@ export function antwortwegErzeugen({
 		const antwortet = await schicken(() => verungluecktSetzen({ ...wahl, verunglueckt: true }));
 		if (!frisch.istDa) return;
 		if (antwortet?.ergebnis === 'gespeichert') {
+			const danach = frisch.stand.offene ?? offene;
+			if (istBeimKaffee && danach?.istVersuch) return zumKaffee();
 			if (istBeimKaffee) return zumWartendenKaffee(offene?.rezeptversionId);
 			return verlassen(mitFolgensatz('Verunglückt, zählt nicht.', antwortet.aenderung));
 		}
@@ -303,6 +306,14 @@ export function antwortwegErzeugen({
 			if (antwort?.ergebnis !== 'angenommen' || !offene) return;
 			if (istBeimKaffee) return zumKaffee(antwort.rezeptversionId);
 			await verlassen(`Liegt beim nächsten ${GETRAENKE[offene.getraenk]} bereit`);
+		},
+		async versuchWiederholen(kennung: string): Promise<void> {
+			const antwort = await schrittTun(() => nochmalAnnehmen({ ...wahl, kennung }));
+			if (antwort?.ergebnis === 'ueberholt') schritt = { status: 'ruht', meldung: UEBERHOLT };
+			if (antwort?.ergebnis !== 'angenommen') return;
+			const { istProbierbar, rezeptversionId } = antwort;
+			if (istBeimKaffee) return zumKaffee(istProbierbar ? rezeptversionId : undefined);
+			await verlassen('Liegt als „Mutig heute?“ bereit');
 		},
 		async soLassen({ kennung, von }: Extract<Tipp, { art: 'tipp' }>): Promise<void> {
 			const ergebnis = await schrittTun(() => tippAblehnen({ ...wahl, kennung }));

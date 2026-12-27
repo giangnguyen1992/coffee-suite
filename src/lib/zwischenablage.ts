@@ -7,6 +7,15 @@ export async function bildAusZwischenablage(): Promise<File | undefined> {
 	}
 }
 
+export async function textKopieren(text: string): Promise<boolean> {
+	try {
+		await navigator.clipboard.writeText(text);
+		return true;
+	} catch {
+		return false;
+	}
+}
+
 export function eingefuegteDatei({ clipboardData }: ClipboardEvent): File | undefined {
 	const dateien = [...(clipboardData?.files ?? [])];
 	return dateien.find(({ type }) => type.startsWith('image/')) ?? dateien[0];

@@ -93,6 +93,17 @@ export const tippAnnehmen = command(
 	}
 );
 
+export const nochmalAnnehmen = command(
+	antwort,
+	({ kennung, ...gesuchte }): rezeptbuch.Nochmalergebnis => {
+		const jetzt = new Date();
+		const gefragte = reglernachfrage(gesuchte, jetzt);
+		if (!gefragte) return geaendert(gesuchte, { ergebnis: 'ueberholt' });
+		const { shotId } = gefragte;
+		return geaendert(gesuchte, rezeptbuch.nochmalAnnehmen({ shotId, kennung, jetzt }));
+	}
+);
+
 export const tippAblehnen = command(antwort, ({ kennung, ...gesuchte }) => {
 	const jetzt = new Date();
 	const gefragte = reglernachfrage(gesuchte, jetzt);

@@ -39,8 +39,8 @@ export function kirunaTrinken(jetzt: Date) {
 		gemessen: Messung = {}
 	) => {
 		const getrunkene = rezeptversion(rezeptversionId);
-		if (!getrunkene) throw new Error(`Die Rezeptversion ${rezeptversionId} fehlt`);
-		const { kuerzel, getraenk, dosis } = getrunkene;
+		if (!getrunkene?.mahlgrad) throw new Error(`Der Version ${rezeptversionId} fehlt ihr Mahlgrad`);
+		const { kuerzel, getraenk, dosis, mahlgrad } = getrunkene;
 		const { ertrag = getrunkene.ertrag, laufzeit = ertrag * SEKUNDEN_JE_GRAMM } = gemessen;
 		const shotId = `kiruna-${kuerzel}-${getraenk}-${stunden}`;
 		shotEintragen({
@@ -49,7 +49,7 @@ export function kirunaTrinken(jetzt: Date) {
 			packungId,
 			bestellungId,
 			zeitpunkt: vor(stunden),
-			mahlgrad: MAHLGRAD,
+			mahlgrad,
 			dosis,
 			ertrag,
 			laufzeit,

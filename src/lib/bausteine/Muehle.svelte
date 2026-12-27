@@ -87,7 +87,9 @@
 		frage = {
 			gesehen,
 			vorher: wert === null ? '' : format(wert),
-			wirkung: mahlgradwirkung(gesehen, dran)
+			wirkung: muehle?.istVersuch
+				? 'Das gilt nur für diesen Versuch.'
+				: mahlgradwirkung(gesehen, dran)
 		};
 	}
 

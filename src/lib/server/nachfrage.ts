@@ -6,6 +6,7 @@ import {
 	mahlgradVonClaude,
 	nachfrageart,
 	naechsteVersion,
+	nochmalAngebot,
 	rezept,
 	rezeptversion,
 	rezeptversionen,
@@ -15,6 +16,7 @@ import {
 	tippAnnehmen,
 	type Annahmeergebnis,
 	type Duell,
+	type Nochmal,
 	type Shot,
 	type Shotaenderung,
 	type Shothinweis,
@@ -48,6 +50,7 @@ export type Karte =
 			weiter: { kennung: string; istVormerkbar: boolean } | null;
 	  }
 	| { art: 'regler-fehlen'; istDieser: boolean }
+	| ({ art: 'nochmal' } & Nochmal)
 	| ({ art: 'menge' } & Mengenhinweis)
 	| { art: 'als-naechstes'; grund: Naechstengrund }
 	| { art: 'gemerkt' };
@@ -65,6 +68,7 @@ export function mitNachfragen(stand: Stand, jetzt: Date) {
 			...stand.dran,
 			zumProbieren: zumProbierenLesen(stand.dran, jetzt),
 			claudesTipp: neuenTippLesen(stand.dran, jetzt),
+			mutiges: mutigesLesen(stand.dran, jetzt),
 			mahlgradVonClaude:
 				stand.dran.mahlgrad.art === 'eingetragen' && mahlgradVonClaude(stand.dran.rezeptversionId)
 		},
@@ -121,6 +125,7 @@ export function nachfrage({ kuerzel, shotId }: { kuerzel: string; shotId: string
 		bohneId,
 		bohne: bohnenname(bohneId),
 		rezeptversionId,
+		istVersuch: rezeptVon(neuer).istVersuch,
 		neuer: getrunkenLesen(neuer),
 		kommtNochmal: naechsteId === rezeptversionId,
 		wartendeId: naechste?.grund === 'von-hand' ? naechsteId : null,
@@ -134,7 +139,7 @@ export function nachfrage({ kuerzel, shotId }: { kuerzel: string; shotId: string
 		...getrunkene,
 		regler: { staerke, geschmack } satisfies Record<Regler, number | null>,
 		beste: { rezeptversionId: seinRezept.beste.id, ...werteVon(seinRezept.beste) },
-		karte: karteLesen(neuer, seinRezept, naechsteId, jetzt)
+		karte: nochmalLesen(shotId, jetzt) ?? karteLesen(neuer, seinRezept, naechsteId, jetzt)
 	};
 	if (gefragtes.art === 'regler') return { ...offene, art: gefragtes.art };
 	return { ...offene, art: gefragtes.art, duell: duellLesen(gefragtes.duell, neuer) };
@@ -200,7 +205,15 @@ function zumProbierenLesen({ rezeptversionId, uebertragung, ...wahl }: Dran, jet
 	const beste = rezept(wahl, jetzt)?.beste;
 	const liegende = rezeptversion(rezeptversionId);
 	if (uebertragung !== 'aktiv' || !beste || !liegende || liegende.istBeste) return null;
-	return { besteId: beste.id, beste: werteVon(beste), neue: werteVon(liegende) };
+	const { istVersuch } = liegende;
+	const naechste = istVersuch ? naechsteVersion(wahl, jetzt)?.rezeptversion : null;
+	const bisherige = naechste ?? beste;
+	return {
+		istVersuch,
+		bisherigeId: bisherige.id,
+		bisherige: werteVon(bisherige),
+		neue: werteVon(liegende)
+	};
 }
 
 function neuenTippLesen({ rezeptversionId, uebertragung, ...wahl }: Dran, jetzt: Date) {
@@ -210,6 +223,19 @@ function neuenTippLesen({ rezeptversionId, uebertragung, ...wahl }: Dran, jetzt:
 		return null;
 	}
 	return { tipp, liegende: werteVon(liegende) };
+}
+
+function mutigesLesen({ rezeptversionId, uebertragung, muehle, ...wahl }: Dran, jetzt: Date) {
+	const gelesenes = rezept(wahl, jetzt);
+	const liegende = rezeptversion(rezeptversionId);
+	if (uebertragung !== 'aktiv' || !gelesenes || !liegende) return null;
+	const { entdecker, versuchWartetAuf } = gelesenes;
+	if (entdecker) {
+		if (entdecker.rezeptversionId === rezeptversionId) return null;
+		return { art: 'vorschlag' as const, entdecker, liegende: werteVon(liegende) };
+	}
+	const istPlatz = liegende.istBeste && !claudesTippAus(gelesenes) && !muehle?.vorschlag;
+	return istPlatz && versuchWartetAuf === null ? { art: 'frage' as const } : null;
 }
 
 function duellLesen(
@@ -243,6 +269,11 @@ function werteVon({
 	mahlgrad
 }: Einstellungen & { ertrag: number; mahlgrad: number | null }) {
 	return { dosis, verhaeltnis, ertrag, temperatur, druckverlauf, mahlgrad };
+}
+
+function nochmalLesen(shotId: string, jetzt: Date): Karte | null {
+	const angebot = nochmalAngebot(shotId, jetzt);
+	return angebot && { art: 'nochmal', ...angebot };
 }
 
 function karteLesen(

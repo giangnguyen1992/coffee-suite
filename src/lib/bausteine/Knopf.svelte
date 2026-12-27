@@ -4,7 +4,7 @@
 	type Ziel =
 		| { href: string }
 		| { type: 'submit'; name?: string; value?: string | number; gesperrt?: boolean }
-		| { onclick: () => void; gesperrt?: boolean; gedrueckt?: boolean };
+		| { onclick: () => void; gesperrt?: boolean; gedrueckt?: boolean; aufgeklappt?: boolean };
 
 	let {
 		children,
@@ -33,6 +33,7 @@
 		type="button"
 		aria-disabled={ziel.gesperrt}
 		aria-pressed={ziel.gedrueckt}
+		aria-expanded={ziel.aufgeklappt}
 		onclick={() => {
 			if (!ziel.gesperrt) ziel.onclick();
 		}}

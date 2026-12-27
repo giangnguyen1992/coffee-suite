@@ -1,5 +1,7 @@
-import { expect, type Browser, type Page } from '@playwright/test';
+import { expect, type APIRequestContext, type Browser, type Page } from '@playwright/test';
 import { passwortAbsenden } from './passwort';
+
+const GERAET = '/v2/solo/devices/FS_SIMULIERT';
 
 export const AKTIV = { name: 'G Flat White ist aktiv' };
 
@@ -35,6 +37,24 @@ export async function flatWhiteFuerGiangAntippen(page: Page): Promise<void> {
 		await expect(page.getByText('Rezept hüpft auf die Maschine')).toBeVisible({ timeout: 1000 });
 	}).toPass();
 	await expect(page.getByRole('heading', AKTIV)).toBeVisible({ timeout: 15_000 });
+}
+
+export async function temperaturAufDerFellow(
+	request: APIRequestContext,
+	baseURL: string | undefined
+): Promise<number | undefined> {
+	const fellow = new URL('/', baseURL);
+	fellow.port = String(Number(fellow.port) + 1);
+	const login = await request.post(new URL('/v1/auth/login', fellow).href, {
+		data: { email: 'erfunden@example.invalid', password: 'erfunden' }
+	});
+	const { accessToken } = await login.json();
+	const headers = { authorization: `Bearer ${accessToken}` };
+	const lesen = async (pfad: string) =>
+		(await request.get(new URL(pfad, fellow).href, { headers })).json();
+	const { activeProfileId } = await lesen(GERAET);
+	const profile: { id: string; temperature: number }[] = await lesen(`${GERAET}/profiles`);
+	return profile.find(({ id }) => id === activeProfileId)?.temperature;
 }
 
 export async function zurueckkehren(page: Page): Promise<void> {

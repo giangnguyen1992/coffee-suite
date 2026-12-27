@@ -212,6 +212,11 @@ function tafelLesen(wahl: Rezeptwahl, { dran, shot }: theke.Stand, jetzt: Date) 
 		dran.bohneId === wahl.bohneId &&
 		dran.rezeptversionId !== naechste.id;
 	const werte = werteVon(kopf);
+	const mutiges = mutigesLesen(rezept);
+	const liegtDerVersuch =
+		liegtAnders &&
+		mutiges?.art === 'vorschlag' &&
+		mutiges.entdecker.rezeptversionId === dran.rezeptversionId;
 	return {
 		wahl,
 		mahlgradverlauf: werte.mahlgrad === null ? null : rezeptbuch.mahlgradverlauf(kopf.id, jetzt),
@@ -223,6 +228,7 @@ function tafelLesen(wahl: Rezeptwahl, { dran, shot }: theke.Stand, jetzt: Date) 
 		},
 		muehle: muehleLesen(kopf.packung),
 		tipp: tippLesen(rezept, naechste, wahl, jetzt),
+		mutiges: liegtDerVersuch ? null : mutiges,
 		liegende: liegtAnders ? { nummer: dran.nummer, shotLaeuft: shot !== null } : null,
 		versionen
 	};
@@ -324,6 +330,11 @@ function personenname(kuerzel: string): string {
 	const gesuchte = rezeptbuch.ueberblick().find((person) => person.kuerzel === kuerzel);
 	if (!gesuchte) throw new Error(`Die Person ${kuerzel} gibt es nicht`);
 	return gesuchte.name;
+}
+
+function mutigesLesen({ entdecker, packung }: Rezept) {
+	if (entdecker) return { art: 'vorschlag' as const, entdecker };
+	return packung && { art: 'frage' as const };
 }
 
 function tippLesen(rezept: Rezept, naechste: Version, wahl: Rezeptwahl, jetzt: Date) {

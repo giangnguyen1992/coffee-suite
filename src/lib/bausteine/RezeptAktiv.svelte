@@ -5,9 +5,11 @@
 	import type { Dran } from '#lib/server/theke/index.ts';
 	import { startsatz } from '#lib/rezeptsaetze.ts';
 	import { rezepteadresse } from '#lib/rezepteadresse.ts';
+	import { mutigworte, wartesatz } from '#lib/mutigsaetze.ts';
 	import { claudesTippAufDieMaschine } from '#lib/rezeptweg.svelte.ts';
 	import { tippworte, unterschied } from '#lib/tippsaetze.ts';
 	import { waageHolen } from '#lib/waage/waage.svelte.ts';
+	import GanzAnderes from './GanzAnderes.svelte';
 	import Heldenbuehne from './Heldenbuehne.svelte';
 	import Knopf from './Knopf.svelte';
 	import Muehle from './Muehle.svelte';
@@ -21,7 +23,7 @@
 		dran: NonNullable<Thekenstand['stand']['dran']>;
 		theke: Thekenstand;
 		shotLaeuft: boolean;
-		wieBisher: (besteId: number) => void;
+		wieBisher: (rezeptversionId: number) => void;
 	};
 
 	let { figur, dran, theke, shotLaeuft, wieBisher }: Props = $props();
@@ -39,6 +41,7 @@
 	const ohneUebertragen = $derived(dran.uebertragung === 'ohne-uebertragen');
 	const muehle = $derived(shotLaeuft ? null : dran.muehle);
 	const claudesTipp = $derived(shotLaeuft ? null : dran.claudesTipp);
+	const mutiges = $derived(shotLaeuft ? null : dran.mutiges);
 	const meldung = $derived(probieren.status === 'ruht' ? probieren.meldung : undefined);
 	const ohneMahlgrad = $derived(kenntMahlgrad(dran.mahlgrad) ? undefined : OHNE_MAHLGRAD);
 	const istVerbunden = $derived(waage.zustand.verbindung === 'verbunden');
@@ -77,7 +80,10 @@
 	{figur}
 	{dran}
 	rezepte={rezepteadresse(dran)}
-	knapp={ohneUebertragen || dran.zumProbieren !== null || claudesTipp !== null}
+	knapp={ohneUebertragen ||
+		dran.zumProbieren !== null ||
+		claudesTipp !== null ||
+		mutiges?.art === 'vorschlag'}
 	klebt
 >
 	<h1
@@ -96,11 +102,13 @@
 		<p class="liegt">Dort liegt noch Version {dran.aufDerMaschine.nummer}.</p>
 	{/if}
 	{#if dran.zumProbieren}
-		{const { besteId, beste, neue } = $derived(dran.zumProbieren)}
+		{const { istVersuch, bisherigeId, bisherige, neue } = $derived(dran.zumProbieren)}
 		<div class="neu">
-			<p>Neu zum Probieren: {unterschied(beste, neue)}</p>
+			<p>{istVersuch ? 'Mutig heute' : 'Neu zum Probieren'}: {unterschied(bisherige, neue)}</p>
 			{#if !shotLaeuft}
-				<Knopf sanft klein onclick={() => wieBisher(besteId)}>Doch wie bisher</Knopf>
+				<Knopf sanft klein onclick={() => wieBisher(bisherigeId)}>
+					{istVersuch ? 'Doch normal' : 'Doch wie bisher'}
+				</Knopf>
 			{/if}
 		</div>
 	{/if}
@@ -146,6 +154,24 @@
 			</Vorschlagskarte>
 		</div>
 	{/if}
+	{#if mutiges?.art === 'vorschlag'}
+		{const { entdecker, liegende } = $derived(mutiges)}
+		{const { kennung, wartet } = $derived(entdecker)}
+		<div class="tipp">
+			<Vorschlagskarte {...mutigworte(entdecker, liegende)}>
+				{#snippet knoepfe()}
+					<Knopf
+						klein
+						gesperrt={probieren.status === 'laeuft' || wartet !== null}
+						onclick={() => void tippProbieren(kennung)}
+					>
+						Probieren
+					</Knopf>
+					{#if wartet}<p>{wartesatz(wartet)}</p>{/if}
+				{/snippet}
+			</Vorschlagskarte>
+		</div>
+	{/if}
 	<div role="status">
 		{#if meldung}<p class="meldung">{meldung}</p>{/if}
 	</div>
@@ -156,6 +182,11 @@
 	<p class="klein">
 		mit {dran.bohne}{#if dran.startquelle}<br />{startsatz(dran.startquelle)}{/if}
 	</p>
+	{#if mutiges?.art === 'frage'}
+		<div class="frage">
+			<GanzAnderes getraenk={dran.getraenk} bohne={dran.bohne} person={dran.name} />
+		</div>
+	{/if}
 	{#snippet band()}
 		{#if istVerbunden}
 			<Waagenanzeige {dran} {shotLaeuft} {ohneMahlgrad} />
@@ -200,6 +231,10 @@
 
 	.tipp {
 		margin-bottom: 0.75rem;
+	}
+
+	.frage {
+		margin-top: 0.75rem;
 	}
 
 	.meldung {

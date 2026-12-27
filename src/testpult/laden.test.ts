@@ -44,6 +44,7 @@ const INHALT: Record<
 		| 'hundert-bohnen'
 		| 'bohne-gealtert'
 		| 'duelle'
+		| 'mutig-heute'
 		| 'auffaellig'
 		| 'langer-verlauf'
 	>,

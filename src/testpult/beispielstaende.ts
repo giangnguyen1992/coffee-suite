@@ -97,6 +97,17 @@ export const BEISPIELSTAENDE = [
 		spaeter: 'Nichts, der Stand ist vollständig.'
 	},
 	{
+		stand: 'mutig-heute',
+		name: 'Mutig heute',
+		heute:
+			'Giang ist die Bohne, Helena der Milchtropfen. Von Kiruna ist eine eingemahlene Packung ' +
+			'offen. Unter Giangs Flat White wartet ein Turbo mit 17 g, 93 °C und der Mühle auf 22. ' +
+			'Auch zu seinem Espresso wartet etwas Mutiges, aber ohne Shot zum Vergleichen ist ' +
+			'„Probieren“ aus. Helena hat ihren mutigen Cappuccino getrunken, das Duell ist offen: ' +
+			'Er lief 14 s statt 25 s.',
+		spaeter: 'Nichts, der Stand ist vollständig.'
+	},
+	{
 		stand: 'auffaellig',
 		name: 'Auffällig',
 		heute:
