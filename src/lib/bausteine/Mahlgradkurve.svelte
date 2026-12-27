@@ -1,6 +1,5 @@
 <script lang="ts">
 	import {
-		endesatz,
 		letzterMahlgrad,
 		mahlgradtext,
 		mahlgradverlaufssatz,
@@ -100,7 +99,7 @@
 </script>
 
 <div class="kurve">
-	<h3>So wanderte der Mahlgrad</h3>
+	<h3>Verlauf des Mahlgrads</h3>
 	{#if verlauf.vorige}
 		<ul>
 			<li>diese Packung</li>
@@ -135,10 +134,7 @@
 			</svg>
 		{/if}
 	</div>
-	<p>
-		Kleiner ist feiner. Alle Werte sind auf dein heutiges Rezept umgerechnet.
-		{#if verlauf.vorige}{endesatz(verlauf.vorige)}{/if}
-	</p>
+	<p>Auf dein heutiges Rezept umgerechnet</p>
 </div>
 
 <style>

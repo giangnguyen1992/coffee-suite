@@ -60,7 +60,7 @@
 				{#if person?.figur}<FigurBild figur={person.figur} />{/if}
 				<span>
 					<svg viewBox="0 0 24 24" aria-hidden="true">
-						<path d="M4.5 19.5l1-4.5L16 4.5l3.5 3.5L9 18.500z" />
+						<path d="M4.5 19.5l1-4.5L16 4.5l3.5 3.5L9 18.5z" />
 					</svg>
 					Figur ändern
 				</span>
@@ -155,9 +155,6 @@
 			display: flex;
 			align-items: center;
 			gap: 0.375em;
-			text-decoration: underline;
-			text-decoration-thickness: 0.125em;
-			text-underline-offset: 0.2em;
 			white-space: nowrap;
 		}
 

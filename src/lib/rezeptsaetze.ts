@@ -33,7 +33,7 @@ const HERKUENFTE: Record<Exclude<Versionsangaben['herkunft'], Startquelle['art']
 	'neues-ziel': 'neues Ziel nach dem Duell'
 };
 
-const ERGEBNISSE: Record<Versionsergebnis, string> = {
+const ERGEBNISSE: Record<Exclude<Versionsergebnis, 'start'>, string> = {
 	'als-naechstes': 'Kommt als Nächstes dran',
 	'duell-offen': 'Duell offen',
 	gewonnen: 'Gewonnen',
@@ -43,7 +43,6 @@ const ERGEBNISSE: Record<Versionsergebnis, string> = {
 	'ohne-urteil': 'Ohne Urteil',
 	'im-duell-gewonnen': 'Im Duell gewonnen',
 	'nie-getrunken': 'Noch nie getrunken',
-	start: 'Start',
 	'ohne-duell': 'Ohne Duell'
 };
 
@@ -74,7 +73,7 @@ export function startsatz(quelle: Startquelle): string {
 	}
 }
 
-export function ergebnissatz(ergebnis: Versionsergebnis): string {
+export function ergebnissatz(ergebnis: keyof typeof ERGEBNISSE): string {
 	return ERGEBNISSE[ergebnis];
 }
 
@@ -128,10 +127,6 @@ export function zeitachsentitel(ab: Mahlgradverlauf['ab']): string {
 
 export function letzterMahlgrad({ stufen }: Packungsverlauf): number {
 	return (stufen.at(-1) ?? stufen[0]).mahlgrad;
-}
-
-export function endesatz(vorige: Packungsverlauf): string {
-	return `Die vorige Packung endete bei ${mahlgradtext(letzterMahlgrad(vorige))}.`;
 }
 
 export function mahlgradverlaufssatz({ ab, diese, vorige }: Mahlgradverlauf): string {

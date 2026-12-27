@@ -14,8 +14,7 @@
 		aenderungssatz,
 		mahlgradwirkung,
 		nurDiesesSatz,
-		ohneMahlgrad,
-		verhaeltnissatz
+		ohneMahlgrad
 	} from '#lib/rezeptsaetze.ts';
 	import { mutigworte, wartesatz } from '#lib/mutigsaetze.ts';
 	import { rezepteadresse } from '#lib/rezepteadresse.ts';
@@ -37,6 +36,7 @@
 	import Mahlgradkurve from './Mahlgradkurve.svelte';
 	import Versionsangaben from './Versionsangaben.svelte';
 	import VonClaude from './VonClaude.svelte';
+	import Winkel from './Winkel.svelte';
 
 	type Meldung = { text: string; rezeptversionId?: number };
 	type Zustand = { status: 'ruht'; meldung?: Meldung } | { status: 'laeuft' };
@@ -50,6 +50,8 @@
 	);
 
 	let { geladen }: { geladen: Rezeptseite } = $props();
+
+	const ZUERST = 5;
 
 	const zahlen = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
 	const { theke } = rezepttheke();
@@ -65,6 +67,7 @@
 	let zustand = $state.raw<Zustand>({ status: 'ruht' });
 	let frage = $state.raw<Frage>();
 	let zeigtKurve = $state(false);
+	let zeigtAeltere = $state(false);
 
 	const seite = $derived(frisch.stand);
 	const name = $derived(GETRAENKE[seite.getraenk]);
@@ -146,6 +149,13 @@
 		await fokusHalten();
 	}
 
+	function liegtSchonAufDerMaschine(tipp: Tippangebot): boolean {
+		const liegende = seite.tafel?.liegende && theke.stand.dran?.rezeptversionId;
+		return (
+			tipp.art === 'tipp' && tipp.tipp.von === 'claude' && tipp.tipp.rezeptversionId === liegende
+		);
+	}
+
 	function meldungZu(antwort: Aenderungsergebnis): Meldung {
 		switch (antwort.ergebnis) {
 			case 'ueberholt':
@@ -190,15 +200,15 @@
 			</div>
 			{#if seite.bohne}
 				{const { id: bohneId, name: bohnenname } = $derived(seite.bohne)}
-				<p>
-					mit {bohnenname}
+				<p class="womit">
+					{#if seite.bohnen.length === 1}<span>mit {bohnenname}</span>{/if}
 					<a class="verlauf" href={verlaufsadresse({ kuerzel: seite.person.kuerzel, bohneId })}>
-						Verlauf
+						Verlauf<Winkel />
 					</a>
 				</p>
 			{/if}
 			{#if seite.tafel && !seite.tafel.kopf.istBeste}
-				<p class="marke">Neu zum Probieren, Version {seite.tafel.kopf.nummer}</p>
+				<p>Neu zum Probieren, Version {seite.tafel.kopf.nummer}</p>
 			{/if}
 		</div>
 		{#if seite.tafel}{@render werte(seite.tafel)}{/if}
@@ -246,11 +256,12 @@
 {/if}
 
 {#snippet rezept({ wahl, kopf, muehle, liegende, tipp, mutiges, versionen }: Rezepttafel)}
-	<p>{verhaeltnissatz(kopf.verhaeltnis)}</p>
 	<div class="knoepfe">
-		<Knopf klein {gesperrt} onclick={() => dosisFragen(kopf)}>Dosis ändern</Knopf>
+		<Knopf klein leise {gesperrt} onclick={() => dosisFragen(kopf)}>Dosis ändern</Knopf>
 		{#if muehle}
-			<Knopf klein {gesperrt} onclick={() => mahlgradFragen(kopf, muehle)}>Mahlgrad ändern</Knopf>
+			<Knopf klein leise {gesperrt} onclick={() => mahlgradFragen(kopf, muehle)}>
+				Mahlgrad ändern
+			</Knopf>
 		{/if}
 	</div>
 	<div class="meldung" role="status">
@@ -285,14 +296,24 @@
 		<GanzAnderes getraenk={seite.getraenk} bohne={rezeptname.bohne} person={seite.person.name} />
 	{/if}
 	<ol>
-		{#each versionen as angaben (angaben.id)}
-			<li>
-				<a href="/rezepte/{angaben.id}">
-					<Versionsangaben {angaben} getraenk={seite.getraenk} />
-				</a>
-			</li>
+		{#each zeigtAeltere ? versionen : versionen.slice(0, ZUERST) as angaben (angaben.id)}
+			<li><a href="/rezepte/{angaben.id}"><Versionsangaben {angaben} /></a></li>
 		{/each}
 	</ol>
+	{#if versionen.length > ZUERST}
+		<div>
+			<Knopf
+				klein
+				leise
+				aufgeklappt={zeigtAeltere}
+				onclick={() => {
+					zeigtAeltere = !zeigtAeltere;
+				}}
+			>
+				{zeigtAeltere ? 'Weniger zeigen' : 'Ältere zeigen'}
+			</Knopf>
+		</div>
+	{/if}
 {/snippet}
 
 {#snippet tippzeile(tipp: Tippangebot, kopf: Kopf)}
@@ -303,7 +324,7 @@
 		<p>
 			<b>{titel}</b>{#if text}<br />{text}{/if}
 		</p>
-		{#if tipp.kennung !== null}
+		{#if tipp.kennung !== null && !liegtSchonAufDerMaschine(tipp)}
 			<Knopf klein leise {gesperrt} onclick={() => probieren(tipp)}>
 				{tipp.art === 'steht' ? 'Weiter probieren' : 'Probieren'}
 			</Knopf>
@@ -449,13 +470,6 @@
 		font: 700 clamp(1.75rem, 1.3rem + 1.8vw, 2.75rem) / 1.05 var(--kopf);
 	}
 
-	.marke {
-		width: fit-content;
-		padding: 0.125rem 0.75rem;
-		border: 0.125rem solid currentColor;
-		border-radius: 1rem;
-	}
-
 	dl {
 		display: flex;
 		flex-wrap: wrap;
@@ -508,11 +522,21 @@
 		}
 	}
 
+	.womit {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0 0.75rem;
+	}
+
 	.verlauf {
-		display: inline-block;
-		margin: -0.5rem 0 -0.5rem 0.5rem;
-		padding-block: 0.5rem;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25rem;
+		min-height: 2.75rem;
+		margin-block: -0.625rem;
 		color: inherit;
+		text-decoration: none;
 	}
 
 	.klein {
@@ -563,10 +587,6 @@
 		margin: 0;
 		padding: 0;
 		list-style: none;
-	}
-
-	li + li {
-		border-top: 0.125rem solid color-mix(in oklab, currentColor, transparent 80%);
 	}
 
 	li a {
