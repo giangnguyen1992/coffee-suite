@@ -1,4 +1,4 @@
-import { expect, type APIRequestContext, type Browser, type Page } from '@playwright/test';
+import { expect, webkit, type APIRequestContext, type Browser, type Page } from '@playwright/test';
 import { passwortAbsenden } from './passwort';
 
 const GERAET = '/v2/solo/devices/FS_SIMULIERT';
@@ -12,6 +12,19 @@ export async function geraetFreischalten(browser: Browser): Promise<Page> {
 	await passwortAbsenden(page);
 	await page.waitForURL('/testpult');
 	return page;
+}
+
+export async function handyInWebkit(freigeschaltet: Page): Promise<Page> {
+	const cookies = await freigeschaltet.context().cookies();
+	const safari = await webkit.launch();
+	const handy = await safari.newContext({
+		baseURL: new URL(freigeschaltet.url()).origin,
+		viewport: { width: 390, height: 844 },
+		hasTouch: true,
+		isMobile: true
+	});
+	await handy.addCookies(cookies.map((cookie) => ({ ...cookie, secure: false })));
+	return handy.newPage();
 }
 
 export async function neuePackungLaden(page: Page): Promise<void> {

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { AKTIV, beispielstandLaden, geraetFreischalten } from './geraete';
+import { AKTIV, beispielstandLaden, geraetFreischalten, handyInWebkit } from './geraete';
 
 const MILCH_ERSCHLAGEN = { name: 'erschlägt die Milch', exact: true };
 
@@ -33,22 +33,11 @@ test('Giang gewinnt vor dem Kaffee ein Duell, probiert den Tipp, und der wird de
 });
 
 test('in WebKit und Handygröße gewinnt der Neue, und der Tipp liegt beim nächsten Mal bereit', async ({
-	browser,
-	playwright,
-	baseURL
+	browser
 }) => {
 	const freigeschaltet = await geraetFreischalten(browser);
 	await beispielstandLaden(freigeschaltet, 'Duelle');
-	const cookies = await freigeschaltet.context().cookies();
-	const safari = await playwright.webkit.launch();
-	const handy = await safari.newContext({
-		baseURL,
-		viewport: { width: 390, height: 844 },
-		hasTouch: true,
-		isMobile: true
-	});
-	await handy.addCookies(cookies.map((cookie) => ({ ...cookie, secure: false })));
-	const page = await handy.newPage();
+	const page = await handyInWebkit(freigeschaltet);
 
 	await page.goto('/', { waitUntil: 'networkidle' });
 	await page.getByRole('link', { name: 'Wie war der?' }).first().tap();
@@ -58,7 +47,7 @@ test('in WebKit und Handygröße gewinnt der Neue, und der Tipp liegt beim näch
 	await page.getByRole('button', { name: 'Probieren' }).tap();
 	await expect(page.getByRole('heading', { name: 'Wer hat Durst?' })).toBeVisible();
 	await expect(page.getByText('Liegt beim nächsten Flat White bereit')).toBeVisible();
-	await safari.close();
+	await page.context().browser()?.close();
 });
 
 async function duellGewinnen(page: Page, art: 'click' | 'tap' = 'click'): Promise<void> {
