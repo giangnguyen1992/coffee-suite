@@ -11,7 +11,7 @@ import {
 import { readFileSync, writeFileSync } from 'node:fs';
 import { merge } from 'topojson-client';
 import { z } from 'zod';
-import { LAENDER } from '../src/lib/laender.ts';
+import { GROSSREGIONEN, LAENDER } from '../src/lib/laender.ts';
 
 type Punkt = [x: number, y: number];
 type Ring = Punkt[];
@@ -30,6 +30,7 @@ const KLEINSTE_INSEL = 0.00008;
 const INSELRADIUS = 3;
 const INNEN = 0.6;
 const RASTER = 60;
+const HAWAII: Punkt = [-157.5, 20.7];
 
 const STELLEN_VON_HAND: Partial<Record<string, Punkt>> = {
 	AQ: [11, -66],
@@ -84,7 +85,18 @@ const umrisse = LAENDER.flatMap(({ land, name, erdteil }) => {
 	return [];
 });
 
-writeFileSync(ZIEL, `${JSON.stringify(Object.fromEntries(umrisse), null, '\t')}\n`);
+const hawaii = aussenringe(flaechen.get('US') ?? []).filter(
+	(ring) =>
+		geoDistance(geoCentroid({ type: 'Polygon', coordinates: [ring] }), HAWAII) < WEITESTER_SPRUNG
+);
+const grossregionen = GROSSREGIONEN.map(({ grossregion }) => {
+	const eigene = LAENDER.filter((land) => land.grossregion === grossregion);
+	const ringe = aussenringe(eigene.flatMap(({ land }) => flaechen.get(land) ?? []));
+	return [grossregion, zeichnen(ringe.filter((ring) => flaeche(ring) > KLEINSTE_INSEL))];
+});
+
+const alle = Object.fromEntries([...umrisse, ['US-HI', zeichnen(hawaii)], ...grossregionen]);
+writeFileSync(ZIEL, `${JSON.stringify(alle, null, '\t')}\n`);
 console.log(`${umrisse.length} von ${LAENDER.length} Ländern haben einen Umriss`);
 
 const [grobeWelt, grobeFlaechen] = weltLesen('110m');
