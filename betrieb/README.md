@@ -191,6 +191,13 @@ Nur nach Giangs Ja. Ohne `commit` nimmt der Workflow den jüngsten Commit von `m
 
 Steht im Katalog schon eine Bohne mit einer Großregion als Herkunft, kann ein Commit von vor den Großregionen die Datenbank nicht mehr lesen: Start, Regal, Album und Weltkarte laden nicht, der Deploy ist trotzdem grün, denn `/healthz` merkt davon nichts. Spiel deshalb vor einem solchen Deploy die Kopie von vor dieser Bohne zurück.
 
+Ein Commit von vor der Umstellung auf Milchgetränk und Espresso startet mit der neuen Datenbank nicht. Der Deploy wird rot, und die neue Version läuft mit allen Daten weiter. Zurück geht es nur von Hand, siehe [Zurück vor die zwei Getränke](#zurück-vor-die-zwei-getränke).
+
+Für den Deploy, der die Umstellung bringt, gilt außerdem:
+
+- **Davor** läuft kein Shot, kein „Kaffee von …?“ ist offen, und auf keinem Gerät wartet ein Shot auf Netz. Eine Bestellung an einem Rezept, das wegfällt, verfällt sonst.
+- **Danach** auf jedem offenen Gerät „Neu laden“ tippen, denn die alte Seite kennt „Milchgetränk“ nicht.
+
 ```sh
 gh workflow run deploy.yml --ref main
 gh workflow run deploy.yml --ref main -f commit=<Commit>
@@ -214,6 +221,38 @@ less /opt/bohnzo/.git/bohnzo-app.log
 
 Scheitert auch die Rückkehr, bleibt ihr Container stehen. Sein Log zeigt `docker logs bohnzo-app`.
 
+### Zurück vor die zwei Getränke
+
+**Ungeprüft**, und den Weg geht nur Giang. „Zurückspielen“ allein hilft nicht: Es startet die laufende Version, und die stellt die Kopie sofort wieder um. Du brauchst den alten Commit und die Kopie von vor der Umstellung. Sie heißt `vor-migration-3-…` und entsteht beim ersten Start nach dem Deploy von selbst, dazu liegt eine `vor-deploy-…` daneben.
+
+Währenddessen startet niemand einen Deploy oder ein Zurückspielen und gibt auch keinen wartenden Lauf frei. Beide sperren sich gegenseitig, der Weg von Hand nimmt diese Sperre aber nicht, und ein Lauf käme dir mitten in die Datenbank.
+
+Auf dem Server, in einer Shell mit `bash`. Kommt bei einem Befehl ein Fehler, geh nicht zum nächsten:
+
+```sh
+cd /opt/bohnzo
+alt=<Commit von vor der Umstellung, 40 Zeichen>
+neu=$(git rev-parse refs/bohnzo/laeuft)
+app() {
+  local commit=$1; shift
+  COMPOSE_DISABLE_ENV_FILE=1 BOHNZO_COMMIT=$commit docker compose --file betrieb/compose.yaml "$@"
+}
+kopien() { local commit=$1; shift; app "$commit" run --rm --no-deps -T app node betrieb/kopien.ts "$@"; }
+
+docker pull "ghcr.io/giangnguyen1992/bohnzo:$alt"
+kopien "$neu" auflisten
+kopie=<vor-migration-3-….sqlite aus der Liste>
+
+app "$neu" stop
+kopien "$neu" anlegen vor-zurueckspielen "$kopie"      # der jetzige Stand, falls du doch zurückwillst
+git checkout --quiet --detach "$alt"
+kopien "$alt" einspielen "$kopie"
+app "$alt" up --detach --wait --wait-timeout 60
+git update-ref refs/bohnzo/laeuft "$alt"
+```
+
+Alles, was seit der Kopie gezogen wurde, fehlt dann. Auf der Maschine tragen die Profile noch die neuen Titel, bis jede Person wieder etwas angetippt hat.
+
 ## Zurückspielen
 
 Nur nach Giangs Ja, denn alles, was seit der Kopie dazukam, verschwindet aus der App. Ohne `kopie` steht die Liste in der Zusammenfassung des Laufs, mit `kopie` wird sie eingespielt:
@@ -226,6 +265,12 @@ gh workflow run zurueckspielen.yml --ref main -f kopie=<Name>
 Auch dieser Lauf wartet, bis Giang ihn wie unter „Deployen“ freigibt. Das gilt auch für die Liste ohne `kopie`, denn sie braucht denselben Schlüssel.
 
 Vor dem Einspielen legt der Workflow den jetzigen Stand als Kopie `vor-zurueckspielen` ab. Mit ihr kommst du wieder zurück.
+
+## Profile auf der Fellow
+
+Seit der Umstellung auf zwei Getränke braucht jede Person noch zwei Profile. Für Milch benutzt die App je Person eines der alten weiter: `G Flat White`, `G Cappuccino` oder `G Latte`, für Helena dasselbe mit `H`. Es behält seinen Titel, bis die Person ihr Milchgetränk antippt und das Übertragen klappt. Danach heißt es `G Milchgetraenk` oder `H Milchgetraenk`, ohne Umlaut, denn den kennt die Maschine nicht. Die Espresso-Profile bleiben, wie sie sind.
+
+Die App löscht auf der Maschine nichts. Von Hand löschen kannst du erst, wenn am Display `G Milchgetraenk` und `H Milchgetraenk` beide zu sehen sind. Dann sind alle Profile übrig, die noch `Flat White`, `Cappuccino` oder `Latte` heißen. Einmal angetippt zu haben genügt nicht, denn das Übertragen kann scheitern.
 
 ## Passwortseite gesperrt
 

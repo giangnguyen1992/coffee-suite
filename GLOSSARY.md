@@ -8,6 +8,10 @@ Private Web-App für zu Hause, die nach jedem Espresso-Shot Messwerte und Geschm
 Jemand, der Kaffee trinkt und für den eigene **Rezepte** geführt werden. Eine Person hat kein Konto und keinen Login.
 _Avoid_: Profil, Nutzer, User, Account
 
+**Getränk**:
+Milchgetränk oder Espresso, mehr gibt es je **Person** und **Bohne** nicht. Ob ein Milchgetränk ein Flat White, ein Cappuccino oder ein Latte wird, entscheidet nur die Milchmenge, und die gehört nicht zum **Rezept**. **Shots** aus der Zeit, als das drei Getränke waren, behalten ihren Namen.
+_Avoid_: Flat White, Cappuccino und Latte als eigene Getränke
+
 **Rezept**:
 Die Einstellungen für genau eine Kombination aus **Person**, Bohne und Getränk. Es besteht aus einer Folge von **Rezeptversionen**.
 _Avoid_: Profil, Kaffeeprofil
