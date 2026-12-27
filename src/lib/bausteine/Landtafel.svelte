@@ -52,11 +52,12 @@
 	function herkunftslinksAbfangen(tafel: HTMLElement) {
 		return on(tafel, 'click', (ereignis) => {
 			const { target, metaKey, ctrlKey, shiftKey } = ereignis;
-			const link = target instanceof Element ? target.closest('a') : null;
+			const link = target instanceof Element && target.closest('a');
+			if (!link || metaKey || ctrlKey || shiftKey) return;
 			const ziel = ort.bohnen
 				.flatMap(({ herkunft }) => herkunft)
-				.find((herkunft) => herkunftsanker(herkunft) === link?.hash);
-			if (!ziel || metaKey || ctrlKey || shiftKey) return;
+				.find((herkunft) => herkunftsanker(herkunft) === link.hash);
+			if (!ziel) return;
 			ereignis.preventDefault();
 			onspringen(ziel);
 		});
