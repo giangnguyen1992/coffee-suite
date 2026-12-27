@@ -13,15 +13,10 @@
 		Ist leer
 	</Knopf>
 {:else if bohne.zustand === 'im-schrank'}
-	<Knopf klein gesperrt={weg.laeuft} onclick={() => weg.antippen('aufmachen', bohne)}>
+	<Knopf klein sanft gesperrt={weg.laeuft} onclick={() => weg.antippen('aufmachen', bohne)}>
 		Aufmachen
 	</Knopf>
 {/if}
-<Knopf
-	klein
-	leise={bohne.zustand !== 'getrunken'}
-	gesperrt={weg.laeuft}
-	onclick={() => weg.antippen('nachgekauft', bohne)}
->
+<Knopf klein leise gesperrt={weg.laeuft} onclick={() => weg.antippen('nachgekauft', bohne)}>
 	Nachgekauft
 </Knopf>

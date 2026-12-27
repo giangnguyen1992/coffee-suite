@@ -78,6 +78,7 @@
 							{bohne}
 							kaufzeilen={frisch.stand.kaufzeilen.get(bohne.id)}
 							umgedreht={bohne.id === umgedrehte}
+							stehtImFach
 							onumdrehen={(umgedreht) => {
 								umgedrehte = umgedreht ? bohne.id : undefined;
 							}}

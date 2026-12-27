@@ -15,6 +15,7 @@
 	import Knopf from './Knopf.svelte';
 	import Krone from './Krone.svelte';
 	import Roestgrad from './Roestgrad.svelte';
+	import Winkel from './Winkel.svelte';
 
 	type Props = {
 		bohne: Gefundene;
@@ -22,6 +23,7 @@
 		umgedreht: boolean;
 		onumdrehen: (umgedreht: boolean) => void;
 		gross?: boolean;
+		stehtImFach?: boolean;
 		knoepfe?: Snippet;
 		sticker?: Snippet;
 	};
@@ -32,6 +34,7 @@
 		umgedreht,
 		onumdrehen,
 		gross = false,
+		stehtImFach = false,
 		knoepfe,
 		sticker
 	}: Props = $props();
@@ -57,11 +60,12 @@
 				)
 			},
 			{ titel: 'Herkunft', zeilen: bohne.herkunft, istHerkunft: true },
-			{ titel: 'Region', zeilen: [bohne.region] },
+			{ titel: 'Region', zeilen: [bohne.region], halbeBreite: true },
+			{ titel: 'Anbauhöhe', zeilen: [bohne.anbauhoehe], halbeBreite: true },
 			{ titel: 'Bohnen', zeilen: [zusammensetzung(bohne)] },
-			{ titel: 'Aufbereitung', zeilen: [bohne.aufbereitung] },
-			{ titel: 'Varietät', zeilen: [bohne.varietaet] },
-			{ titel: 'Anbauhöhe', zeilen: [bohne.anbauhoehe] },
+			{ titel: 'Geschmack', zeilen: [bohne.geschmackswoerter.join(', ')] },
+			{ titel: 'Aufbereitung', zeilen: [bohne.aufbereitung], halbeBreite: true },
+			{ titel: 'Varietät', zeilen: [bohne.varietaet], halbeBreite: true },
 			{
 				titel: 'Geröstet',
 				zeilen: [bohne.roestdatum && tagAlsDatum(bohne.roestdatum)],
@@ -125,7 +129,7 @@
 			}}
 		>
 			<Bohnenbild {bohne} laden={gross ? 'zuerst' : istOffen ? undefined : 'lazy'}>
-				{#if istOffen}<strong class="aufkleber">offen</strong>{/if}
+				{#if istOffen && !stehtImFach}<strong class="aufkleber">offen</strong>{/if}
 				{#if traeumende.length > 0}
 					<span class="krone"><Krone /></span>
 					<span class="traeumende">
@@ -142,10 +146,7 @@
 				{#if bohne.roesterei}<span>{bohne.roesterei}</span>{/if}
 				<b>{bohne.name}</b>
 				<Roestgrad roestgrad={bohne.roestgrad} />
-				{#if bohne.geschmackswoerter.length > 0}
-					<span>{bohne.geschmackswoerter.slice(0, 3).join(', ')}</span>
-				{/if}
-				{#if nenntVorrat}<span class="vorrat">{bohne.imSchrank} im Schrank</span>{/if}
+				{#if nenntVorrat}<span>{bohne.imSchrank} im Schrank</span>{/if}
 			</span>
 			{@render sticker?.()}
 		</button>
@@ -180,7 +181,9 @@
 						{#if istHerkunft}
 							<dd class="laender">
 								{#each bohne.herkunft as herkunft (herkunft)}
-									<a href="/bohnen/weltkarte{herkunftsanker(herkunft)}">{landname(herkunft)}</a>
+									<a href="/bohnen/weltkarte{herkunftsanker(herkunft)}">
+										{landname(herkunft)}<Winkel />
+									</a>
 								{/each}
 							</dd>
 						{:else}
@@ -194,6 +197,7 @@
 						<dd>
 							<a href={bohne.shoplink} target="_blank" rel="noreferrer">
 								{new URL(bohne.shoplink).hostname.replace(/^www\./, '')}
+								<Winkel />
 							</a>
 						</dd>
 					</div>
@@ -288,13 +292,6 @@
 		hyphens: auto;
 	}
 
-	.vorrat {
-		margin-top: 0.25rem;
-		padding: 0.25rem 0.75rem;
-		border-radius: 1rem;
-		background: color-mix(in srgb, currentColor, transparent 88%);
-	}
-
 	.hinten {
 		display: flex;
 		flex-direction: column;
@@ -357,10 +354,16 @@
 		margin: 0;
 
 		& a {
-			display: inline-block;
-			margin: -0.375rem 0;
-			padding: 0.375rem 0;
+			display: inline-flex;
+			align-items: center;
+			min-width: 2.75rem;
+			min-height: 2.75rem;
 			color: inherit;
+			text-decoration: none;
+		}
+
+		&:has(a) {
+			margin-block: -0.6875rem;
 		}
 	}
 

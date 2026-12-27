@@ -2,6 +2,7 @@
 	import { KAUFURTEILE, URTEILSSTIMMUNG } from '#lib/geschmackssaetze.ts';
 	import type { Kaufzeile } from '#lib/server/zeugnisstand.ts';
 	import Figur from './Figur.svelte';
+	import Winkel from './Winkel.svelte';
 
 	let { zeile }: { zeile: Kaufzeile } = $props();
 
@@ -17,6 +18,7 @@
 		<span class="urteil">{kaufurteil ? KAUFURTEILE[kaufurteil] : 'Zeugnis geben'}</span>
 		{#if zuletzt}<small>zuletzt: {KAUFURTEILE[zuletzt]}</small>{/if}
 	</span>
+	<Winkel />
 </a>
 
 <style>
@@ -46,8 +48,6 @@
 
 	.urteil {
 		font-weight: 800;
-		text-decoration: underline;
-		text-underline-offset: 0.2em;
 	}
 
 	small {
