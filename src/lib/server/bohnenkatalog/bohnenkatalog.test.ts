@@ -1,5 +1,6 @@
 import sharp from 'sharp';
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
+import { z } from 'zod';
 import { datenbank, datenbankStarten } from '../datenbank';
 import {
 	erstesRezept,
@@ -34,7 +35,10 @@ import {
 	bohne,
 	karte,
 	kartenstand,
+	landeskunde,
 	loeschen,
+	postkarten,
+	postkartenImAlbum,
 	speichern,
 	suchen,
 	vorraetige,
@@ -514,6 +518,40 @@ test('eine Großregion ist kein Platz im Album, sondern ein Floß auf der Weltka
 		gesammelte: ['BR', 'CU'],
 		plaetze: 27
 	});
+});
+
+test('Landeskunde haben die festen Kaffeeländer, neun weitere und die Großregionen, jeder Text passt auf seine Karte und ist belegt', () => {
+	const grossregionen = ['mittelamerika', 'suedamerika', 'afrika', 'asien-pazifik'];
+	const weitere = ['CU', 'DO', 'HT', 'VE', 'US', 'MW', 'ZM', 'PH', 'TH'];
+	const laender = [...album().map(({ land }) => land), ...weitere];
+	expect(laender).toHaveLength(35);
+	expect(Object.keys(landeskunde).sort()).toEqual([...laender, ...grossregionen].sort());
+	expect(Object.keys(postkarten).sort()).toEqual(Object.keys(landeskunde).sort());
+	expect(Object.keys(postkartenImAlbum).sort()).toEqual(laender.sort());
+
+	const text = (hoechstens: number) => z.string().trim().min(1).max(hoechstens);
+	const quellen = z.array(z.url({ protocol: /^https$/ })).min(1);
+	const belegt = (hoechstens: number) => z.strictObject({ text: text(hoechstens), quellen });
+	const eintrag = (namen: z.ZodType<string[]>) =>
+		z.strictObject({
+			spruch: belegt(60),
+			geschmack: belegt(180),
+			anbauregionen: z.strictObject({ namen, quellen: z.array(z.string()) }),
+			fundstuecke: z.array(belegt(320)).min(3).max(5)
+		});
+	const land = eintrag(z.array(text(30)).min(1).max(12)).refine(
+		({ anbauregionen }) => quellen.safeParse(anbauregionen.quellen).success
+	);
+	const grossregion = eintrag(z.array(z.string()).max(0));
+	const ungueltige = Object.entries(landeskunde).filter(
+		([kennung, angaben]) =>
+			!(grossregionen.includes(kennung) ? grossregion : land).safeParse(angaben).success
+	);
+	expect(ungueltige).toEqual([]);
+
+	for (const gezeigte of [postkarten, postkartenImAlbum]) {
+		expect(JSON.stringify(gezeigte)).not.toMatch(/quelle|https?:/);
+	}
 });
 
 async function bereit(datei: Uint8Array) {

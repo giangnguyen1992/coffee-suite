@@ -1,1 +1,1046 @@
-{}
+{
+	"MX": {
+		"spruch": {
+			"text": "Das erste Fairtrade-Siegel trug Kaffee aus Oaxaca.",
+			"quellen": [
+				"https://frompoverty.oxfam.org.uk/rip-father-frans-von-hoff-the-co-founder-of-the-fairtrade-movement/",
+				"https://cfat.colostate.edu/wp-content/uploads/sites/63/2009/09/Case-Study-UCIRI-Oaxaca-Mexico.pdf"
+			]
+		},
+		"geschmack": {
+			"text": "Meist mild, süß und eher leicht, mit Nuss, Schokolade und braunem Zucker. Kaffee aus Chiapas schmeckt oft kräftiger und lebhafter.",
+			"quellen": [
+				"https://www.coffeereview.com/coffee-reference/coffee-categories/geographic-origins/coffees-from-the-americas/mexico/"
+			]
+		},
+		"anbauregionen": {
+			"namen": ["Chiapas", "Veracruz", "Oaxaca", "Puebla", "Soconusco", "Coatepec", "Nayarit"],
+			"quellen": [
+				"https://www.coffeereview.com/coffee-reference/coffee-categories/geographic-origins/coffees-from-the-americas/mexico/",
+				"https://en.wikipedia.org/wiki/Coffee_production_in_Mexico",
+				"https://www.nomadcoffeeclub.com/pages/mexico",
+				"https://kuldu.cafe/blog/cafe-de-veracruz-origen-regiones-y-sabor"
+			]
+		},
+		"fundstuecke": [
+			{
+				"text": "Bauern in Oaxaca wollten die Zwischenhändler loswerden, die wenig zahlten und beim Wiegen betrogen. Sie nannten sie „Kojoten“. Die Genossenschaft der Bauern, UCIRI, verkaufte deshalb selbst nach Europa und schuf 1988 mit einer niederländischen Organisation das erste Fairtrade-Siegel, Max Havelaar.",
+				"quellen": [
+					"https://cfat.colostate.edu/wp-content/uploads/sites/63/2009/09/Case-Study-UCIRI-Oaxaca-Mexico.pdf",
+					"https://frompoverty.oxfam.org.uk/rip-father-frans-von-hoff-the-co-founder-of-the-fairtrade-movement/"
+				]
+			},
+			{
+				"text": "Im Gran Café de la Parroquia in Veracruz klopft man mit dem Löffel ans Glas, wenn der Kellner kommen soll. Der Brauch geht angeblich auf Straßenbahnfahrer zurück, die beim Vorbeifahren mit ihrer Glocke Milchkaffee bestellten. Das Klingeln ist bis heute geblieben.",
+				"quellen": [
+					"https://www.mexicodesconocido.com.mx/gran-cafe-de-la-parroquia.html",
+					"https://travelandleisure-es.com/destinos/america/mexico/esta-es-la-historia-del-cafe-lechero-de-veracruz/"
+				]
+			},
+			{
+				"text": "In den 1980er Jahren besuchte ein niederländischer Agraringenieur die Kaffeegärten der Genossenschaft UCIRI in Oaxaca. Sie seien praktisch schon biologisch, fand er, und zwar aus Vernachlässigung. Er riet zu besseren Methoden und vermittelte einen deutschen Prüfer, und bald darauf kam das Bio-Zertifikat.",
+				"quellen": [
+					"https://cfat.colostate.edu/wp-content/uploads/sites/63/2009/09/Case-Study-UCIRI-Oaxaca-Mexico.pdf"
+				]
+			},
+			{
+				"text": "Rund um Tapachula im Süden Mexikos kauften deutsche Pflanzer große Kaffeegüter, viele kamen aus Guatemala herüber. Die Arbeit machten Indigene, oft über Schulden angeworben und schlecht bezahlt. Nach der Revolution wurden große Güter aufgeteilt. Ehemalige Arbeiter zogen nun in den Bergen ihren eigenen Kaffee.",
+				"quellen": ["https://www.greenplantation.com/a/the-history-of-coffee-in-mexico"]
+			}
+		]
+	},
+	"GT": {
+		"spruch": {
+			"text": "Vor dem Kaffee lebte Guatemala von Läusen.",
+			"quellen": [
+				"https://en.wikipedia.org/wiki/Coffee_production_in_Guatemala",
+				"https://en.wikipedia.org/wiki/Cochineal"
+			]
+		},
+		"geschmack": {
+			"text": "Ausgewogen, mit klarer, lebhafter Säure. Häufig sind Schokolade, Nuss, Pflaume, süße Zitrusfrüchte und Blüten. Der Körper reicht von seidig bis sirupartig.",
+			"quellen": [
+				"https://www.coffeereview.com/coffee-reference/coffee-categories/geographic-origins/coffees-from-the-americas/guatemala/"
+			]
+		},
+		"anbauregionen": {
+			"namen": [
+				"Antigua",
+				"Huehuetenango",
+				"Atitlán",
+				"Cobán",
+				"Acatenango",
+				"Fraijanes",
+				"San Marcos",
+				"Nuevo Oriente"
+			],
+			"quellen": [
+				"https://en.wikipedia.org/wiki/Coffee_production_in_Guatemala",
+				"https://www.coffeereview.com/coffee-reference/coffee-categories/geographic-origins/coffees-from-the-americas/guatemala/"
+			]
+		},
+		"fundstuecke": [
+			{
+				"text": "Um 1850 bestand fast der ganze Export Guatemalas aus Cochenille, einem roten Farbstoff aus getrockneten Schildläusen. Für ein Pfund braucht man rund 70.000 Tiere. Manche bauten neben den Läusen schon Kaffee an. Künstliche Farben ließen das Geschäft mit Läusen schrumpfen, und 1880 war Kaffee das wichtigste Exportgut.",
+				"quellen": [
+					"https://en.wikipedia.org/wiki/Coffee_production_in_Guatemala",
+					"https://en.wikipedia.org/wiki/Cochineal"
+				]
+			},
+			{
+				"text": "Kurz vor dem Ersten Weltkrieg kam rund ein Drittel des Kaffees in Guatemala von Gütern deutscher Besitzer, in den 1930er Jahren mehr als die Hälfte. Ein Zentrum der Deutschen war Cobán. Im Zweiten Weltkrieg wurden viele von ihnen in die USA deportiert, und Guatemala enteignete ihren Besitz samt den Kaffeegütern.",
+				"quellen": [
+					"https://d-nb.info/1376391279/34",
+					"https://en.wikipedia.org/wiki/German_Guatemalan"
+				]
+			},
+			{
+				"text": "Der Erfinder George Washington entwickelte in Guatemala um 1906 seinen löslichen Kaffee. Angeblich brachte ihn eingetrocknetes Pulver am Rand einer silbernen Kanne darauf. Andere waren vor ihm dran, aber erst er hatte damit im großen Stil Erfolg. Ob er mit dem Präsidenten verwandt war, ist unklar.",
+				"quellen": ["https://en.wikipedia.org/wiki/George_Washington_(inventor)"]
+			},
+			{
+				"text": "Mit dem Wind Xocomil ist auf dem Atitlán-See nicht zu spaßen: Er wühlt das Wasser so auf, dass Boote kentern können. Auf Kaqchikel bedeutet sein Name „der Wind, der die Sünde forttrug“. In der Gegend wachsen Kaffee und Avocados, am Südrand des Sees stehen drei Vulkane.",
+				"quellen": ["https://en.wikipedia.org/wiki/Lake_Atitl%C3%A1n"]
+			}
+		]
+	},
+	"HN": {
+		"spruch": {
+			"text": "Kaffee aus Honduras reiste oft als Guatemalteke.",
+			"quellen": [
+				"https://library.sweetmarias.com/coffee-producing-countries/central-america/honduras-coffee-overview/",
+				"https://www.nbcnews.com/id/wbna12760700"
+			]
+		},
+		"geschmack": {
+			"text": "Oft süß mit Karamellnoten und milderer Säure als bei den Nachbarn. Manche Kaffees schmecken heller und leicht nach Früchten.",
+			"quellen": [
+				"https://library.sweetmarias.com/coffee-producing-countries/central-america/honduras-coffee-overview/"
+			]
+		},
+		"anbauregionen": {
+			"namen": ["Copán", "Montecillos", "Marcala", "Opalaca", "Comayagua", "El Paraíso", "Agalta"],
+			"quellen": ["https://regionscoffeesupply.com/learn/honduran-coffee-guide/"]
+		},
+		"fundstuecke": [
+			{
+				"text": "Kaffee aus Honduras wurde jahrelang über die Grenze nach Guatemala geschmuggelt. Dort brachte er mehr Geld, denn Kaffee aus Guatemala hat den besseren Ruf. In manchen Jahren führte Guatemala mehr Kaffee aus, als es selbst geerntet hatte.",
+				"quellen": [
+					"https://www.nbcnews.com/id/wbna12760700",
+					"https://library.sweetmarias.com/coffee-producing-countries/central-america/honduras-coffee-overview/"
+				]
+			},
+			{
+				"text": "Die Kaffeesorte Lempira galt als sicher vor dem gefürchteten Kaffeerost, und Honduras pflanzte sehr viel davon. 2017 wurde sie trotzdem krank. Ein Gentest sollte klären, ob die Bäume wirklich Lempira waren. Er bestätigte die Sorte, der Pilz kam also inzwischen mit ihr zurecht.",
+				"quellen": [
+					"https://worldcoffeeresearch.org/news/2017/coffee-leaf-rust-resistant-coffee-variety-overcome-in-honduras"
+				]
+			},
+			{
+				"text": "Kurz nach 1800 lobte der Gouverneur Ramón de Anguiano den Kaffee von Honduras und fand, er sei so gut wie der aus Mokka. Gepflanzt hätten ihn wohl ein paar Neugierige. Es blieb lange bei wenig, und erst 2011 wurde Honduras der größte Kaffeeproduzent Mittelamerikas.",
+				"quellen": [
+					"https://pdfcoffee.com/historia-del-cafe-en-marcala-pdf-free.html",
+					"https://en.wikipedia.org/wiki/Coffee_production_in_Honduras"
+				]
+			},
+			{
+				"text": "Marcala ist seit 2005 eine geschützte Ursprungsbezeichnung für Kaffee. Der Schutz gilt den Bohnen, dem Ort und der Arbeitsweise, die die Bauern dort über die Zeit entwickelt haben. Marcala gilt als die erste Bezeichnung dieser Art in Honduras und ganz Mittelamerika.",
+				"quellen": [
+					"https://garciabodan.com/en/denomination-of-origin-in-honduras/",
+					"https://www.coffeereview.com/coffee-reference/coffee-categories/geographic-origins/coffees-from-the-americas/honduras/"
+				]
+			}
+		]
+	},
+	"SV": {
+		"spruch": {
+			"text": "Im Bürgerkrieg blieben hier alte Kaffeebäume stehen.",
+			"quellen": [
+				"https://www.helenacoffee.vn/coffee-production-in-el-salvador/",
+				"https://jayarr.coffee/blog/el-salvador-coffee-guide-pacamara/"
+			]
+		},
+		"geschmack": {
+			"text": "Süß, weich und ausgewogen, mit sanfter Säure. Die großen Bohnen der Sorte Pacamara schmecken eigenwilliger, mal nach Schokolade und Frucht, mal nach Kräutern.",
+			"quellen": [
+				"https://www.coffeereview.com/coffee-reference/coffee-categories/geographic-origins/coffees-from-the-americas/el-salvador/",
+				"https://jayarr.coffee/blog/el-salvador-coffee-guide-pacamara/",
+				"https://podiumcoffeeclub.com/blogs/blog/pacas-coffee"
+			]
+		},
+		"anbauregionen": {
+			"namen": [
+				"Apaneca-Ilamatepec",
+				"El Bálsamo-Quezaltepec",
+				"Alotepec-Metapán",
+				"Tecapa-Chinameca",
+				"Chichontepec",
+				"Cacahuatique"
+			],
+			"quellen": [
+				"https://jayarr.coffee/blog/el-salvador-coffee-guide-pacamara/",
+				"https://en.wikipedia.org/wiki/Coffee_production_in_El_Salvador"
+			]
+		},
+		"fundstuecke": [
+			{
+				"text": "Vor dem Kaffeerost von 2012 kamen rund 70 Prozent des Kaffees aus El Salvador von der alten Sorte Bourbon. Das liegt auch am Bürgerkrieg, denn viele Güter lagen in den 1980er Jahren verlassen und überwuchert da. Während die Nachbarländer ertragreichere Sorten pflanzten, blieben hier die alten Bäume stehen.",
+				"quellen": [
+					"https://www.helenacoffee.vn/coffee-production-in-el-salvador/",
+					"https://jayarr.coffee/blog/el-salvador-coffee-guide-pacamara/",
+					"https://www.coffeereview.com/coffee-reference/coffee-categories/geographic-origins/coffees-from-the-americas/el-salvador/"
+				]
+			},
+			{
+				"text": "El Salvador hat kaum noch ursprünglichen Wald. Ein großer Teil dessen, was heute dort als Wald gilt, gehört zu Kaffeefarmen, denn der Kaffee wächst fast überall im Schatten höherer Bäume. Wird eine Farm gerodet, verschwindet deshalb auch Wald.",
+				"quellen": [
+					"https://media.rff.org/documents/RFF-DP-07-32.pdf",
+					"https://en.wikipedia.org/wiki/Coffee_production_in_El_Salvador"
+				]
+			},
+			{
+				"text": "1949 fielen auf der Farm der Familie Pacas bei Santa Ana Kaffeebäume auf, die kleiner waren als alle anderen. Der Grund war eine natürliche Mutation der Sorte Bourbon. Die Familie ließ die Zwerge stehen, statt sie auszureißen. Heute liefert die Sorte Pacas etwa ein Viertel der Ernte des Landes.",
+				"quellen": [
+					"https://podiumcoffeeclub.com/blogs/blog/pacas-coffee",
+					"https://first-crack.co.il/en/academy/varieties/pacas"
+				]
+			},
+			{
+				"text": "1881 und 1882 schaffte El Salvador das Gemeindeland ab, also Boden, der Dörfern und Gemeinschaften zusammen gehörte. Gemeinsamer Besitz bremse die Landwirtschaft, hieß es im Gesetz. Die Landpolitik sollte den Kaffee fördern. Viel Land sammelte sich am Ende bei wenigen Besitzern.",
+				"quellen": [
+					"https://publishing.cdlib.org/ucpressebooks/public/book/weak-foundations-the-economy-of-el-salvador-in-the-nineteenth-century-1821-1898.html",
+					"https://en.wikipedia.org/wiki/Coffee_production_in_El_Salvador"
+				]
+			}
+		]
+	},
+	"NI": {
+		"spruch": {
+			"text": "Eine Reise nach Kalifornien endete hier beim Kaffee.",
+			"quellen": ["https://en.wikivoyage.org/wiki/Matagalpa"]
+		},
+		"geschmack": {
+			"text": "Süß und ausgewogen, oft mit vollem Körper und milder Säure. Häufig sind Schokolade, Steinobst, reife Orange und ein Hauch von Zedernholz.",
+			"quellen": [
+				"https://www.coffeereview.com/coffee-reference/coffee-categories/geographic-origins/coffees-from-the-americas/nicaragua/"
+			]
+		},
+		"anbauregionen": {
+			"namen": ["Jinotega", "Matagalpa", "Nueva Segovia", "Madriz", "Estelí"],
+			"quellen": ["https://www.expertcafe.be/en/guides/nicaragua-coffee-regions-profiles/"]
+		},
+		"fundstuecke": [
+			{
+				"text": "Im Jahr 2000 musste in Nicaragua die Aufsicht bei der Bank Interbank eingreifen. Zwei Fünftel der Kredite dieser Bank steckten in einem einzigen Kaffeekonzern, der sich auch auf Kaffee in Lagerhäusern Geld beschafft hatte. Als jemand die Säcke öffnete, waren darin Reisspelzen.",
+				"quellen": [
+					"https://www.communityeconomies.org/sites/default/files/2026-05/Breaking%20the%20chains.pdf",
+					"https://www.laprensani.com/2000/09/01/nacionales/746440-los-centeno-roque-aseguran-ser-vctimas-de-operacin-cascarilla",
+					"https://www.nacion.com/archivo/policia-nicaraguense-busca-a-empresarios-acusados-de-estafa-y-defraudacion/CDK43CTWEZBN3LD2RJ76CS6F3A/story/",
+					"https://www.superintendencia.gob.ni/sites/default/files/documentos/informes-de-gestion/igestion2000.pdf"
+				]
+			},
+			{
+				"text": "1852 war Katharina Braun-Elster aus dem Schwarzwald mit Mann und kleinem Sohn von New York nach San Francisco unterwegs. Die Familie änderte ihren Plan und kaufte eine kleine Farm bei Matagalpa. Dort pflanzte sie den ersten Kaffee der Gegend. Heute hat Matagalpa unter Nicaraguas Kaffeeregionen wohl den besten Ruf.",
+				"quellen": [
+					"https://en.wikivoyage.org/wiki/Matagalpa",
+					"https://en.wikipedia.org/wiki/Matagalpa",
+					"https://www.coffeereview.com/coffee-reference/coffee-categories/geographic-origins/coffees-from-the-americas/nicaragua/"
+				]
+			},
+			{
+				"text": "In den 1980er Jahren griffen die von den USA unterstützten Contras in Nicaragua auch die Kaffeeernte an. In einer einzigen Erntezeit töteten sie rund 200 Pflücker und brannten mehr als 50 Farmen nieder. Im Winter darauf kamen über 900 Freiwillige aus dem Ausland, um Kaffee und Baumwolle zu ernten.",
+				"quellen": ["https://newint.org/features/1986/06/05/update"]
+			}
+		]
+	},
+	"CR": {
+		"spruch": {
+			"text": "An der Decke des Nationaltheaters wächst Kaffee am Meer.",
+			"quellen": [
+				"https://arte.laguia2000.com/pintura/alegoria-al-cafe-y-al-banano-de-aleardo-villa",
+				"https://www.decorativeceilingtiles.net/famous-ceilings-teatro-nacional/"
+			]
+		},
+		"geschmack": {
+			"text": "Klar, sauber und ausgewogen, mit heller Säure wie von Orange oder rotem Apfel und einer Süße, die an Honig erinnert.",
+			"quellen": [
+				"https://volcanacoffee.com/origins/costa-rica",
+				"https://www.coffeereview.com/coffee-reference/coffee-categories/geographic-origins/coffees-from-the-americas/costa-rica/"
+			]
+		},
+		"anbauregionen": {
+			"namen": [
+				"Tarrazú",
+				"Central Valley",
+				"West Valley",
+				"Tres Ríos",
+				"Brunca",
+				"Orosi",
+				"Turrialba",
+				"Guanacaste"
+			],
+			"quellen": [
+				"https://volcanacoffee.com/origins/costa-rica",
+				"https://es.wikipedia.org/wiki/Caf%C3%A9_de_Costa_Rica"
+			]
+		},
+		"fundstuecke": [
+			{
+				"text": "1890 führte Costa Rica eine Steuer auf Kaffee ein, um ein Nationaltheater zu bauen. An die Decke kam ein Gemälde von der Ernte. Der Italiener Aleardo Villa malte den Kaffee allerdings am Meer, dabei wächst er in den Bergen. Das Bild schaffte es trotzdem auf den Fünf-Colones-Schein.",
+				"quellen": [
+					"https://en.wikipedia.org/wiki/National_Theatre_of_Costa_Rica",
+					"https://es.wikipedia.org/wiki/Teatro_Nacional_de_Costa_Rica",
+					"https://www.decorativeceilingtiles.net/famous-ceilings-teatro-nacional/",
+					"https://arte.laguia2000.com/pintura/alegoria-al-cafe-y-al-banano-de-aleardo-villa"
+				]
+			},
+			{
+				"text": "„Café Chileno de Valparaíso“ hieß ein Kaffee, der im 19. Jahrhundert in London verkauft wurde. Gewachsen war er in Costa Rica. Der deutsche Kaufmann Jorge Stiepel hatte 1832 begonnen, ihn nach Chile zu verkaufen, wo er neue Säcke bekam. Den direkten Weg nach England soll 1843 ein Kapitän aus Guernsey eröffnet haben.",
+				"quellen": [
+					"https://es.wikipedia.org/wiki/Caf%C3%A9_de_Costa_Rica",
+					"https://en.wikipedia.org/wiki/Coffee_production_in_Costa_Rica"
+				]
+			},
+			{
+				"text": "Mitte des 19. Jahrhunderts zogen Ochsen den Kaffee über die Berge zum Pazifikhafen Puntarenas. Eine Fahrt dauerte 10 bis 15 Tage. Die Räder hatten keine Speichen, so blieben die Karren nicht im Schlamm stecken. Später wurden sie bunt bemalt, und jeder sollte beim Fahren seinen eigenen Klang haben.",
+				"quellen": [
+					"https://ich.unesco.org/en/RL/oxherding-and-oxcart-traditions-in-costa-rica-00103"
+				]
+			},
+			{
+				"text": "In „Honey“-Kaffee steckt kein Honig. Kleine Mühlen in Costa Rica verfeinerten das Verfahren und gaben ihm den Namen. Dabei trocknet die klebrige Schicht aus der Kirsche an der Bohne mit. Bleibt sie ganz dran, entsteht Red Honey, bleibt nur ein Teil, Yellow Honey. Langsam getrockneter Red Honey heißt Black Honey.",
+				"quellen": [
+					"https://www.coffeereview.com/coffee-reference/coffee-categories/geographic-origins/coffees-from-the-americas/costa-rica/"
+				]
+			},
+			{
+				"text": "Von 1989 an war es in Costa Rica verboten, Robusta anzubauen, weil er schlechter schmecke. Erst 2018 lockerte die Regierung das Verbot, und zwar für Gegenden, in denen Arabica schlecht gedeiht.",
+				"quellen": ["https://es.wikipedia.org/wiki/Caf%C3%A9_de_Costa_Rica"]
+			}
+		]
+	},
+	"PA": {
+		"spruch": {
+			"text": "Hier kostete ein Kilo Kaffee schon über 30.000 Dollar.",
+			"quellen": [
+				"https://newsroompanama.com/2025/08/07/30000-per-kilo-is-the-price-for-panamanian-geisha-coffee-from-boquete-breaking-a-record/"
+			]
+		},
+		"geschmack": {
+			"text": "Klar und hell, mit feinen Noten von Früchten und Blüten. Berühmt ist die Sorte Geisha, die nach Jasmin duftet und manche an schwarzen Tee erinnert.",
+			"quellen": [
+				"https://www.coffeereview.com/coffee-reference/coffee-categories/geographic-origins/coffees-from-the-americas/panama/",
+				"https://en.wikipedia.org/wiki/Geisha_(coffee)"
+			]
+		},
+		"anbauregionen": {
+			"namen": ["Boquete", "Volcán-Candela", "Renacimiento"],
+			"quellen": [
+				"https://scap-panama.com/about-scap/about-panama/",
+				"https://boquetecoffeetraders.com/blogs/news/panama-coffee-regions-boquete-volcan-renacimiento"
+			]
+		},
+		"fundstuecke": [
+			{
+				"text": "Auf die Hacienda La Esmeralda kam die Sorte Geisha, weil sie einer Blattkrankheit widerstand. Von gutem Geschmack war kaum die Rede. Als die Familie Peterson 2004 die Ernte für einen Wettbewerb nach Lagen trennte, fiel plötzlich das Aroma auf. Der Kaffee gewann und erzielte einen Rekordpreis.",
+				"quellen": ["https://haciendaesmeralda.com/our-story/"]
+			},
+			{
+				"text": "2025 ersteigerte ein Käufer aus Dubai 20 Kilo Geisha von der Hacienda La Esmeralda. Er zahlte gut 30.000 Dollar je Kilo, zusammen mehr als 600.000 Dollar, und das war damals Rekord. 2004 hatten für einen Rekord noch 21 Dollar je Pfund gereicht.",
+				"quellen": [
+					"https://newsroompanama.com/2025/08/07/30000-per-kilo-is-the-price-for-panamanian-geisha-coffee-from-boquete-breaking-a-record/",
+					"https://en.wikipedia.org/wiki/Geisha_(coffee)"
+				]
+			},
+			{
+				"text": "1963 brachte Francisco Serracín, genannt Don Pachi, ein Kilo Geisha-Samen aus Costa Rica nach Panama. Die Kollegen in Costa Rica hatten ihn für verrückt erklärt, weil er die Sorte in Boquete pflanzen wollte. Die Hälfte gab er an Freunde weiter. Erst gut vierzig Jahre später erzielte Geisha aus Panama Rekordpreise.",
+				"quellen": [
+					"https://www.xinhuanet.com/english/2019-01/16/c_137749044.htm",
+					"https://cafeselmagnifico.com/en/geisha-coffee-history-cultivation-and-how-to-prepare-it/",
+					"https://perfectdailygrind.com/2020/11/a-guide-to-specialty-coffee-in-panama/",
+					"https://en.wikipedia.org/wiki/Geisha_(coffee)"
+				]
+			},
+			{
+				"text": "Panamas berühmteste Kaffeesorte heißt Geisha, hat aber nichts mit Japan zu tun. Der Name kommt von der Gegend Gesha im Südwesten Äthiopiens, wo die Pflanze in den 1930er Jahren gefunden wurde. Britische Beamte schrieben ihn schon früh mit einem i.",
+				"quellen": ["https://en.wikipedia.org/wiki/Geisha_(coffee)"]
+			}
+		]
+	},
+	"JM": {
+		"spruch": {
+			"text": "Bei James Bond gibt es hier den besten Kaffee der Welt.",
+			"quellen": ["https://www.jamesbondlifestyle.com/product/jamaica-blue-mountain-coffee"]
+		},
+		"geschmack": {
+			"text": "Mild und rund, mit wenig Säure und kaum Bitterkeit, dazu voll im Mund.",
+			"quellen": [
+				"https://www.coffeereview.com/coffee-reference/coffee-categories/geographic-origins/coffees-from-the-americas/jamaica/",
+				"https://en.wikipedia.org/wiki/Jamaican_Blue_Mountain_Coffee"
+			]
+		},
+		"anbauregionen": {
+			"namen": ["Blue Mountains", "Saint Andrew", "Portland", "Saint Thomas", "Saint Mary"],
+			"quellen": [
+				"https://en.wikipedia.org/wiki/Jamaican_Blue_Mountain_Coffee",
+				"https://www.bluemountaincoffeejamaica.com/"
+			]
+		},
+		"fundstuecke": [
+			{
+				"text": "Rohkaffee reist sonst in Säcken, Jamaica Blue Mountain meist im Holzfass. Das größte fasst rund 70 Kilo, und jedes trägt eine eigene Nummer. Außer ihm soll nur noch ein Kaffee aus Guadeloupe im Fass exportiert werden, und der gilt als sein Vorfahr.",
+				"quellen": [
+					"https://www.bluemountaincoffeejamaica.com/",
+					"https://en.wikipedia.org/wiki/Guadeloupe_Bonifieur"
+				]
+			},
+			{
+				"text": "1953 gingen die ersten drei Fässer Blue Mountain nach Japan, und heute trinkt das Land den größten Teil der Ernte. Als die Japaner in der weltweiten Rezession nur noch halb so viel kauften, suchte ein Hersteller aus Jamaika 2010 neue Kunden in Kanada.",
+				"quellen": [
+					"https://jis.gov.jm/mavis-bank-seeks-canadian-markets-for-blue-mountain-coffee/",
+					"https://en.wikipedia.org/wiki/Jamaican_Blue_Mountain_Coffee"
+				]
+			},
+			{
+				"text": "In Ian Flemings Roman „Leben und sterben lassen“ frühstückt James Bond auf Jamaika. Dazu gibt es Blue Mountain, laut Fleming den köstlichsten Kaffee der Welt. Der Autor lebte zeitweise auf der Insel und trank ihn selbst gern.",
+				"quellen": ["https://www.jamesbondlifestyle.com/product/jamaica-blue-mountain-coffee"]
+			},
+			{
+				"text": "Blue Mountain darf nur heißen, was in den Blauen Bergen zwischen rund 900 und 1.700 Metern wächst. Darüber steht geschützter Wald. Heimisch ist der Kaffee auf Jamaika nicht. Gouverneur Nicholas Lawes führte ihn 1728 ein, die Pflanzen kamen aus Martinique.",
+				"quellen": [
+					"https://www.coffeereview.com/coffee-reference/coffee-categories/geographic-origins/coffees-from-the-americas/jamaica/",
+					"https://espressocoffeeguide.com/gourmet-coffee/coffees-of-the-americas/jamaica-coffee/",
+					"https://en.wikipedia.org/wiki/Coffee_production_in_Jamaica",
+					"https://en.wikipedia.org/wiki/Guadeloupe_Bonifieur"
+				]
+			}
+		]
+	},
+	"CO": {
+		"spruch": {
+			"text": "Kolumbiens berühmtester Bauer ist eine Werbefigur.",
+			"quellen": [
+				"https://thecitypaperbogota.com/business/carlos-sanchez-colombias-iconic-juan-valdez-dies-age-83/"
+			]
+		},
+		"geschmack": {
+			"text": "Kolumbianischer Kaffee hat meist einen mittleren Körper und eine lebhafte, aber milde Säure. Typisch sind Karamell, Nüsse, Schokolade und rote Früchte.",
+			"quellen": ["https://keithlyons.org/coffee-origins/colombia"]
+		},
+		"anbauregionen": {
+			"namen": [
+				"Huila",
+				"Antioquia",
+				"Tolima",
+				"Cauca",
+				"Caldas",
+				"Risaralda",
+				"Valle del Cauca",
+				"Santander",
+				"Nariño",
+				"Cundinamarca",
+				"Quindío"
+			],
+			"quellen": [
+				"https://ineffablecoffee.com/en/blogs/origin-monographics/cafe-colombiano",
+				"https://keithlyons.org/coffee-origins/colombia"
+			]
+		},
+		"fundstuecke": [
+			{
+				"text": "Der Legende nach ließ der Pfarrer Francisco Romero in Salazar de las Palmas seine Gemeinde zur Buße Kaffee pflanzen. Romero gab es wirklich, und er handelte auch mit Plantagen. 1840 verkaufte er ein Gut mit mehr als 100.000 Kaffeepflanzen.",
+				"quellen": [
+					"https://cronicadelquindio.com/opinion/columnistas/la-primera-exportacion-de-cafe/",
+					"https://turismode.co/francisco-romero-el-sacerdote-que-sembro-el-destino-cafetero-de-colombia/"
+				]
+			},
+			{
+				"text": "Juan Valdez, der Kaffeebauer mit Schnurrbart und Maultier Conchita, wurde Ende der 1950er für die Werbung erfunden. Zuerst spielte ihn ein Kubaner, der Schauspieler José Duval. 1969 übernahm der kolumbianische Maler Carlos Sánchez und spielte den Bauern bis 2006, einmal sogar neben Jim Carrey in Hollywood.",
+				"quellen": [
+					"https://thecitypaperbogota.com/business/carlos-sanchez-colombias-iconic-juan-valdez-dies-age-83/",
+					"https://dailycoffeenews.com/2019/01/04/juan-valdez-actor-carlos-sanchez-remembered-as-a-hero-to-colombian-coffee/",
+					"https://en.wikipedia.org/wiki/Carlos_S%C3%A1nchez_(Colombian_actor)"
+				]
+			},
+			{
+				"text": "Kolumbiens Kaffeebauern waren einmal Reeder. Weil die Frachtraten so hoch waren, entstand 1946 mit Venezuela und Ecuador eine eigene Handelsflotte. Größter Teilhaber war der Verband der Kaffeebauern. Den Anfang machten acht gebrauchte Frachter aus dem Zweiten Weltkrieg, sieben Jahre später waren es 21 Schiffe.",
+				"quellen": [
+					"https://barequeo.com/filigrana/marineros-de-riosucio/",
+					"https://es.wikipedia.org/wiki/Flota_Mercante_Grancolombiana"
+				]
+			},
+			{
+				"text": "„Supremo“ klingt nach Spitzenklasse, bezeichnet aber nur die Größe. Die Bohnen werden über Lochsiebe geschüttelt, und was auf dem Sieb mit den größten Löchern liegen bleibt, heißt Supremo. Etwas kleinere Bohnen heißen Excelso. Beide können vom selben Baum stammen, und über den Geschmack verrät der Name nichts.",
+				"quellen": [
+					"https://hoffskeller.com/colombian-supremo-coffee/",
+					"https://expocafeco.com/insights/excelso-vs-supremo-colombian-coffee-grades/"
+				]
+			}
+		]
+	},
+	"EC": {
+		"spruch": {
+			"text": "Kaffee wächst hier sogar auf den Galápagosinseln.",
+			"quellen": [
+				"https://www.coffeehabitat.com/2008/12/galapagos-coffee/",
+				"https://happygringo.com/blog/ecuador-coffee-many-sips-come/"
+			]
+		},
+		"geschmack": {
+			"text": "Kaffee aus Ecuador schmeckt oft fruchtig, blumig oder nach Schokolade. Aus Loja kommt er mit klarer Säure, mittlerer Süße und zartem Duft.",
+			"quellen": ["https://happygringo.com/blog/ecuador-coffee-many-sips-come/"]
+		},
+		"anbauregionen": {
+			"namen": ["Manabí", "Loja", "Zamora Chinchipe", "Pichincha", "El Oro", "Carchi", "Galápagos"],
+			"quellen": [
+				"https://www.cafeimports.com/europe/ecuador",
+				"https://happygringo.com/blog/ecuador-coffee-many-sips-come/"
+			]
+		},
+		"fundstuecke": [
+			{
+				"text": "Gute Arabicas wachsen meist weit oben. Auf Galápagos stehen die Sträucher nur 130 bis 600 Meter über dem Meer und kommen trotzdem zurecht. Kalte Meeresströmungen kühlen die Inseln so stark, dass auf 500 Metern ein Klima herrscht wie anderswo auf 1.200 bis 1.300 Metern.",
+				"quellen": [
+					"https://www.coffeehabitat.com/2008/12/galapagos-coffee/",
+					"https://assets.publishing.service.gov.uk/media/65e04efbb8da630f42c862b7/Cafe_de_Galapagos_Product_Specification_v3_nov_23_final_.pdf",
+					"https://perfectdailygrind.com/2017/05/galapagos-island-coffee-why-altitude-isnt-everything/"
+				]
+			},
+			{
+				"text": "Eine Sorte aus Ecuador heißt „Typica Mejorado“, verbesserte Typica, ist mit Typica aber gar nicht verwandt. Laut Genanalyse stecken Bourbon und eine äthiopische Pflanze darin. Vermutlich stammt sie aus einem Zuchtgarten von Nestlé in der Provinz Pichincha. Als er schloss, wanderten die Samen von Hand zu Hand.",
+				"quellen": [
+					"https://haciendalaflorida.com/en/blog/typica-mejorado/",
+					"https://perfectdailygrind.com/2023/09/typica-coffee-mejorado/"
+				]
+			},
+			{
+				"text": "Ecuadors Bauern verkaufen ihren Robusta für gutes Geld nach Kolumbien. Im Land selbst trinkt man vor allem Instantkaffee, und für den wird billiger Robusta aus Vietnam eingekauft. Manche nehmen auch „esencia de café“, ein dickes, dunkles Konzentrat, das in heiße Milch gegossen wird.",
+				"quellen": [
+					"https://cuencahighlife.com/once-a-major-coffee-exporter-ecuador-struggles-to-regain-its-reputation-and-market-share/",
+					"https://www.cafeimports.com/europe/ecuador"
+				]
+			},
+			{
+				"text": "Auf der Galápagosinsel San Cristóbal baute Manuel J. Cobos im 19. Jahrhundert ein Gut für Zucker, Vieh und Kaffee auf. Es hieß „El Progreso“, der Fortschritt. Dort arbeiteten vor allem Verbannte, Schuldner und Arme. Weil sie nur in seinen Läden einkaufen konnten, blieben sie verschuldet. 1904 töteten Arbeiter Cobos.",
+				"quellen": [
+					"https://archaeology.org/issues/455-2201/letter-from/10194-galapagos-islands-history",
+					"https://exhibits.library.uvic.ca/spotlight/galapagos/feature/hacienda-el-progreso"
+				]
+			}
+		]
+	},
+	"PE": {
+		"spruch": {
+			"text": "Peru zahlte Schulden mit Land, dann wuchs dort Kaffee.",
+			"quellen": [
+				"https://news.mongabay.com/2024/11/the-calm-before-the-storm-the-first-half-of-the-20th-century-in-the-pan-amazon/"
+			]
+		},
+		"geschmack": {
+			"text": "Schokolade, Karamell und Nüsse prägen viele Kaffees aus Peru, dazu sind sie klar und süß. Aus Cajamarca und hohen Tälern im Süden kommen oft rote Früchte, Steinobst oder Zitrus.",
+			"quellen": ["https://squarebean.co.uk/blogs/news/coffee-regions-of-peru"]
+		},
+		"anbauregionen": {
+			"namen": [
+				"Cajamarca",
+				"Amazonas",
+				"San Martín",
+				"Junín",
+				"Chanchamayo",
+				"Pasco",
+				"Cusco",
+				"Puno"
+			],
+			"quellen": [
+				"https://squarebean.co.uk/blogs/news/coffee-regions-of-peru",
+				"https://unpacking.coffee/origins/peru"
+			]
+		},
+		"fundstuecke": [
+			{
+				"text": "Peru konnte seine Auslandsschulden nicht bezahlen. 1890 wurden die Gläubiger deshalb Aktionäre einer Londoner Firma, und die bekam Eisenbahnen, Häfen, Guano und 500.000 Hektar am Río Perené. Dort trieb sie den Kaffeeanbau voran. Die Asháninka, die in dem Gebiet lebten, verloren ihre Rechte an dem Land.",
+				"quellen": [
+					"https://news.mongabay.com/2024/11/the-calm-before-the-storm-the-first-half-of-the-20th-century-in-the-pan-amazon/",
+					"https://en.wikipedia.org/wiki/Peruvian_Corporation"
+				]
+			},
+			{
+				"text": "Wilson Sucaticona brachte seinen Kaffee mit der Schubkarre zur Sammelstelle, drei Stunden zu Fuß. 2010 zeichnete der amerikanische Fachverband neun Kaffees aus, darunter seinen „Tunki“, der auch den Preis des Messepublikums bekam. Danach stieg der Preis für einen Sack von 250 auf 1.000 Dollar.",
+				"quellen": [
+					"https://www.prnewswire.com/news-releases/specialty-coffee-association-of-america-awards-2010-coffees-of-the-year-91905284.html",
+					"https://lanacion.com.ec/cafe-tunki-conoce-la-historia-de-exito-de-un-humilde-campesino/"
+				]
+			},
+			{
+				"text": "Im Tal La Convención bei Cusco schuldeten Pächter den Gutsherren im Schnitt 14 Arbeitstage im Monat. Für ihr eigenes Stück Land, auf dem sie auch Kaffee pflanzten, blieb kaum Zeit. Von 1958 bis 1962 streikten sie und besetzten Land. 1962 kam Perus erste Agrarreform, und eine schärfere schaffte 1969 die Güter ganz ab.",
+				"quellen": [
+					"https://www.cambridge.org/core/journals/journal-of-latin-american-studies/article/peruvian-peasant-women-and-revolutionary-movements-la-convencions-classist-revolution/B4127EC7CA0E5F7DAB90854EE19CEE19",
+					"https://blogs.ucl.ac.uk/americas-blog/2026/09/03/making-politics-making-history/"
+				]
+			}
+		]
+	},
+	"BO": {
+		"spruch": {
+			"text": "Der Kaffee fuhr hier über die „Straße des Todes“.",
+			"quellen": [
+				"https://quantumroasters.co.uk/a/blog/post/a-younger-generation-of-coffee-producers-dedicated-to-the-environment"
+			]
+		},
+		"geschmack": {
+			"text": "Bolivianischer Kaffee ist fein und lebhaft und duftet süß. Oft erinnert er an Birne, Aprikose und Mandarine, dazu kommt eine Süße wie von Karamell oder Honig.",
+			"quellen": [
+				"https://library.sweetmarias.com/coffee-producing-countries/south-america/bolivia-coffee-overview/"
+			]
+		},
+		"anbauregionen": {
+			"namen": ["Yungas", "Caranavi", "Larecaja", "Franz Tamayo", "Samaipata", "Ichilo"],
+			"quellen": [
+				"https://library.sweetmarias.com/coffee-producing-countries/south-america/bolivia-coffee-overview/",
+				"https://melbournecoffeemerchants.com.au/origin/bolivia/"
+			]
+		},
+		"fundstuecke": [
+			{
+				"text": "Bolivianischer Kaffee ist früher unterwegs gefroren. Die noch feuchten Bohnen mussten aus den schwülen Tälern der Yungas über verschneite Pässe nach La Paz, dabei froren sie ein und tauten wieder auf. Ab 2001 entstanden Aufbereitungsanlagen im Anbaugebiet, auch mit Geld der USA, die Coca durch Kaffee ersetzen wollten.",
+				"quellen": [
+					"https://quantumroasters.co.uk/a/blog/post/a-younger-generation-of-coffee-producers-dedicated-to-the-environment",
+					"https://melbournecoffeemerchants.com.au/origin/bolivia/"
+				]
+			},
+			{
+				"text": "Die „Straße des Todes“ verbindet La Paz mit den Yungas, dem wichtigsten Kaffeegebiet. Große Teile der Strecke, die stellenweise keine drei Meter breit ist, bauten in den 1930ern Kriegsgefangene aus Paraguay. Anders als sonst in Bolivien fährt man dort links, damit der Fahrer den Abstand zum Abgrund sieht.",
+				"quellen": [
+					"https://en.wikipedia.org/wiki/Yungas_Road",
+					"https://quantumroasters.co.uk/a/blog/post/a-younger-generation-of-coffee-producers-dedicated-to-the-environment"
+				]
+			},
+			{
+				"text": "In Bolivien trinkt man auch die Schale der Kaffeekirsche. „Sultana“ heißt der Aufguss mit Zimt, Nelken und Zucker. Es wird erzählt, dass Gutsherren ihren Arbeitern im frühen 19. Jahrhundert den knappen Kaffee verboten und ihnen nur das getrocknete Fruchtfleisch blieb. Später wurde das Getränk in La Paz beliebt.",
+				"quellen": [
+					"https://www.foodtimes.eu/research/dried-coffee-berry-pulp-for-infusions-and-drinks-green-light-in-eu/",
+					"https://coffeegeek.com/blog/farming/thats-a-coffee-cherry-not-a-cranberry/"
+				]
+			},
+			{
+				"text": "In Bolivien hat der Kaffee einen starken Konkurrenten. Coca trägt mehrmals im Jahr und bringt schnell Geld. Kaffee dagegen muss erst per Lastwagen zu einem Hafen im Ausland, denn Bolivien hat keine Küste. Ist Coca gerade teuer, pflanzt kaum jemand neuen Kaffee.",
+				"quellen": [
+					"https://www.fincarosita.com/post/what-it-took-to-harvest-coffee-in-bolivia-this-year"
+				]
+			}
+		]
+	},
+	"BR": {
+		"spruch": {
+			"text": "Hier heizte man eine Lokomotive mit Kaffee.",
+			"quellen": [
+				"https://dailycoffeenews.com/2021/09/22/90-years-ago-seeking-salvation-brazil-burned-billions-of-pounds-of-coffee/"
+			]
+		},
+		"geschmack": {
+			"text": "Milchschokolade, geröstete Nüsse und Karamell sind typisch für Kaffee aus Brasilien. Er fühlt sich schwer und cremig an, die Säure bleibt im Hintergrund.",
+			"quellen": ["https://capitolcitycoffee.com/comparisons/coffee/"]
+		},
+		"anbauregionen": {
+			"namen": [
+				"Sul de Minas",
+				"Cerrado Mineiro",
+				"Mogiana",
+				"Matas de Minas",
+				"Chapada de Minas",
+				"Caparaó",
+				"Espírito Santo",
+				"Chapada Diamantina",
+				"Planalto da Bahia",
+				"Norte Pioneiro"
+			],
+			"quellen": [
+				"https://www.brazucacoffee.com/blogs/journal/exploring-brazil-s-specialty-coffee-regions-where-quality-and-flavor-flourish"
+			]
+		},
+		"fundstuecke": [
+			{
+				"text": "1727 kam der Kaffee aus Französisch-Guayana nach Brasilien. Der Legende nach steckten Kaffeetriebe in einem Blumenstrauß, den die Frau des Gouverneurs dem Offizier Palheta zum Abschied schenkte. In seiner Bittschrift, wohl von 1733, ist von über tausend Früchten und fünf Pflanzen die Rede. Das wäre ein großer Strauß.",
+				"quellen": [
+					"https://varieties.worldcoffeeresearch.org/arabica-2/history-of-arabica",
+					"https://modernfarmer.com/2013/08/old-time-farm-crime-the-coffee-spies-of-the-1600s/",
+					"https://www.gentedeopiniao.com.br/colunista/hiram-reis-e-silva/francisco-de-mello-palheta",
+					"https://www.novomilenio.inf.br/santos/h0320c.htm"
+				]
+			},
+			{
+				"text": "1932 fuhr Brasiliens Olympiamannschaft mit rund 50.000 Säcken Kaffee an Bord nach Los Angeles. Der Verkauf in den Häfen sollte die Reise bezahlen, doch in der Weltwirtschaftskrise kaufte kaum jemand. Am Ziel reichte das Geld nur, um 46 der 84 Sportler von Bord zu lassen.",
+				"quellen": [
+					"https://www.lance.com.br/mais-esportes/ha-93-anos-na-california-surgia-o-primeiro-ironman-e-ele-era-brasileiro.html",
+					"https://agenciabrasil.ebc.com.br/geral/noticia/2016-02/familia-do-homem-de-ferro-dos-jogos-de-1932-cobra-reconhecimento-do-atleta",
+					"https://en.wikipedia.org/wiki/Brazil_at_the_1932_Summer_Olympics"
+				]
+			},
+			{
+				"text": "Von 1931 bis 1944 brannten in Brasilien Berge von Kaffee, die meisten in der Hafenstadt Santos. Der Wind trug den Geruch die Küste entlang. 78 Millionen Säcke gingen so verloren, damit der Rest mehr wert war. 1932 kam Kaffee sogar in eine Dampflok. Mit knapp drei Tonnen Rohbohnen zog sie 610 Tonnen zwei Stunden lang.",
+				"quellen": [
+					"https://dailycoffeenews.com/2021/09/22/90-years-ago-seeking-salvation-brazil-burned-billions-of-pounds-of-coffee/"
+				]
+			},
+			{
+				"text": "Nach dem Börsenkrach von 1929 saß Brasilien auf viel zu viel Kaffee und bat Nestlé in der Schweiz, beim Haltbarmachen der Bohnen zu helfen. Der Kaffeefachmann Max Morgenthaler und sein Team entwickelten daraufhin ein Pulver zum Aufgießen, das 1938 unter dem Namen Nescafé in den Handel kam.",
+				"quellen": [
+					"https://www.nescafe.com/gb/coffee-culture/knowledge/about-us",
+					"https://www.markhub24.com/post/from-a-brazilian-coffee-crisis-to-every-kitchen-in-the-world-the-extraordinary-brand-story-of-nesca"
+				]
+			},
+			{
+				"text": "Im Juli 1975 zerstörte ein „schwarzer Frost“ rund anderthalb Milliarden Kaffeebäume, vor allem in Paraná. So heißt ein Frost, der den ganzen Baum tötet und nicht nur die Blüten. Neue Bäume tragen erst nach drei bis vier Jahren. In den Jahren 1976 und 1977 verdoppelte sich der Kaffeepreis.",
+				"quellen": [
+					"https://specialprojects.sprudge.com/?p=353",
+					"https://en.wikipedia.org/wiki/Coffee_production_in_Brazil"
+				]
+			}
+		]
+	},
+	"CU": {
+		"spruch": {
+			"text": "In Kubas Kaffee stecken manchmal geröstete Erbsen.",
+			"quellen": [
+				"https://www.spokesman.com/stories/2011/may/04/cuba-cuts-coffee-with-peas/",
+				"https://en.wikipedia.org/wiki/Coffee_production_in_Cuba"
+			]
+		},
+		"geschmack": {
+			"text": "Kräftig und voll im Körper, mit wenig bis mittlerer Säure. Typisch sind Schokolade, Karamell und Tabak.",
+			"quellen": [
+				"https://keithlyons.org/coffee-origins/cuba",
+				"https://perfectdailygrind.com/2021/02/breaking-down-caribbean-coffee-production/"
+			]
+		},
+		"anbauregionen": {
+			"namen": ["Sierra Maestra", "Escambray", "Sierra del Rosario", "Pinar del Río"],
+			"quellen": [
+				"https://keithlyons.org/coffee-origins/cuba",
+				"https://en.wikipedia.org/wiki/Coffee_production_in_Cuba"
+			]
+		},
+		"fundstuecke": [
+			{
+				"text": "2010 erzählte Raúl Castro, Kuba habe den Vietnamesen nach dem Vietnamkrieg gezeigt, wie man Kaffee anbaut. Heute ist Vietnam einer der größten Exporteure der Welt. In Castros Anekdote fragt ein Vietnamese: „Ihr habt es uns beigebracht, und nun kauft ihr bei uns?“",
+				"quellen": [
+					"https://panafricannews.blogspot.com/2010/12/socialism-is-only-guarantee-of-our.html",
+					"https://en.cibercuba.com/noticias/2024-09-16-u2-e2-s27068-nid288525-gran-ironia-cuba-enseno-vietnam-cultivar-cafe-ahora"
+				]
+			},
+			{
+				"text": "Seit 2011 mischt Kuba den Kaffee für die eigene Bevölkerung wieder mit gerösteten Erbsen. Die Tonne Kaffee kostete damals rund 3.000 Dollar, die Tonne Erbsen 390. Der Kaffee für Export und Touristen blieb offenbar erbsenfrei.",
+				"quellen": [
+					"https://www.spokesman.com/stories/2011/may/04/cuba-cuts-coffee-with-peas/",
+					"https://www.voltairenet.org/article167846.html"
+				]
+			},
+			{
+				"text": "Ab 1791 erhoben sich in der Nachbarkolonie Saint-Domingue, dem heutigen Haiti, die Versklavten. Französische Pflanzer flohen nach Kuba und zwangen Versklavte mitzukommen. Im Südosten entstanden durch die Arbeit von Versklavten Güter, Bergstraßen und Wasserleitungen. Die Reste von 171 Plantagen sind heute Welterbe.",
+				"quellen": [
+					"https://whc.unesco.org/en/list/1008/",
+					"https://en.wikipedia.org/wiki/Coffee_production_in_Cuba",
+					"https://www.coffeereview.com/coffee-reference/coffee-categories/geographic-origins/coffees-from-the-americas/haiti/"
+				]
+			}
+		]
+	},
+	"DO": {
+		"spruch": {
+			"text": "Hier soll es Kaffee regnen, so heißt es in einem Lied.",
+			"quellen": ["https://en.wikipedia.org/wiki/Ojal%C3%A1_Que_Llueva_Caf%C3%A9"]
+		},
+		"geschmack": {
+			"text": "Voll im Mund, mit sanfter Säure. Viele Kaffees aus dem Süden sind mild und weich, manche schmecken nach Nuss und Schokolade.",
+			"quellen": [
+				"https://www.coffeereview.com/coffee-reference/coffee-categories/geographic-origins/coffees-from-the-americas/dominican-republic/",
+				"https://homecoffeeexpert.com/dominican-coffee/",
+				"https://assets.publishing.service.gov.uk/media/665848dfd470e3279dd333ae/Cafe_de_Valdesia.pdf"
+			]
+		},
+		"anbauregionen": {
+			"namen": ["Valdesia", "Barahona", "Cibao", "Ocoa", "Baní", "Jarabacoa", "Juncalito", "Azua"],
+			"quellen": [
+				"https://homecoffeeexpert.com/dominican-coffee/",
+				"https://coldbrewhub.com/dominican-coffee/",
+				"https://assets.publishing.service.gov.uk/media/665848dfd470e3279dd333ae/Cafe_de_Valdesia.pdf"
+			]
+		},
+		"fundstuecke": [
+			{
+				"text": "Mit dem Lied „Ojalá que llueva café“, auf Deutsch „Hoffentlich regnet es Kaffee“, wurde Juan Luis Guerra 1989 weit über seine Heimat hinaus bekannt. Das Bild fand er in einem Gedicht vom Land, das ihm ein Volkskundler zeigte. Dahinter steckt der Wunsch, dass es den Menschen auf dem Land besser geht.",
+				"quellen": [
+					"https://www.elespectador.com/el-magazin-cultural/ojala-que-llueva-cafe-un-canto-a-la-abundancia-y-la-naturaleza-juan-luis-guerra/",
+					"https://en.wikipedia.org/wiki/Ojal%C3%A1_Que_Llueva_Caf%C3%A9"
+				]
+			},
+			{
+				"text": "Wer in der Dominikanischen Republik eine Tasse Kaffee ablehnt, gilt als unhöflich. Angeboten wird sie auch im bescheidensten Haus. Die Dominikaner trinken den größten Teil ihrer Ernte selbst, nur rund ein Fünftel geht ins Ausland.",
+				"quellen": [
+					"https://homecoffeeexpert.com/dominican-coffee/",
+					"https://coldbrewhub.com/dominican-coffee/",
+					"https://www.dominicancooking.com/dominican-coffee"
+				]
+			},
+			{
+				"text": "Auf dem Land brüht man dominikanischen Kaffee traditionell durch einen Stoffbeutel. Im Scherz heißt das Ergebnis „café de media“, Sockenkaffee. Manche geben eine Prise Muskatnuss oder Zimt zum Pulver, bevor das Wasser darüberläuft.",
+				"quellen": ["https://www.dominicancooking.com/dominican-coffee"]
+			},
+			{
+				"text": "Zwischen November und Mai haben dominikanische Kaffeepflücker am meisten zu tun. Ganz Schluss ist danach nicht, denn Wärme und Regen verteilen sich ohne klare Jahreszeiten übers Jahr. So wird irgendwo im Land fast immer geerntet.",
+				"quellen": ["https://homecoffeeexpert.com/dominican-coffee/"]
+			}
+		]
+	},
+	"HT": {
+		"spruch": {
+			"text": "Haiti lieferte einst rund die Hälfte des Weltkaffees.",
+			"quellen": [
+				"https://perfectdailygrind.com/2022/05/coffee-production-in-haiti/",
+				"https://en.wikipedia.org/wiki/Coffee_production_in_Haiti"
+			]
+		},
+		"geschmack": {
+			"text": "Mild und süßlich, mit mittlerem Körper und wenig Säure, oft mit einem Anklang von Kakao.",
+			"quellen": [
+				"https://perfectdailygrind.com/2022/05/coffee-production-in-haiti/",
+				"https://www.coffeereview.com/coffee-reference/coffee-categories/geographic-origins/coffees-from-the-americas/haiti/"
+			]
+		},
+		"anbauregionen": {
+			"namen": [
+				"Thiotte",
+				"Grand’Anse",
+				"Beaumont",
+				"Baptiste",
+				"Savanette",
+				"Dondon",
+				"Plaisance",
+				"Jacmel"
+			],
+			"quellen": [
+				"https://cgspace.cgiar.org/server/api/core/bitstreams/94bab151-ac33-44d2-a038-edf4e904b3ae/content"
+			]
+		},
+		"fundstuecke": [
+			{
+				"text": "Haiti musste für seine Freiheit bezahlen. 1825 schickte Frankreich Kriegsschiffe und verlangte 150 Millionen Francs, als Entschädigung für frühere Sklavenhalter. Das Geld kam großenteils aus Steuern auf Kaffee, also von den Bauern. Noch 1911 floss der größte Teil der Kaffeesteuer an französische Gläubiger.",
+				"quellen": [
+					"https://portside.org/node/28611/printable/print",
+					"https://en.wikipedia.org/wiki/Haitian_independence_debt",
+					"https://www.fbrhaiti.org/wp-content/uploads/2025/10/2._haitis_lost_billions.pdf"
+				]
+			},
+			{
+				"text": "Um 1789 lebten Hunderttausende Versklavte in der französischen Kolonie Saint-Domingue, dem heutigen Haiti. Rund die Hälfte des Kaffees der Welt kam von dort. Die Zustände auf den Kaffeeplantagen trugen zu dem Aufstand bei, der 1791 begann. Er endete mit einem Sieg über Frankreich: 1804 war Haiti unabhängig.",
+				"quellen": [
+					"https://en.wikipedia.org/wiki/Coffee_production_in_Haiti",
+					"https://en.wikipedia.org/wiki/Saint-Domingue",
+					"https://www.coffeereview.com/coffee-reference/coffee-categories/geographic-origins/coffees-from-the-americas/haiti/",
+					"https://portside.org/node/28611/printable/print"
+				]
+			},
+			{
+				"text": "Ab den 1990er Jahren zahlten die USA 5,8 Millionen Dollar für einen Verband haitianischer Kaffeebauern, dessen Bohnen das Dreifache des Marktpreises bringen sollten. „Haitian Bleu“ hießen sie wegen ihres Blaustichs und als Wink an Jamaikas Blue Mountain. Der Verband ging pleite, übrig blieb vor allem der Name.",
+				"quellen": [
+					"https://roasterie.com/blogs/coffee-blog-roasterie/haiti-coffee-calgary-shade-grown-typica",
+					"https://www.coffeereview.com/coffee-reference/coffee-categories/geographic-origins/coffees-from-the-americas/haiti/",
+					"https://medium.com/@tatewatkins/selling-haitian-coffee-to-american-hipsters-7ba356477375"
+				]
+			}
+		]
+	},
+	"VE": {
+		"spruch": {
+			"text": "Wer hier nur „Kaffee“ bestellt, hat zu wenig gesagt.",
+			"quellen": [
+				"https://agendaculturalccs.com/blog/2025/09/05/el-arte-de-pedir-cafe-en-venezuela/"
+			]
+		},
+		"geschmack": {
+			"text": "Venezolanischer Kaffee schmeckt nach Schokolade, Karamell und Nüssen, manchmal mit etwas Zitrus. Er ist rund und weich und hat weniger Säure als der aus Kolumbien.",
+			"quellen": [
+				"https://keithlyons.org/coffee-origins/venezuela",
+				"https://www.kaffelito.com/en/blog/venezuelan-coffee-regions"
+			]
+		},
+		"anbauregionen": {
+			"namen": [
+				"Táchira",
+				"Mérida",
+				"Trujillo",
+				"Lara",
+				"Portuguesa",
+				"Monagas",
+				"Sucre",
+				"Barinas"
+			],
+			"quellen": ["https://vzlamade.com/en/blog/venezuelan-coffee-regions-and-varieties"]
+		},
+		"fundstuecke": [
+			{
+				"text": "Ende 2016 begann die Agentur Bloomberg, die Inflation in Venezuela an einer Tasse Kaffee zu messen. Damals kostete sie 450 Bolívar, im Sommer 2018 eine Million. Ein Monat Arbeit zum Mindestlohn reichte da noch für fünf Tassen und sonst nichts.",
+				"quellen": [
+					"https://theweek.com/speedreads/781952/minimumwage-worker-venezuela-could-afford-5-cups-coffee-each-month--nothing-else"
+				]
+			},
+			{
+				"text": "In Venezuela bestellt man Kaffee nach Stärke und Milch. Ein „guayoyo“ ist dünn, schwarz und durch ein Stofftuch gefiltert, ein „negrito“ klein und stark. „Marrón“ heißt halb Milch, halb Kaffee, und das gibt es auch dunkler oder heller. Ein „tetero“ ist fast nur noch Milch.",
+				"quellen": [
+					"https://agendaculturalccs.com/blog/2025/09/05/el-arte-de-pedir-cafe-en-venezuela/",
+					"https://www.speakinglatino.com/coffee-in-venezuela/"
+				]
+			},
+			{
+				"text": "Guter Kaffee kostete Venezuelas Bauern nach eigenen Angaben fast doppelt so viel, wie sie dafür verlangen durften, denn die Regierung hatte 2003 die Preise gedeckelt. Seitdem kommt viel Kaffee aus Brasilien und Nicaragua ins Land. Dabei war Venezuela in den 1830ern der drittgrößte Kaffeeexporteur der Welt.",
+				"quellen": ["https://en.wikipedia.org/wiki/Coffee_production_in_Venezuela"]
+			},
+			{
+				"text": "In der zweiten Hälfte des 19. Jahrhunderts lag der Kaffeehandel von Maracaibo vor allem in deutscher Hand. Fünf deutsche Häuser verschifften im ersten Halbjahr 1872 rund drei Viertel des Kaffees aus dem Hafen. Sie finanzierten auch schon die Ernte. Hamburg habe das Geschäft verschlungen, klagte 1893 der Konsul der USA.",
+				"quellen": [
+					"https://rcientificas.uninorte.edu.co/index.php/memorias/article/download/5428/5077/0"
+				]
+			}
+		]
+	},
+	"US": {
+		"spruch": {
+			"text": "Auf Hawaii gab es Schulferien für die Kaffeeernte.",
+			"quellen": [
+				"https://konacoffeefest.com/kona-coffee-historical-timeline/",
+				"https://daysolis.com/kona-coffee-history-hawaii/"
+			]
+		},
+		"geschmack": {
+			"text": "Kaffee aus Hawaii ist klar und weich, mit rundem, oft sirupartigem Körper. Er schmeckt nach Milchschokolade, braunem Zucker und Honig, in Kona auch blumig.",
+			"quellen": [
+				"https://currentcropcoffee.com/blogs/coffee-knowledge/hawaiian-coffee-guide",
+				"https://hawaiigrown.coffee/hawaii-coffee/hawaii-coffee-growing-regions/"
+			]
+		},
+		"anbauregionen": {
+			"namen": ["Kona", "Kauai", "Kau", "Maui", "Oahu", "Molokai", "Puna", "Hamakua"],
+			"quellen": ["https://hawaiigrown.coffee/hawaii-coffee/hawaii-coffee-growing-regions/"]
+		},
+		"fundstuecke": [
+			{
+				"text": "In Kona richteten sich die Schulferien nach den Kaffeekirschen. Ab 1932 lagen die langen Ferien nicht im Sommer, sondern von August bis November, damit die Kinder bei der Ernte helfen konnten. Erst 1969 bekam Kona dieselben Ferien wie der Rest von Hawaii.",
+				"quellen": [
+					"https://konacoffeefest.com/kona-coffee-historical-timeline/",
+					"https://daysolis.com/kona-coffee-history-hawaii/",
+					"https://espressocoffeeguide.com/gourmet-coffee/asian-indonesian-and-pacific-coffees/hawaii-coffee/kona-coffee-history/"
+				]
+			},
+			{
+				"text": "1996 flog ein Händler aus Kalifornien auf, der jahrelang billige Bohnen aus Panama und Costa Rica als teuren Kona-Kaffee verkauft hatte, auch an Starbucks. Ein Angestellter lieferte ein Video vom Umfüllen. Der Anwalt des Händlers fragte, ob denn jedes französische Brot aus Frankreich komme. Später gestand sein Mandant.",
+				"quellen": [
+					"https://www.upi.com/Archives/1996/11/12/Coffee-bean-scam-probe-revealed/5083847774800/",
+					"https://freshcup.com/a-short-history-of-coffee-label-fraud/"
+				]
+			},
+			{
+				"text": "Falschen Kona-Kaffee erkennt man im Labor. Das Verhältnis mancher Spurenelemente, etwa Strontium zu Zink, übersteht das Rösten und ist typisch für die Herkunft. In vielen „Kona“-Tüten fehlte dieser Fingerabdruck weitgehend. Bauern verklagten über 20 Firmen und erhielten in Vergleichen mehr als 41 Millionen Dollar.",
+				"quellen": [
+					"https://ranchoaloha.com/blogs/news-from-the-farm/victory-for-authenticity-hawaiis-coffee-farmers-combat-kona-bean-counterfeits",
+					"https://daysolis.com/kona-coffee-history-hawaii/"
+				]
+			},
+			{
+				"text": "1824 starb Hawaiis König Kamehameha II. auf einer Reise nach England an den Masern. Ein britisches Kriegsschiff brachte den Toten heim, und an Bord war auch Boki, der Gouverneur von Oahu. Bei einem Halt in Brasilien kamen Kaffeebäume aufs Schiff, die Boki dann auf seinem Land pflanzen ließ.",
+				"quellen": [
+					"https://en.wikipedia.org/wiki/Boki_(Hawaiian_chief)",
+					"https://konacoffeefest.com/kona-coffee-historical-timeline/"
+				]
+			},
+			{
+				"text": "Die „Nachtigallen von Kona“ sind Esel. Sie trugen den Kaffee von den Farmen zur Mühle und schrien nachts von Hang zu Hang, daher der Spitzname. Nach dem Zweiten Weltkrieg übernahmen ausgemusterte Armeejeeps die Arbeit. Viele Esel wurden freigelassen und verwilderten.",
+				"quellen": [
+					"https://archives.starbulletin.com/2003/01/03/news/story3.html",
+					"https://konacoffeefest.com/kona-coffee-historical-timeline/",
+					"https://keolamagazine.com/land/saving-the-kona-nightingale/",
+					"https://espressocoffeeguide.com/gourmet-coffee/asian-indonesian-and-pacific-coffees/hawaii-coffee/kona-coffee-history/"
+				]
+			}
+		]
+	},
+	"mittelamerika": {
+		"spruch": {
+			"text": "Aus Angst vor den Nazis stützten die USA den Kaffeepreis.",
+			"quellen": ["https://en.wikipedia.org/wiki/International_Coffee_Agreement"]
+		},
+		"geschmack": {
+			"text": "Vom Festland kommt meist klarer Kaffee mit lebhafter Säure. Die Inseln der Karibik schmecken milder und haben weniger Säure.",
+			"quellen": [
+				"https://library.sweetmarias.com/coffee-producing-countries/central-america/",
+				"https://library.sweetmarias.com/coffee-producing-countries/caribbean-coffee-overview/"
+			]
+		},
+		"anbauregionen": {
+			"namen": [],
+			"quellen": []
+		},
+		"fundstuecke": [
+			{
+				"text": "Als der Zweite Weltkrieg Europas Kaffeemärkte verschloss, fielen die Preise. Die USA fürchteten, Lateinamerika könne sich den Nazis oder den Kommunisten zuwenden. 1940 einigten sie sich mit 14 Kaffeeländern, darunter Mexiko und Haiti, auf feste Mengen. Bis Ende 1941 verdoppelte sich der Preis fast.",
+				"quellen": [
+					"https://en.wikipedia.org/wiki/International_Coffee_Agreement",
+					"https://blogs.loc.gov/law/2020/10/celebrating-international-coffee-day-for-the-love-of-coffee/"
+				]
+			},
+			{
+				"text": "Um 1720 brachte der Offizier Gabriel de Clieu Kaffee nach Martinique. Als das Wasser an Bord knapp wurde, teilte er seine Ration mit dem Setzling, so erzählte er es selbst fünfzig Jahre später. Von Martinique kam Kaffee auf die Nachbarinseln. In Saint-Domingue wuchs allerdings schon vorher welcher.",
+				"quellen": [
+					"https://en.wikipedia.org/wiki/Gabriel_de_Clieu",
+					"https://modernfarmer.com/2013/08/old-time-farm-crime-the-coffee-spies-of-the-1600s/",
+					"https://en.wikipedia.org/wiki/Coffee_production_in_Martinique"
+				]
+			},
+			{
+				"text": "Der Kaffeerost ist ein Pilz, der den Bäumen die Blätter nimmt. 1976 tauchte er zum ersten Mal in Mittelamerika auf. Um 2012 riefen Costa Rica, Honduras und Guatemala seinetwegen den Notstand aus. Fachleute sehen in ihm einen kaum beachteten Grund, warum so viele Menschen aus der Region in die USA auswanderten.",
+				"quellen": [
+					"https://www.bspp.org.uk/wp-content/uploads/2022/11/PP5-Coffee-leaf-rust-rdcd.pdf"
+				]
+			},
+			{
+				"text": "Auf manchem Kaffee aus Mittelamerika steht „Strictly High Grown“, „streng hoch gewachsen“. Gemeint ist die Anbauhöhe. In der Höhe reifen die Kirschen langsamer, und die Bohnen werden dichter. Eine ähnliche Stufe heißt deshalb „Strictly Hard Bean“, „streng harte Bohne“.",
+				"quellen": [
+					"https://icocoffee.org/market-development-toolkit/page/index/8/quality/98",
+					"https://library.sweetmarias.com/coffee-producing-countries/central-america/honduras-coffee-overview/",
+					"https://media.rff.org/documents/RFF-DP-07-32.pdf"
+				]
+			}
+		]
+	},
+	"suedamerika": {
+		"spruch": {
+			"text": "Ein Zehn-Gramm-Vogel überwintert hier im Kaffee.",
+			"quellen": ["https://en.wikipedia.org/wiki/Cerulean_warbler"]
+		},
+		"geschmack": {
+			"text": "Kaffee aus Südamerika ist meist ausgewogen, mit mittlerer Säure und mittlerem Körper. Er schmeckt nach Schokolade, gerösteten Nüssen und Karamell.",
+			"quellen": ["https://capitolcitycoffee.com/comparisons/coffee/"]
+		},
+		"anbauregionen": {
+			"namen": [],
+			"quellen": []
+		},
+		"fundstuecke": [
+			{
+				"text": "Der Blauwaldsänger wiegt höchstens zehn Gramm und brütet in den Wäldern Nordamerikas. Den Winter verbringt er in den Anden, gern in Kaffeegärten mit hohen Schattenbäumen. In Venezuela zählten Forscher ihn und drei verwandte Arten dort drei- bis vierzehnmal so oft wie im Urwald.",
+				"quellen": [
+					"https://en.wikipedia.org/wiki/Cerulean_warbler",
+					"https://de.wikipedia.org/wiki/Pappelwalds%C3%A4nger",
+					"https://www.coffeehabitat.com/2009/06/research-andean-shade-coffee-quality-habitat-for-birds/"
+				]
+			},
+			{
+				"text": "Bis 1970 blieb Amerika vom Kaffeerost verschont, dann tauchte der Pilz in Brasilien auf. Man rodete einen 80 Kilometer breiten Streifen, doch nach 18 Monaten hatte der Wind die Sporen darüber getragen. Weil fast aller Kaffee Amerikas von einer einzigen Pflanze abstammte, hatte der Pilz danach leichtes Spiel.",
+				"quellen": ["https://www.apsnet.org/edcenter/pdlessons/Pages/CoffeeRust.aspx"]
+			},
+			{
+				"text": "Der Kaffee kam über Amsterdam nach Südamerika. 1706 gelangte eine einzelne Pflanze aus Java in den botanischen Garten der Stadt. 1719 reisten Pflanzen aus den Niederlanden in die Kolonie Surinam und drei Jahre später weiter nach Cayenne. Auf die eine Pflanze aus Java geht die Sorte Typica zurück.",
+				"quellen": ["https://varieties.worldcoffeeresearch.org/arabica-2/history-of-arabica"]
+			}
+		]
+	}
+}
