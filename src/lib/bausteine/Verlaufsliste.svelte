@@ -270,8 +270,7 @@
 		}
 	}
 
-	h2,
-	summary {
+	h2 {
 		margin: 0 0 0.375rem;
 		font: 700 clamp(1.375rem, 1.2rem + 0.8vw, 1.75rem) / 1.1 var(--kopf);
 	}
@@ -361,35 +360,6 @@
 		border-radius: 1rem;
 		background: var(--haupt);
 		color: var(--auf-haupt);
-	}
-
-	summary {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		width: fit-content;
-		min-height: 3rem;
-		list-style: none;
-		cursor: pointer;
-		touch-action: manipulation;
-
-		&::-webkit-details-marker {
-			display: none;
-		}
-
-		&::before {
-			content: '';
-			width: 0.5em;
-			height: 0.5em;
-			margin-inline: 0.125em 0.25em;
-			border: solid currentColor;
-			border-width: 0 0.16em 0.16em 0;
-			rotate: -45deg;
-		}
-	}
-
-	details[open] > summary::before {
-		rotate: 45deg;
 	}
 
 	.rechts {

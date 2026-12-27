@@ -6,7 +6,6 @@
 	import { loeschen, packungSpeichern, speichern } from '#lib/bohnenkatalog.remote.ts';
 	import { AUFBEREITUNGEN } from '#lib/einfaerbung.ts';
 	import { neuLadenWennGesperrt } from '#lib/gesperrt.ts';
-	import { landname } from '#lib/laender.ts';
 	import { PASTELLFARBEN } from '#lib/pastellfarben.ts';
 	import type { Bohne, Gefundene } from '#lib/server/bohnenkatalog/index.ts';
 	import Knopf from './Knopf.svelte';
@@ -26,6 +25,14 @@
 		| 'arabicaAnteil'
 		| 'geschmackswoerter'
 		| 'shoplink';
+	const MEHR_ANGABEN = [
+		'aufbereitung',
+		'region',
+		'varietaet',
+		'anbauhoehe',
+		'shoplink'
+	] as const satisfies Textfeld[];
+
 	type Frage = { art: 'doppelt'; bohnen: Gefundene[] } | { art: 'loeschen' };
 
 	const KEINE_ANTWORT = 'Keine Antwort. Versuch es noch einmal.';
@@ -41,16 +48,13 @@
 
 	let ueberschrift: HTMLHeadingElement;
 	let herkunft = $state.raw(untrack(() => vorhandene?.herkunft ?? []));
+	let zeigtMehr = $state(untrack(() => MEHR_ANGABEN.some((feld) => vorhandene?.[feld])));
 	let shotKamDazwischen = $state(false);
 	let stand = $state.raw<Stand>({ status: 'offen' });
 	let frage = $state.raw<Frage>();
 
 	const laeuft = $derived(stand.status === 'laeuft');
 	const hatShots = $derived(vorhandene?.hatShots || shotKamDazwischen);
-	const robusta = $derived.by(() => {
-		const arabica = String(angaben.arabicaAnteil.value() ?? vorhandene?.arabicaAnteil ?? '').trim();
-		return /^\d+$/.test(arabica) && Number(arabica) <= 100 ? 100 - Number(arabica) : null;
-	});
 
 	async function insRegal(ziel: string, replace = false) {
 		if (ueberschrift.isConnected && !navigating.to) await goto(ziel, { replace });
@@ -73,6 +77,9 @@
 		const istWiederholbar = !frage || vorhandene !== undefined;
 		return versuchen(async () => {
 			if (!(await einreichung.submit().updates())) {
+				zeigtMehr ||= [...MEHR_ANGABEN, 'pastellfarbe' as const].some(
+					(feld) => fehlerZu(feld)?.length
+				);
 				await tick();
 				einreichung.element
 					.querySelector<HTMLElement>('[aria-invalid="true"]:not([type="hidden"])')
@@ -169,9 +176,8 @@
 	<form novalidate {...formular.enhance(einreichen)}>
 		{#if vorhandene}<input {...bohneId.as('hidden', vorhandene.id)} />{/if}
 		{@render textfeld('Name', 'name', vorhandene?.name, { required: true })}
-		{@render textfeld('Rösterei', 'roesterei', vorhandene?.roesterei)}
 		<fieldset aria-describedby="{uid}-roestgrad-fehler">
-			<legend>Röstgrad {@render pflicht()}</legend>
+			<legend>Röstgrad</legend>
 			<div class="wahl">
 				{#each ROESTGRADE as roestgrad (roestgrad)}
 					<label>
@@ -185,6 +191,8 @@
 			</div>
 			{@render fehler(fehlerZu('roestgrad'), `${uid}-roestgrad`)}
 		</fieldset>
+		<h2>Wenn du magst</h2>
+		{@render textfeld('Rösterei', 'roesterei', vorhandene?.roesterei)}
 		{#if !vorhandene}
 			<div class="feld">
 				<label for="{uid}-roestdatum">Röstdatum</label>
@@ -196,8 +204,6 @@
 				{@render fehler(roestdatum.issues(), `${uid}-roestdatum`)}
 			</div>
 		{/if}
-
-		<h2>Wenn du magst</h2>
 		<div class="feld">
 			<Laenderwahl
 				bind:herkunft
@@ -210,57 +216,59 @@
 			<input {...angaben.herkunft[i]?.as('hidden', kennung)} />
 		{/each}
 		{@render textfeld(
-			'Geschmackswörter',
+			'Geschmackswörter, mit Komma getrennt',
 			'geschmackswoerter',
-			vorhandene?.geschmackswoerter.join(', '),
-			{},
-			'Bis zu fünf, mit Komma getrennt'
+			vorhandene?.geschmackswoerter.join(', ')
 		)}
 		{@render textfeld(
 			'Arabica in Prozent',
 			'arabicaAnteil',
 			vorhandene?.arabicaAnteil?.toString(),
-			{ inputmode: 'numeric' },
-			robusta === null ? 'Der Rest ist Robusta' : `Der Rest ist Robusta: ${robusta} %`
+			{ inputmode: 'numeric' }
 		)}
 		<label class="haken">
 			<input {...angaben.entkoffeiniert.as('checkbox', vorhandene?.entkoffeiniert ?? false)} />
 			Entkoffeiniert
 		</label>
-		{@render textfeld('Aufbereitung', 'aufbereitung', vorhandene?.aufbereitung, {
-			list: `${uid}-aufbereitungen`
-		})}
-		<datalist id="{uid}-aufbereitungen">
-			{#each AUFBEREITUNGEN as aufbereitung (aufbereitung)}
-				<option value={aufbereitung}></option>
-			{/each}
-		</datalist>
-		{@render textfeld('Region', 'region', vorhandene?.region)}
-		{@render textfeld('Varietät', 'varietaet', vorhandene?.varietaet)}
-		{@render textfeld('Anbauhöhe', 'anbauhoehe', vorhandene?.anbauhoehe)}
-		{@render textfeld('Shoplink', 'shoplink', vorhandene?.shoplink, {
-			inputmode: 'url',
-			autocapitalize: 'none',
-			spellcheck: false
-		})}
-		<fieldset aria-describedby="{uid}-pastellfarbe-fehler">
-			<legend>Farbe der Karte</legend>
-			<div class="wahl">
-				{#each PASTELLFARBEN as { pastellfarbe, name } (pastellfarbe)}
-					<label class="farbe" style:background="var(--pastell-{pastellfarbe})">
-						<input
-							{...angaben.pastellfarbe.as(
-								'radio',
-								pastellfarbe,
-								vorhandene?.pastellfarbe === pastellfarbe
-							)}
-						/>
-						{name}
-					</label>
-				{/each}
+		<details bind:open={zeigtMehr}>
+			<summary>Mehr Angaben</summary>
+			<div class="mehr">
+				{@render textfeld('Aufbereitung', 'aufbereitung', vorhandene?.aufbereitung, {
+					list: `${uid}-aufbereitungen`
+				})}
+				<datalist id="{uid}-aufbereitungen">
+					{#each AUFBEREITUNGEN as aufbereitung (aufbereitung)}
+						<option value={aufbereitung}></option>
+					{/each}
+				</datalist>
+				{@render textfeld('Region', 'region', vorhandene?.region)}
+				{@render textfeld('Varietät', 'varietaet', vorhandene?.varietaet)}
+				{@render textfeld('Anbauhöhe', 'anbauhoehe', vorhandene?.anbauhoehe)}
+				{@render textfeld('Shoplink', 'shoplink', vorhandene?.shoplink, {
+					inputmode: 'url',
+					autocapitalize: 'none',
+					spellcheck: false
+				})}
+				<fieldset aria-describedby="{uid}-pastellfarbe-fehler">
+					<legend>Farbe der Karte</legend>
+					<div class="wahl">
+						{#each PASTELLFARBEN as { pastellfarbe, name } (pastellfarbe)}
+							<label class="farbe" style:background="var(--pastell-{pastellfarbe})">
+								<input
+									{...angaben.pastellfarbe.as(
+										'radio',
+										pastellfarbe,
+										vorhandene?.pastellfarbe === pastellfarbe
+									)}
+								/>
+								{name}
+							</label>
+						{/each}
+					</div>
+					{@render fehler(fehlerZu('pastellfarbe'), `${uid}-pastellfarbe`)}
+				</fieldset>
 			</div>
-			{@render fehler(fehlerZu('pastellfarbe'), `${uid}-pastellfarbe`)}
-		</fieldset>
+		</details>
 
 		<div class="abschluss">
 			{#if !frage}{@render rueckmeldung()}{/if}
@@ -282,15 +290,13 @@
 								{#if bohne.roesterei}<p>{bohne.roesterei}</p>{/if}
 								<Roestgrad roestgrad={bohne.roestgrad} />
 								<p>{ZUSTAND[bohne.zustand]}</p>
-								{#if bohne.herkunft.length > 0}
-									<p>{bohne.herkunft.map(landname).join(', ')}</p>
-								{/if}
-								{#if bohne.geschmackswoerter.length > 0}
-									<p>{bohne.geschmackswoerter.join(', ')}</p>
-								{/if}
 							</div>
 							{#if !vorhandene && stand.status !== 'unklar'}
-								<Knopf gesperrt={laeuft} onclick={() => packungDazulegen(bohne.id)}>
+								<Knopf
+									sanft={frage.bohnen.length > 1}
+									gesperrt={laeuft}
+									onclick={() => packungDazulegen(bohne.id)}
+								>
 									Neue Packung
 								</Knopf>
 							{/if}
@@ -305,13 +311,11 @@
 
 	{#if vorhandene}
 		{const { id, name } = $derived(vorhandene)}
-		<div class="loeschen">
-			{#if hatShots}
-				<p>{HAT_SHOTS}</p>
-			{:else}
+		{#if !hatShots}
+			<div class="loeschen">
 				<Knopf leise onclick={() => fragen({ art: 'loeschen' })}>Bohne löschen</Knopf>
-			{/if}
-		</div>
+			</div>
+		{/if}
 
 		{#if frage?.art === 'loeschen'}
 			<Rueckfrage
@@ -344,26 +348,19 @@
 	</Knopf>
 {/snippet}
 
-{#snippet pflicht()}<span class="pflicht">Pflicht</span>{/snippet}
-
 {#snippet textfeld(
 	titel: string,
 	feld: Textfeld,
 	wert: string | null | undefined,
-	weiteres: HTMLInputAttributes = {},
-	hinweis?: string
+	weiteres: HTMLInputAttributes = {}
 )}
-	{const id = $derived(`${uid}-${titel.toLowerCase().replaceAll(' ', '-')}`)}
+	{const id = $derived(`${uid}-${feld}`)}
 	<div class="feld">
-		<label for={id}>
-			{titel}
-			{#if weiteres.required}{@render pflicht()}{/if}
-		</label>
-		{#if hinweis}<p id="{id}-hinweis" class="hinweis">{hinweis}</p>{/if}
+		<label for={id}>{titel}</label>
 		<input
 			{id}
 			autocomplete="off"
-			aria-describedby="{id}-hinweis {id}-fehler"
+			aria-describedby="{id}-fehler"
 			{...weiteres}
 			{...angaben[feld].as('text', wert ?? '')}
 		/>
@@ -416,10 +413,15 @@
 		font: 700 clamp(1.625rem, 1.2rem + 1.7vw, 2.375rem) / 1 var(--kopf);
 	}
 
-	form {
+	form,
+	.mehr {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		gap: 1.25rem;
+	}
+
+	.mehr {
+		margin-top: 0.75rem;
 	}
 
 	.feld {
@@ -441,19 +443,6 @@
 		padding: 0;
 	}
 
-	.pflicht {
-		margin-left: 0.25rem;
-		padding: 0.125rem 0.625rem;
-		border: 0.125rem solid currentColor;
-		border-radius: 1rem;
-		font-size: 0.75em;
-	}
-
-	.hinweis {
-		font-size: 0.875em;
-		font-weight: 500;
-	}
-
 	.feld input {
 		width: 100%;
 		min-width: 0;
@@ -464,6 +453,7 @@
 		background: var(--tafel);
 		color: var(--auf-tafel);
 		font: inherit;
+		scroll-margin-block: 5rem;
 	}
 
 	.feld input[aria-invalid='true'] {
