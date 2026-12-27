@@ -20,6 +20,7 @@
 	import { verlaufHolen } from './Verlaufsliste.svelte';
 	import Werteformular, { type Formularwerte } from './Werteformular.svelte';
 	import VonClaude from './VonClaude.svelte';
+	import Winkel from './Winkel.svelte';
 	import Zurueck from './Zurueck.svelte';
 
 	type Props = {
@@ -143,7 +144,9 @@
 			<p>{tagesname(shot.zeitpunkt, shot.jetzt)}, {uhrzeit(shot.zeitpunkt)} mit {shot.bohne}</p>
 			{#if shot.weggefalleneVersion}
 				{const { rezeptversionId, nummer } = $derived(shot.weggefalleneVersion)}
-				<p><a href="/rezepte/{rezeptversionId}">Rezept von damals, Version {nummer}</a></p>
+				<p>
+					<a href="/rezepte/{rezeptversionId}">Rezept von damals, Version {nummer}<Winkel /></a>
+				</p>
 			{/if}
 			{#if shot.vonClaude}<p><VonClaude /></p>{/if}
 			{#if shot.keinShot}<p class="marke">Herausgenommen</p>{/if}
@@ -169,13 +172,14 @@
 			{#if shot.keinShot}
 				<Knopf
 					klein
+					leise
 					gesperrt={laeuft}
 					onclick={() => void schicken({ keinShot: false }, 'Wieder da.')}
 				>
 					Zurückholen
 				</Knopf>
 			{:else}
-				<Knopf klein gesperrt={laeuft} onclick={werteAendern}>Werte ändern</Knopf>
+				<Knopf klein leise gesperrt={laeuft} onclick={werteAendern}>Werte ändern</Knopf>
 				<Knopf
 					klein
 					leise
@@ -228,7 +232,7 @@
 		</p>
 	{/if}
 	{#if shot.kurve}
-		<div><Knopf klein leise href="/verlauf/{shot.id}/kurve">Kurve herunterladen</Knopf></div>
+		<a class="laden" href="/verlauf/{shot.id}/kurve">Kurve herunterladen</a>
 	{/if}
 </article>
 
@@ -301,18 +305,28 @@
 		font-size: clamp(1rem, 0.9rem + 0.3vw, 1.1875rem);
 	}
 
-	header a {
-		display: inline-block;
-		margin-block: -0.5rem;
-		padding-block: 0.5rem;
+	a {
 		color: inherit;
 	}
 
+	header a,
+	.laden {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+	}
+
+	header a {
+		margin-block: -0.625rem;
+		text-decoration: none;
+	}
+
+	.laden {
+		justify-self: start;
+	}
+
 	.marke {
-		width: fit-content;
-		padding: 0.125rem 0.75rem;
-		border: 0.125rem solid currentColor;
-		border-radius: 1rem;
+		font-weight: 800;
 	}
 
 	dl {

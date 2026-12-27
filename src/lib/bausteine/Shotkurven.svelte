@@ -121,10 +121,12 @@
 	}
 </script>
 
-<ul>
-	<li>Dieser Shot</li>
-	{#if vergleich}<li class="alt">Vergleich, {vergleich.wann}</li>{/if}
-</ul>
+{#if vergleich}
+	<ul>
+		<li>Dieser Shot</li>
+		<li class="alt">Vergleich, {vergleich.wann}</li>
+	</ul>
+{/if}
 
 <div class="kurven" style:height="{ZEITLEISTE + 28}px" bind:clientWidth={breite}>
 	<svg aria-hidden="true">
@@ -175,7 +177,7 @@
 	</svg>
 	<p class="titel" style:top="{gewicht.oben - 28}px">Gewicht</p>
 	<p class="titel" style:top="{durchfluss.oben - 28}px">Durchfluss</p>
-	<p class="titel" style:top="{druck.oben - 28}px">Druck <span>geplant, nicht gemessen</span></p>
+	<p class="titel" style:top="{druck.oben - 28}px">Druck <span>geplant</span></p>
 	{#each marken as { feld, wert, einheit } (einheit)}
 		<p class="marke" style:top="{y(feld, wert)}px">{zahl.format(wert)} {einheit}</p>
 	{/each}
