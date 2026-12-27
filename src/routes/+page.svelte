@@ -2,7 +2,7 @@
 	import { tick, untrack } from 'svelte';
 	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 	import type { RemoteQuery } from '$app/server';
-	import { page } from '$app/state';
+	import { navigating, page } from '$app/state';
 	import Auswahl from '#lib/bausteine/Auswahl.svelte';
 	import Bohnensymbol from '#lib/bausteine/Bohnensymbol.svelte';
 	import Bohnenwechsel from '#lib/bausteine/Bohnenwechsel.svelte';
@@ -74,6 +74,7 @@
 	let szene: HTMLElement;
 	let abgang: HTMLElement;
 	let vorher: ReturnType<typeof plaetzeMerken> | undefined;
+	let istVorherVerbraucht = false;
 	let fokussiert: Element | null = null;
 	let suchend = $state<string>();
 	let abgelaufener = $state.raw<typeof theke.stand>();
@@ -189,6 +190,7 @@
 		getraenkweg.verlassen();
 	});
 	afterNavigate(({ from, to }) => {
+		if (istVorherVerbraucht) vorher = undefined;
 		if (!from) return;
 		if (from.route.id !== to?.route.id) {
 			void bohnen.auffrischen();
@@ -272,6 +274,7 @@
 
 	function figurenMerken() {
 		vorher = plaetzeMerken(szene);
+		istVorherVerbraucht = false;
 	}
 
 	function bildschirmWechseln() {
@@ -279,7 +282,8 @@
 		if (!vorher) return;
 		scrollTo(0, 0);
 		figurenBewegen(szene, abgang, vorher);
-		vorher = undefined;
+		istVorherVerbraucht = true;
+		if (!untrack(() => navigating.to)) vorher = undefined;
 	}
 
 	function mitGleiten(wechseln: () => void) {

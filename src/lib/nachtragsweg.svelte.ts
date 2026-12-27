@@ -102,8 +102,8 @@ async function speichern(werte: Handwerte): Promise<void> {
 	if (antwort.ergebnis !== 'gespeichert') {
 		return misserfolgZeigen({ status: 'abgelehnt', eingabe, ablehnung: antwort });
 	}
-	if (anlass !== 'frage' && page.url.href === adresse) await zumStart();
 	gespeichert = meldung(werte);
+	if (anlass !== 'frage' && page.url.href === adresse) await zumStart();
 	beantworten({ status: 'beantwortet', eingabe });
 }
 
