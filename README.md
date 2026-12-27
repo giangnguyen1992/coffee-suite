@@ -71,7 +71,7 @@ pnpm abgleich --echt    # gegen die echte Fellow, nur von Giang
 
 Gegen die echte läuft er vor der ersten Version und danach nur, wenn etwas nicht geht oder die Maschine ein Update bekam. Er legt ein Testprofil an, ändert es, schaltet kurz um, stellt das vorher aktive Profil wieder her und löscht das Testprofil, auch nach einem Fehler oder Strg+C. Währenddessen tippt niemand ein Getränk an.
 
-Vor dem ersten Mal prüfst du, ob in `~/Desktop/fellow-test/.env` die Namen `FELLOW_EMAIL` und `FELLOW_PASSWORT` stehen. Heißen sie dort anders, trag sie unter diesen Namen nach.
+Die Zugangsdaten kommen aus einer `.env` außerhalb des Repos, ihr Ordner steht in `src/abgleich/starten.ts`. Vor dem ersten Mal prüfst du, ob dort die Namen `FELLOW_EMAIL` und `FELLOW_PASSWORT` stehen. Heißen sie dort anders, trag sie unter diesen Namen nach.
 
 ## Messen
 

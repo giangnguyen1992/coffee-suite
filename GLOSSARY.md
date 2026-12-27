@@ -58,7 +58,7 @@ _Avoid_: Ursprung, Anbaugebiet
 
 **Großregion**:
 Mittelamerika, Südamerika, Afrika oder Asien und Pazifik als **Herkunft**, wenn auf der Tüte kein genaues Land steht. Sie ist kein **Kaffeeland** und weicht, sobald ein Land aus ihr bekannt ist.
-_Avoid_: Region ohne Zusatz, Erdteil, Kontinent
+_Avoid_: Region ohne Zusatz, Kontinent
 
 **Anbauregion**:
 Ein Gebiet innerhalb eines Landes, in dem Kaffee wächst, etwa Sidamo in Äthiopien. Eine **Bohne** kann aus mehreren kommen.
@@ -67,6 +67,18 @@ _Avoid_: Region ohne Zusatz, Anbaugebiet
 **Kaffeeland**:
 Ein Land mit einem Platz im Sammelalbum: eines der 26 festen oder eines, aus dem schon eine **Bohne** im Katalog steht. Es zählt als gesammelt, sobald eine **Bohne** diese **Herkunft** hat.
 _Avoid_: Anbauland, Sticker
+
+**Erdteil**:
+Eine der vier Gruppen, nach denen Album und Weltkarte die Kaffeeländer ordnen: Amerika, Afrika, Asien und Pazifik oder „Weitere Länder“ für jedes **Kaffeeland** außerhalb der 26 festen. Anders als eine **Großregion** ist er nie eine **Herkunft**; die Weltkarte hat nur für die drei benannten einen Knopf.
+_Avoid_: Kontinent, Großregion
+
+**Ort**:
+Eine Stelle auf der Weltkarte, an der eine Tüte mit **Bohnen** stehen kann: ein **Kaffeeland**, eine **Großregion** als Floß oder das **Treibgut**.
+_Avoid_: Platz, Ziel
+
+**Treibgut**:
+Die **Bohnen** ohne **Herkunft**. Auf der Weltkarte schwimmen sie zusammen an einem **Ort** im Meer.
+_Avoid_: Unbekannte, Sonstige
 
 **Landeskunde**:
 Was die App über ein Land oder eine **Großregion** erzählt: ein Spruch, der ungefähre Anteil von Arabica und Robusta am Anbau, der typische Geschmack als Text und als Netz mit sechs Ecken, die **Anbauregionen** und die **Fundstücke**. Sie beschreibt das Land, nicht die **Bohnen** im Katalog.
@@ -96,6 +108,18 @@ _Avoid_: eingestellt, kalibriert
 Die Zeit eines **Shots** vom ersten Tropfen bis zum Ende. Die Sekunden am Display der Maschine sind länger, weil sie ab dem Knopfdruck zählen.
 _Avoid_: Shot-Zeit, Bezugszeit
 
+**Nullpunkt**:
+Das Gewicht, bei dem die Waage vor dem **Shot** eine Sekunde lang ruhig stand, meist die leere Tasse. Was im Shot dazukommt, zählt ab dort als Ertrag.
+_Avoid_: Leergewicht, Tara als Zahl
+
+**Tarieren**:
+Jemand tippt in der App auf „Tara“, und die Waage stellt ihre Anzeige auf 0. Danach gilt ein neuer **Nullpunkt**; während ein **Shot** läuft, geht es nicht.
+_Avoid_: kalibrieren, zurücksetzen
+
+**Lage**:
+Was die Waage gerade meldet: bereit am **Nullpunkt**, unruhig, tropft oder läuft. Sie gilt nur für den letzten Messwert, gespeichert wird sie nie.
+_Avoid_: Status, Phase
+
 **Übliche Laufzeit**:
 Die **Laufzeit**, die bei einem **Rezept** für einen bestimmten **Mahlgrad**, eine Dosis und einen Druckverlauf als passend gilt. Ein Versuch mit anderen Werten verändert sie nicht.
 _Avoid_: Soll-Zeit, normale Zeit
@@ -119,6 +143,10 @@ _Avoid_: Referenz, letzter Shot, bester Shot
 **Tipp**:
 Die nächste Änderung an einem **Rezept**, vorgeschlagen von der App nach festen Regeln oder von Claude. Ein Vorschlag im **Entdecker-Modus** oder zum **Mitrücken** ist kein Tipp.
 _Avoid_: Empfehlung, Vorschlag ohne Zusatz
+
+**Startvorschlag**:
+Claudes Werte für das erste **Rezept** einer **Bohne**, je einer für Milchgetränk und Espresso. Er gilt, sobald jemand das Getränk zum ersten Mal mit dieser Bohne antippt und es kein Rezept einer anderen **Person** übernimmt; danach ändert er nichts mehr.
+_Avoid_: Tipp, Startwerte
 
 **Entdecker-Modus**:
 Eine **Person** trinkt auf eigenen Wunsch eine **Rezeptversion**, die bewusst stark von der **besten Rezeptversion** abweicht.
