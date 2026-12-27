@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Figur from '#lib/bausteine/Figur.svelte';
 	import Knopf from '#lib/bausteine/Knopf.svelte';
+	import Winkel from '#lib/bausteine/Winkel.svelte';
 	import { FIGUREN, STIMMUNGEN, type Stimmung } from '#lib/figuren.ts';
 	import { BEISPIELSTAENDE } from './beispielstaende';
 	import Fellowpult from './Fellowpult.svelte';
@@ -47,9 +48,8 @@
 		<ul class="staende">
 			{#each BEISPIELSTAENDE as beispiel (beispiel.stand)}
 				<li>
-					<Knopf onclick={() => standLaden(beispiel)}>{beispiel.name}</Knopf>
-					<p>Heute: {beispiel.heute}</p>
-					<p>Kommt noch: {beispiel.spaeter}</p>
+					<Knopf sanft klein onclick={() => standLaden(beispiel)}>{beispiel.name}</Knopf>
+					<p>{beispiel.enthaelt}</p>
 				</li>
 			{/each}
 		</ul>
@@ -63,7 +63,7 @@
 					Bei „{auftrag.name}“ ging etwas schief. Lade ihn noch einmal.
 				{/if}
 			</p>
-			<a href="/">Zum Start</a>
+			<a href="/">Zum Start<Winkel /></a>
 		</div>
 	</section>
 
@@ -132,7 +132,12 @@
 		min-height: 3rem;
 
 		& a {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.25rem;
+			min-height: 2.75rem;
 			color: inherit;
+			text-decoration: none;
 		}
 	}
 

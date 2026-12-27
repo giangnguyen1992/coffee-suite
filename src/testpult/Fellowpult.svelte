@@ -93,8 +93,6 @@
 	<h2 id="fellow" tabindex="-1">Fellow</h2>
 
 	{#if stand?.status === 'da'}
-		<p>Die simulierte Fellow macht hier, was die echte nur selten macht.</p>
-
 		<div class="reihe">
 			{#each SCHALTER as { schalter, name } (schalter)}
 				<button
@@ -109,7 +107,9 @@
 			{/each}
 		</div>
 		<div class="reihe">
-			<Knopf onclick={() => steuern({ ereignis: 'token-ablaufen' })}>Token ablaufen lassen</Knopf>
+			<Knopf sanft klein onclick={() => steuern({ ereignis: 'token-ablaufen' })}>
+				Token ablaufen lassen
+			</Knopf>
 		</div>
 
 		<div class="auswahl">
@@ -124,13 +124,23 @@
 			</select>
 		</div>
 		<div class="reihe">
-			<Knopf gesperrt={!gewaehltes} onclick={() => ausloesen('am-display-waehlen')}>
+			<Knopf sanft klein gesperrt={!gewaehltes} onclick={() => ausloesen('am-display-waehlen')}>
 				Am Display wählen
 			</Knopf>
-			<Knopf gesperrt={!gewaehltes?.aenderbar} onclick={() => ausloesen('fellow-app-aendern')}>
+			<Knopf
+				sanft
+				klein
+				gesperrt={!gewaehltes?.aenderbar}
+				onclick={() => ausloesen('fellow-app-aendern')}
+			>
 				In der Fellow-App ändern
 			</Knopf>
-			<Knopf gesperrt={!gewaehltes?.aenderbar} onclick={() => ausloesen('fellow-app-loeschen')}>
+			<Knopf
+				sanft
+				klein
+				gesperrt={!gewaehltes?.aenderbar}
+				onclick={() => ausloesen('fellow-app-loeschen')}
+			>
 				In der Fellow-App löschen
 			</Knopf>
 		</div>
@@ -177,7 +187,7 @@
 			</p>
 		</div>
 		<div class="reihe">
-			<Knopf gesperrt={frage?.status === 'fragt'} onclick={fragen}>App fragen</Knopf>
+			<Knopf sanft klein gesperrt={frage?.status === 'fragt'} onclick={fragen}>App fragen</Knopf>
 		</div>
 	{:else if stand?.status === 'host-fehlt'}
 		<p>FELLOW_HOST fehlt. Trag sie in die .env ein und starte pnpm dev neu.</p>
@@ -185,7 +195,7 @@
 		<p role="status">Sucht die simulierte Fellow …</p>
 	{:else}
 		<p role="status">Es läuft keine simulierte Fellow. Starte sie mit pnpm fellow.</p>
-		<div class="reihe"><Knopf onclick={nochmal}>Nochmal</Knopf></div>
+		<div class="reihe"><Knopf sanft klein onclick={nochmal}>Nochmal</Knopf></div>
 	{/if}
 </section>
 

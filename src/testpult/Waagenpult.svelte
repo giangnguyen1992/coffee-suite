@@ -64,7 +64,6 @@
 
 <section aria-labelledby="waage">
 	<h2 id="waage">Waage</h2>
-	<p>Eine simulierte Waage spielt eine Kurve ab, als käme sie von der echten.</p>
 
 	<div class="vorgabe">
 		<label for="kurve">Kurve</label>
@@ -92,13 +91,20 @@
 	/>
 
 	<div class="knoepfe">
-		<Knopf onclick={() => abspielgeraet.abspielen(vorgabe)}>Abspielen</Knopf>
-		<Knopf gesperrt={!laufend} onclick={abspielgeraet.anhalten}>Anhalten</Knopf>
-		<Knopf gesperrt={!istVerbindbar} onclick={waage.verbinden}>Waage verbinden</Knopf>
-		<Knopf gesperrt={!laufend} onclick={() => void laufend?.simulierteWaage.abreissen(ABRISS_MS)}>
+		<Knopf sanft klein onclick={() => abspielgeraet.abspielen(vorgabe)}>Abspielen</Knopf>
+		<Knopf sanft klein gesperrt={!laufend} onclick={abspielgeraet.anhalten}>Anhalten</Knopf>
+		<Knopf sanft klein gesperrt={!istVerbindbar} onclick={waage.verbinden}>Waage verbinden</Knopf>
+		<Knopf
+			sanft
+			klein
+			gesperrt={!laufend}
+			onclick={() => void laufend?.simulierteWaage.abreissen(ABRISS_MS)}
+		>
 			Verbindung 5 s weg
 		</Knopf>
-		<Knopf gesperrt={!laufend} onclick={waageUmschalten}>{istAn ? 'Waage aus' : 'Waage an'}</Knopf>
+		<Knopf sanft klein gesperrt={!laufend} onclick={waageUmschalten}>
+			{istAn ? 'Waage aus' : 'Waage an'}
+		</Knopf>
 	</div>
 
 	<p class="auftrag" role="status">
