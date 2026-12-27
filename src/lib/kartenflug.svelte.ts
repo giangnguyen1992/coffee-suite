@@ -1,4 +1,4 @@
-import { tick } from 'svelte';
+import { tick, untrack } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import { on } from 'svelte/events';
 import { istRuhig } from './albummomente.svelte.ts';
@@ -324,16 +324,20 @@ export function kartenflugErzeugen(
 			schiebe = element;
 		},
 		vermessen(feld: HTMLElement) {
-			const beobachter = new ResizeObserver(() => {
-				gleitet = false;
-				abflugBeenden();
-				mass = {
+			const messen = () => {
+				const neues = {
 					breite: feld.clientWidth,
 					hoehe: feld.clientHeight,
 					kopf: feld.offsetTop,
 					rem: parseFloat(getComputedStyle(document.documentElement).fontSize)
 				};
-			});
+				if (JSON.stringify(neues) === JSON.stringify(mass)) return;
+				gleitet = false;
+				abflugBeenden();
+				mass = neues;
+			};
+			untrack(messen);
+			const beobachter = new ResizeObserver(messen);
 			beobachter.observe(feld);
 			return () => beobachter.disconnect();
 		},
@@ -341,6 +345,7 @@ export function kartenflugErzeugen(
 			tuetenbeobachter ??= new ResizeObserver((eintraege) => {
 				for (const { target } of eintraege) groesseMerken(target);
 			});
+			untrack(() => groesseMerken(tuete));
 			tuetenbeobachter.observe(tuete, { box: 'border-box' });
 			return () => tuetenbeobachter?.unobserve(tuete);
 		}
@@ -350,6 +355,8 @@ export function kartenflugErzeugen(
 		const land = landVon(tuete);
 		if (!land || !(tuete instanceof HTMLElement)) return;
 		const { offsetWidth: breite, offsetHeight: hoehe } = tuete;
+		const bisher = groessen.get(land);
+		if (bisher?.breite === breite && bisher.hoehe === hoehe) return;
 		groessen.set(land, { breite, hoehe, teile: teileVon(tuete) });
 	}
 }

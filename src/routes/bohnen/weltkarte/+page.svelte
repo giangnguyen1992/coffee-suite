@@ -33,7 +33,7 @@
 	let kopf: Katalogkopf;
 	let tafel = $state<Landtafel>();
 	let istAngekommen = $state(false);
-	let sindTuetenDa = $state(!navigating.to);
+	let sindTuetenDa = $state(!navigating.to || uebergang.laeuft);
 	let probe = $state.raw<Ort>();
 	let adresseSteht = true;
 	let wartenBeenden: (() => void) | undefined;
@@ -193,6 +193,7 @@
 	}
 
 	function inRuheVorwaermen() {
+		if (uebergang.laeuft) return;
 		const vorwaermen = () => untrack(() => void tafelProben());
 		if (!('requestIdleCallback' in window)) {
 			const wecker = setTimeout(vorwaermen);
