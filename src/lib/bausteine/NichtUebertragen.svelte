@@ -130,7 +130,7 @@
 			<p>Am Display liegt in „{liegt.profil}“ noch Version {liegt.nummer}.</p>
 		{:else}
 			<p>{warumNicht(liegt)}</p>
-			<p>Du kannst am Display ein anderes Profil nehmen, dann zeichne ich nichts auf.</p>
+			<p>Du kannst am Display ein anderes Profil nehmen.</p>
 		{/if}
 	</div>
 	{#snippet band()}
