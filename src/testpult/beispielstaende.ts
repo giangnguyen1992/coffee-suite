@@ -31,7 +31,9 @@ export const BEISPIELSTAENDE = [
 		heute:
 			'Giang ist die Bohne, Helena der Milchtropfen. Von Kiruna ist eine eingemahlene Packung ' +
 			'offen. Zu Giangs Flat White wartet ein Tipp von Claude: 92 °C und die Mühle auf 15. ' +
-			'Für die ganze Bohne schlägt Claude einen halben Strich feiner vor.',
+			'Für die ganze Bohne schlägt Claude einen halben Strich feiner vor. Helenas Cappuccino hat ' +
+			'Claude auf Ansage eingetragen: Mühle auf 17, ein Shot, besser. Polarlicht ist getrunken, ' +
+			'Bohne, erster Mahlgrad, Shot und Giangs Zeugnis kommen von Claude.',
 		spaeter: 'Ein Startvorschlag, der wartet.'
 	},
 	{

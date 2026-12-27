@@ -1,33 +1,114 @@
-import { mitrueckenVorschlagen, tippAblegen } from '#lib/server/rezeptbuch/index.ts';
+import { speichern } from '#lib/server/bohnenkatalog/index.ts';
+import { zeugnisSpeichern } from '#lib/server/geschmack/index.ts';
+import {
+	bestellen,
+	mahlgradAufAnsage,
+	mitrueckenVorschlagen,
+	packungLeer,
+	packungOeffnen,
+	shotAufAnsage,
+	tippAblegen
+} from '#lib/server/rezeptbuch/index.ts';
 import { kirunaTrinken } from './kirunaTrinken';
 
 const STUNDE = 60 * 60 * 1000;
+const TAG = 24;
 const ETWAS_ZU_SCHNELL = { laufzeit: 9 };
 
 export function claudeWarDaAnlegen(jetzt: Date): void {
-	const { flatWhite, bestellt, trinken } = kirunaTrinken(jetzt);
+	const vor = (stunden: number) => new Date(jetzt.getTime() - stunden * STUNDE);
+	polarlichtTrinken(vor);
+	const { flatWhite, cappuccino, bestellt, trinken } = kirunaTrinken(jetzt);
 	const { kuerzel, bohneId, getraenk } = flatWhite;
-	for (const stunden of [20, 3]) {
-		trinken(bestellt(kuerzel, getraenk, stunden), stunden, ETWAS_ZU_SCHNELL);
-	}
+	trinken(bestellt(kuerzel, getraenk, 20), 20, ETWAS_ZU_SCHNELL);
+	helenasCappuccinoEintragen(cappuccino, vor);
+	trinken(bestellt(kuerzel, getraenk, 3), 3, ETWAS_ZU_SCHNELL);
 
-	const vorEinerStunde = new Date(jetzt.getTime() - STUNDE);
-	const getippter = tippAblegen({
-		kuerzel,
-		bohneId,
-		getraenk,
-		temperatur: 92,
-		mahlgrad: 15,
-		begruendung:
-			'Der letzte war dir etwas herb. Zwei Grad kühler nimmt das raus, und etwas feiner bleibt er kräftig genug für die Milch.',
-		jetzt: vorEinerStunde
+	const vorEinerStunde = vor(1);
+	gespeichert(
+		tippAblegen({
+			kuerzel,
+			bohneId,
+			getraenk,
+			temperatur: 92,
+			mahlgrad: 15,
+			begruendung:
+				'Der letzte war dir etwas herb. Zwei Grad kühler nimmt das raus, und etwas feiner bleibt er kräftig genug für die Milch.',
+			jetzt: vorEinerStunde
+		})
+	);
+	gespeichert(
+		mitrueckenVorschlagen({
+			bohneId,
+			striche: -0.5,
+			begruendung: 'Die letzten zwei liefen schneller als sonst, die Bohne wird langsam älter.',
+			jetzt: vorEinerStunde
+		})
+	);
+}
+
+function polarlichtTrinken(vor: (stunden: number) => Date): void {
+	const { bohneId, packungId } = gespeichert(
+		speichern({
+			angaben: {
+				name: 'Polarlicht',
+				roesterei: 'Fjordlabor',
+				roestgrad: 'mittel',
+				herkunft: ['CO'],
+				geschmackswoerter: ['Kakao', 'Haselnuss'],
+				pastellfarbe: 'himmel'
+			},
+			quelle: 'claude',
+			jetzt: vor(21 * TAG)
+		})
+	);
+	if (packungId === undefined) throw new Error('Polarlicht kam ohne Packung');
+	packungOeffnen({ packungId, jetzt: vor(20 * TAG) });
+	const wahl = { kuerzel: 'G', bohneId, getraenk: 'flat-white' } as const;
+	bestellen({ ...wahl, jetzt: vor(20 * TAG - 1) });
+	gespeichert(mahlgradAufAnsage({ ...wahl, mahlgrad: 18, jetzt: vor(20 * TAG - 1.1) }));
+	const gemessen = { ertrag: 32.4, sekundenDisplay: 27 };
+	gespeichert(shotAufAnsage({ nachtrag: wahl, ...gemessen, jetzt: vor(20 * TAG - 1.2) }));
+	packungLeer({ packungId, jetzt: vor(9 * TAG) });
+	zeugnisSpeichern({
+		kuerzel: 'G',
+		packungId,
+		stelle: { fruchtig: 0.2, kraeftig: 0.65 },
+		kaufurteil: 'gern-mal',
+		quelle: 'claude',
+		jetzt: vor(9 * TAG - 1)
 	});
-	if (getippter.ergebnis !== 'gespeichert') throw new Error(`Es kam ${getippter.ergebnis}`);
-	const mitgerueckt = mitrueckenVorschlagen({
-		bohneId,
-		striche: -0.5,
-		begruendung: 'Die letzten zwei liefen schneller als sonst, die Bohne wird langsam älter.',
-		jetzt: vorEinerStunde
-	});
-	if (mitgerueckt.ergebnis !== 'gespeichert') throw new Error(`Es kam ${mitgerueckt.ergebnis}`);
+}
+
+function helenasCappuccinoEintragen(
+	{ bohneId }: { bohneId: number },
+	vor: (stunden: number) => Date
+): void {
+	const wahl = { kuerzel: 'H', bohneId, getraenk: 'cappuccino' } as const;
+	const { rezeptversionId } = gespeichert(
+		mahlgradAufAnsage({ ...wahl, mahlgrad: 17, jetzt: vor(10) })
+	);
+	gespeichert(
+		shotAufAnsage({
+			nachtrag: { ...wahl, rezeptversionId },
+			ertrag: 36,
+			sekundenDisplay: 26,
+			urteil: 'besser',
+			staerke: 0,
+			jetzt: vor(9.5)
+		})
+	);
+}
+
+function gespeichert<Ergebnis extends { ergebnis: string }>(
+	ergebnis: Ergebnis
+): Extract<Ergebnis, { ergebnis: 'gespeichert' }> {
+	if (!istGespeichert(ergebnis)) throw new Error(`Es kam ${ergebnis.ergebnis}`);
+	return ergebnis;
+}
+
+function istGespeichert<Ergebnis extends { ergebnis: string }>(
+	ergebnis: Ergebnis
+): ergebnis is Extract<Ergebnis, { ergebnis: 'gespeichert' }> {
+	return ergebnis.ergebnis === 'gespeichert';
 }
