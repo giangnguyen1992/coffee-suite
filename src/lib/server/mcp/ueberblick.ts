@@ -26,9 +26,10 @@ export function ueberblickAnbieten(server: McpServer): void {
 		{
 			description:
 				'Liest, was bei einer Person gerade ansteht: offene Bohnen mit ihren besten ' +
-				'Rezeptversionen, die nächste Rezeptversion samt Grund, Tipp, offener Vorschlag zum ' +
-				'Mitrücken, offene Bestellungen, offene Duelle und der letzte Shot aus den letzten 90 ' +
-				'Tagen. Eine offene Bestellung ist ein angetipptes Getränk, zu dem noch kein Shot ' +
+				'Rezeptversionen, die nächste Rezeptversion samt Grund, Tipp, wartender Vorschlag im ' +
+				'Entdecker-Modus als entdecker, offener Vorschlag zum Mitrücken, offene Bestellungen, ' +
+				'offene Duelle und der letzte Shot aus den letzten 90 Tagen. wartet an entdecker nennt, ' +
+				'was vor „Probieren“ noch fehlt, null heißt nichts. Eine offene Bestellung ist ein angetipptes Getränk, zu dem noch kein Shot ' +
 				'feststeht, angetipptAm ist beim Nachtragen der zeitpunkt. Ohne Rezept ist ' +
 				'die Liste leer, denn eins entsteht erst beim Antippen in der App. ersterMahlgrad ' +
 				'schlägt die App vor, solange die Packung noch keinen Mahlgrad hat. Dosis und Ertrag ' +
@@ -98,12 +99,13 @@ function rezeptstandLesen(
 	const gelesenes = rezept(wahl, jetzt);
 	const naechste = naechsteVersion(wahl, jetzt);
 	if (!gelesenes || !naechste) return null;
-	const { beste, tipp, packung } = gelesenes;
+	const { beste, tipp, entdecker, packung } = gelesenes;
 	return {
 		getraenk: wahl.getraenk,
 		beste: rezeptMitMahlgrad(beste),
 		naechste: { grund: naechste.grund, rezeptversion: rezeptMitMahlgrad(naechste.rezeptversion) },
 		tipp,
+		entdecker,
 		vorschlag: eingetragenerMahlgrad(beste) === null ? null : vorschlagLesen(packung),
 		ersterMahlgrad: ersterMahlgradLesen(packung)
 	};

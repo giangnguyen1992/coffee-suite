@@ -221,6 +221,7 @@ test('ueberblick zeigt offene Bohnen mit bestem Rezept, Tipp und Vorschlag, offe
 				}),
 				naechste: { grund: 'beste', rezeptversion: expect.objectContaining({ id: alte }) },
 				tipp: expect.objectContaining({ art: 'tipp', von: 'regeln', grund: 'sauer' }),
+				entdecker: null,
 				vorschlag: expect.objectContaining({ von: 20, auf: 22, begruendung: 'zu-langsam' }),
 				ersterMahlgrad: null
 			}
@@ -618,6 +619,80 @@ test('rezeptVorschlagen legt einen Tipp mit Begründung ab und nennt Werte, Link
 	expect(await fragen('rezeptVorschlagen', ohneMahlgrad)).toMatchObject({
 		werte: { mahlgrad: null },
 		wartet: 'keine-offene-packung'
+	});
+});
+
+test('rezeptVorschlagen legt mit entdecker einen Vorschlag im Entdecker-Modus ab, und ueberblick zeigt ihn neben dem Tipp nach Regeln', async () => {
+	const giang = mitTipps();
+	const { bohneId } = giang;
+	giang.regeln(-1, null);
+	const { fragen } = await verbinden();
+	vi.setSystemTime(spaeter());
+	const begruendung = 'Schnell und fruchtig, dafür leicht.';
+	const druckverlauf = { vorbruehen: null, stufen: [{ druck: 6, dauer: 30 }], abfall: null };
+	const werte = { dosis: 17, verhaeltnis: 3, temperatur: 93, druckverlauf, mahlgrad: 28 };
+	const entdecker = { erwarteteLaufzeit: 12 };
+	const eingabe = { bohneId, getraenk: 'latte', begruendung, ...werte, entdecker };
+
+	expect(await fragen('rezeptVorschlagen', eingabe)).toEqual({
+		person: 'Giang',
+		bohne: { id: bohneId, name: 'Nordlicht' },
+		getraenk: 'latte',
+		werte: { ...werte, ertrag: 51 },
+		erwarteteLaufzeit: 12,
+		link: `http://localhost/rezepte?person=G&getraenk=latte&bohne=${bohneId}`,
+		wartet: null
+	});
+	expect((await fragen('ueberblick')).offeneBohnen[0].rezepte[0]).toMatchObject({
+		naechste: { grund: 'beste' },
+		tipp: { von: 'regeln', grund: 'zu-schwach' },
+		entdecker: { ...werte, begruendung, erwarteteLaufzeit: 12, vonClaude: true, wartet: null }
+	});
+	for (const laufzeit of [22, 22]) giang.trinken(undefined, { laufzeit });
+	giang.annehmen();
+	vi.setSystemTime(spaeter());
+	expect(await fragen('rezeptVorschlagen', eingabe)).toMatchObject({ wartet: 'mitgerueckt' });
+	packungLeer({ packungId: giang.packungId, jetzt: spaeter() });
+	const { mahlgrad: _, ...ohneMahlgrad } = eingabe;
+	expect(await fragen('rezeptVorschlagen', ohneMahlgrad)).toMatchObject({
+		wartet: 'keine-offene-packung'
+	});
+});
+
+test('ein Vorschlag im Entdecker-Modus außerhalb der Grenzen ändert nichts, große Sprünge innerhalb gehen', async () => {
+	const giang = mitTipps();
+	const { bohneId } = giang;
+	giang.mutig({ temperatur: 91 });
+	const { fragen } = await verbinden();
+	vi.setSystemTime(spaeter());
+	const vorher = inBase64();
+	const entdecker = { erwarteteLaufzeit: 12 };
+	const rezept = { bohneId, getraenk: 'latte', begruendung: 'Mutig', temperatur: 80, entdecker };
+	const stufen = [{ druck: 10, dauer: 20 }];
+	for (const [falsches, ...teile] of [
+		[{ temperatur: 95 }, 'temperatur', '50 bis 94'],
+		[{ dosis: 31, verhaeltnis: 5.1 }, '6 bis 30', '1 bis 5'],
+		[{ druckverlauf: { vorbruehen: null, stufen, abfall: null } }, 'stufen.1.druck', '1 bis 9'],
+		[{ mahlgrad: 17.3 }, 'mahlgrad', '0 bis 100', 'halben'],
+		[{ mahlgrad: 100.5 }, 'mahlgrad', '0 bis 100'],
+		[{ entdecker: { erwarteteLaufzeit: 0 } }, 'erwarteteLaufzeit', '0,1 bis 300'],
+		[{ entdecker: { erwarteteLaufzeit: 301 } }, 'erwarteteLaufzeit', '0,1 bis 300'],
+		[{ entdecker: { erwarteteLaufzeit: 12.05 } }, 'erwarteteLaufzeit', 'Schritten von 0,1'],
+		[{ entdecker: { erwarteteLaufzeit: null } }, 'erwarteteLaufzeit'],
+		[{ entdecker: { erwarteteLaufzeit: '12' } }, 'erwarteteLaufzeit'],
+		[{ entdecker: {} }, 'erwarteteLaufzeit'],
+		[{ entdecker: null }, 'entdecker'],
+		[{ entdecker: true }, 'entdecker']
+	] as const) {
+		const { fehler } = await fragen('rezeptVorschlagen', { ...rezept, ...falsches });
+		for (const teil of teile) expect(fehler, JSON.stringify(falsches)).toContain(teil);
+	}
+	expect(inBase64()).toBe(vorher);
+	expect(giang.entdecker()).toMatchObject({ temperatur: 91 });
+
+	const weitWeg = { dosis: 6, verhaeltnis: 5, temperatur: 50, mahlgrad: 100 };
+	expect(await fragen('rezeptVorschlagen', { ...rezept, ...weitWeg })).toMatchObject({
+		werte: weitWeg
 	});
 });
 
@@ -1275,7 +1350,13 @@ test('/mcp antwortet bei jedem Tool nur mit dem MCP-Schlüssel, ein freigeschalt
 	for (let i = 0; i < 4; i++) trinken();
 	const gespeichertes = () => datenbank().serialize().toString('base64');
 	const eingaben: Record<string, object> = {
-		rezeptVorschlagen: { bohneId, getraenk: 'latte', temperatur: 90, begruendung: 'Kühler' },
+		rezeptVorschlagen: {
+			bohneId,
+			getraenk: 'latte',
+			temperatur: 90,
+			begruendung: 'Kühler',
+			entdecker: { erwarteteLaufzeit: 12 }
+		},
 		mitrueckenVorschlagen: { bohneId, striche: -1, begruendung: 'Gealtert' },
 		shotEintragen: { shotId: erster, sekundenDisplay: 36 },
 		mahlgradEintragen: { bohneId, getraenk: 'latte', mahlgrad: 18 },

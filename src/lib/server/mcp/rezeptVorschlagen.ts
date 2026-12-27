@@ -32,8 +32,16 @@ export function rezeptVorschlagenAnbieten(server: McpServer, adresse: string): v
 				'Weichen sie vom Besprochenen ab, sag das. wartet ist null, wenn der Tipp jetzt in der ' +
 				'App steht. Sonst nennt es den Grund, und dann schick den link noch nicht: ' +
 				'keine-offene-packung, nicht-eingemahlen, neue-packung, mitgerueckt, kein-vergleich, ' +
-				'vergleich-alt oder nochmal, dann kommt erst ein Shot mit der besten. Ohne genannte ' +
-				'Person ist Giang gemeint.',
+				'vergleich-alt oder nochmal, dann kommt erst ein Shot mit der besten. Mit entdecker wird ' +
+				'daraus ein Vorschlag im Entdecker-Modus, aber nur, wenn jemand ausdrücklich etwas ganz ' +
+				'anderes will, alles andere ist ein Tipp. Er steht in der App als „Mutig heute?“ unter ' +
+				'dem normalen Rezept. Dran kommt er erst mit „Probieren“, auch sein Mahlgrad: Trag den ' +
+				'vorher nicht mit mahlgradEintragen ein. Pro Rezept wartet nur ein Vorschlag von dir, ' +
+				'Tipp oder Entdecker, ein neuer ersetzt den anderen. Nennt wartet mit entdecker ' +
+				'nicht-eingemahlen, neue-packung, mitgerueckt oder kein-vergleich, steht er trotzdem ' +
+				'schon in der App, und nur „Probieren“ geht noch nicht: Schick den link und sag das ' +
+				'dazu. Nur bei keine-offene-packung steht er noch nicht da. Ohne genannte Person ist ' +
+				'Giang gemeint.',
 			inputSchema: z.strictObject({
 				person: personSchema(),
 				bohneId: z.int(),
@@ -43,7 +51,13 @@ export function rezeptVorschlagenAnbieten(server: McpServer, adresse: string): v
 				verhaeltnis: z.number().optional().describe('Ertrag geteilt durch Dosis, 2 heißt 1:2'),
 				temperatur: z.number().optional(),
 				druckverlauf: druckverlaufAngabeSchema.optional(),
-				mahlgrad: z.number().optional().describe('In halben Strichen')
+				mahlgrad: z.number().optional().describe('In halben Strichen'),
+				entdecker: z
+					.strictObject({
+						erwarteteLaufzeit: z.number().describe('In s ab dem ersten Tropfen')
+					})
+					.optional()
+					.describe('Nur für etwas ganz anderes')
 			}),
 			annotations: SCHREIBEND
 		},
@@ -55,7 +69,7 @@ export function rezeptVorschlagenAnbieten(server: McpServer, adresse: string): v
 				}
 				return tippAblegen({ kuerzel, ...eingabe, jetzt });
 			},
-			({ rezeptversionId }, { person, bohneId, getraenk }, jetzt) => {
+			({ rezeptversionId }, { person, bohneId, getraenk, entdecker }, jetzt) => {
 				const wahl = { kuerzel: person.kuerzel, bohneId, getraenk };
 				const abgelegte = rezeptMitMahlgrad(versionVerlangen(rezeptversionId));
 				const { dosis, verhaeltnis, ertrag, temperatur, druckverlauf, mahlgrad } = abgelegte;
@@ -65,7 +79,10 @@ export function rezeptVorschlagenAnbieten(server: McpServer, adresse: string): v
 					getraenk,
 					werte: { dosis, verhaeltnis, ertrag, temperatur, druckverlauf, mahlgrad },
 					link: new URL(rezepteadresse(wahl), adresse).href,
-					wartet: worauf(wahl, rezeptversionId, jetzt)
+					...(entdecker && { erwarteteLaufzeit: abgelegte.erwarteteLaufzeit }),
+					wartet: entdecker
+						? rezept(wahl, jetzt)?.versuchWartetAuf
+						: worauf(wahl, rezeptversionId, jetzt)
 				};
 			}
 		)

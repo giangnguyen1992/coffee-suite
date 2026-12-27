@@ -97,7 +97,7 @@ function absagesatz(absage: Absage): string {
 		case 'gerade-aktiv':
 			return 'Dieses Getränk ist gerade aktiv. Trag die Zahl in der App unter der Mühle ein, dann bekommt der Shot sie auch.';
 		case 'wartender-tipp':
-			return 'Das ist der Tipp von Claude. Er wartet in der App auf „Probieren“.';
+			return 'Das gehört zu Claudes wartendem Vorschlag. Er kommt in der App mit „Probieren“ dran.';
 		case 'gab-es-schon': {
 			const { nummer, istBeste } = absage;
 			const zurueck = istBeste ? '„Doch wie bisher“ am angetippten Getränk' : '„Zur besten machen“';

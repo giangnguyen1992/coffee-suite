@@ -92,7 +92,7 @@ async function aufDerMaschine() {
 	return (await maschine.profile()).find(({ id }) => id === activeProfileId);
 }
 
-test('kein Tool von Claude erreicht die Fellow, öffnet oder leert eine Packung oder bringt einen wartenden Tipp dran, und nur die eintragenden ändern, was drankommt', async () => {
+test('kein Tool von Claude erreicht die Fellow, öffnet oder leert eine Packung oder bringt einen wartenden Vorschlag dran, und nur die eintragenden ändern, was drankommt', async () => {
 	const giang = mitTipps({ getraenk: 'flat-white' });
 	const { bohneId, packungId } = giang;
 	for (let i = 0; i < 3; i++) giang.trinken();
@@ -124,19 +124,20 @@ test('kein Tool von Claude erreicht die Fellow, öffnet oder leert eine Packung 
 	expect(vorher.geoeffnete).toHaveLength(1);
 
 	const begruendung = 'Er war noch herb.';
-	const eingaben: Record<string, Record<string, unknown>> = {
+	const vorschlag = {
+		bohneId,
+		getraenk: 'flat-white',
+		begruendung,
+		temperatur: 90,
+		mahlgrad: 18.5
+	};
+	const eingaben: Record<string, Record<string, unknown> | Record<string, unknown>[]> = {
 		ueberblick: {},
 		shotAnsehen: {},
 		verlauf: {},
 		bohnenSuchen: {},
 		geschmack: {},
-		rezeptVorschlagen: {
-			bohneId,
-			getraenk: 'flat-white',
-			begruendung,
-			temperatur: 90,
-			mahlgrad: 18.5
-		},
+		rezeptVorschlagen: [vorschlag, { ...vorschlag, entdecker: { erwarteteLaufzeit: 12 } }],
 		mitrueckenVorschlagen: { bohneId, striche: -1, begruendung },
 		shotEintragen: { shotId, urteil: 'besser', staerke: 1 },
 		mahlgradEintragen: { bohneId, getraenk: 'flat-white', mahlgrad: 19 },
@@ -157,7 +158,9 @@ test('kein Tool von Claude erreicht die Fellow, öffnet oder leert eine Packung 
 		const eingabe = eingaben[name];
 		if (!eingabe) throw new Error(`Für ${name} fehlt hier eine Beispieleingabe`);
 		const { naechste, bestellungen } = lesen();
-		expect(await fragen(name, eingabe), name).not.toHaveProperty('fehler');
+		for (const eine of [eingabe].flat()) {
+			expect(await fragen(name, eine), name).not.toHaveProperty('fehler');
+		}
 		const { anfragen, fellowProfile, geoeffnete, ...bohnzos } = lesen();
 		expect(anfragen, name).toBe(vorher.anfragen);
 		expect(fellowProfile, name).toEqual(vorher.fellowProfile);
@@ -165,14 +168,33 @@ test('kein Tool von Claude erreicht die Fellow, öffnet oder leert eine Packung 
 		if (!eintragende.includes(name)) expect(bohnzos, name).toEqual({ naechste, bestellungen });
 		const dran = bohnzos.naechste.map((eine) => eine?.rezeptversion.herkunft);
 		expect(dran, name).not.toContain('tipp-claude');
+		expect(dran, name).not.toContain('entdecker-claude');
 	}
 	expect(naechsteVersion(giang.wahl, FRUEH)?.rezeptversion).toMatchObject({
 		id: giang.alte,
 		mahlgrad: 19
 	});
 	expect(rezeptversionen(giang.wahl)).toContainEqual(
-		expect.objectContaining({ herkunft: 'tipp-claude', temperatur: 90, istBeste: false })
+		expect.objectContaining({ herkunft: 'entdecker-claude', temperatur: 90, istBeste: false })
 	);
+
+	const andererGiang = mitTipps({ getraenk: 'flat-white' });
+	const wahl = { bohneId: andererGiang.bohneId, getraenk: 'flat-white' };
+	const mutiger = { ...vorschlag, ...wahl, mahlgrad: 15, entdecker: { erwarteteLaufzeit: 12 } };
+	expect(await fragen('rezeptVorschlagen', mutiger)).toMatchObject({ wartet: null });
+	const { rezeptversionId } = andererGiang.entdecker();
+	const ablehnen = async (name: string, eingabe: Record<string, unknown>) => {
+		const davor = datenbank().serialize().toString('base64');
+		expect(await fragen(name, eingabe)).toEqual({ fehler: expect.stringContaining('„Probieren“') });
+		expect(datenbank().serialize().toString('base64') === davor, name).toBe(true);
+	};
+	await ablehnen('mahlgradEintragen', { ...wahl, mahlgrad: 15 });
+	await fragen('mitrueckenVorschlagen', { ...wahl, getraenk: undefined, striche: -1, begruendung });
+	expect(andererGiang.striche()).toBe(-1);
+	await ablehnen('mahlgradEintragen', { ...wahl, mahlgrad: 15 });
+	urteil(andererGiang.trinken(rezeptversionId), 'weiss-nicht-mehr');
+	await ablehnen('besteVersionWaehlen', { rezeptversionId });
+	expect(fellow.anfragen.length).toBe(vorher.anfragen);
 });
 
 test('das beste Rezept gilt erst als aktiv, wenn Fellow es bestätigt, und höchstens 30 Minuten', async () => {
