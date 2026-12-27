@@ -4,12 +4,10 @@ import { alsGesehenEintragen, gesehenAbgleichen, type Moment as Feier } from './
 import type { Platz } from './server/bohnenkatalog/index.ts';
 
 export type Moment = 'wartet' | 'laeuft' | 'gefeiert';
-type Kaffeeland = Pick<Platz, 'land' | 'erdteil' | 'bohnen'>;
-type Zaehlung = Platz['erdteil'] | typeof ALLE;
+type Kaffeeland = Pick<Platz, 'land' | 'bohnen'>;
 type Ablauf = { feier: Feier; dauer: number; abstand: number; beimBeginn?: (land: string) => void };
 type Lage = { plaetze: Kaffeeland[]; darfFeiern: (land: string) => boolean };
 
-export const ALLE = 'alle';
 const DAUER = 2300;
 const ABSTAND = 700;
 const AUFSCHLAG = 950;
@@ -53,7 +51,7 @@ export function landmomenteErzeugen(
 	lesen: () => Lage
 ) {
 	const momente = new SvelteMap<string, Moment>();
-	const spruenge = new SvelteMap<Zaehlung, number>();
+	let sprung = $state<number>();
 	let erstesNeues = $state<string>();
 	let holtLuft = $state(false);
 
@@ -86,16 +84,13 @@ export function landmomenteErzeugen(
 		const dazugekommene = neue.filter((land) => !momente.has(land));
 		if (dazugekommene.length === 0) return;
 		for (const land of dazugekommene) momente.set(land, 'wartet');
-		spruenge.clear();
+		sprung = undefined;
 		erstesNeues = dazugekommene[0];
 	}
 
-	function feiern({ land, erdteil }: Kaffeeland) {
+	function feiern({ land }: Kaffeeland) {
 		if (!alsGesehenEintragen(feier, land)) return void momente.delete(land);
-		const wartende = gesammelte.filter((platz) => momente.get(platz.land) === 'wartet');
-		const inDerTafel = wartende.filter((platz) => platz.erdteil === erdteil);
-		if (!spruenge.has(ALLE)) spruenge.set(ALLE, wartende.length);
-		if (!spruenge.has(erdteil)) spruenge.set(erdteil, inDerTafel.length);
+		sprung ??= gesammelte.filter((platz) => momente.get(platz.land) === 'wartet').length;
 		momente.set(land, 'laeuft');
 		if (!istRuhig()) beimBeginn?.(land);
 
@@ -108,7 +103,9 @@ export function landmomenteErzeugen(
 
 	return {
 		von: (land: string) => momente.get(land),
-		sprung: (zaehlung: Zaehlung) => spruenge.get(zaehlung),
+		get sprung() {
+			return sprung;
+		},
 		get laeuft() {
 			return [...momente.values()].includes('laeuft');
 		},

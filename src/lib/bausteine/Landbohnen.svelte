@@ -49,7 +49,6 @@
 		>
 			{name}
 		</h1>
-		{#if bohnen.length > 1}<p>{bohnen.length} Bohnen</p>{/if}
 		<Schliessen onclick={() => dialog.close()} />
 	</header>
 	{#if bohnen.length === 0}<p class="leer">Von hier war noch keine Tüte da.</p>{/if}

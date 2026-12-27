@@ -2,7 +2,7 @@
 	import { tick } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
 	import { navigating, page } from '$app/state';
-	import { ALLE, albummomenteErzeugen, istRuhig } from '#lib/albummomente.svelte.ts';
+	import { albummomenteErzeugen, istRuhig } from '#lib/albummomente.svelte.ts';
 	import Albumplatz from '#lib/bausteine/Albumplatz.svelte';
 	import Katalogkopf from '#lib/bausteine/Katalogkopf.svelte';
 	import Landbohnen from '#lib/bausteine/Landbohnen.svelte';
@@ -34,17 +34,12 @@
 		[...ERDTEILE, null]
 			.map((erdteil) => {
 				const eigene = plaetze.filter((platz) => platz.erdteil === erdteil);
-				const gesammelte = eigene.filter(istGesammelt);
 				const fehlende = eigene.filter((platz) => !istGesammelt(platz));
-				return {
-					erdteil,
-					plaetze: [...gesammelte, ...fehlende],
-					gesammelt: gesammelte.length
-				};
+				return { erdteil, plaetze: [...eigene.filter(istGesammelt), ...fehlende] };
 			})
 			.filter((tafel) => tafel.plaetze.length > 0)
 	);
-	const gesammelt = $derived(tafeln.reduce((summe, tafel) => summe + tafel.gesammelt, 0));
+	const gesammelt = $derived(plaetze.filter(istGesammelt).length);
 	const istFrei = $derived(!navigating.to && !geoeffnet);
 	const momente = albummomenteErzeugen(() => ({ plaetze, istFrei }));
 
@@ -103,7 +98,7 @@
 	<Katalogkopf bind:this={kopf}>
 		{#snippet rechts()}
 			<p>
-				<b><Zaehler zahl={gesammelt} sprung={momente.sprung(ALLE)} /></b>
+				<b><Zaehler zahl={gesammelt} sprung={momente.sprung} /></b>
 				von {plaetze.length} Ländern
 			</p>
 		{/snippet}
@@ -111,13 +106,7 @@
 
 	{#each tafeln as tafel, i (tafel.erdteil)}
 		<section aria-labelledby="tafel-{i}">
-			<h2 id="tafel-{i}">
-				{tafel.erdteil ?? 'Weitere Länder'}
-				<small>
-					<Zaehler zahl={tafel.gesammelt} sprung={momente.sprung(tafel.erdteil)} />
-					{#if tafel.erdteil}von {tafel.plaetze.length}{/if}
-				</small>
-			</h2>
+			<h2 id="tafel-{i}">{tafel.erdteil ?? 'Weitere Länder'}</h2>
 			<ul>
 				{#each tafel.plaetze as platz (platz.land)}
 					<Albumplatz
@@ -171,16 +160,8 @@
 	}
 
 	h2 {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		gap: 0 1rem;
 		margin: 0 0 1.25rem;
 		font: 700 clamp(1.625rem, 1.2rem + 1.7vw, 2.375rem) / 1 var(--kopf);
-	}
-
-	small {
-		font: 700 clamp(1rem, 0.8rem + 0.7vw, 1.375rem) / 1.2 var(--text);
 	}
 
 	ul {
