@@ -1,5 +1,11 @@
 import type { Page } from '@playwright/test';
-import { bildabstaende, bildabstaendeSolange, tippen, tippenBisEsWirkt } from './tipp.ts';
+import {
+	bildabstaende,
+	bildabstaendeNachTipp,
+	bildabstaendeSolange,
+	tippen,
+	tippenBisEsWirkt
+} from './tipp.ts';
 
 export const VOLLES_REGAL = 'Volles Regal';
 const NEUE_PACKUNG = 'Neue Packung';
@@ -78,6 +84,24 @@ const GEWAEHLTER_EINTRAG = { selektor: '.liste a:is([aria-current], :active)' };
 const DETAILS = { selektor: 'article h2' };
 const KURVEN = '.kurven input';
 const ABGELESEN = { selektor: '.ablesung', text: 'g/s' };
+
+const ABBILD = '.abbild';
+const REGALLINK = 'a[href="/bohnen"]';
+const UEBERGAENGE = [
+	{ gemessenAn: 'Übergang vom Start zum Regal', von: '/', link: REGALLINK },
+	{
+		gemessenAn: 'Übergang vom Regal zur Weltkarte',
+		von: REGAL,
+		link: 'a[href="/bohnen/weltkarte"]'
+	},
+	{ gemessenAn: 'Übergang von der Weltkarte zum Regal', von: WELTKARTE, link: REGALLINK },
+	{
+		gemessenAn: 'Übergang vom Verlauf zu einem Shot',
+		stand: ALLTAG,
+		von: VERLAUF,
+		link: EINTRAG
+	}
+] as const;
 
 const DUELL = '/?person=G&shot=kiruna-G-milchgetraenk-20';
 const DER_NEUE = '.gegner.besser';
@@ -417,7 +441,11 @@ export const GRENZWERTE: Grenzwert[] = [
 				gemessenAn: 'Tropfen der Lieblingsecke',
 				stand: HUNDERT_BOHNEN,
 				messen: async (page) => bilderProSekunde(await tropfenFaellt(page))
-			}
+			},
+			...UEBERGAENGE.map(({ von, link, ...stelle }) => ({
+				...stelle,
+				messen: async (page: Page) => bilderProSekunde((await uebergang(page, von, link)).solangeDa)
+			}))
 		]
 	},
 	{
@@ -514,7 +542,11 @@ export const GRENZWERTE: Grenzwert[] = [
 				gemessenAn: 'Tropfen der Lieblingsecke',
 				stand: HUNDERT_BOHNEN,
 				messen: async (page) => groessterRuckler(await tropfenFaellt(page))
-			}
+			},
+			...UEBERGAENGE.map(({ von, link, ...stelle }) => ({
+				...stelle,
+				messen: async (page: Page) => groessterRuckler((await uebergang(page, von, link)).seitTipp)
+			}))
 		]
 	}
 ];
@@ -733,6 +765,11 @@ async function tropfenFaellt(page: Page) {
 	return bildabstaendeSolange(page, TROPFEN, () =>
 		page.goto(MEIN_GESCHMACK, { waitUntil: 'commit' })
 	);
+}
+
+async function uebergang(page: Page, von: string, link: string) {
+	await page.goto(von, { waitUntil: 'networkidle' });
+	return bildabstaendeNachTipp(page, link, ABBILD);
 }
 
 function bilderProSekunde(abstaende: number[]) {

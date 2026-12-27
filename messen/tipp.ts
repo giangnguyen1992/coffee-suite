@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { z } from 'zod';
 
 const GEDULD = 30_000;
+const BILDDAUER = 1000 / 60;
 
 type Ziel = { selektor: string; text?: string } | { gedreht: string };
 
@@ -110,6 +111,38 @@ export async function bildabstaendeSolange(
 	await ausloesen();
 	const bilder = await page.waitForFunction(() => Reflect.get(window, 'sichtbare'));
 	return abstaende(z.array(z.number()).parse(await bilder.jsonValue()));
+}
+
+export async function bildabstaendeNachTipp(page: Page, selektor: string, begleiter: string) {
+	const bilder = page.evaluate(
+		(gesuchter) =>
+			new Promise<{ zeiten: number[]; davor: number; daAb: number }>((fertig) => {
+				const zeiten: number[] = [];
+				let davor = -1;
+				let daAb = 0;
+				const merken = (zeit: number) => {
+					zeiten.push(zeit);
+					const istDa = document.querySelector(gesuchter) !== null;
+					if (istDa && davor < 0) {
+						davor = zeiten.length - 1;
+						daAb = performance.now();
+					}
+					if (!istDa && davor >= 0) return fertig({ zeiten, davor, daAb });
+					requestAnimationFrame(merken);
+				};
+				const anfangen = ({ timeStamp }: PointerEvent) => merken(timeStamp);
+				addEventListener('pointerdown', anfangen, { capture: true, once: true });
+			}),
+		begleiter
+	);
+	await page.locator(selektor).first().tap();
+	const { zeiten, davor, daAb } = await bilder;
+	const [naechstes = daAb, ...uebrige] = zeiten.slice(davor + 1);
+	const ersterAbstand = Math.max(BILDDAUER, naechstes - daAb);
+	return {
+		seitTipp: abstaende(zeiten),
+		solangeDa: [ersterAbstand, ...abstaende([naechstes, ...uebrige])]
+	};
 }
 
 function abstaende(bilder: number[]): number[] {
