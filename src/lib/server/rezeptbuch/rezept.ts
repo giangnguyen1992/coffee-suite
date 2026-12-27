@@ -13,7 +13,7 @@ import {
 } from './rezeptversion';
 import { GUELTIG } from './shot';
 import { artVon, startwerte } from './startwerte';
-import { claudetippAus, entdeckerAus, tippFinden, wartenderVorschlag } from './tippfindung';
+import { claudetippAus, entdeckerAus, tippFinden, wartenderVersuch } from './tippfindung';
 import { juengsterVergleichbarer, mitKurve } from './verlauf';
 import { getraenkSchema, roestgradSchema, startherkunftSchema } from './werte';
 
@@ -30,7 +30,7 @@ export function rezept(wahl: Rezeptwahl, jetzt = new Date()) {
 	if (!stand) return null;
 	const { rezeptId, gespeicherte, vergleich, packung, alsNaechstes } = stand;
 	const { herkunft, startRezeptversionId, beste } = stand;
-	const wartender = wartenderVorschlag(gespeicherte);
+	const wartender = wartenderVersuch(gespeicherte);
 	const claudetipp = claudetippAus(wartender, gespeicherte);
 	const wartet = packung && warumNochNichtProbieren(gespeicherte, packung.id, jetzt);
 	const mengenhinweis = packung && mengenhinweisLesen(rezeptId, packung.id, jetzt);

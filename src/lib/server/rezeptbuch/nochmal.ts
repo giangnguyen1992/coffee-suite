@@ -7,7 +7,7 @@ import { eingestelltePackung } from './mitruecken';
 import { besteRezeptversion, rezeptversionLesen } from './rezeptversion';
 import { shotVerlangen } from './shot';
 import { versuchAbleiten } from './tipp';
-import { wartenderVorschlag } from './tippfindung';
+import { wartenderVersuch } from './tippfindung';
 import { zeitBeurteilen } from './zeitregel';
 
 export type Nochmal = NonNullable<ReturnType<typeof nochmalAngebot>>;
@@ -64,7 +64,7 @@ function angebotLesen(shotId: string, jetzt: Date) {
 	if (urteil.zeit !== 'zu-schnell' && urteil.zeit !== 'zu-langsam') return null;
 	const mahlgrad = mitAbstand(gemahlen, urteil.striche);
 	const packung = eingestelltePackung(bohneId);
-	const wartender = wartenderVorschlag(versuch);
+	const wartender = wartenderVersuch(versuch);
 	const istNeuererDa = wartender !== null && wartender.id !== versuch.id;
 	if (!packung || istNeuererDa || !istErlaubterWert('mahlgrad', mahlgrad)) return null;
 	return {

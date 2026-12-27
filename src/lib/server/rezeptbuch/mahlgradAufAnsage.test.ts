@@ -52,7 +52,7 @@ test('ein angesagter Mahlgrad gilt nach dem Einmahlen nur für dieses Rezept, da
 	const giang = mitTipps();
 	const { wahl, bohneId, alte } = giang;
 	const tipp = giang.vonClaude({ mahlgrad: 18 });
-	expect(abgelehnt(() => eintragen(giang, 18))).toEqual({ ergebnis: 'wartender-tipp' });
+	expect(abgelehnt(() => eintragen(giang, 18))).toEqual({ ergebnis: 'wartender-versuch' });
 	expect(eintragen(giang, 19)).toMatchObject({
 		ergebnis: 'gespeichert',
 		betroffene: [{ kuerzel: 'G', getraenk: 'milchgetraenk', von: 20, auf: 19 }]
@@ -96,7 +96,7 @@ test('ein angesagter Mahlgrad gilt nach dem Einmahlen nur für dieses Rezept, da
 	const ohneDuell = mitTipps();
 	const wartender = ohneDuell.vonClaude({ mahlgrad: 18 });
 	verunglueckt(ohneDuell.erster);
-	expect(abgelehnt(() => eintragen(ohneDuell, 18))).toEqual({ ergebnis: 'wartender-tipp' });
+	expect(abgelehnt(() => eintragen(ohneDuell, 18))).toEqual({ ergebnis: 'wartender-versuch' });
 	expect(eintragen(ohneDuell, 22).ergebnis).toBe('gespeichert');
 	expect(ohneDuell.stand().beste).toMatchObject({ mahlgrad: 22, herkunft: 'von-hand-claude' });
 	aktivieren(ohneDuell);

@@ -220,7 +220,7 @@
 	{#if seite.tafel}
 		{@render rezept(seite.tafel)}
 	{:else}
-		<p>Noch kein Rezept. Tipp {beugung.das} {name} einmal an, dann steht {beugung.es} hier.</p>
+		<p>Noch kein Rezept. Tipp {beugung.den} {name} einmal an, dann steht {beugung.er} hier.</p>
 	{/if}
 </article>
 

@@ -3,7 +3,7 @@ import { grenzenPruefen, type Grenzverstoss } from '#lib/maschinengrenzen.ts';
 import { datenbank } from '../datenbank';
 import { rezeptversionLesen } from './rezeptversion';
 import type { Angelegte } from './rezeptversionAnlegen';
-import { istNieProbierterTipp } from './tipp';
+import { istNieProbierterVersuch } from './tipp';
 import { vonHandAnlegen } from './vonHand';
 import { wirdAngeboten } from './weggefallen';
 
@@ -24,7 +24,7 @@ export function dosisAendern(eingabe: {
 	return datenbank()
 		.transaction((): Dosisergebnis => {
 			const bisherige = rezeptversionLesen(rezeptversionId);
-			if (!wirdAngeboten(bisherige) || istNieProbierterTipp(rezeptversionId)) {
+			if (!wirdAngeboten(bisherige) || istNieProbierterVersuch(rezeptversionId)) {
 				return { ergebnis: 'ueberholt' };
 			}
 			const verstoesse = grenzenPruefen({ ...bisherige, dosis });

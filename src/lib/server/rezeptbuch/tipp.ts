@@ -14,7 +14,7 @@ import {
 	rezeptversionEinfuegen,
 	type Angelegte
 } from './rezeptversionAnlegen';
-import { wartenderVorschlag } from './tippfindung';
+import { wartenderVersuch } from './tippfindung';
 import { istGleich } from './tippregel';
 import { druckverlaufAngabeSchema, type Druckverlauf } from './werte';
 
@@ -160,7 +160,7 @@ export function versuchAbleiten(
 	};
 }
 
-export function istNieProbierterTipp(id: number): boolean {
+export function istNieProbierterVersuch(id: number): boolean {
 	return (
 		datenbank()
 			.prepare(
@@ -176,7 +176,7 @@ function wartendenErsetzen(
 	rezept: Pick<Gespeicherte, 'rezeptId'>,
 	neuer: Parameters<typeof rezeptversionEinfuegen>[0]
 ): number {
-	const alter = wartenderVorschlag(rezept);
+	const alter = wartenderVersuch(rezept);
 	if (alter) {
 		datenbank()
 			.prepare(`DELETE FROM rezeptversion WHERE id = @id AND ${NIE_PROBIERT}`)

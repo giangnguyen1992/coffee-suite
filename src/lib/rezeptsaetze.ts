@@ -193,7 +193,7 @@ export function aenderungssatz(
 			return 'Das ist Claudes Tipp. Tipp auf „Probieren“.';
 		case 'ist-beste': {
 			const danach = istOffen ? '' : ', sobald wieder eine Packung offen ist';
-			return `Das ist dein bestes Rezept. Tipp ${BEUGUNG[getraenk].das} ${name} an und dann „Doch wie bisher“${danach}.`;
+			return `Das ist dein bestes Rezept. Tipp ${BEUGUNG[getraenk].den} ${name} an und dann „Doch wie bisher“${danach}.`;
 		}
 		case 'gewaehlt':
 			return istOffen

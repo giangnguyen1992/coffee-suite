@@ -16,7 +16,7 @@ import {
 	rezeptversionLesen,
 	type Rezeptwahl
 } from './rezeptversion';
-import { istNieProbierterTipp } from './tipp';
+import { istNieProbierterVersuch } from './tipp';
 import type { Entdecker } from './tippfindung';
 import { offenerVorschlag } from './vorschlag';
 
@@ -30,7 +30,7 @@ export type Mahlgradansageergebnis =
 	| Eingetragener
 	| { ergebnis: 'ausserhalb-der-grenzen'; verstoesse: Grenzverstoss[] }
 	| { ergebnis: 'gab-es-schon'; rezeptversionId: number; nummer: number; istBeste: boolean }
-	| { ergebnis: 'keine-offene-packung' | 'kein-rezept' | 'gerade-aktiv' | 'wartender-tipp' };
+	| { ergebnis: 'keine-offene-packung' | 'kein-rezept' | 'gerade-aktiv' | 'wartender-versuch' };
 
 export function mahlgradAufAnsage({
 	mahlgrad,
@@ -52,12 +52,12 @@ export function mahlgradAufAnsage({
 		if (ausgangsId === undefined) return { ergebnis: 'kein-rezept' };
 
 		if (gehoertZumVersuch(mahlgrad, ausgangsId, rezept(wahl, jetzt)?.entdecker ?? null)) {
-			return { ergebnis: 'wartender-tipp' };
+			return { ergebnis: 'wartender-versuch' };
 		}
 
 		const grundwertDavor = letzteAenderung(packungId)?.auf ?? null;
 		const versionenDavor = rezeptversionen(wahl).map(({ id }) => id);
-		const wartendeTipps = versionenDavor.filter(istNieProbierterTipp);
+		const wartendeVersuche = versionenDavor.filter(istNieProbierterVersuch);
 		const eingetragener = mahlgradEintragen({
 			rezeptversionId: ausgangsId,
 			packungId,
@@ -90,7 +90,7 @@ export function mahlgradAufAnsage({
 				return eingetragener satisfies never;
 		}
 		const { rezeptversionId } = eingetragener;
-		if (wartendeTipps.includes(rezeptversionId)) return { ergebnis: 'wartender-tipp' };
+		if (wartendeVersuche.includes(rezeptversionId)) return { ergebnis: 'wartender-versuch' };
 		if (aktive) return { ergebnis: 'gerade-aktiv' };
 		const kommtDran = naechsteVersion(wahl, jetzt)?.rezeptversion.id === rezeptversionId;
 		if (versionenDavor.includes(rezeptversionId) && !kommtDran) {

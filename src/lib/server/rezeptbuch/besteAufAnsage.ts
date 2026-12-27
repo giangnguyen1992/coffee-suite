@@ -3,12 +3,12 @@ import { ganzOderGarNicht } from './ganzOderGarNicht';
 import { naechsteVersion } from './naechsteVersion';
 import { gespeicherteLesen } from './rezeptversion';
 import { gibtShot, GUELTIG } from './shot';
-import { wartenderVorschlag } from './tippfindung';
+import { wartenderVersuch } from './tippfindung';
 import { wirdAngeboten } from './weggefallen';
 
 export type Bestenansageergebnis =
 	| { ergebnis: 'gespeichert' }
-	| { ergebnis: 'unbekannte-version' | 'weggefallen' | 'nie-getrunken' | 'wartender-tipp' };
+	| { ergebnis: 'unbekannte-version' | 'weggefallen' | 'nie-getrunken' | 'wartender-versuch' };
 
 export function besteAufAnsage({
 	rezeptversionId,
@@ -21,8 +21,8 @@ export function besteAufAnsage({
 		const [gewaehlte] = gespeicherteLesen('rezeptversion.id = ?', rezeptversionId);
 		if (!gewaehlte) return { ergebnis: 'unbekannte-version' };
 		if (!wirdAngeboten(gewaehlte)) return { ergebnis: 'weggefallen' };
-		if (gewaehlte.istVersuch && wartenderVorschlag(gewaehlte)?.id === rezeptversionId) {
-			return { ergebnis: 'wartender-tipp' };
+		if (gewaehlte.istVersuch && wartenderVersuch(gewaehlte)?.id === rezeptversionId) {
+			return { ergebnis: 'wartender-versuch' };
 		}
 		if (!gibtShot(`rezeptversion_id = ? AND ${GUELTIG}`, rezeptversionId)) {
 			return { ergebnis: 'nie-getrunken' };

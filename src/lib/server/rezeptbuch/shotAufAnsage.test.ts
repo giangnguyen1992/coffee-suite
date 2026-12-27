@@ -245,7 +245,7 @@ function ohneBestellungNachtragen() {
 		[
 			jetzt,
 			{ rezeptversionId: 'rezeptversionId' in tipp ? tipp.rezeptversionId : 0 },
-			'nie-probierter-tipp'
+			'nie-probierter-versuch'
 		]
 	] as const) {
 		expect(nachtragen(zeitpunkt, angaben)(jetzt)).toEqual({ ergebnis });

@@ -86,7 +86,7 @@ export function angabenVon(gelesene: Gespeicherte) {
 	return angaben;
 }
 
-export function juengsteOhneVorschlaege(rezeptId: number): Gespeicherte {
+export function juengsteOhneVersuche(rezeptId: number): Gespeicherte {
 	const [juengste] = gespeicherteLesen(
 		`rezept_id = ? AND nummer = (
 			SELECT max(nummer) FROM rezeptversion

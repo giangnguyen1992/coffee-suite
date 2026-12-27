@@ -87,7 +87,7 @@
 		<div class="duell">
 			<header><Zurueck href="/" ersetzt={gewaehlt !== null}>Start</Zurueck></header>
 			<div class="frage">
-				<h1 tabindex="-1">{BEUGUNG[getraenk].welches} {GETRAENKE[getraenk]} war besser?</h1>
+				<h1 tabindex="-1">{BEUGUNG[getraenk].welcher} {GETRAENKE[getraenk]} war besser?</h1>
 				<p>mit {nachfrage.bohne}</p>
 			</div>
 			<div

@@ -74,9 +74,9 @@ export function waageErzeugen() {
 		geraet: Geraet,
 		uhr: Uhr,
 		abbruch: AbortSignal,
-		herkunft: 'gewaehlt' | 'bekannt'
+		gefundenAls: 'gewaehlt' | 'bekannt'
 	) {
-		let hoertZuerst = herkunft === 'bekannt';
+		let hoertZuerst = gefundenAls === 'bekannt';
 		while (!abbruch.aborted) {
 			verbindung = 'sucht';
 			if (!geraet.watchAdvertisements) {

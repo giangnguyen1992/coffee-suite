@@ -12,8 +12,8 @@ import { artVon } from './startwerte';
 import { tippNachRegeln, type EntschiedenesDuell, type Regelergebnis } from './tippregel';
 import { WECHSEL_GILT } from './wechselregel';
 
-const FOLGEN = ENTSCHIEDENE_FOLGEN.map((folge) => `'${folge}'`).join(', ');
-const ENTSCHIEDEN = `${GUELTIG} AND folge IN (${FOLGEN})`;
+const ENTSCHIEDENE_IN_SQL = ENTSCHIEDENE_FOLGEN.map((folge) => `'${folge}'`).join(', ');
+const ENTSCHIEDEN = `${GUELTIG} AND folge IN (${ENTSCHIEDENE_IN_SQL})`;
 
 const entschiedene = z.array(
 	z.object({
@@ -32,7 +32,7 @@ const siege = z.object({
 	verglicheneId: z.number().nullable()
 });
 
-type Wartender = NonNullable<ReturnType<typeof wartenderVorschlag>>;
+type Wartender = NonNullable<ReturnType<typeof wartenderVersuch>>;
 export type Claudetipp = NonNullable<ReturnType<typeof claudetippAus>>;
 export type Entdecker = NonNullable<ReturnType<typeof entdeckerAus>>;
 
@@ -42,7 +42,7 @@ export type Tipp =
 	| { art: 'duell-offen'; shotId: string }
 	| { art: 'regler-fehlen'; shotId: string | null };
 
-export function wartenderVorschlag(beste: Pick<Gespeicherte, 'rezeptId'>) {
+export function wartenderVersuch(beste: Pick<Gespeicherte, 'rezeptId'>) {
 	const [juengster] = gespeicherteLesen(
 		"rezept_id = ? AND rezeptversion.herkunft IN ('tipp-claude', 'entdecker-claude', 'entdecker')",
 		beste.rezeptId

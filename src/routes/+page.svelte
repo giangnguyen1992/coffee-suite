@@ -181,7 +181,7 @@
 	$effect(aufEigenenShotAchten);
 	$effect(nachtraegenFolgen);
 	$effect(standMerken);
-	$effect(rueckkehrFolgen);
+	$effect(verbindungFolgen);
 	beiRueckkehr(zurueckkehren, kommtAusDemSpeicher ? undefined : angefragtUm);
 
 	beforeNavigate(() => {
@@ -250,7 +250,7 @@
 		notzettel.merken(theke.stand, Math.max(theke.gelesenNach, angefragtUm));
 	}
 
-	function rueckkehrFolgen() {
+	function verbindungFolgen() {
 		if (verbindung.istWeg) {
 			warWeg = true;
 		} else if (warWeg) {

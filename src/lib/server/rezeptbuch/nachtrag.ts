@@ -17,7 +17,7 @@ import {
 } from './rezeptversion';
 import { eintraegeLesen, juengsteLesen, type GespeicherterShot } from './shot';
 import { shotEintragen } from './shotEintragen';
-import { istNieProbierterTipp } from './tipp';
+import { istNieProbierterVersuch } from './tipp';
 import { HEUTIGES_GETRAENK } from './weggefallen';
 import { gespeichertesGetraenkSchema, type GespeichertesGetraenk } from './werte';
 
@@ -36,7 +36,7 @@ export type Nachtragsabsage =
 				| 'damals-kein-rezept'
 				| 'fremde-version'
 				| 'version-zu-jung'
-				| 'nie-probierter-tipp'
+				| 'nie-probierter-versuch'
 				| 'mahlgrad-fehlt';
 	  };
 
@@ -156,7 +156,7 @@ function ohneBestellung(
 			: gespeicherteLesen('rezeptversion.id = ?', genannteId)[0];
 	if (!version || !istVomSelbenRezept(version, wahl)) return { ergebnis: 'fremde-version' };
 	if (version.angelegtAm > bis) return { ergebnis: 'version-zu-jung' };
-	if (istNieProbierterTipp(version.id)) return { ergebnis: 'nie-probierter-tipp' };
+	if (istNieProbierterVersuch(version.id)) return { ergebnis: 'nie-probierter-versuch' };
 	const grundwert = grundwertAm(packungId, bis);
 	const damaliger = grundwert === null ? null : mitAbstand(grundwert, version.mahlgradAbstand);
 	const istEinstellbar = damaliger !== null && istErlaubterWert('mahlgrad', damaliger);

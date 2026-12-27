@@ -86,7 +86,7 @@ function absagesatz(absage: Absage): string {
 			return 'Diese Rezeptversion gehört nicht zu diesem Rezept. Lass rezeptversionId weg, dann gilt die damals beste.';
 		case 'version-zu-jung':
 			return 'Diese Rezeptversion gab es zu der Zeit noch nicht. Lass rezeptversionId weg, dann gilt die damals beste.';
-		case 'nie-probierter-tipp':
+		case 'nie-probierter-versuch':
 			return 'Diesen Tipp hat noch niemand probiert, er lag nie auf der Maschine. Lass rezeptversionId weg, dann gilt die damals beste.';
 		case 'mahlgrad-fehlt':
 			return 'Zu dieser Zeit war kein Mahlgrad eingetragen. Frag, wo die Mühle stand, und nenn die Zahl als mahlgrad.';
@@ -96,7 +96,7 @@ function absagesatz(absage: Absage): string {
 			return OHNE_REZEPT;
 		case 'gerade-aktiv':
 			return 'Dieses Getränk ist gerade aktiv. Trag die Zahl in der App unter der Mühle ein, dann bekommt der Shot sie auch.';
-		case 'wartender-tipp':
+		case 'wartender-versuch':
 			return 'Das gehört zu Claudes wartendem Vorschlag. Er kommt in der App mit „Probieren“ dran.';
 		case 'gab-es-schon': {
 			const { nummer, istBeste } = absage;
