@@ -57,19 +57,19 @@ function nacheinander<Ergebnis>(arbeit: () => Promise<Ergebnis>): Promise<Ergebn
 	return dieser;
 }
 
-type Auftrag = Eingabe & { personId: number; host: string; soll: Sollprofil };
+type Aufspielangaben = Eingabe & { personId: number; host: string; soll: Sollprofil };
 
-async function anDerReihe(auftrag: Auftrag): Promise<Aufspielergebnis> {
-	const { host, laeuftShot } = auftrag;
+async function anDerReihe(angaben: Aufspielangaben): Promise<Aufspielergebnis> {
+	const { host, laeuftShot } = angaben;
 	if (laeuftShot()) return { ergebnis: 'shot-laeuft' };
 	const immerUmschalten = wirktNach(host);
 	const wache = wacheAufstellen(laeuftShot);
 	let istBestaetigt = false;
-	antippenMerken(auftrag, auftrag.jetzt);
+	antippenMerken(angaben, angaben.jetzt);
 	try {
 		const ergebnis = await mitFellow(
 			host,
-			(fellow) => uebertragen(fellow, auftrag, immerUmschalten, wache),
+			(fellow) => uebertragen(fellow, angaben, immerUmschalten, wache),
 			wache
 		);
 		istBestaetigt = ergebnis.ergebnis === 'aktiv';
@@ -97,7 +97,7 @@ function wacheAufstellen(laeuftShot: () => boolean) {
 
 async function uebertragen(
 	fellow: Fellow,
-	{ personId, getraenk, rezeptversion, jetzt, host, soll }: Auftrag,
+	{ personId, getraenk, rezeptversion, jetzt, host, soll }: Aufspielangaben,
 	immerUmschalten: boolean,
 	wache: Wache
 ): Promise<Aufspielergebnis> {

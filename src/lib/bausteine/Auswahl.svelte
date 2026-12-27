@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { FIGUREN, type Figur, type Stimmung } from '#lib/figuren.ts';
-	import type { Person } from '#lib/server/rezeptbuch/index.ts';
 	import FigurBild from './Figur.svelte';
 	import Schliessen from './Schliessen.svelte';
 
+	type Person = { kuerzel: string; name: string; figur: Figur | null };
 	type Urteil = 'gewaehlt' | 'vergeben' | 'keine-antwort';
 	type Wahl = { status: 'offen'; meldung?: string } | { status: 'laeuft'; figur: Figur };
 	type Props = {

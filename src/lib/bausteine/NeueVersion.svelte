@@ -8,7 +8,7 @@
 </script>
 
 <div class="platz">
-	<div class={{ toast: istDa }}>
+	<div class={{ meldung: istDa }}>
 		<div role="status">
 			{#if istDa}<p>Neue Version</p>{/if}
 		</div>
@@ -30,7 +30,7 @@
 		pointer-events: none;
 	}
 
-	.toast {
+	.meldung {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
@@ -46,12 +46,12 @@
 		pointer-events: auto;
 	}
 
-	.toast :global(:focus-visible) {
+	.meldung :global(:focus-visible) {
 		outline-color: var(--auf-tafel);
 	}
 
 	@media (prefers-reduced-motion: no-preference) {
-		.toast {
+		.meldung {
 			animation: auftauchen 0.34s cubic-bezier(0.3, 1.6, 0.5, 1);
 		}
 	}

@@ -35,7 +35,7 @@
 	let vorgabe = $state<Vorgabe>({ ...(abspielgeraet.laufend ?? ANFANG) });
 
 	const laufend = $derived(abspielgeraet.laufend);
-	const auftrag = $derived(abspielgeraet.auftrag);
+	const ladevorgang = $derived(abspielgeraet.ladevorgang);
 	const verbindung = $derived(waage.zustand.verbindung);
 	const kurve = $derived(waage.zustand.kurve);
 	const gewicht = $derived(kurve.at(-1)?.[1]);
@@ -107,11 +107,11 @@
 		</Knopf>
 	</div>
 
-	<p class="auftrag" role="status">
-		{#if auftrag?.status === 'laedt'}
-			„{auftrag.kurve}“ lädt …
-		{:else if auftrag?.status === 'gescheitert'}
-			„{auftrag.kurve}“ lädt nicht. Versuch es noch einmal.
+	<p class="ladevorgang" role="status">
+		{#if ladevorgang?.status === 'laedt'}
+			„{ladevorgang.kurve}“ lädt …
+		{:else if ladevorgang?.status === 'gescheitert'}
+			„{ladevorgang.kurve}“ lädt nicht. Versuch es noch einmal.
 		{/if}
 	</p>
 
@@ -176,7 +176,7 @@
 		margin-bottom: 0.5rem;
 	}
 
-	.auftrag {
+	.ladevorgang {
 		min-height: 1.3em;
 		overflow-wrap: anywhere;
 	}

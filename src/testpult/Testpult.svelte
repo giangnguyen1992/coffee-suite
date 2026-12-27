@@ -9,7 +9,7 @@
 	import Waagenpult from './Waagenpult.svelte';
 	import Waehler from './Waehler.svelte';
 
-	type Auftrag = { status: 'laeuft' | 'geladen' | 'gescheitert'; name: string };
+	type Ladevorgang = { status: 'laeuft' | 'geladen' | 'gescheitert'; name: string };
 
 	const STIMMUNGSNAMEN: Record<Stimmung, string> = {
 		wartet: 'Wartet',
@@ -20,17 +20,17 @@
 		schlaeft: 'Tablet ruht'
 	};
 
-	let auftrag = $state<Auftrag>();
+	let ladevorgang = $state<Ladevorgang>();
 	let stimmung = $state<Stimmung>('wartet');
 
 	async function standLaden({ stand, name }: (typeof BEISPIELSTAENDE)[number]) {
-		if (auftrag?.status === 'laeuft') return;
-		auftrag = { status: 'laeuft', name };
+		if (ladevorgang?.status === 'laeuft') return;
+		ladevorgang = { status: 'laeuft', name };
 		try {
 			await laden(stand);
-			auftrag = { status: 'geladen', name };
+			ladevorgang = { status: 'geladen', name };
 		} catch {
-			auftrag = { status: 'gescheitert', name };
+			ladevorgang = { status: 'gescheitert', name };
 		}
 	}
 </script>
@@ -55,12 +55,12 @@
 		</ul>
 		<div class="ergebnis">
 			<p role="status">
-				{#if auftrag?.status === 'laeuft'}
-					„{auftrag.name}“ lädt …
-				{:else if auftrag?.status === 'geladen'}
-					„{auftrag.name}“ ist geladen.
-				{:else if auftrag?.status === 'gescheitert'}
-					Bei „{auftrag.name}“ ging etwas schief. Lade ihn noch einmal.
+				{#if ladevorgang?.status === 'laeuft'}
+					„{ladevorgang.name}“ lädt …
+				{:else if ladevorgang?.status === 'geladen'}
+					„{ladevorgang.name}“ ist geladen.
+				{:else if ladevorgang?.status === 'gescheitert'}
+					Bei „{ladevorgang.name}“ ging etwas schief. Lade ihn noch einmal.
 				{/if}
 			</p>
 			<a href="/">Zum Start<Winkel /></a>
