@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { zeitpunktAlsDatum } from '#lib/datum.ts';
+	import { istGleichnamig } from '#lib/gleichnamig.ts';
 	import type { Packungsweg } from '#lib/packungsweg.svelte.ts';
 	import type { Gefundene } from '#lib/server/bohnenkatalog/index.ts';
 	import Knopf from './Knopf.svelte';
@@ -30,9 +31,10 @@
 		}
 	});
 
-	function merkmale({ roesterei, geoeffnetAm }: Gefundene): string {
+	function merkmale(bohne: Gefundene): string {
+		const { roesterei, geoeffnetAm } = bohne;
 		const seit = geoeffnetAm && `offen seit ${zeitpunktAlsDatum(geoeffnetAm)}`;
-		return [roesterei, seit].filter(Boolean).join(', ');
+		return [istGleichnamig(bohne, offene) && roesterei, seit].filter(Boolean).join(', ');
 	}
 
 	function nachkaufen(ereignis: SubmitEvent & { currentTarget: HTMLFormElement }) {

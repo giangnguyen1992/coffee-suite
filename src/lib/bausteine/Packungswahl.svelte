@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { istGleichnamig } from '#lib/gleichnamig.ts';
 	import type { Gefundene } from '#lib/server/bohnenkatalog/index.ts';
 	import Bohnenbild from './Bohnenbild.svelte';
 	import Knopf from './Knopf.svelte';
@@ -69,8 +70,10 @@
 						>
 							<Bohnenbild {bohne} />
 							<b>{bohne.name}</b>
-							{#if bohne.roesterei}<span>{bohne.roesterei}</span>{/if}
-							<span>{istOffen ? 'offen' : 'im Schrank'}</span>
+							{#if bohne.roesterei && istGleichnamig(bohne, bohnen)}
+								<span>{bohne.roesterei}</span>
+							{/if}
+							{#if istOffen}<span>offen</span>{/if}
 						</button>
 					</li>
 				{/if}
