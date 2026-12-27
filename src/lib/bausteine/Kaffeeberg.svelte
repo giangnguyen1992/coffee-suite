@@ -3,7 +3,6 @@
 	import { prefersReducedMotion } from 'svelte/motion';
 	import type { Figur } from '#lib/figuren.ts';
 	import { bergmaler, skalaBilden, type Masse } from '#lib/shot/bergmaler.ts';
-	import { druckBei, PLAN_VOR_TROPFEN, type Druckplan } from '#lib/shot/druckplan.ts';
 	import { endeVon, wertBei, type Messreihe, type Messwert } from '#lib/shot/messreihe.ts';
 	import { anfangFuer, weiterruecken } from '#lib/shot/zeiger.ts';
 	import FigurBild from './Figur.svelte';
@@ -12,7 +11,6 @@
 		reihe: Messreihe;
 		abschnitte: number;
 		zielmenge: number;
-		plan: Druckplan;
 		vergleich: Messreihe | undefined;
 		figur: Figur | null;
 		fliesst: boolean;
@@ -26,7 +24,6 @@
 		reihe,
 		abschnitte,
 		zielmenge,
-		plan,
 		vergleich,
 		figur,
 		fliesst,
@@ -36,7 +33,6 @@
 		zeigen
 	}: Props = $props();
 
-	const uid = $props.id();
 	const ACHSE_MINDESTENS = 26;
 	const ACHSE_LAENGER = 8;
 	const VOLLE_KRAFT_FLUSS = 1.4;
@@ -50,14 +46,13 @@
 	let geist: HTMLElement | undefined;
 	let punkt: HTMLElement | undefined;
 	let bergpunkt: HTMLElement | undefined;
-	let nadel: HTMLElement;
 	let breite = $state(0);
 	let hoehe = $state(0);
 	let figurhoehe = $state(0);
 	let achseBis = $state(
 		untrack(() => Math.max(ACHSE_MINDESTENS, vergleich ? endeVon(vergleich).ms / 1000 + 3 : 0))
 	);
-	let gezeigteMs = $state(untrack(() => anfangFuer(reihe)));
+	let gezeigteMs = untrack(() => anfangFuer(reihe));
 
 	const ruhig = $derived(prefersReducedMotion.current);
 	const skala = $derived(
@@ -67,17 +62,11 @@
 			achseBis
 		)
 	);
-	const druck = $derived(druckBei(plan, gezeigteMs / 1000 + PLAN_VOR_TROPFEN));
 	const vergleichspfad = $derived(
 		vergleich &&
 			`M0 ${skala.boden}H${skala.x(0)}L${vergleich
 				.map(({ ms, gramm }) => `${skala.x(ms / 1000)} ${skala.y(gramm)}`)
 				.join('L')}`
-	);
-	const planpfad = $derived(
-		`M0 100L${plan
-			.map(([sekunde, bar]) => `${skala.x(sekunde - PLAN_VOR_TROPFEN)} ${100 - bar * 10}`)
-			.join('L')}H${breite + 10}V100Z`
 	);
 
 	$effect(zeichnen);
@@ -86,7 +75,7 @@
 		void [abschnitte, istFertig];
 		if (!breite || !figurhoehe) return;
 		const maler = bergmaler(leinwand);
-		let ms = untrack(() => gezeigteMs);
+		let ms = gezeigteMs;
 		let achseZiel = untrack(() => achseBis);
 		let kraft = 0;
 		let uhr = 0;
@@ -126,7 +115,6 @@
 		function figurenSetzen({ gramm }: Messwert, kamm: number) {
 			const { x, y, boden, einheit, hoechsterFuss } = skala;
 			const kante = x(ms / 1000);
-			verschieben(nadel, kante, 0);
 			if (ruhig) {
 				const verdeckt = istFertig && tafel && tafel.getBoundingClientRect().left < figurhoehe;
 				verschieben(schwimmer, 0.5 * figurhoehe, verdeckt ? tafel.offsetTop : boden);
@@ -210,29 +198,7 @@
 		<div class="figurhoehe" bind:clientHeight={figurhoehe}></div>
 		{#if figur}<FigurBild {figur} stimmung={istFertig ? 'sieg' : 'laeuft'} />{/if}
 	</div>
-	<div class="fahrplan">
-		<svg preserveAspectRatio="none" viewBox="0 0 {breite || 1} 100" aria-hidden="true">
-			<defs>
-				<pattern
-					id="{uid}-schraffur"
-					width="9"
-					height="9"
-					patternUnits="userSpaceOnUse"
-					patternTransform="rotate(45)"
-				>
-					<path class="strich" d="M0 0V9" />
-				</pattern>
-			</defs>
-			<path class="plan" d={planpfad} fill="url(#{uid}-schraffur)" />
-		</svg>
-		<i
-			class="nadel"
-			{@attach (element: HTMLElement) => {
-				nadel = element;
-			}}
-		></i>
-		<p>Druck, geplant: <b>{zahl.format(druck)} bar</b></p>
-	</div>
+	<div class="boden"></div>
 </div>
 
 <style>
@@ -244,8 +210,7 @@
 	}
 
 	canvas,
-	.vergleich,
-	.fahrplan svg {
+	.vergleich {
 		position: absolute;
 		inset: 0;
 		width: 100%;
@@ -287,8 +252,7 @@
 
 	.schwimmer,
 	.geist,
-	.punkt,
-	.nadel {
+	.punkt {
 		position: absolute;
 		top: 0;
 		left: 0;
@@ -341,42 +305,10 @@
 		background: var(--haupt);
 	}
 
-	.fahrplan {
+	.boden {
 		position: absolute;
 		inset: auto 0 0;
-		height: 14%;
+		height: 4%;
 		background: var(--band);
-		color: var(--auf-band);
-
-		& p {
-			position: absolute;
-			bottom: 0.75rem;
-			left: calc(var(--rand) - 0.75rem);
-			padding: 0.125rem 0.75rem;
-			border-radius: 0.625rem;
-			background: var(--band);
-			font-size: clamp(1.125rem, 0.95rem + 0.9vw, 1.875rem);
-			line-height: 1.2;
-			font-variant-numeric: tabular-nums;
-		}
-	}
-
-	.plan {
-		stroke: currentColor;
-		stroke-width: 4;
-		stroke-dasharray: 2 9;
-		stroke-linecap: round;
-		vector-effect: non-scaling-stroke;
-	}
-
-	.strich {
-		stroke: currentColor;
-		stroke-width: 3;
-		opacity: 0.28;
-	}
-
-	.nadel {
-		bottom: 0;
-		border-left: 0.3125rem solid var(--haupt);
 	}
 </style>

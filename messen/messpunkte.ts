@@ -98,7 +98,7 @@ const HERVORGEHOBEN = { selektor: '.punkt.blass' };
 const TROPFEN = '.ecke.faellt';
 
 const SHOT = 'dialog[open]';
-const NADEL = `${SHOT} .nadel`;
+const PUNKT_DES_GEISTS = `${SHOT} .punkt`;
 const MEHR_GRAMM = `${SHOT} .regler > div:first-child button:last-child`;
 const EIN_GRAMM_MEHR = { selektor: `${SHOT} .regler p`, text: '37' };
 
@@ -352,10 +352,10 @@ export const GRENZWERTE: Grenzwert[] = [
 				stand: NEUE_PACKUNG,
 				async messen(page) {
 					await shotAbspielen(page, 'Echtes Tempo');
-					await page.locator(NADEL).waitFor();
+					await page.locator(PUNKT_DES_GEISTS).waitFor({ state: 'attached' });
 					await page.waitForTimeout(1000);
 					const waehrend = () => page.waitForTimeout(6000);
-					return bilderProSekunde(await bildabstaende(page, waehrend, NADEL));
+					return bilderProSekunde(await bildabstaende(page, waehrend, PUNKT_DES_GEISTS));
 				}
 			},
 			{

@@ -26,7 +26,6 @@ test('der Shot erscheint von selbst, das andere Gerät zeigt „Shot läuft“, 
 
 	const shot = kueche.getByRole('dialog');
 	await expect(shot).toContainText('Ziel 32,4 g', { timeout: 40_000 });
-	await expect(shot).toContainText('Druck, geplant: 9 bar');
 	await zurueckkehren(handy);
 	await expect(handy.getByText('Shot läuft')).toBeVisible();
 	await expect(handy.getByText('ist aktiv')).toBeHidden();

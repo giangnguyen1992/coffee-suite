@@ -4,8 +4,8 @@ import { wertBei, type Messreihe } from './messreihe.ts';
 export type Masse = { breite: number; hoehe: number; kopfUnten: number; figur: number };
 export type Skala = ReturnType<typeof skalaBilden>;
 
-const BODEN = 0.86;
-const HUB = 0.46;
+const BODEN = 0.96;
+const HUB = 0.56;
 const HUB_MINDESTENS = 0.12;
 const FIGUR_MIT_SPRUNG = 1.06;
 const STAUCHUNG = 0.05;

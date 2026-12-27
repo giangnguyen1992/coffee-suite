@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { neuLadenAufhalten } from '#lib/gesperrt.ts';
-	import { druckplan } from '#lib/shot/druckplan.ts';
 	import { laufenderShotHolen } from '#lib/shot/laufenderShot.svelte.ts';
 	import {
 		fertigeReihe,
@@ -39,7 +38,6 @@
 	const angaben = $derived('angaben' in bildschirm ? bildschirm.angaben : undefined);
 	const stand = $derived('stand' in bildschirm ? bildschirm.stand : undefined);
 	const werte = $derived('werte' in bildschirm ? bildschirm.werte : undefined);
-	const plan = $derived(angaben && druckplan(angaben.druckverlauf));
 	const vergleich = $derived(
 		angaben?.vergleich ? vergleichsreihe(angaben.vergleich.kurve, angaben.ertrag) : undefined
 	);
@@ -114,12 +112,11 @@
 				<Knopf onclick={shot.allesKlar}>Alles klar</Knopf>
 			</div>
 		</div>
-	{:else if angaben && plan && stand && reihe}
+	{:else if angaben && stand && reihe}
 		<Kaffeeberg
 			{reihe}
 			abschnitte={stand.abschnitte.length}
 			zielmenge={angaben.ertrag}
-			{plan}
 			{vergleich}
 			figur={angaben.person.figur}
 			fliesst={bildschirm.status === 'laeuft'}
