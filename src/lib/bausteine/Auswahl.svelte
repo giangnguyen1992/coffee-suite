@@ -2,7 +2,7 @@
 	import { FIGUREN, type Figur, type Stimmung } from '#lib/figuren.ts';
 	import type { Person } from '#lib/server/rezeptbuch/index.ts';
 	import FigurBild from './Figur.svelte';
-	import Knopf from './Knopf.svelte';
+	import Schliessen from './Schliessen.svelte';
 
 	type Urteil = 'gewaehlt' | 'vergeben' | 'keine-antwort';
 	type Wahl = { status: 'offen'; meldung?: string } | { status: 'laeuft'; figur: Figur };
@@ -66,15 +66,18 @@
 		dialog.showModal();
 	}}
 >
-	<h1
-		id="auswahl-titel"
-		tabindex="-1"
-		{@attach (element: HTMLHeadingElement) => {
-			ueberschrift = element;
-		}}
-	>
-		Such dir eine Figur aus, {person.name}
-	</h1>
+	<header>
+		<h1
+			id="auswahl-titel"
+			tabindex="-1"
+			{@attach (element: HTMLHeadingElement) => {
+				ueberschrift = element;
+			}}
+		>
+			Such dir eine Figur aus, {person.name}
+		</h1>
+		<Schliessen onclick={() => dialog.close()} />
+	</header>
 	<ul>
 		{#each FIGUREN as { figur, name } (figur)}
 			{const andere = $derived(figur === person.figur ? undefined : besitzer.get(figur))}
@@ -95,7 +98,6 @@
 	<div class="meldung" role="alert">
 		{#if wahl.status === 'offen' && wahl.meldung}<p>{wahl.meldung}</p>{/if}
 	</div>
-	<div class="schliessen"><Knopf onclick={() => dialog.close()}>Schließen</Knopf></div>
 </dialog>
 
 <style>
@@ -120,6 +122,13 @@
 		overflow: hidden;
 		overscroll-behavior: contain;
 		background: color-mix(in oklab, var(--tief), transparent 40%);
+	}
+
+	header {
+		display: flex;
+		gap: 1rem;
+		padding-inline: 0.5rem;
+		text-align: left;
 	}
 
 	h1 {
@@ -166,7 +175,7 @@
 		cursor: default;
 	}
 
-	:focus-visible {
+	ul :focus-visible {
 		outline-color: var(--auf-tafel);
 		outline-offset: -0.3125rem;
 	}
@@ -187,12 +196,6 @@
 			background: var(--haupt);
 			color: var(--auf-haupt);
 		}
-	}
-
-	.schliessen {
-		--haupt: color-mix(in oklab, var(--auf-tafel), var(--tafel) 82%);
-		--auf-haupt: var(--auf-tafel);
-		margin-bottom: 0.5rem;
 	}
 
 	@media (width >= 700px) {

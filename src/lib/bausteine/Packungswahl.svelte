@@ -2,6 +2,7 @@
 	import type { Gefundene } from '#lib/server/bohnenkatalog/index.ts';
 	import Bohnenbild from './Bohnenbild.svelte';
 	import Knopf from './Knopf.svelte';
+	import Schliessen from './Schliessen.svelte';
 
 	type Props = {
 		bohnen: Gefundene[];
@@ -40,15 +41,18 @@
 		dialog.showModal();
 	}}
 >
-	<h1
-		id="packungswahl-titel"
-		tabindex="-1"
-		{@attach (element: HTMLHeadingElement) => {
-			ueberschrift = element;
-		}}
-	>
-		Welche Tüte ist offen?
-	</h1>
+	<header>
+		<h1
+			id="packungswahl-titel"
+			tabindex="-1"
+			{@attach (element: HTMLHeadingElement) => {
+				ueberschrift = element;
+			}}
+		>
+			Welche Tüte ist offen?
+		</h1>
+		<Schliessen onclick={() => dialog.close()} />
+	</header>
 	{#if bohnen.length > 0}
 		<ul>
 			{#each tueten as { bohne, packungId, istOffen } (`${bohne.id}-${istOffen}`)}
@@ -74,19 +78,17 @@
 		</ul>
 	{:else}
 		<p>Im Schrank liegt keine Packung.</p>
+		<div class="weiter"><Knopf href="/bohnen">Bohnen</Knopf></div>
 	{/if}
-	<div class="antworten">
-		{#if bohnen.length === 0}<Knopf href="/bohnen">Bohnen</Knopf>{/if}
-		<Knopf leise onclick={() => dialog.close()}>Schließen</Knopf>
-	</div>
 </dialog>
 
 <style>
 	dialog {
+		--luft: clamp(1.25rem, 0.75rem + 2vw, 2.5rem);
 		width: min(60rem, 100vw - 1.5rem);
 		max-width: none;
 		max-height: 96dvh;
-		padding: clamp(1.25rem, 0.75rem + 2vw, 2.5rem);
+		padding: 0 var(--luft) var(--luft);
 		border: 0;
 		border-radius: clamp(1.875rem, 1.5rem + 1.5vw, 3.125rem);
 		background: var(--tafel);
@@ -108,8 +110,18 @@
 		outline-color: var(--auf-tafel);
 	}
 
+	header {
+		position: sticky;
+		top: 0;
+		z-index: 1;
+		display: flex;
+		gap: 1rem;
+		padding: var(--luft) 0 1rem;
+		background: inherit;
+		text-align: left;
+	}
+
 	h1 {
-		margin-bottom: 1.5rem;
 		font-size: clamp(1.625rem, 1.2rem + 1.7vw, 2.875rem);
 	}
 
@@ -119,7 +131,7 @@
 		justify-content: center;
 		gap: 1.25rem 1rem;
 		margin: 0;
-		padding: 0;
+		padding: 0.5rem 0 0;
 		list-style: none;
 	}
 
@@ -162,12 +174,8 @@
 		cursor: default;
 	}
 
-	.antworten {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: center;
-		gap: 1.25rem 1rem;
-		margin: 2rem 0 0.5rem;
+	.weiter {
+		margin: 1.5rem 0 0.5rem;
 	}
 
 	@media (width >= 700px) {

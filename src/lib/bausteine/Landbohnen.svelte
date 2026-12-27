@@ -3,6 +3,7 @@
 	import type { Gefundene, Postkarte as Landpostkarte } from '#lib/server/bohnenkatalog/index.ts';
 	import Bohnenkarte from './Bohnenkarte.svelte';
 	import Knopf from './Knopf.svelte';
+	import Schliessen from './Schliessen.svelte';
 	import Postkarte, { type Auftritt } from './Postkarte.svelte';
 
 	type Props = {
@@ -49,7 +50,7 @@
 			{name}
 		</h1>
 		{#if bohnen.length > 1}<p>{bohnen.length} Bohnen</p>{/if}
-		<div class="schliessen"><Knopf klein onclick={() => dialog.close()}>Schließen</Knopf></div>
+		<Schliessen onclick={() => dialog.close()} />
 	</header>
 	{#if bohnen.length === 0}<p class="leer">Von hier war noch keine Tüte da.</p>{/if}
 	<ul>
@@ -100,7 +101,7 @@
 		background: color-mix(in oklab, var(--tief), transparent 40%);
 	}
 
-	dialog :is(:global(.vorn), .schliessen :global(*)):focus-visible {
+	dialog :global(.vorn):focus-visible {
 		outline-color: currentColor;
 	}
 
@@ -109,8 +110,7 @@
 		top: 0;
 		z-index: 1;
 		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
+		align-items: center;
 		gap: 0.25rem 1rem;
 		padding: var(--luft) 0 1.25rem;
 		background: inherit;
@@ -138,10 +138,6 @@
 
 	li {
 		width: min(16rem, 100%);
-	}
-
-	.schliessen {
-		margin-left: auto;
 	}
 
 	@media (width < 700px) {

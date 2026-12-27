@@ -11,6 +11,7 @@
 	} from '#lib/server/bohnenkatalog/index.ts';
 	import Bohnenkarte from './Bohnenkarte.svelte';
 	import Knopf from './Knopf.svelte';
+	import Schliessen from './Schliessen.svelte';
 	import Postkarte, { type Auftritt } from './Postkarte.svelte';
 
 	type Props = {
@@ -88,7 +89,7 @@
 			</h2>
 			{#if ort.bohnen.length > 1}<p>{ort.bohnen.length} Bohnen</p>{/if}
 		</div>
-		<Knopf klein onclick={onschliessen}>Schließen</Knopf>
+		<Schliessen onclick={onschliessen} />
 	</header>
 	{#if istTreibgut}
 		<p>Auf der Tüte steht keine Herkunft.</p>
@@ -163,18 +164,16 @@
 
 	header {
 		display: flex;
-		align-items: start;
+		align-items: center;
 		gap: 1rem;
 	}
 
 	.titel {
 		display: flex;
-		flex: 1;
 		flex-wrap: wrap;
 		align-items: baseline;
 		gap: 0.25rem 1rem;
 		min-width: 0;
-		padding-top: 0.5rem;
 	}
 
 	h2 {
@@ -194,7 +193,7 @@
 		}
 	}
 
-	aside :is(button, :global(a), :global(.vorn), header :global(button)):focus-visible {
+	aside :is(button, :global(a), :global(.vorn)):focus-visible {
 		outline-color: currentColor;
 	}
 
