@@ -8,7 +8,7 @@
 </script>
 
 <svelte:head>
-	<title>{titel} · Bohnzo</title>
+	<title>{titel}</title>
 </svelte:head>
 
 <div class="patzer">

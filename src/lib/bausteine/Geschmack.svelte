@@ -83,7 +83,7 @@
 </script>
 
 <svelte:head>
-	<title>Mein Geschmack, {person.name} · Bohnzo</title>
+	<title>Mein Geschmack, {person.name}</title>
 </svelte:head>
 
 <div class="geschmack">

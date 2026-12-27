@@ -49,7 +49,7 @@
 </script>
 
 <svelte:head>
-	<title>Meine Rezepte, {seite.person.name} · Bohnzo</title>
+	<title>Meine Rezepte, {seite.person.name}</title>
 </svelte:head>
 
 <div class="rezepte">

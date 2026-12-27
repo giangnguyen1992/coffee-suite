@@ -27,7 +27,7 @@
 </script>
 
 <svelte:head>
-	<title>Haushaltspasswort · Bohnzo</title>
+	<title>Haushaltspasswort</title>
 </svelte:head>
 
 <Buehne>

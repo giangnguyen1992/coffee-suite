@@ -232,7 +232,7 @@
 </script>
 
 <svelte:head>
-	<title>Zeugnis für {bohne.name} · Bohnzo</title>
+	<title>Zeugnis für {bohne.name}</title>
 </svelte:head>
 
 <Buehne schmal>

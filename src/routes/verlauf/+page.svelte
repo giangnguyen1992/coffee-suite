@@ -1,5 +1,5 @@
 <svelte:head>
-	<title>Verlauf · Bohnzo</title>
+	<title>Verlauf</title>
 </svelte:head>
 
 <p>Tipp einen Shot an, dann siehst du seine Kurven.</p>

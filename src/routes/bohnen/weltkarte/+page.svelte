@@ -226,7 +226,7 @@
 </script>
 
 <svelte:head>
-	<title>Weltkarte · Bohnzo</title>
+	<title>Weltkarte</title>
 </svelte:head>
 
 <div class="seite">

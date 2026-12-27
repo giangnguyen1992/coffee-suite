@@ -66,7 +66,7 @@
 </script>
 
 <svelte:head>
-	<title>Bohnen · Bohnzo</title>
+	<title>Bohnen</title>
 </svelte:head>
 
 <div class="regal">

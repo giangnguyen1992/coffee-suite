@@ -150,7 +150,7 @@
 </script>
 
 <svelte:head>
-	<title>{vorhandene ? `${vorhandene.name} ändern` : 'Neue Bohne'} · Bohnzo</title>
+	<title>{vorhandene ? `${vorhandene.name} ändern` : 'Neue Bohne'}</title>
 </svelte:head>
 
 <div class="seite">

@@ -158,7 +158,7 @@
 </script>
 
 <svelte:head>
-	<title>{bohne.name} · Bohnzo</title>
+	<title>{bohne.name}</title>
 </svelte:head>
 
 <svelte:document

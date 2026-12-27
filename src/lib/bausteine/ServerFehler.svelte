@@ -40,7 +40,7 @@
 </script>
 
 <svelte:head>
-	{#if verbindung.istWeg && notzettel.stand}<title>Keine Verbindung · Bohnzo</title>{/if}
+	{#if verbindung.istWeg && notzettel.stand}<title>Keine Verbindung</title>{/if}
 </svelte:head>
 
 {#if verbindung.istWeg && notzettel.stand}

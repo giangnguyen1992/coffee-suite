@@ -35,7 +35,7 @@
 </script>
 
 <svelte:head>
-	<title>Testpult · Bohnzo</title>
+	<title>Testpult</title>
 </svelte:head>
 
 <div class="testpult">

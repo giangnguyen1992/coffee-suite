@@ -10,10 +10,10 @@ import {
 
 const SEITEN = [
 	{ name: 'Start', von: '/verlauf', titel: 'Bohnzo', abfrage: 'stand' },
-	{ name: 'Bohnen', von: '/', titel: 'Bohnen · Bohnzo', abfrage: 'suchen' },
-	{ name: 'Album', von: '/bohnen', titel: 'Album · Bohnzo', abfrage: 'album' },
-	{ name: 'Weltkarte', von: '/bohnen', titel: 'Weltkarte · Bohnzo', abfrage: 'weltkarte' },
-	{ name: 'Verlauf', von: '/', titel: 'Verlauf · Bohnzo', abfrage: 'verlaufsliste' }
+	{ name: 'Bohnen', von: '/', titel: 'Bohnen', abfrage: 'suchen' },
+	{ name: 'Album', von: '/bohnen', titel: 'Album', abfrage: 'album' },
+	{ name: 'Weltkarte', von: '/bohnen', titel: 'Weltkarte', abfrage: 'weltkarte' },
+	{ name: 'Verlauf', von: '/', titel: 'Verlauf', abfrage: 'verlaufsliste' }
 ];
 
 test('kommt jemand beim Laden zurück, erscheint die Seite ohne Fehler und mit frischem Stand', async ({

@@ -96,7 +96,7 @@
 </script>
 
 <svelte:head>
-	<title>Album · Bohnzo</title>
+	<title>Album</title>
 </svelte:head>
 
 <div class={['seite', { 'eine-buehne': momente.laeuft }]}>
