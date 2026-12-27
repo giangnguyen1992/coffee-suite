@@ -1,27 +1,22 @@
 import { createContext } from 'svelte';
+import { goto } from '$app/navigation';
+import { page } from '$app/state';
 import type { FrischerStand } from './frischerStand.svelte.ts';
 import { neuLadenWennGesperrt } from './gesperrt.ts';
-import type { Thekenstand } from './getraenkweg.svelte.ts';
+import {
+	getraenkweg,
+	kaffeefrageadresse,
+	KEINE_ANTWORT,
+	personenadresse,
+	UEBERHOLT,
+	type Thekenstand
+} from './getraenkweg.svelte.ts';
 import { notzettel } from './notzettel.svelte.ts';
-import type { Getraenk } from './server/rezeptbuch/index.ts';
+import { claudesTippProbieren } from './rezepte.remote.ts';
+import type { Rezeptwahl } from './server/rezeptstand.ts';
 import { nachreichen } from './shot/nachreichen.svelte.ts';
 
 export const [rezepttheke, rezeptthekeSetzen] = createContext<{ readonly theke: Thekenstand }>();
-
-export function rezepteadresse({
-	kuerzel,
-	getraenk,
-	bohneId
-}: {
-	kuerzel: string;
-	getraenk?: Getraenk;
-	bohneId?: number;
-}): string {
-	const suche = new URLSearchParams({ person: kuerzel });
-	if (getraenk) suche.set('getraenk', getraenk);
-	if (bohneId !== undefined) suche.set('bohne', String(bohneId));
-	return `/rezepte?${suche}`;
-}
 
 export async function rezeptaenderungSchicken<Antwort>(
 	aufrufen: () => Promise<Antwort>,
@@ -41,5 +36,40 @@ export async function rezeptaenderungSchicken<Antwort>(
 	} catch (fehler) {
 		await neuLadenWennGesperrt(fehler);
 		return undefined;
+	}
+}
+
+export async function aufDieMaschine(
+	tipp: Rezeptwahl & { rezeptversionId: number },
+	theke: Thekenstand
+): Promise<void> {
+	if (page.route.id !== '/') await goto(personenadresse(tipp.kuerzel));
+	getraenkweg.tippen(tipp, theke);
+}
+
+export async function claudesTippAufDieMaschine(
+	{ kennung, ...wahl }: Rezeptwahl & { kennung: string },
+	{ theke, frisch }: { theke: Thekenstand; frisch: Pick<FrischerStand, 'mitFrischemStand'> }
+): Promise<string | undefined> {
+	const { href } = page.url;
+	const { kuerzel, getraenk } = wahl;
+	const antwort = await rezeptaenderungSchicken(() => claudesTippProbieren({ ...wahl, kennung }), {
+		theke,
+		frisch,
+		aenderung: { art: 'rezept', kuerzel, getraenk }
+	});
+	if (!antwort) return KEINE_ANTWORT;
+	if (page.url.href !== href) return;
+	switch (antwort.ergebnis) {
+		case 'ueberholt':
+			return UEBERHOLT;
+		case 'nachfrage':
+			await goto(kaffeefrageadresse(wahl, antwort.shotId));
+			return;
+		case 'angenommen':
+			await aufDieMaschine({ ...wahl, rezeptversionId: antwort.rezeptversionId }, theke);
+			return;
+		default:
+			return antwort satisfies never;
 	}
 }

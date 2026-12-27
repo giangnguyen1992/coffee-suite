@@ -9,7 +9,8 @@
 	import { neuLadenWennGesperrt } from '#lib/gesperrt.ts';
 	import { GETRAENKE, REIHENFOLGE } from '#lib/getraenke.ts';
 	import { figurWaehlen } from '#lib/rezeptbuch.remote.ts';
-	import { rezepteadresse, rezepttheke } from '#lib/rezeptweg.svelte.ts';
+	import { rezepteadresse } from '#lib/rezepteadresse.ts';
+	import { rezepttheke } from '#lib/rezeptweg.svelte.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();

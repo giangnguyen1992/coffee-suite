@@ -21,6 +21,7 @@ import {
 	zielUebernehmen
 } from './nachfrage.remote.ts';
 import type { Nachfrage, Regler } from './server/nachfrage.ts';
+import type { Tipp } from './server/rezeptbuch/index.ts';
 import { mitFolgensatz } from './shotaenderung.ts';
 
 export type Duellurteil = Parameters<typeof urteilen>[0]['urteil'];
@@ -30,11 +31,11 @@ type Nachfragestand = FrischerStand<
 >;
 export type Antwortweg = ReturnType<typeof antwortwegErzeugen>;
 
-type Tipp = { urteil: Duellantwort; getipptUm: number };
+type Getippter = { urteil: Duellantwort; getipptUm: number };
 type Antwort =
 	| { status: 'ruht' | 'gescheitert' }
-	| ({ status: 'laeuft'; naechster?: Tipp } & Tipp)
-	| ({ status: 'gespeichert' } & Tipp);
+	| ({ status: 'laeuft'; naechster?: Getippter } & Getippter)
+	| ({ status: 'gespeichert' } & Getippter);
 type Schritt = { status: 'laeuft' } | { status: 'ruht'; meldung?: string };
 
 const REGLER = ['staerke', 'geschmack'] as const;
@@ -106,7 +107,7 @@ export function antwortwegErzeugen({
 	$effect(ergebnisAbwarten);
 	$effect(geschlosseneVerlassen);
 
-	function getippter(): Tipp | undefined {
+	function getippter(): Getippter | undefined {
 		if (antwort.status === 'laeuft') return antwort.naechster ?? antwort;
 		return antwort.status === 'gespeichert' ? antwort : undefined;
 	}
@@ -147,7 +148,7 @@ export function antwortwegErzeugen({
 		}
 	}
 
-	async function antworten(tipp: Tipp): Promise<void> {
+	async function antworten(tipp: Getippter): Promise<void> {
 		const { urteil } = tipp;
 		antwort = { status: 'laeuft', ...tipp };
 		if (urteil === 'verunglueckt') return verunglueckt();
@@ -303,13 +304,13 @@ export function antwortwegErzeugen({
 			if (istBeimKaffee) return zumKaffee(antwort.rezeptversionId);
 			await verlassen(`Liegt beim nächsten ${GETRAENKE[offene.getraenk]} bereit`);
 		},
-		async soLassen(kennung: string): Promise<void> {
+		async soLassen({ kennung, von }: Extract<Tipp, { art: 'tipp' }>): Promise<void> {
 			const ergebnis = await schrittTun(() => tippAblehnen({ ...wahl, kennung }));
 			if (ergebnis === 'ueberholt') schritt = { status: 'ruht', meldung: UEBERHOLT };
 			if (ergebnis !== 'abgelehnt' || !reglernachfrage) return;
-			await (istBeimKaffee
-				? zumWartendenKaffee(reglernachfrage.beste.rezeptversionId)
-				: verlassen());
+			if (!istBeimKaffee) await verlassen();
+			else if (von === 'claude') await zumKaffee();
+			else await zumWartendenKaffee(reglernachfrage.beste.rezeptversionId);
 		},
 		async nochmal(): Promise<void> {
 			await zumKaffee(offene?.rezeptversionId);

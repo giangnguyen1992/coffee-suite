@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { command, query } from '$app/server';
 import { DOSIS } from '#lib/dosiseingabe.ts';
 import { getraenkSchema } from '#lib/server/rezeptbuch/index.ts';
+import { claudesTippProbieren as probieren } from '#lib/server/nachfrage.ts';
 import * as rezeptstand from '#lib/server/rezeptstand.ts';
 import { istErlaubterWert } from './shotwerte.ts';
 import { stand } from './theke.remote.ts';
@@ -38,6 +39,10 @@ export const mahlgradAendern = command(
 
 export const tippProbieren = command(wahl.extend({ kennung: z.string() }), (eingabe) =>
 	geaendert(eingabe, rezeptstand.tippProbieren(eingabe, new Date()))
+);
+
+export const claudesTippProbieren = command(wahl.extend({ kennung: z.string() }), (eingabe) =>
+	geaendert(eingabe, probieren(eingabe, new Date()))
 );
 
 export const zurBestenMachen = command(z.int(), (rezeptversionId) => {

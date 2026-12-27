@@ -175,6 +175,8 @@ export function aenderungssatz(
 			return 'Das ist jetzt dein bestes Rezept.';
 		case 'mitgerueckt':
 			return `Alle Rezepte mit ${bohne} sind mitgerückt.`;
+		case 'claudes-tipp':
+			return 'Das ist Claudes Tipp. Tipp auf „Probieren“.';
 		case 'ist-beste': {
 			const danach = istOffen ? '' : ', sobald wieder eine Packung offen ist';
 			return `Das ist dein bestes Rezept. Tipp den ${name} an und dann „Doch wie bisher“${danach}.`;

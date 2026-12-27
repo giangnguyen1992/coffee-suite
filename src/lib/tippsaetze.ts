@@ -92,7 +92,7 @@ export function tippworte(
 ): { titel: string; text: string | null } {
 	const anders = unterschied(beste, tipp);
 	return tipp.von === 'claude'
-		? { titel: `Claudes Tipp: ${anders}`, text: tipp.begruendung }
+		? { titel: ['Tipp von Claude', anders].filter(Boolean).join(': '), text: tipp.begruendung }
 		: { titel: `Nächstes Mal: ${anders}`, text: tippsatz(tipp.grund, getraenk) };
 }
 

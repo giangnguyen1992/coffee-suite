@@ -4,13 +4,15 @@
 	import type { Person } from '#lib/server/rezeptbuch/index.ts';
 	import type { Dran } from '#lib/server/theke/index.ts';
 	import { startsatz } from '#lib/rezeptsaetze.ts';
-	import { rezepteadresse } from '#lib/rezeptweg.svelte.ts';
-	import { unterschied } from '#lib/tippsaetze.ts';
+	import { rezepteadresse } from '#lib/rezepteadresse.ts';
+	import { claudesTippAufDieMaschine } from '#lib/rezeptweg.svelte.ts';
+	import { tippworte, unterschied } from '#lib/tippsaetze.ts';
 	import { waageHolen } from '#lib/waage/waage.svelte.ts';
 	import Heldenbuehne from './Heldenbuehne.svelte';
 	import Knopf from './Knopf.svelte';
 	import Muehle from './Muehle.svelte';
 	import Shotband from './Shotband.svelte';
+	import Vorschlagskarte from './Vorschlagskarte.svelte';
 	import Waagenanzeige from './Waagenanzeige.svelte';
 
 	type Props = {
@@ -24,6 +26,9 @@
 	let { figur, dran, theke, shotLaeuft, wieBisher }: Props = $props();
 
 	let ueberschrift: HTMLHeadingElement;
+	let probieren = $state.raw<{ status: 'ruht'; meldung?: string } | { status: 'laeuft' }>({
+		status: 'ruht'
+	});
 
 	const OHNE_MAHLGRAD = 'Ohne Mahlgrad zeichne ich den Shot nicht auf.';
 
@@ -32,8 +37,21 @@
 	const profil = $derived(`${dran.kuerzel} ${GETRAENKE[dran.getraenk]}`);
 	const ohneUebertragen = $derived(dran.uebertragung === 'ohne-uebertragen');
 	const muehle = $derived(shotLaeuft ? null : dran.muehle);
+	const claudesTipp = $derived(shotLaeuft ? null : dran.claudesTipp);
+	const meldung = $derived(probieren.status === 'ruht' ? probieren.meldung : undefined);
 	const ohneMahlgrad = $derived(kenntMahlgrad(dran.mahlgrad) ? undefined : OHNE_MAHLGRAD);
 	const istVerbunden = $derived(waage.zustand.verbindung === 'verbunden');
+
+	async function tippProbieren(kennung: string) {
+		if (probieren.status === 'laeuft') return;
+		const { kuerzel, getraenk, bohneId } = dran;
+		probieren = { status: 'laeuft' };
+		const wahl = { kuerzel, getraenk, bohneId, kennung };
+		probieren = {
+			status: 'ruht',
+			meldung: await claudesTippAufDieMaschine(wahl, { theke, frisch: theke })
+		};
+	}
 
 	function kenntMahlgrad(mahlgrad: Dran['mahlgrad']): boolean {
 		if (mahlgrad.art === 'packung-leer') return mahlgrad.wert !== null;
@@ -110,6 +128,23 @@
 		</div>
 	</dl>
 	<Muehle {dran} {muehle} {theke} {shotLaeuft} fokusRetten={() => ueberschrift.focus()} />
+	{#if claudesTipp}
+		{const { tipp, liegende } = $derived(claudesTipp)}
+		<Vorschlagskarte {...tippworte(tipp, liegende, dran.getraenk)}>
+			{#snippet knoepfe()}
+				<Knopf
+					klein
+					gesperrt={probieren.status === 'laeuft'}
+					onclick={() => void tippProbieren(tipp.kennung)}
+				>
+					Probieren
+				</Knopf>
+			{/snippet}
+		</Vorschlagskarte>
+	{/if}
+	<div role="status">
+		{#if meldung}<p class="meldung">{meldung}</p>{/if}
+	</div>
 	<p>
 		{zahlen.format(dran.ertrag)} g in die Tasse bei {zahlen.format(dran.temperatur)} °C. Das macht die
 		Maschine von allein.
@@ -157,6 +192,15 @@
 		color: var(--auf-haupt);
 		font-size: 1.25em;
 		font-weight: 800;
+	}
+
+	.meldung {
+		width: fit-content;
+		margin: 0 auto 0.75rem;
+		padding: 0.375rem 1rem;
+		border-radius: 1rem;
+		background: var(--haupt);
+		color: var(--auf-haupt);
 	}
 
 	dl {
@@ -209,7 +253,8 @@
 			gap: 1.25rem;
 		}
 
-		.umstellen {
+		.umstellen,
+		.meldung {
 			margin-inline: 0;
 		}
 

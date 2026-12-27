@@ -3,12 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { frischHalten } from '#lib/frischerStand.svelte.ts';
 	import { GETRAENKE } from '#lib/getraenke.ts';
-	import {
-		getraenkweg,
-		KEINE_ANTWORT,
-		personenadresse,
-		UEBERHOLT
-	} from '#lib/getraenkweg.svelte.ts';
+	import { KEINE_ANTWORT, UEBERHOLT } from '#lib/getraenkweg.svelte.ts';
 	import {
 		dosisAendern,
 		mahlgradAendern,
@@ -21,7 +16,13 @@
 		ohneMahlgrad,
 		verhaeltnissatz
 	} from '#lib/rezeptsaetze.ts';
-	import { rezepteadresse, rezeptaenderungSchicken, rezepttheke } from '#lib/rezeptweg.svelte.ts';
+	import { rezepteadresse } from '#lib/rezepteadresse.ts';
+	import {
+		aufDieMaschine,
+		claudesTippAufDieMaschine,
+		rezeptaenderungSchicken,
+		rezepttheke
+	} from '#lib/rezeptweg.svelte.ts';
 	import { beiRueckkehr } from '#lib/rueckkehr.svelte.ts';
 	import type { Aenderungsergebnis, Rezeptseite, Rezepttafel } from '#lib/server/rezeptstand.ts';
 	import { stehtworte, tippworte } from '#lib/tippsaetze.ts';
@@ -37,6 +38,7 @@
 	type Zustand = { status: 'ruht'; meldung?: Meldung } | { status: 'laeuft' };
 	type Kopf = Rezepttafel['kopf'];
 	type Muehle = NonNullable<Rezepttafel['muehle']>;
+	type Tippangebot = NonNullable<Rezepttafel['tipp']>;
 	type Frage = { rezeptversionId: number; vorher: string } & (
 		| { art: 'dosis' }
 		| { art: 'mahlgrad'; muehle: Muehle; wirkung?: string }
@@ -121,8 +123,21 @@
 		if (antwort && antwort.ergebnis !== 'ausserhalb-der-grenzen') await frageSchliessen();
 	}
 
-	function probieren(kennung: string | null) {
-		if (kennung !== null) void senden((wahl) => tippProbieren({ ...wahl, kennung }));
+	function probieren(tipp: Tippangebot) {
+		const { kennung } = tipp;
+		if (kennung === null) return;
+		if (tipp.art === 'tipp' && tipp.tipp.von === 'claude') void claudesTippProbieren(kennung);
+		else void senden((wahl) => tippProbieren({ ...wahl, kennung }));
+	}
+
+	async function claudesTippProbieren(kennung: string) {
+		const wahl = seite.tafel?.wahl;
+		if (gesperrt || !wahl) return;
+		zustand = { status: 'laeuft' };
+		const text = await claudesTippAufDieMaschine({ ...wahl, kennung }, { theke, frisch });
+		if (!frisch.istDa) return;
+		zustand = { status: 'ruht', meldung: text === undefined ? undefined : { text } };
+		await fokusHalten();
 	}
 
 	function meldungZu(antwort: Aenderungsergebnis): Meldung {
@@ -136,11 +151,6 @@
 			default:
 				return { text: aenderungssatz(antwort, rezeptname) };
 		}
-	}
-
-	async function aufDieMaschine(wahl: Rezepttafel['wahl'], rezeptversionId: number) {
-		await goto(personenadresse(wahl.kuerzel));
-		getraenkweg.tippen({ ...wahl, rezeptversionId }, theke);
 	}
 </script>
 
@@ -249,7 +259,12 @@
 		<div class="hinweis">
 			<p>Auf der Maschine liegt noch Version {liegende.nummer}</p>
 			{#if !liegende.shotLaeuft}
-				<Knopf klein leise {gesperrt} onclick={() => void aufDieMaschine(wahl, kopf.id)}>
+				<Knopf
+					klein
+					leise
+					{gesperrt}
+					onclick={() => void aufDieMaschine({ ...wahl, rezeptversionId: kopf.id }, theke)}
+				>
 					Version {kopf.nummer} auf die Maschine
 				</Knopf>
 			{/if}
@@ -267,7 +282,7 @@
 	</ol>
 {/snippet}
 
-{#snippet tippzeile(tipp: NonNullable<Rezepttafel['tipp']>, kopf: Kopf)}
+{#snippet tippzeile(tipp: Tippangebot, kopf: Kopf)}
 	{const { titel, text } = $derived(
 		tipp.art === 'steht' ? stehtworte(tipp.grund) : tippworte(tipp.tipp, kopf, seite.getraenk)
 	)}
@@ -276,7 +291,7 @@
 			<b>{titel}</b>{#if text}<br />{text}{/if}
 		</p>
 		{#if tipp.kennung !== null}
-			<Knopf klein leise {gesperrt} onclick={() => probieren(tipp.kennung)}>
+			<Knopf klein leise {gesperrt} onclick={() => probieren(tipp)}>
 				{tipp.art === 'steht' ? 'Weiter probieren' : 'Probieren'}
 			</Knopf>
 		{/if}

@@ -12,6 +12,8 @@ import {
 	shotAendern,
 	shothinweis,
 	shothinweise,
+	tippAnnehmen,
+	type Annahmeergebnis,
 	type Duell,
 	type Shot,
 	type Shotaenderung,
@@ -25,6 +27,7 @@ type Rezeptwahl = Parameters<typeof rezept>[0];
 type Rezept = NonNullable<ReturnType<typeof rezept>>;
 type Einstellungen = Pick<Rezept['beste'], 'dosis' | 'verhaeltnis' | 'temperatur' | 'druckverlauf'>;
 type Angebot = Extract<Tipp, { art: 'tipp' }>;
+type Claudetipp = Extract<Angebot, { von: 'claude' }>;
 type Grund<Feld extends 'alsNaechstes' | 'mengenhinweis'> = NonNullable<Rezept[Feld]>['grund'];
 
 export type Regler = 'staerke' | 'geschmack';
@@ -58,7 +61,11 @@ export function mitNachfragen(stand: Stand, jetzt: Date) {
 			...person,
 			nachfragen: nachfragenAn(person, jetzt)
 		})),
-		dran: stand.dran && { ...stand.dran, zumProbieren: zumProbierenLesen(stand.dran, jetzt) },
+		dran: stand.dran && {
+			...stand.dran,
+			zumProbieren: zumProbierenLesen(stand.dran, jetzt),
+			claudesTipp: neuenTippLesen(stand.dran, jetzt)
+		},
 		gelesenUm: lesezeit()
 	};
 }
@@ -70,6 +77,20 @@ export function vorgemerkt(
 	const { offenesDuell, rezeptversion: naechste } = naechsteVersion(wahl, jetzt) ?? {};
 	if (offenesDuell) return { art: 'duell', shotId: offenesDuell };
 	return { art: 'version', rezeptversionId: naechste?.id };
+}
+
+export function claudesTippProbieren(
+	{ kennung, ...wahl }: Rezeptwahl & { kennung: string },
+	jetzt: Date
+): Annahmeergebnis | { ergebnis: 'nachfrage'; shotId: string } {
+	const naechstes = vorgemerkt(wahl, jetzt);
+	if (naechstes.art === 'duell') return { ergebnis: 'nachfrage', shotId: naechstes.shotId };
+	return tippAnnehmen({ ...wahl, kennung, jetzt });
+}
+
+export function claudesTippAus(gelesenes: Pick<Rezept, 'tipp'> | null): Claudetipp | null {
+	const tipp = gelesenes?.tipp;
+	return tipp?.art === 'tipp' && tipp.von === 'claude' ? tipp : null;
 }
 
 export function shotAendernUndNaechstesNennen(
@@ -184,6 +205,15 @@ function zumProbierenLesen({ rezeptversionId, uebertragung, ...wahl }: Dran, jet
 	const liegende = rezeptversion(rezeptversionId);
 	if (uebertragung !== 'aktiv' || !beste || !liegende || liegende.istBeste) return null;
 	return { besteId: beste.id, beste: werteVon(beste), neue: werteVon(liegende) };
+}
+
+function neuenTippLesen({ rezeptversionId, uebertragung, ...wahl }: Dran, jetzt: Date) {
+	const tipp = claudesTippAus(rezept(wahl, jetzt));
+	const liegende = rezeptversion(rezeptversionId);
+	if (uebertragung !== 'aktiv' || !liegende || !tipp || tipp.rezeptversionId === rezeptversionId) {
+		return null;
+	}
+	return { tipp, liegende: werteVon(liegende) };
 }
 
 function duellLesen(

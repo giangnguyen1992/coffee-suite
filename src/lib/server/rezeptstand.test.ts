@@ -28,6 +28,7 @@ import {
 	type Versionsergebnis
 } from './rezeptstand';
 import { mahlgradEintragen, stand } from './theke';
+import { aenderungssatz } from '../rezeptsaetze';
 import { shotdetails, verlaufsstand } from './verlaufsstand';
 
 beforeEach(() => datenbankStarten(':memory:'));
@@ -126,6 +127,49 @@ test.each(Object.entries(AENDERUNGEN))(
 		expect(rezeptLesen('H', eingemahlene, 'espresso', jetzt).beste.nummer).toBe(2);
 	}
 );
+
+test('trifft eine Änderung von Hand die Werte aus Claudes Tipp, entsteht keine zweite Version', () => {
+	figurWaehlen('G', 'bohne');
+	const mitTippVonClaude = (werte: { dosis: number } | { mahlgrad: number }) => {
+		const giang = mitTipps();
+		const abgelegt = giang.vonClaude(werte);
+		if (abgelegt.ergebnis !== 'gespeichert') throw new Error(`Es kam ${abgelegt.ergebnis}`);
+		const versionen = () => rezeptversionen(giang.wahl).map(({ id }) => id);
+		return { giang, versionen, vorher: versionen(), tippId: abgelegt.rezeptversionId };
+	};
+	for (const [art, werte] of [
+		['neue Dosis', { dosis: 17.5 }],
+		['eigener Mahlgrad', { mahlgrad: 25 }]
+	] as const) {
+		const { giang, versionen, vorher } = mitTippVonClaude(werte);
+		expect(AENDERUNGEN[art]?.(giang, giang.alte), art).toEqual({ ergebnis: 'claudes-tipp' });
+		expect(versionen()).toEqual(vorher);
+		expect(rezeptseite(giang.wahl, spaeter())?.tafel?.tipp).toMatchObject({
+			tipp: { von: 'claude', ...werte },
+			kennung: giang.angebot().kennung
+		});
+	}
+	const name = { getraenk: 'latte', bohne: 'Nordlicht', istOffen: true } as const;
+	expect(aenderungssatz({ ergebnis: 'claudes-tipp' }, name)).toBe(
+		'Das ist Claudes Tipp. Tipp auf „Probieren“.'
+	);
+
+	const { giang, versionen, vorher, tippId } = mitTippVonClaude({ mahlgrad: 25 });
+	const jetzt = new Date(spaeter().getTime() + STUNDE);
+	const { id: bestellungId } = bestellt('G', giang.bohneId, 'latte', { jetzt });
+	const gesehen = {
+		bestellungId,
+		rezeptversionId: giang.alte,
+		aenderungId: giang.packung().letzteAenderung?.id ?? null,
+		vorschlagId: null,
+		eingemahlen: true
+	};
+	expect(mahlgradEintragen({ gesehen, mahlgrad: 25, jetzt })).toMatchObject({
+		ergebnis: 'umbestellt',
+		rezeptversionId: tippId
+	});
+	expect(versionen()).toEqual(vorher);
+});
 
 type Giang = ReturnType<typeof mitTipps>;
 type Lage = { ergebnis: Versionsergebnis; geschieht: (giang: Giang) => number; nach?: number };

@@ -63,7 +63,7 @@
 		{#if weg.istBeimKaffee || karte.istVormerkbar}
 			<Knopf {gesperrt} onclick={() => void weg.probieren(karte.tipp.kennung)}>Probieren</Knopf>
 		{/if}
-		<Knopf sanft {gesperrt} onclick={() => void weg.soLassen(karte.tipp.kennung)}>So lassen</Knopf>
+		<Knopf sanft {gesperrt} onclick={() => void weg.soLassen(karte.tipp)}>So lassen</Knopf>
 	{:else}
 		<Knopf {gesperrt} onclick={() => void weg.fertig()}>Fertig</Knopf>
 		{#if karte.art === 'steht' && karte.weiter && (weg.istBeimKaffee || karte.weiter.istVormerkbar)}

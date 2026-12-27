@@ -77,7 +77,7 @@ async function senden(tipp: Tipp, theke: Thekenstand): Promise<void> {
 		await goto(adresse, { replace: adresse === page.url.pathname + page.url.search });
 	}
 	if (antwort.ergebnis === 'nachfrage' && !gemerkter() && istBeiGetraenkenVon(tipp)) {
-		await goto(`${rezeptadresse(tipp)}&shot=${antwort.shotId}`, { replace: true });
+		await goto(kaffeefrageadresse(tipp, antwort.shotId), { replace: true });
 	}
 	const naechster = gemerkter();
 	if (naechster) return senden(naechster, theke);
@@ -156,6 +156,13 @@ export function personenadresse(kuerzel: string, bohneId?: number): string {
 
 export function nachfrageadresse(kuerzel: string, shotId: string): string {
 	return `${personenadresse(kuerzel)}&shot=${shotId}`;
+}
+
+export function kaffeefrageadresse(
+	wahl: Pick<Tipp, 'kuerzel' | 'getraenk'>,
+	shotId: string
+): string {
+	return `${rezeptadresse(wahl)}&shot=${shotId}`;
 }
 
 export function rezeptadresse({ kuerzel, getraenk }: Pick<Tipp, 'kuerzel' | 'getraenk'>): string {

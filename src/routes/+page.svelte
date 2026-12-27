@@ -37,7 +37,7 @@
 	import { nachtragsweg } from '#lib/nachtragsweg.svelte.ts';
 	import { notzettel } from '#lib/notzettel.svelte.ts';
 	import { figurWaehlen } from '#lib/rezeptbuch.remote.ts';
-	import { rezepteadresse } from '#lib/rezeptweg.svelte.ts';
+	import { rezepteadresse } from '#lib/rezepteadresse.ts';
 	import { beiRueckkehr } from '#lib/rueckkehr.svelte.ts';
 	import { laufenderShotHolen } from '#lib/shot/laufenderShot.svelte.ts';
 	import type { Dran } from '#lib/server/theke/index.ts';

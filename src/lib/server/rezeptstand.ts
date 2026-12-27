@@ -1,6 +1,6 @@
 import { istErlaubterWert } from '#lib/shotwerte.ts';
 import { suchen } from './bohnenkatalog';
-import { istVormerkbar } from './nachfrage';
+import { claudesTippAus, istVormerkbar } from './nachfrage';
 import * as rezeptbuch from './rezeptbuch';
 import * as theke from './theke';
 import { bohnenname, lesezeit, shotdetails } from './verlaufsstand';
@@ -24,6 +24,7 @@ export type Versionsergebnis =
 	| 'ohne-duell';
 export type Aenderungsergebnis =
 	| { ergebnis: 'bereit' | 'jetzt-beste' | 'ist-beste' | 'mitgerueckt' | 'gewaehlt' }
+	| { ergebnis: 'claudes-tipp' }
 	| { ergebnis: 'gab-es-schon'; rezeptversionId: number; nummer: number }
 	| { ergebnis: 'shot-laeuft' | 'ausserhalb-der-grenzen' }
 	| { ergebnis: 'ueberholt' };
@@ -156,8 +157,10 @@ function einordnen(
 		return { ergebnis: 'jetzt-beste' };
 	}
 	if (naechsteVon(wahl, jetzt)?.id === rezeptversionId) return { ergebnis: 'bereit' };
-	return istBeste
-		? { ergebnis: 'ist-beste' }
+	if (istBeste) return { ergebnis: 'ist-beste' };
+	const claudes = claudesTippAus(rezeptbuch.rezept(wahl, jetzt));
+	return claudes?.rezeptversionId === rezeptversionId
+		? { ergebnis: 'claudes-tipp' }
 		: { ergebnis: 'gab-es-schon', rezeptversionId, nummer };
 }
 
@@ -213,7 +216,7 @@ function tafelLesen(wahl: Rezeptwahl, { dran, shot }: theke.Stand, jetzt: Date) 
 		mahlgradverlauf: werte.mahlgrad === null ? null : rezeptbuch.mahlgradverlauf(kopf.id, jetzt),
 		kopf: { ...werte, istBeste: kopf.istBeste, verhaeltnis: kopf.verhaeltnis },
 		muehle: muehleLesen(kopf.packung),
-		tipp: naechste.istBeste ? tippLesen(rezept, wahl, jetzt) : null,
+		tipp: tippLesen(rezept, naechste, wahl, jetzt),
 		liegende: liegtAnders ? { nummer: dran.nummer, shotLaeuft: shot !== null } : null,
 		versionen
 	};
@@ -313,7 +316,15 @@ function personenname(kuerzel: string): string {
 	return gesuchte.name;
 }
 
-function tippLesen({ tipp }: Rezept, wahl: Rezeptwahl, jetzt: Date) {
+function tippLesen(rezept: Rezept, naechste: Version, wahl: Rezeptwahl, jetzt: Date) {
+	const claudes = claudesTippAus(rezept);
+	if (claudes) {
+		return claudes.rezeptversionId === naechste.id
+			? null
+			: { art: claudes.art, tipp: claudes, kennung: claudes.kennung };
+	}
+	if (!naechste.istBeste) return null;
+	const { tipp } = rezept;
 	const kennungVon = (angebot: Tipp) =>
 		istVormerkbar(angebot, wahl, jetzt) ? angebot.kennung : null;
 	switch (tipp?.art) {

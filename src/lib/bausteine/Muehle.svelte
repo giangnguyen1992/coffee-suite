@@ -21,6 +21,7 @@
 	import { mahlgradEintragen, mahlgradZurueck, passtSo } from '#lib/theke.remote.ts';
 	import Knopf from './Knopf.svelte';
 	import Mahlgradfrage from './Mahlgradfrage.svelte';
+	import Vorschlagskarte from './Vorschlagskarte.svelte';
 
 	type Props = {
 		dran: Dran;
@@ -31,6 +32,7 @@
 	};
 	type Ergebnis = Eintragergebnis | Antwortergebnis | Rueckergebnis | { ergebnis: 'keine-antwort' };
 	type Stand = { status: 'ruht'; letztes?: Ergebnis } | { status: 'laeuft' };
+	type Vorschlag = NonNullable<NonNullable<Dran['muehle']>['vorschlag']>;
 	type Frage = { gesehen: Gesehen; vorher: string; wirkung?: string };
 
 	const LIEF = { 'zu-schnell': 'zu schnell', 'zu-langsam': 'zu langsam' };
@@ -64,6 +66,12 @@
 				return;
 		}
 	});
+
+	function warum(vorschlag: Vorschlag): string {
+		if (vorschlag.herkunft === 'claude') return `Von Claude: ${vorschlag.begruendung}`;
+		const { getraenk, person, begruendung } = vorschlag;
+		return `${GETRAENKE[getraenk]} von ${person} lief ${LIEF[begruendung]}.`;
+	}
 
 	function gesehenLesen(): Gesehen | undefined {
 		if (!muehle) return;
@@ -164,18 +172,14 @@
 			{/if}
 		</div>
 		{#if vorschlag}
-			<div class="karte">
-				<h2>Vorschlag: {format(vorschlag.mahlgrad)}</h2>
-				<p>
-					{GETRAENKE[vorschlag.getraenk]} von {vorschlag.person} lief {LIEF[vorschlag.begruendung]}.
-				</p>
-			</div>
-			<div class="knoepfe">
-				<Knopf klein {gesperrt} onclick={() => eintragen(vorschlag.mahlgrad)}>
-					{format(vorschlag.mahlgrad)} eingestellt
-				</Knopf>
-				{@render passtSoKnopf()}
-			</div>
+			<Vorschlagskarte titel="Vorschlag: {format(vorschlag.mahlgrad)}" text={warum(vorschlag)}>
+				{#snippet knoepfe()}
+					<Knopf klein {gesperrt} onclick={() => eintragen(vorschlag.mahlgrad)}>
+						{format(vorschlag.mahlgrad)} eingestellt
+					</Knopf>
+					{@render passtSoKnopf()}
+				{/snippet}
+			</Vorschlagskarte>
 		{:else if !muehle.eingemahlen || muehle.passtSo}
 			<p>
 				{#if !muehle.eingemahlen}Noch nicht eingemahlen.{/if}
@@ -224,18 +228,6 @@
 		justify-content: center;
 		gap: 0.75rem;
 		padding-bottom: 0.5rem;
-	}
-
-	.karte {
-		padding: 1rem 1.5rem;
-		border-radius: 1.75rem;
-		background: var(--tafel);
-		color: var(--auf-tafel);
-	}
-
-	h2 {
-		margin: 0 0 0.25rem;
-		font: 700 clamp(1.5rem, 1.2rem + 1.2vw, 2.25rem) / 1.1 var(--kopf);
 	}
 
 	.meldung {

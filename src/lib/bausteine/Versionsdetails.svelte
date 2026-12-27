@@ -12,7 +12,8 @@
 		ohneMahlgrad,
 		verhaeltnissatz
 	} from '#lib/rezeptsaetze.ts';
-	import { rezepteadresse, rezeptaenderungSchicken, rezepttheke } from '#lib/rezeptweg.svelte.ts';
+	import { rezepteadresse } from '#lib/rezepteadresse.ts';
+	import { rezeptaenderungSchicken, rezepttheke } from '#lib/rezeptweg.svelte.ts';
 	import { beiRueckkehr } from '#lib/rueckkehr.svelte.ts';
 	import type { Versionsseite } from '#lib/server/rezeptstand.ts';
 	import { druckplan } from '#lib/shot/druckplan.ts';
