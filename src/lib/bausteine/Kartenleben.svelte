@@ -2,19 +2,19 @@
 	import { untrack } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import type { Figur as Figurname } from '#lib/figuren.ts';
-	import type { Beet } from '#lib/straeucher.ts';
+	import { SCHILD, type Beet } from '#lib/straeucher.ts';
 	import Figur from './Figur.svelte';
 
 	type Props = {
 		figuren: Figurname[];
 		beet: Beet | undefined;
 		seitAbflug: number;
-		traegtKirschen: boolean;
 		stehtStill: boolean;
 	};
 
-	let { figuren, beet, seitAbflug, traegtKirschen, stehtStill }: Props = $props();
+	let { figuren, beet, seitAbflug, stehtStill }: Props = $props();
 
+	const SCHILDSCHRIFT = `${SCHILD.gewicht} ${SCHILD.schrift}rem / ${SCHILD.hoehe}rem var(--text)`;
 	const FAHRZEIT = 110_000;
 	const HALTE = 10;
 	const LIEGEPLATZ = 12;
@@ -122,7 +122,7 @@
 		{/key}
 	{/if}
 
-	{#each beet?.punkte ?? [] as { x, y }, i (`${x} ${y}`)}
+	{#each beet?.straeucher ?? [] as { x, y, traegtKirschen, schild }, i (`${x} ${y}`)}
 		<div
 			class="strauch"
 			style:left="{x}px"
@@ -146,6 +146,19 @@
 					{/if}
 				</svg>
 			</div>
+			{#if schild}
+				<div class="fest">
+					<span
+						class="schild"
+						style:left="{schild.versatz.x}px"
+						style:top="{schild.versatz.y}px"
+						style:padding-inline="{SCHILD.polster}rem"
+						style:font={SCHILDSCHRIFT}
+					>
+						{schild.name}
+					</span>
+				</div>
+			{/if}
 		</div>
 	{/each}
 
@@ -233,6 +246,14 @@
 		transform-origin: 50% 100%;
 	}
 
+	.schild {
+		position: absolute;
+		border-radius: 0.5rem;
+		background: color-mix(in srgb, var(--tafel), transparent 20%);
+		color: var(--auf-tafel);
+		white-space: nowrap;
+	}
+
 	.stamm {
 		stroke: #5f2410;
 		stroke-width: 5;
@@ -264,8 +285,16 @@
 			animation: wiegen 3.4s infinite ease-in-out;
 		}
 
-		.strauch svg {
-			animation: spriessen 0.5s calc(0.72s + var(--i) * 0.08s - var(--verspaetung)) backwards;
+		.strauch {
+			--beginn: calc(0.72s + var(--i) * 0.08s - var(--verspaetung));
+
+			& svg {
+				animation: spriessen 0.5s var(--beginn) backwards;
+			}
+		}
+
+		.schild {
+			animation: aufploppen 0.3s calc(var(--beginn) + 0.35s) ease-out backwards;
 		}
 
 		.wolke {
@@ -303,6 +332,17 @@
 		}
 		70% {
 			transform: scale(1.12);
+		}
+	}
+
+	@keyframes aufploppen {
+		0% {
+			transform: scale(0.4);
+			opacity: 0;
+		}
+		60% {
+			transform: scale(1.1);
+			opacity: 1;
 		}
 	}
 

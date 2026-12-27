@@ -72,7 +72,8 @@
 			blick,
 			rahmen,
 			eigeneTuete: flug.tueten.has(offener.land) ? flug.kastenVon(offener.land) : undefined,
-			andereTueten: andere.flatMap(({ land }) => flug.kastenVon(land) ?? [])
+			andereTueten: andere.flatMap(({ land }) => flug.kastenVon(land) ?? []),
+			tuetenteile: gesammelte.flatMap(({ land }) => flug.tuetenteileVon(land))
 		});
 	});
 
@@ -222,19 +223,22 @@
 					{#if offener && hatFlaeche(offener)}
 						<g class="offen">{@render flaeche(offener)}</g>
 					{/if}
+					{#each gelbe.filter(({ kleineInseln }) => kleineInseln) as ort (ort.land)}
+						<path
+							class={[
+								'kleine-inseln',
+								{ erscheint: momente.von(ort.land) === 'laeuft', verborgen: ort !== offener }
+							]}
+							d={ort.kleineInseln}
+						/>
+					{/each}
 					{#each faeden as { land, faden } (land)}<path class="faden" d={faden} />{/each}
 					{#each gestecknadelte as ort (ort.land)}
 						<path class="strich" d={strichZu(ort)} marker-start="url(#{uid}-stecknadel)" />
 					{/each}
 				</g>
 			</svg>
-			<Kartenleben
-				{figuren}
-				{beet}
-				seitAbflug={flug.seitAbflug}
-				traegtKirschen={(offener?.bohnen.length ?? 0) > 0}
-				stehtStill={momente.laeuft}
-			/>
+			<Kartenleben {figuren} {beet} seitAbflug={flug.seitAbflug} stehtStill={momente.laeuft} />
 		</div>
 	</div>
 </section>
@@ -373,6 +377,14 @@
 		stroke-width: calc(5px / var(--k));
 	}
 
+	.kleine-inseln {
+		fill: var(--haupt);
+	}
+
+	.verborgen {
+		visibility: hidden;
+	}
+
 	.schein {
 		fill: color-mix(in srgb, var(--milch), transparent 50%);
 		stroke: var(--milch);
@@ -434,6 +446,10 @@
 			animation: vergehen 0.26s var(--aufschlag) backwards;
 		}
 
+		.erscheint {
+			animation: erscheinen 0.26s var(--aufschlag) backwards;
+		}
+
 		.schein {
 			opacity: 0;
 			animation: aufleuchten var(--gluehzeit) var(--gluehbeginn) ease-in-out;
@@ -448,11 +464,21 @@
 		.laeuft {
 			animation: vergehen 0.4s;
 		}
+
+		.erscheint {
+			animation: erscheinen 0.4s;
+		}
 	}
 
 	@keyframes aufleuchten {
 		45% {
 			opacity: 1;
+		}
+	}
+
+	@keyframes erscheinen {
+		from {
+			opacity: 0;
 		}
 	}
 

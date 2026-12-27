@@ -20,6 +20,7 @@ const SCHMAL = 700;
 const WELT = { breite: 790, hoehe: 300, mitte: { x: 515, y: 240 } };
 const HANDYHOEHE = 400;
 const TAFELANTEIL = 0.58;
+export const GROESSTER_ZOOM = 6;
 const LUFT = 5;
 const BERUEHRUNG = 0.01;
 const NAH = 20;
@@ -68,7 +69,7 @@ export function blickAuf(ziel: Ziel, mass: Mass): Blick {
 			return zentrieren(Math.min(weltgroesse, passend(kasten, breite, hoehe)), mitteVon(kasten));
 		}
 		case 'ort': {
-			const naechste = (schmal ? 4.5 : 6) * (ziel.istMischung ? 0.6 : 1);
+			const naechste = (schmal ? 4.5 : GROESSTER_ZOOM) * (ziel.istMischung ? 0.6 : 1);
 			const { kasten } = ziel.ort;
 			return zentrieren(
 				Math.min(naechste, passend(kasten, breite * 0.88, hoehe * 0.72)),

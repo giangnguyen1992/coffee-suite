@@ -28,6 +28,8 @@ const SPIELRAUM = 60;
 const FUSS = 0.5;
 const VERGROESSERT = 1.3;
 const KLEINES_LAND = 120;
+const BREITE_DER_TUETE = [0.16, 0.84] as const;
+const BREITE_DES_STAPELS = [0.16, 1.1] as const;
 const NIRGENDS = { x: 0, y: 0 };
 const PFEILE: Partial<Record<string, Punkt>> = {
 	ArrowLeft: { x: SCHRITT, y: 0 },
@@ -48,7 +50,7 @@ export function kartenflugErzeugen(
 	anfang: string,
 	hatPostkarte: (land: string) => boolean
 ) {
-	const groessen = new SvelteMap<string, { breite: number; hoehe: number }>();
+	const groessen = new SvelteMap<string, { breite: number; hoehe: number; teile: Kasten[] }>();
 	let mass = $state.raw<Mass>();
 	let reise = $state.raw<Reise>({ art: 'welt', mitte: anfang });
 	let schub = $state.raw<Punkt>(NIRGENDS);
@@ -164,6 +166,20 @@ export function kartenflugErzeugen(
 			rechts: x + SCHRITT / 3,
 			unten: y + SCHRITT / 3
 		};
+	}
+
+	function tuetenteileVon(land: string): Kasten[] {
+		const tuete = tueten.get(land);
+		const teile = groessen.get(land)?.teile;
+		if (!tuete || !teile) return [];
+		const { mal } = tuete;
+		const [x, y] = [tuete.x - tuete.breite / 2, tuete.y - tuete.hoehe];
+		return teile.map(({ links, oben, rechts, unten }) => ({
+			links: x + links * mal,
+			oben: y + oben * mal,
+			rechts: x + rechts * mal,
+			unten: y + unten * mal
+		}));
 	}
 
 	function istImBild(land: string): boolean {
@@ -302,6 +318,7 @@ export function kartenflugErzeugen(
 		},
 		istImBild,
 		kastenVon,
+		tuetenteileVon,
 		bedienen,
 		schieben(element: HTMLElement) {
 			schiebe = element;
@@ -324,7 +341,7 @@ export function kartenflugErzeugen(
 			tuetenbeobachter ??= new ResizeObserver((eintraege) => {
 				for (const { target } of eintraege) groesseMerken(target);
 			});
-			tuetenbeobachter.observe(tuete);
+			tuetenbeobachter.observe(tuete, { box: 'border-box' });
 			return () => tuetenbeobachter?.unobserve(tuete);
 		}
 	};
@@ -332,8 +349,23 @@ export function kartenflugErzeugen(
 	function groesseMerken(tuete: Element) {
 		const land = landVon(tuete);
 		if (!land || !(tuete instanceof HTMLElement)) return;
-		groessen.set(land, { breite: tuete.offsetWidth, hoehe: tuete.offsetHeight });
+		const { offsetWidth: breite, offsetHeight: hoehe } = tuete;
+		groessen.set(land, { breite, hoehe, teile: teileVon(tuete) });
 	}
+}
+
+function teileVon(tuete: HTMLElement): Kasten[] {
+	const { offsetWidth: rechts, offsetHeight: unten } = tuete;
+	if (tuete.matches(':has(.floss, .ring)')) return [{ links: 0, oben: 0, rechts, unten }];
+	return Array.from(tuete.querySelectorAll<HTMLElement>(':scope > *'), (teil) => {
+		const { offsetLeft: links, offsetTop: oben, offsetWidth: breite, offsetHeight: hoehe } = teil;
+		const [von, bis] = teil.matches('.gestapelt')
+			? BREITE_DES_STAPELS
+			: teil.matches('.bild')
+				? BREITE_DER_TUETE
+				: [0, 1];
+		return { links: links + breite * von, oben, rechts: links + breite * bis, unten: oben + hoehe };
+	});
 }
 
 export function nachDemBild(tun: (vergangen: number) => void, warten = 0): () => void {
