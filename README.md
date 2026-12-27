@@ -18,7 +18,7 @@ pnpm start                                            # das gebaute Ergebnis sta
 pnpm abgleich                                         # prüfen, ob die simulierte Fellow tut, was der Abgleich erwartet
 pnpm messen                                           # die vier Grenzwerte messen, dauert einige Minuten
 pnpm messen Ruckler                                   # nur die Stellen messen, deren Name die Angabe enthält
-pnpm umrisse                                          # die Umrisse der Länder neu zeichnen, aus Natural Earth
+pnpm umrisse                                          # Umrisse und Weltkarte neu zeichnen, aus Natural Earth und der Landeskunde
 ```
 
 ## Testpult

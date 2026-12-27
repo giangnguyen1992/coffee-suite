@@ -1,4 +1,5 @@
 import { istGrossregion, landname } from '#lib/laender.ts';
+import type { Anbauregion } from '../anbauregionen';
 import gezeichnete from '../umrisse.json';
 import afrika from './afrika.json';
 import amerika from './amerika.json';
@@ -8,7 +9,7 @@ type Belegt = { text: string; quellen: string[] };
 type Landeskunde = {
 	spruch: Belegt;
 	geschmack: Belegt;
-	anbauregionen: { namen: string[]; quellen: string[] };
+	anbauregionen: { eintraege: Anbauregion[]; quellen: string[] };
 	fundstuecke: Belegt[];
 };
 
@@ -55,7 +56,7 @@ function postkartenDrucken(
 					...(kennung === 'US' ? HAWAII : motiv),
 					spruch: spruch.text,
 					geschmack: geschmack.text,
-					anbauregionen: anbauregionen.namen,
+					anbauregionen: anbauregionen.eintraege.map(({ name }) => name),
 					fundstuecke: fundstuecke.map(({ text }) => text)
 				}
 			];

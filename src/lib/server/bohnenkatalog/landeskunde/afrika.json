@@ -15,16 +15,16 @@
 			]
 		},
 		"anbauregionen": {
-			"namen": [
-				"Sidamo",
-				"Yirgacheffe",
-				"Guji",
-				"Harrar",
-				"Limu",
-				"Jimma",
-				"Kaffa",
-				"Wellega",
-				"Bench Maji"
+			"eintraege": [
+				{ "name": "Sidamo" },
+				{ "name": "Yirgacheffe" },
+				{ "name": "Guji" },
+				{ "name": "Harrar" },
+				{ "name": "Limu" },
+				{ "name": "Jimma" },
+				{ "name": "Kaffa" },
+				{ "name": "Wellega" },
+				{ "name": "Bench Maji" }
 			],
 			"quellen": [
 				"https://www.ethiocoffee.co/insights/guide-ethiopian-coffee-origins",
@@ -79,7 +79,15 @@
 			"quellen": ["https://1zpresso.coffee/a-guide-to-kenyan-coffee/"]
 		},
 		"anbauregionen": {
-			"namen": ["Nyeri", "Kirinyaga", "Murang’a", "Kiambu", "Embu", "Meru", "Kisii"],
+			"eintraege": [
+				{ "name": "Nyeri" },
+				{ "name": "Kirinyaga" },
+				{ "name": "Murang’a" },
+				{ "name": "Kiambu" },
+				{ "name": "Embu" },
+				{ "name": "Meru" },
+				{ "name": "Kisii" }
+			],
 			"quellen": [
 				"https://1zpresso.coffee/a-guide-to-kenyan-coffee/",
 				"https://www.afa.go.ke/history-coffee-directorate/"
@@ -124,7 +132,13 @@
 			]
 		},
 		"anbauregionen": {
-			"namen": ["Bugisu", "Rwenzori", "West Nile", "Kigezi", "Masaka"],
+			"eintraege": [
+				{ "name": "Bugisu" },
+				{ "name": "Rwenzori" },
+				{ "name": "West Nile" },
+				{ "name": "Kigezi" },
+				{ "name": "Masaka" }
+			],
 			"quellen": ["https://jbercoffeeltd.com/origins/uganda/"]
 		},
 		"fundstuecke": [
@@ -162,18 +176,18 @@
 			"quellen": ["https://festcoffeemission.com/en/rwanda"]
 		},
 		"anbauregionen": {
-			"namen": [
-				"Nyamasheke",
-				"Huye",
-				"Nyamagabe",
-				"Karongi",
-				"Rutsiro",
-				"Gakenke",
-				"Musanze",
-				"Nyagatare",
-				"Ngoma",
-				"Kirehe",
-				"Kayonza"
+			"eintraege": [
+				{ "name": "Nyamasheke" },
+				{ "name": "Huye" },
+				{ "name": "Nyamagabe" },
+				{ "name": "Karongi" },
+				{ "name": "Rutsiro" },
+				{ "name": "Gakenke" },
+				{ "name": "Musanze" },
+				{ "name": "Nyagatare" },
+				{ "name": "Ngoma" },
+				{ "name": "Kirehe" },
+				{ "name": "Kayonza" }
 			],
 			"quellen": [
 				"https://festcoffeemission.com/en/rwanda",
@@ -226,19 +240,19 @@
 			]
 		},
 		"anbauregionen": {
-			"namen": [
-				"Kayanza",
-				"Ngozi",
-				"Muyinga",
-				"Gitega",
-				"Muramvya",
-				"Kirundo",
-				"Karuzi",
-				"Cibitoke",
-				"Bubanza",
-				"Bujumbura Rural",
-				"Bururi",
-				"Makamba"
+			"eintraege": [
+				{ "name": "Kayanza" },
+				{ "name": "Ngozi" },
+				{ "name": "Muyinga" },
+				{ "name": "Gitega" },
+				{ "name": "Muramvya" },
+				{ "name": "Kirundo" },
+				{ "name": "Karuzi" },
+				{ "name": "Cibitoke" },
+				{ "name": "Bubanza" },
+				{ "name": "Bujumbura Rural" },
+				{ "name": "Bururi" },
+				{ "name": "Makamba" }
 			],
 			"quellen": [
 				"https://en.wikipedia.org/wiki/Soci%C3%A9t%C3%A9_de_Gestion_des_Stations_de_Lavage",
@@ -290,16 +304,16 @@
 			"quellen": ["https://unpacking.coffee/origins/tanzania"]
 		},
 		"anbauregionen": {
-			"namen": [
-				"Kilimanjaro",
-				"Arusha",
-				"Mbeya",
-				"Mbinga",
-				"Ruvuma",
-				"Songwe",
-				"Kigoma",
-				"Tarime",
-				"Kagera"
+			"eintraege": [
+				{ "name": "Kilimanjaro" },
+				{ "name": "Arusha" },
+				{ "name": "Mbeya" },
+				{ "name": "Mbinga" },
+				{ "name": "Ruvuma" },
+				{ "name": "Songwe" },
+				{ "name": "Kigoma" },
+				{ "name": "Tarime" },
+				{ "name": "Kagera" }
 			],
 			"quellen": [
 				"https://unpacking.coffee/origins/tanzania",
@@ -351,7 +365,12 @@
 			"quellen": ["https://keithlyons.org/coffee-origins/democratic-republic-of-congo"]
 		},
 		"anbauregionen": {
-			"namen": ["Nord-Kivu", "Süd-Kivu", "Ituri", "Équateur"],
+			"eintraege": [
+				{ "name": "Nord-Kivu" },
+				{ "name": "Süd-Kivu" },
+				{ "name": "Ituri" },
+				{ "name": "Équateur" }
+			],
 			"quellen": ["https://keithlyons.org/coffee-origins/democratic-republic-of-congo"]
 		},
 		"fundstuecke": [
@@ -396,16 +415,16 @@
 			]
 		},
 		"anbauregionen": {
-			"namen": [
-				"Misuku Hills",
-				"Phoka Hills",
-				"Viphya",
-				"Nkhata Bay Highlands",
-				"Mzimba",
-				"Ntchisi",
-				"Thyolo",
-				"Mulanje",
-				"Zomba"
+			"eintraege": [
+				{ "name": "Misuku Hills" },
+				{ "name": "Phoka Hills" },
+				{ "name": "Viphya" },
+				{ "name": "Nkhata Bay Highlands" },
+				{ "name": "Mzimba" },
+				{ "name": "Ntchisi" },
+				{ "name": "Thyolo" },
+				{ "name": "Mulanje" },
+				{ "name": "Zomba" }
 			],
 			"quellen": [
 				"https://jayarr.coffee/blog/malawi-coffee-africas-hidden-gem/",
@@ -444,7 +463,15 @@
 			]
 		},
 		"anbauregionen": {
-			"namen": ["Kasama", "Mbala", "Isoka", "Nakonde", "Muchinga", "Serenje", "Lusaka"],
+			"eintraege": [
+				{ "name": "Kasama" },
+				{ "name": "Mbala" },
+				{ "name": "Isoka" },
+				{ "name": "Nakonde" },
+				{ "name": "Muchinga" },
+				{ "name": "Serenje" },
+				{ "name": "Lusaka" }
+			],
 			"quellen": [
 				"https://algrano.com/origins/zambia",
 				"https://library.sweetmarias.com/coffee-producing-countries/africa/zambia-coffee-overview/"
@@ -493,7 +520,7 @@
 			]
 		},
 		"anbauregionen": {
-			"namen": [],
+			"eintraege": [],
 			"quellen": []
 		},
 		"fundstuecke": [

@@ -12,7 +12,15 @@
 			]
 		},
 		"anbauregionen": {
-			"namen": ["Haraz", "Bani Matar", "Sanaa", "Raymah", "Bura’a", "Ibb", "Dhamar"],
+			"eintraege": [
+				{ "name": "Haraz" },
+				{ "name": "Bani Matar" },
+				{ "name": "Sanaa" },
+				{ "name": "Raymah" },
+				{ "name": "Bura’a" },
+				{ "name": "Ibb" },
+				{ "name": "Dhamar" }
+			],
 			"quellen": [
 				"https://yemenicoffeeguide.com/what-is-yemeni-coffee/",
 				"https://hamdancoffee.com/blogs/blog/yemeni-coffee-regions-explained-haraaz-bani-matar-and-sanani",
@@ -61,7 +69,15 @@
 			"quellen": ["https://keithlyons.org/coffee-origins/india"]
 		},
 		"anbauregionen": {
-			"namen": ["Chikmagalur", "Coorg", "Bababudangiri", "Wayanad", "Nilgiri", "Araku", "Hassan"],
+			"eintraege": [
+				{ "name": "Chikmagalur" },
+				{ "name": "Coorg" },
+				{ "name": "Bababudangiri" },
+				{ "name": "Wayanad" },
+				{ "name": "Nilgiri" },
+				{ "name": "Araku" },
+				{ "name": "Hassan" }
+			],
 			"quellen": [
 				"https://keithlyons.org/coffee-origins/india",
 				"https://en.wikipedia.org/wiki/Baba_Budangiri"
@@ -108,7 +124,15 @@
 			"quellen": ["https://beanofcoffee.com/what-are-the-regional-tasting-notes-of-yunnan-arabica/"]
 		},
 		"anbauregionen": {
-			"namen": ["Yunnan", "Pu’er", "Baoshan", "Dehong", "Lincang", "Menglian", "Hainan"],
+			"eintraege": [
+				{ "name": "Yunnan" },
+				{ "name": "Pu’er" },
+				{ "name": "Baoshan" },
+				{ "name": "Dehong" },
+				{ "name": "Lincang" },
+				{ "name": "Menglian" },
+				{ "name": "Hainan" }
+			],
 			"quellen": [
 				"https://perfectdailygrind.com/2021/03/exploring-the-chinese-coffee-supply-chain/",
 				"https://en.wikipedia.org/wiki/Coffee_production_in_China"
@@ -158,15 +182,15 @@
 			"quellen": ["https://jayarr.coffee/blog/vietnam-coffee-origin-guide/"]
 		},
 		"anbauregionen": {
-			"namen": [
-				"Dak Lak",
-				"Lam Dong",
-				"Buon Ma Thuot",
-				"Gia Lai",
-				"Kon Tum",
-				"Cau Dat",
-				"Son La",
-				"Dong Nai"
+			"eintraege": [
+				{ "name": "Dak Lak" },
+				{ "name": "Lam Dong" },
+				{ "name": "Buon Ma Thuot" },
+				{ "name": "Gia Lai" },
+				{ "name": "Kon Tum" },
+				{ "name": "Cau Dat" },
+				{ "name": "Son La" },
+				{ "name": "Dong Nai" }
 			],
 			"quellen": [
 				"https://daytripsvietnam.com/guides/vietnam-coffee-origin-atlas-2026/",
@@ -211,18 +235,18 @@
 			]
 		},
 		"anbauregionen": {
-			"namen": [
-				"Sumatra",
-				"Java",
-				"Sulawesi",
-				"Gayo",
-				"Lintong",
-				"Toraja",
-				"Kalosi",
-				"Ijen",
-				"Bali",
-				"Kintamani",
-				"Flores"
+			"eintraege": [
+				{ "name": "Sumatra" },
+				{ "name": "Java" },
+				{ "name": "Sulawesi" },
+				{ "name": "Gayo" },
+				{ "name": "Lintong" },
+				{ "name": "Toraja" },
+				{ "name": "Kalosi" },
+				{ "name": "Ijen" },
+				{ "name": "Bali" },
+				{ "name": "Kintamani" },
+				{ "name": "Flores" }
 			],
 			"quellen": ["https://en.wikipedia.org/wiki/Coffee_production_in_Indonesia"]
 		},
@@ -274,14 +298,14 @@
 			]
 		},
 		"anbauregionen": {
-			"namen": [
-				"Western Highlands",
-				"Eastern Highlands",
-				"Jiwaka",
-				"Simbu",
-				"Wahgi Valley",
-				"Morobe",
-				"East Sepik"
+			"eintraege": [
+				{ "name": "Western Highlands" },
+				{ "name": "Eastern Highlands" },
+				{ "name": "Jiwaka" },
+				{ "name": "Simbu" },
+				{ "name": "Wahgi Valley" },
+				{ "name": "Morobe" },
+				{ "name": "East Sepik" }
 			],
 			"quellen": [
 				"https://podiumcoffeeclub.com/blogs/blog/papua-new-guinea-coffee",
@@ -328,14 +352,14 @@
 			"quellen": ["https://cascara.cafe/guide/coffee-origin-philippines"]
 		},
 		"anbauregionen": {
-			"namen": [
-				"Sultan Kudarat",
-				"Bukidnon",
-				"Mount Apo",
-				"Benguet",
-				"Sagada",
-				"Batangas",
-				"Cavite"
+			"eintraege": [
+				{ "name": "Sultan Kudarat" },
+				{ "name": "Bukidnon" },
+				{ "name": "Mount Apo" },
+				{ "name": "Benguet" },
+				{ "name": "Sagada" },
+				{ "name": "Batangas" },
+				{ "name": "Cavite" }
 			],
 			"quellen": [
 				"https://cascara.cafe/guide/coffee-origin-philippines",
@@ -381,16 +405,16 @@
 			]
 		},
 		"anbauregionen": {
-			"namen": [
-				"Chiang Rai",
-				"Chiang Mai",
-				"Doi Chaang",
-				"Doi Tung",
-				"Nan",
-				"Mae Hong Son",
-				"Chumphon",
-				"Surat Thani",
-				"Ranong"
+			"eintraege": [
+				{ "name": "Chiang Rai" },
+				{ "name": "Chiang Mai" },
+				{ "name": "Doi Chaang" },
+				{ "name": "Doi Tung" },
+				{ "name": "Nan" },
+				{ "name": "Mae Hong Son" },
+				{ "name": "Chumphon" },
+				{ "name": "Surat Thani" },
+				{ "name": "Ranong" }
 			],
 			"quellen": [
 				"https://simplecoffeeco.com/learn/thai-coffee-guide",
@@ -442,7 +466,7 @@
 			"quellen": ["https://longbottomcoffee.com/blogs/news/asia-and-the-pacific"]
 		},
 		"anbauregionen": {
-			"namen": [],
+			"eintraege": [],
 			"quellen": []
 		},
 		"fundstuecke": [

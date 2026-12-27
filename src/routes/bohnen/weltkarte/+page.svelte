@@ -20,7 +20,8 @@
 
 	const TREIBSTELLE = {
 		stelle: { x: 412, y: 357 },
-		kasten: { links: 382, oben: 327, rechts: 442, unten: 377 }
+		kasten: { links: 382, oben: 327, rechts: 442, unten: 377 },
+		anbauregionen: []
 	};
 	const MOMENTDAUER = 2100;
 	const WELT_ANSEHEN = 350;

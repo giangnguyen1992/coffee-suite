@@ -29,6 +29,7 @@ import {
 } from '../rezeptbuch';
 import {
 	album,
+	anbauregionenErkennen,
 	bild,
 	bildSpeichern,
 	bildVorbereiten,
@@ -484,6 +485,45 @@ test('auf der Weltkarte hat jede Herkunft einen Ort, und Bohnen ohne Herkunft si
 	]);
 });
 
+const wurzel = (name: string, ...auch: string[]) => ({ name, punkt: [0, 0], auch });
+const ANBAUREGIONEN = {
+	Brasilien: [wurzel('Sul de Minas'), wurzel('Cerrado Mineiro', 'Cerrado')],
+	Äthiopien: [wurzel('Sidamo', 'Sidama'), wurzel('Harrar', 'Harar'), wurzel('Guji')],
+	Kolumbien: [wurzel('Cauca'), wurzel('Valle del Cauca'), wurzel('Nariño')],
+	Kenia: [wurzel('Nyeri'), wurzel('Murang’a')],
+	Indonesien: [
+		{ name: 'Sumatra', bei: ['Gayo', 'Lintong'] },
+		wurzel('Java'),
+		wurzel('Gayo'),
+		wurzel('Lintong')
+	],
+	Ecuador: [wurzel('Loja'), { name: 'Galápagos' }]
+};
+
+test.each([
+	['Sidamo', 'Äthiopien', ['Sidamo']],
+	['Sidama', 'Äthiopien', ['Sidamo']],
+	['  sidamo ', 'Äthiopien', ['Sidamo']],
+	['Harar', 'Äthiopien', ['Harrar']],
+	['Guji, Harar & Sidama', 'Äthiopien', ['Sidamo', 'Harrar', 'Guji']],
+	['Cerrado und Sidamo', 'Brasilien', ['Cerrado Mineiro']],
+	['Cerrado und Sidamo', 'Äthiopien', ['Sidamo']],
+	['Sul-de-Minas', 'Brasilien', ['Sul de Minas']],
+	['Narino', 'Kolumbien', ['Nariño']],
+	['Valle del Cauca', 'Kolumbien', ['Valle del Cauca']],
+	['Valle del Cauca und Cauca', 'Kolumbien', ['Cauca', 'Valle del Cauca']],
+	['Muranga', 'Kenia', ['Murang’a']],
+	["Murang'a", 'Kenia', ['Murang’a']],
+	['Sumatra', 'Indonesien', ['Gayo', 'Lintong']],
+	['Javanicum', 'Indonesien', []],
+	['Nyeri und Nirgendwo', 'Kenia', ['Nyeri']],
+	['Nirgendwo', 'Kenia', []],
+	['Galápagos', 'Ecuador', []],
+	['', 'Kenia', []]
+] as const)('„%s“ nennt in %s die Anbauregionen %j', (region, land, genannte) => {
+	expect(anbauregionenErkennen(region, ANBAUREGIONEN[land])).toEqual(genannte);
+});
+
 test('eine Großregion ist kein Platz im Album, sondern ein Floß auf der Weltkarte', () => {
 	const kaufen = (name: string, herkunft: string[]) =>
 		neueBohne({ ...NORDLICHT, name, herkunft }, { jetzt: spaeter() });
@@ -532,17 +572,18 @@ test('Landeskunde haben die festen Kaffeeländer, neun weitere und die Großregi
 	const text = (hoechstens: number) => z.string().trim().min(1).max(hoechstens);
 	const quellen = z.array(z.url({ protocol: /^https$/ })).min(1);
 	const belegt = (hoechstens: number) => z.strictObject({ text: text(hoechstens), quellen });
-	const eintrag = (namen: z.ZodType<string[]>) =>
+	const eintrag = (eintraege: z.ZodType) =>
 		z.strictObject({
 			spruch: belegt(60),
 			geschmack: belegt(180),
-			anbauregionen: z.strictObject({ namen, quellen: z.array(z.string()) }),
+			anbauregionen: z.strictObject({ eintraege, quellen: z.array(z.string()) }),
 			fundstuecke: z.array(belegt(320)).min(3).max(5)
 		});
-	const land = eintrag(z.array(text(30)).min(1).max(12)).refine(
+	const anbauregion = z.looseObject({ name: text(30) });
+	const land = eintrag(z.array(anbauregion).min(1).max(12)).refine(
 		({ anbauregionen }) => quellen.safeParse(anbauregionen.quellen).success
 	);
-	const grossregion = eintrag(z.array(z.string()).max(0));
+	const grossregion = eintrag(z.array(anbauregion).max(0));
 	const ungueltige = Object.entries(landeskunde).filter(
 		([kennung, angaben]) =>
 			!(grossregionen.includes(kennung) ? grossregion : land).safeParse(angaben).success

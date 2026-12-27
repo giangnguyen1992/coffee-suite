@@ -1,4 +1,5 @@
 export { album, kartenstand, type Kartenstand, type Platz } from './album';
+export { anbauregionenErkennen } from './anbauregionen';
 export { angabenSchema, pastellfarbeSchema } from './angaben';
 export { bild, bildSpeichern } from './bild';
 export { bildVorbereiten, type VorbereitetesBild } from './bildVorbereiten';

@@ -2,13 +2,14 @@ import {
 	geoArea,
 	geoAzimuthalEqualArea,
 	geoCentroid,
+	geoContains,
 	geoDistance,
 	geoNaturalEarth1,
 	geoPath,
 	type GeoContext,
 	type GeoProjection
 } from 'd3-geo';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { merge } from 'topojson-client';
 import { z } from 'zod';
 import { GROSSREGIONEN, LAENDER } from '../src/lib/laender.ts';
@@ -18,6 +19,7 @@ type Ring = Punkt[];
 
 const ZIEL = new URL('../src/lib/server/bohnenkatalog/umrisse.json', import.meta.url);
 const KARTENZIEL = new URL('../src/lib/server/bohnenkatalog/weltkarte.json', import.meta.url);
+const LANDESKUNDE = new URL('../src/lib/server/bohnenkatalog/landeskunde/', import.meta.url);
 const BLATT = 120;
 const RAND = 8;
 const PUNKTABSTAND = 2;
@@ -26,6 +28,9 @@ const WEITESTER_SPRUNG = 6 * (Math.PI / 180);
 const KARTENBREITE = 1000;
 const KARTENMITTE = 11;
 const KARTENPUNKTABSTAND = 1.2;
+const INSELPUNKTABSTAND = 0.3;
+const INSELSAUM = 1;
+const KLEINE_INSEL = 0.0003;
 const KLEINSTE_INSEL = 0.00008;
 const INSELRADIUS = 3;
 const INNEN = 0.6;
@@ -73,6 +78,15 @@ const weltatlas = z.object({
 	})
 });
 
+const landeskunde = z.record(
+	z.string(),
+	z.object({
+		anbauregionen: z.object({
+			eintraege: z.array(z.object({ name: z.string(), punkt: punkt.optional() }))
+		})
+	})
+);
+
 type Welt = z.infer<typeof weltatlas>;
 type Gebiete = Parameters<typeof merge>[1];
 
@@ -105,6 +119,11 @@ const weltprojektion = geoNaturalEarth1()
 	.precision(0)
 	.fitWidth(KARTENBREITE, { type: 'Sphere' });
 
+const anbauregionen = anbauregionenLesen();
+const angebauteInseln = new Map(
+	Array.from(anbauregionen, ([land, punkte]) => [land, inselnFinden(land, punkte)])
+);
+
 const landmasse = aussenringe(
 	[...grobeFlaechen].flatMap(([land, gebiete]) => (land === 'AQ' ? [] : gebiete)),
 	grobeWelt
@@ -116,8 +135,19 @@ const laender = LAENDER.map(({ land, name, erdteil }) => {
 	if (erdteil && !eigene) throw new Error(`Die Weltkarte führt ${name} nicht`);
 	if (eigene) {
 		const ringe = ohneFerneGebiete(aussenringe(eigene, grobeWelt));
-		const kasten = kastenUm(ringeZeichnen(ringe, weltprojektion, 0).flat());
-		return [land, { flaeche: aufDerKarte(ringe), stelle: mitteFinden(ringe), kasten }];
+		const inseln = angebauteInseln.get(land) ?? [];
+		const kasten = kastenUm(ringeZeichnen([...ringe, ...inseln], weltprojektion, 0).flat());
+		const gezeichnet = aufDerKarte(ringe) + inselnAufDerKarte(inseln);
+		const kleine = inseln.filter((insel) => flaeche(insel) < KLEINE_INSEL);
+		return [
+			land,
+			{
+				flaeche: gezeichnet,
+				...(kleine.length > 0 && { kleineInseln: inselnAufDerKarte(kleine) }),
+				stelle: mitteFinden(ringe),
+				kasten
+			}
+		];
 	}
 	const kleine = flaechen.get(land);
 	if (!vonHand && !kleine) throw new Error(`${name} hat keine Stelle auf der Weltkarte`);
@@ -128,7 +158,18 @@ const laender = LAENDER.map(({ land, name, erdteil }) => {
 	return [land, { flaeche: null, stelle, kasten: kastenUm(insel) }];
 });
 
-const weltkarte = { landmasse: aufDerKarte(landmasse), laender: Object.fromEntries(laender) };
+const weltkarte = {
+	landmasse: aufDerKarte(landmasse) + inselnAufDerKarte([...angebauteInseln.values()].flat()),
+	laender: Object.fromEntries(laender),
+	anbauregionen: Object.fromEntries(
+		Array.from(anbauregionen, ([land, punkte]) => [
+			land,
+			Object.fromEntries(
+				Array.from(punkte, ([name, punkt]) => [name, alsStelle(weltprojektion(punkt))])
+			)
+		])
+	)
+};
 writeFileSync(KARTENZIEL, `${JSON.stringify(weltkarte, null, '\t')}\n`);
 
 function weltLesen(massstab: '50m' | '110m') {
@@ -140,8 +181,69 @@ function weltLesen(massstab: '50m' | '110m') {
 	return [welt, flaechen] as const;
 }
 
+function anbauregionenLesen() {
+	const angaben = readdirSync(LANDESKUNDE)
+		.filter((datei) => datei.endsWith('.json'))
+		.map((datei) =>
+			landeskunde.parse(JSON.parse(readFileSync(new URL(datei, LANDESKUNDE), 'utf8')))
+		);
+	const jeKennung = new Map(angaben.flatMap((eine) => Object.entries(eine)));
+	return new Map(
+		LAENDER.flatMap(({ land }) => {
+			const eintraege = jeKennung.get(land)?.anbauregionen.eintraege ?? [];
+			const punkte = eintraege.flatMap(({ name, punkt }) =>
+				punkt ? [[name, punkt] as const] : []
+			);
+			return punkte.length > 0 ? [[land, new Map(punkte)] as const] : [];
+		})
+	);
+}
+
+function inselnFinden(land: string, punkte: Map<string, Punkt>): Ring[] {
+	const grobe = aussenringe(grobeFlaechen.get(land) ?? [], grobeWelt);
+	const gezeichnete = ohneFerneGebiete(grobe);
+	const feine = aussenringe(flaechen.get(land) ?? []);
+	const inseln = new Set<Ring>();
+	for (const [name, punkt] of punkte) {
+		const feiner = feine.find((ring) => liegtAuf(ring, punkt));
+		if (!feiner) throw new Error(`${name} liegt nicht in ${land}`);
+		if (gezeichnete.some((ring) => istDieselbeInsel(ring, feiner))) continue;
+		inseln.add(grobe.find((ring) => istDieselbeInsel(ring, feiner)) ?? feiner);
+	}
+	return [...inseln];
+}
+
+function istDieselbeInsel(grober: Ring, feiner: Ring): boolean {
+	return (
+		grober.some((ecke) => liegtAuf(feiner, ecke)) || feiner.some((ecke) => liegtAuf(grober, ecke))
+	);
+}
+
+function liegtAuf(ring: Ring, stelle: Punkt): boolean {
+	return geoContains({ type: 'Polygon', coordinates: [ring] }, stelle);
+}
+
 function aufDerKarte(ringe: Ring[]): string {
 	return ringeZeichnen(ringe, weltprojektion, KARTENPUNKTABSTAND).map(sparsamAbrunden).join('');
+}
+
+function inselnAufDerKarte(inseln: Ring[]): string {
+	return inseln
+		.flatMap((insel) => {
+			const ringe = ringeZeichnen([insel], weltprojektion, INSELPUNKTABSTAND);
+			return flaeche(insel) > KLEINSTE_INSEL ? ringe : ringe.map(verbreitern);
+		})
+		.map(sparsamAbrunden)
+		.join('');
+}
+
+function verbreitern(ring: Ring): Ring {
+	const summe = ring.reduce(([a, b], [x, y]): Punkt => [a + x, b + y], [0, 0]);
+	const mitte: Punkt = [summe[0] / ring.length, summe[1] / ring.length];
+	return ring.map(([x, y]) => {
+		const mal = 1 + INSELSAUM / weite([x, y], mitte);
+		return [mitte[0] + (x - mitte[0]) * mal, mitte[1] + (y - mitte[1]) * mal];
+	});
 }
 
 function mitteFinden([groesster]: Ring[]) {

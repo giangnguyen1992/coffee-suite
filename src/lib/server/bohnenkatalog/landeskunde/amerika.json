@@ -14,7 +14,15 @@
 			]
 		},
 		"anbauregionen": {
-			"namen": ["Chiapas", "Veracruz", "Oaxaca", "Puebla", "Soconusco", "Coatepec", "Nayarit"],
+			"eintraege": [
+				{ "name": "Chiapas" },
+				{ "name": "Veracruz" },
+				{ "name": "Oaxaca" },
+				{ "name": "Puebla" },
+				{ "name": "Soconusco" },
+				{ "name": "Coatepec" },
+				{ "name": "Nayarit" }
+			],
 			"quellen": [
 				"https://www.coffeereview.com/coffee-reference/coffee-categories/geographic-origins/coffees-from-the-americas/mexico/",
 				"https://en.wikipedia.org/wiki/Coffee_production_in_Mexico",
@@ -64,15 +72,15 @@
 			]
 		},
 		"anbauregionen": {
-			"namen": [
-				"Antigua",
-				"Huehuetenango",
-				"Atitlán",
-				"Cobán",
-				"Acatenango",
-				"Fraijanes",
-				"San Marcos",
-				"Nuevo Oriente"
+			"eintraege": [
+				{ "name": "Antigua" },
+				{ "name": "Huehuetenango" },
+				{ "name": "Atitlán" },
+				{ "name": "Cobán" },
+				{ "name": "Acatenango" },
+				{ "name": "Fraijanes" },
+				{ "name": "San Marcos" },
+				{ "name": "Nuevo Oriente" }
 			],
 			"quellen": [
 				"https://en.wikipedia.org/wiki/Coffee_production_in_Guatemala",
@@ -119,7 +127,15 @@
 			]
 		},
 		"anbauregionen": {
-			"namen": ["Copán", "Montecillos", "Marcala", "Opalaca", "Comayagua", "El Paraíso", "Agalta"],
+			"eintraege": [
+				{ "name": "Copán" },
+				{ "name": "Montecillos" },
+				{ "name": "Marcala" },
+				{ "name": "Opalaca" },
+				{ "name": "Comayagua" },
+				{ "name": "El Paraíso" },
+				{ "name": "Agalta" }
+			],
 			"quellen": ["https://regionscoffeesupply.com/learn/honduran-coffee-guide/"]
 		},
 		"fundstuecke": [
@@ -169,13 +185,13 @@
 			]
 		},
 		"anbauregionen": {
-			"namen": [
-				"Apaneca-Ilamatepec",
-				"El Bálsamo-Quezaltepec",
-				"Alotepec-Metapán",
-				"Tecapa-Chinameca",
-				"Chichontepec",
-				"Cacahuatique"
+			"eintraege": [
+				{ "name": "Apaneca-Ilamatepec" },
+				{ "name": "El Bálsamo-Quezaltepec" },
+				{ "name": "Alotepec-Metapán" },
+				{ "name": "Tecapa-Chinameca" },
+				{ "name": "Chichontepec" },
+				{ "name": "Cacahuatique" }
 			],
 			"quellen": [
 				"https://jayarr.coffee/blog/el-salvador-coffee-guide-pacamara/",
@@ -226,7 +242,13 @@
 			]
 		},
 		"anbauregionen": {
-			"namen": ["Jinotega", "Matagalpa", "Nueva Segovia", "Madriz", "Estelí"],
+			"eintraege": [
+				{ "name": "Jinotega" },
+				{ "name": "Matagalpa" },
+				{ "name": "Nueva Segovia" },
+				{ "name": "Madriz" },
+				{ "name": "Estelí" }
+			],
 			"quellen": ["https://www.expertcafe.be/en/guides/nicaragua-coffee-regions-profiles/"]
 		},
 		"fundstuecke": [
@@ -269,15 +291,15 @@
 			]
 		},
 		"anbauregionen": {
-			"namen": [
-				"Tarrazú",
-				"Central Valley",
-				"West Valley",
-				"Tres Ríos",
-				"Brunca",
-				"Orosi",
-				"Turrialba",
-				"Guanacaste"
+			"eintraege": [
+				{ "name": "Tarrazú" },
+				{ "name": "Central Valley" },
+				{ "name": "West Valley" },
+				{ "name": "Tres Ríos" },
+				{ "name": "Brunca" },
+				{ "name": "Orosi" },
+				{ "name": "Turrialba" },
+				{ "name": "Guanacaste" }
 			],
 			"quellen": [
 				"https://volcanacoffee.com/origins/costa-rica",
@@ -334,7 +356,11 @@
 			]
 		},
 		"anbauregionen": {
-			"namen": ["Boquete", "Volcán-Candela", "Renacimiento"],
+			"eintraege": [
+				{ "name": "Boquete" },
+				{ "name": "Volcán-Candela" },
+				{ "name": "Renacimiento" }
+			],
 			"quellen": [
 				"https://scap-panama.com/about-scap/about-panama/",
 				"https://boquetecoffeetraders.com/blogs/news/panama-coffee-regions-boquete-volcan-renacimiento"
@@ -380,7 +406,13 @@
 			]
 		},
 		"anbauregionen": {
-			"namen": ["Blue Mountains", "Saint Andrew", "Portland", "Saint Thomas", "Saint Mary"],
+			"eintraege": [
+				{ "name": "Blue Mountains" },
+				{ "name": "Saint Andrew" },
+				{ "name": "Portland" },
+				{ "name": "Saint Thomas" },
+				{ "name": "Saint Mary" }
+			],
 			"quellen": [
 				"https://en.wikipedia.org/wiki/Jamaican_Blue_Mountain_Coffee",
 				"https://www.bluemountaincoffeejamaica.com/"
@@ -428,18 +460,18 @@
 			"quellen": ["https://keithlyons.org/coffee-origins/colombia"]
 		},
 		"anbauregionen": {
-			"namen": [
-				"Huila",
-				"Antioquia",
-				"Tolima",
-				"Cauca",
-				"Caldas",
-				"Risaralda",
-				"Valle del Cauca",
-				"Santander",
-				"Nariño",
-				"Cundinamarca",
-				"Quindío"
+			"eintraege": [
+				{ "name": "Huila" },
+				{ "name": "Antioquia" },
+				{ "name": "Tolima" },
+				{ "name": "Cauca" },
+				{ "name": "Caldas" },
+				{ "name": "Risaralda" },
+				{ "name": "Valle del Cauca" },
+				{ "name": "Santander" },
+				{ "name": "Nariño" },
+				{ "name": "Cundinamarca" },
+				{ "name": "Quindío" }
 			],
 			"quellen": [
 				"https://ineffablecoffee.com/en/blogs/origin-monographics/cafe-colombiano",
@@ -491,7 +523,15 @@
 			"quellen": ["https://happygringo.com/blog/ecuador-coffee-many-sips-come/"]
 		},
 		"anbauregionen": {
-			"namen": ["Manabí", "Loja", "Zamora Chinchipe", "Pichincha", "El Oro", "Carchi", "Galápagos"],
+			"eintraege": [
+				{ "name": "Manabí" },
+				{ "name": "Loja" },
+				{ "name": "Zamora Chinchipe" },
+				{ "name": "Pichincha" },
+				{ "name": "El Oro" },
+				{ "name": "Carchi" },
+				{ "name": "Galápagos" }
+			],
 			"quellen": [
 				"https://www.cafeimports.com/europe/ecuador",
 				"https://happygringo.com/blog/ecuador-coffee-many-sips-come/"
@@ -541,15 +581,15 @@
 			"quellen": ["https://squarebean.co.uk/blogs/news/coffee-regions-of-peru"]
 		},
 		"anbauregionen": {
-			"namen": [
-				"Cajamarca",
-				"Amazonas",
-				"San Martín",
-				"Junín",
-				"Chanchamayo",
-				"Pasco",
-				"Cusco",
-				"Puno"
+			"eintraege": [
+				{ "name": "Cajamarca" },
+				{ "name": "Amazonas" },
+				{ "name": "San Martín" },
+				{ "name": "Junín" },
+				{ "name": "Chanchamayo" },
+				{ "name": "Pasco" },
+				{ "name": "Cusco" },
+				{ "name": "Puno" }
 			],
 			"quellen": [
 				"https://squarebean.co.uk/blogs/news/coffee-regions-of-peru",
@@ -594,7 +634,14 @@
 			]
 		},
 		"anbauregionen": {
-			"namen": ["Yungas", "Caranavi", "Larecaja", "Franz Tamayo", "Samaipata", "Ichilo"],
+			"eintraege": [
+				{ "name": "Yungas" },
+				{ "name": "Caranavi" },
+				{ "name": "Larecaja" },
+				{ "name": "Franz Tamayo" },
+				{ "name": "Samaipata" },
+				{ "name": "Ichilo" }
+			],
 			"quellen": [
 				"https://library.sweetmarias.com/coffee-producing-countries/south-america/bolivia-coffee-overview/",
 				"https://melbournecoffeemerchants.com.au/origin/bolivia/"
@@ -642,17 +689,17 @@
 			"quellen": ["https://capitolcitycoffee.com/comparisons/coffee/"]
 		},
 		"anbauregionen": {
-			"namen": [
-				"Sul de Minas",
-				"Cerrado Mineiro",
-				"Mogiana",
-				"Matas de Minas",
-				"Chapada de Minas",
-				"Caparaó",
-				"Espírito Santo",
-				"Chapada Diamantina",
-				"Planalto da Bahia",
-				"Norte Pioneiro"
+			"eintraege": [
+				{ "name": "Sul de Minas" },
+				{ "name": "Cerrado Mineiro" },
+				{ "name": "Mogiana" },
+				{ "name": "Matas de Minas" },
+				{ "name": "Chapada de Minas" },
+				{ "name": "Caparaó" },
+				{ "name": "Espírito Santo" },
+				{ "name": "Chapada Diamantina" },
+				{ "name": "Planalto da Bahia" },
+				{ "name": "Norte Pioneiro" }
 			],
 			"quellen": [
 				"https://www.brazucacoffee.com/blogs/journal/exploring-brazil-s-specialty-coffee-regions-where-quality-and-flavor-flourish"
@@ -714,7 +761,12 @@
 			]
 		},
 		"anbauregionen": {
-			"namen": ["Sierra Maestra", "Escambray", "Sierra del Rosario", "Pinar del Río"],
+			"eintraege": [
+				{ "name": "Sierra Maestra" },
+				{ "name": "Escambray" },
+				{ "name": "Sierra del Rosario" },
+				{ "name": "Pinar del Río" }
+			],
 			"quellen": [
 				"https://keithlyons.org/coffee-origins/cuba",
 				"https://en.wikipedia.org/wiki/Coffee_production_in_Cuba"
@@ -759,7 +811,16 @@
 			]
 		},
 		"anbauregionen": {
-			"namen": ["Valdesia", "Barahona", "Cibao", "Ocoa", "Baní", "Jarabacoa", "Juncalito", "Azua"],
+			"eintraege": [
+				{ "name": "Valdesia" },
+				{ "name": "Barahona" },
+				{ "name": "Cibao" },
+				{ "name": "Ocoa" },
+				{ "name": "Baní" },
+				{ "name": "Jarabacoa" },
+				{ "name": "Juncalito" },
+				{ "name": "Azua" }
+			],
 			"quellen": [
 				"https://homecoffeeexpert.com/dominican-coffee/",
 				"https://coldbrewhub.com/dominican-coffee/",
@@ -808,15 +869,15 @@
 			]
 		},
 		"anbauregionen": {
-			"namen": [
-				"Thiotte",
-				"Grand’Anse",
-				"Beaumont",
-				"Baptiste",
-				"Savanette",
-				"Dondon",
-				"Plaisance",
-				"Jacmel"
+			"eintraege": [
+				{ "name": "Thiotte" },
+				{ "name": "Grand’Anse" },
+				{ "name": "Beaumont" },
+				{ "name": "Baptiste" },
+				{ "name": "Savanette" },
+				{ "name": "Dondon" },
+				{ "name": "Plaisance" },
+				{ "name": "Jacmel" }
 			],
 			"quellen": [
 				"https://cgspace.cgiar.org/server/api/core/bitstreams/94bab151-ac33-44d2-a038-edf4e904b3ae/content"
@@ -865,15 +926,15 @@
 			]
 		},
 		"anbauregionen": {
-			"namen": [
-				"Táchira",
-				"Mérida",
-				"Trujillo",
-				"Lara",
-				"Portuguesa",
-				"Monagas",
-				"Sucre",
-				"Barinas"
+			"eintraege": [
+				{ "name": "Táchira" },
+				{ "name": "Mérida" },
+				{ "name": "Trujillo" },
+				{ "name": "Lara" },
+				{ "name": "Portuguesa" },
+				{ "name": "Monagas" },
+				{ "name": "Sucre" },
+				{ "name": "Barinas" }
 			],
 			"quellen": ["https://vzlamade.com/en/blog/venezuelan-coffee-regions-and-varieties"]
 		},
@@ -919,7 +980,16 @@
 			]
 		},
 		"anbauregionen": {
-			"namen": ["Kona", "Kauai", "Kau", "Maui", "Oahu", "Molokai", "Puna", "Hamakua"],
+			"eintraege": [
+				{ "name": "Kona" },
+				{ "name": "Kauai" },
+				{ "name": "Kau" },
+				{ "name": "Maui" },
+				{ "name": "Oahu" },
+				{ "name": "Molokai" },
+				{ "name": "Puna" },
+				{ "name": "Hamakua" }
+			],
 			"quellen": ["https://hawaiigrown.coffee/hawaii-coffee/hawaii-coffee-growing-regions/"]
 		},
 		"fundstuecke": [
@@ -976,7 +1046,7 @@
 			]
 		},
 		"anbauregionen": {
-			"namen": [],
+			"eintraege": [],
 			"quellen": []
 		},
 		"fundstuecke": [
@@ -1021,7 +1091,7 @@
 			"quellen": ["https://capitolcitycoffee.com/comparisons/coffee/"]
 		},
 		"anbauregionen": {
-			"namen": [],
+			"eintraege": [],
 			"quellen": []
 		},
 		"fundstuecke": [
