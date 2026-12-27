@@ -15,6 +15,7 @@
 	import { ERDTEILE, landname } from '#lib/laender.ts';
 	import { beiRueckkehr } from '#lib/rueckkehr.svelte.ts';
 	import type { Ort } from '#lib/server/bohnenkatalog/index.ts';
+	import { uebergang } from '#lib/uebergang.svelte.ts';
 	import type { PageProps } from './$types';
 
 	const TREIBSTELLE = {
@@ -71,6 +72,7 @@
 				istAngekommen &&
 				sindTuetenDa &&
 				!navigating.to &&
+				!uebergang.laeuft &&
 				!flug.istUnterwegs &&
 				(flug.offen === undefined || flug.offen === land) &&
 				flug.istImBild(land)

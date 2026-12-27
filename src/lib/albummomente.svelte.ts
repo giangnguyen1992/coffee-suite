@@ -65,6 +65,9 @@ export function landmomenteErzeugen(
 	$effect(neueFinden);
 	$effect(naechstenFeiern);
 
+	const anzahlWartender = () =>
+		gesammelte.filter(({ land }) => momente.get(land) === 'wartet').length;
+
 	function neueFinden() {
 		const laender = gesammelte.map(({ land }) => land);
 		untrack(() => einreihen(laender));
@@ -90,7 +93,7 @@ export function landmomenteErzeugen(
 
 	function feiern({ land }: Kaffeeland) {
 		if (!alsGesehenEintragen(feier, land)) return void momente.delete(land);
-		sprung ??= gesammelte.filter((platz) => momente.get(platz.land) === 'wartet').length;
+		sprung ??= anzahlWartender();
 		momente.set(land, 'laeuft');
 		if (!istRuhig()) beimBeginn?.(land);
 
@@ -105,6 +108,9 @@ export function landmomenteErzeugen(
 		von: (land: string) => momente.get(land),
 		get sprung() {
 			return sprung;
+		},
+		get gezaehlte() {
+			return gesammelte.length - (sprung === undefined ? anzahlWartender() : 0);
 		},
 		get laeuft() {
 			return [...momente.values()].includes('laeuft');

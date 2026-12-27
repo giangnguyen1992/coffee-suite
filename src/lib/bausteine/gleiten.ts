@@ -1,5 +1,6 @@
 import { prefersReducedMotion } from 'svelte/motion';
 import { STIMMUNGEN, type Stimmung } from '#lib/figuren.ts';
+import { uebergang } from '#lib/uebergang.svelte.ts';
 import { lageLesen, wechselSpielen } from './figurwechsel.ts';
 
 interface Platz {
@@ -102,6 +103,7 @@ export function kroneWerfen(
 	von: DOMRect,
 	{ delay = 0, duration = WURF, mindesthoehe = 0 } = {}
 ): Animation {
+	uebergang.beenden();
 	if (prefersReducedMotion.current) {
 		return krone.animate([{ opacity: 0 }, { opacity: 1 }], { duration: EINBLENDEN });
 	}

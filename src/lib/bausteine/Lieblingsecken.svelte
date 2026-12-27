@@ -2,6 +2,7 @@
 	import { lieblingseckenEintragen, neueLieblingsecken } from '#lib/gesehen.ts';
 	import type { Masse } from '#lib/kartenlage.ts';
 	import type { Flaeche } from '#lib/lieblingsflaeche.ts';
+	import { uebergang } from '#lib/uebergang.svelte.ts';
 	import { tropfenFallen } from './gleiten.ts';
 
 	type Props = { flaechen: Flaeche[]; masse: Masse; kuerzel: string; ecken: number[][] };
@@ -12,6 +13,7 @@
 
 	let istZuSehen = $state(istVorn());
 	let fallende = $state.raw<(number | undefined)[]>([]);
+	let wartende = $state.raw<(number | undefined)[]>([]);
 
 	const kennungVon = ([erste]: number[]) => erste;
 
@@ -20,6 +22,8 @@
 	function neueFeiern() {
 		if (!istZuSehen) return;
 		const neue = neueLieblingsecken(kuerzel, ecken);
+		wartende = uebergang.laeuft ? neue.map(kennungVon) : [];
+		if (uebergang.laeuft) return;
 		if (neue.length > 0 && lieblingseckenEintragen(kuerzel, neue)) fallende = neue.map(kennungVon);
 	}
 
@@ -38,7 +42,7 @@
 {#each flaechen as { bohneIds, pfad, mitte, schild } (kennungVon(bohneIds))}
 	{const faellt = $derived(fallende.includes(kennungVon(bohneIds)))}
 	<div
-		class={['ecke', { faellt }]}
+		class={['ecke', { faellt, wartet: wartende.includes(kennungVon(bohneIds)) }]}
 		style:--x="{mitte.x}px"
 		style:--y="{mitte.y}px"
 		{@attach faellt && fallenLassen}
@@ -66,6 +70,10 @@
 		position: absolute;
 		inset: 0;
 		pointer-events: none;
+	}
+
+	.wartet {
+		opacity: 0;
 	}
 
 	.flaeche {

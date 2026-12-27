@@ -12,6 +12,7 @@
 	import { ERDTEILE, landname } from '#lib/laender.ts';
 	import { beiRueckkehr } from '#lib/rueckkehr.svelte.ts';
 	import type { Platz } from '#lib/server/bohnenkatalog/index.ts';
+	import { uebergang } from '#lib/uebergang.svelte.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -39,8 +40,7 @@
 			})
 			.filter((tafel) => tafel.plaetze.length > 0)
 	);
-	const gesammelt = $derived(plaetze.filter(istGesammelt).length);
-	const istFrei = $derived(!navigating.to && !geoeffnet);
+	const istFrei = $derived(!navigating.to && !uebergang.laeuft && !geoeffnet);
 	const momente = albummomenteErzeugen(() => ({ plaetze, istFrei }));
 
 	$effect(zumErstenNeuenRollen);
@@ -98,7 +98,7 @@
 	<Katalogkopf bind:this={kopf}>
 		{#snippet rechts()}
 			<p>
-				<b><Zaehler zahl={gesammelt} sprung={momente.sprung} /></b>
+				<b><Zaehler zahl={momente.gezaehlte} sprung={momente.sprung} /></b>
 				von {plaetze.length} Ländern
 			</p>
 		{/snippet}

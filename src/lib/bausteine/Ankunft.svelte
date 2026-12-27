@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { on } from 'svelte/events';
+	import { uebergang } from '#lib/uebergang.svelte.ts';
 	import Bohnzo from './Bohnzo.svelte';
 
 	type Props = { children: Snippet; onlandung: () => void; onabbruch: () => void };
@@ -8,6 +9,15 @@
 	let { children, onlandung, onabbruch }: Props = $props();
 
 	let fliegt = $state(true);
+	let istAbgeflogen = $state(false);
+
+	const wartet = $derived(uebergang.laeuft && !istAbgeflogen);
+
+	$effect(abfliegen);
+
+	function abfliegen() {
+		if (!uebergang.laeuft) istAbgeflogen = true;
+	}
 
 	const landen = () => {
 		if (!fliegt) return;
@@ -30,7 +40,7 @@
 	}
 </script>
 
-<div class={['platz', { fliegt }]} {@attach abbrechenBeimTipp}>
+<div class={['platz', { fliegt, wartet }]} {@attach abbrechenBeimTipp}>
 	<div class="flug" {@attach aufLandungWarten}>
 		<div class="wende">
 			<div class="karte">{@render children()}</div>
@@ -89,6 +99,16 @@
 			& .huelle {
 				transform: rotateY(180deg);
 			}
+		}
+	}
+
+	.fliegt.wartet {
+		& .flug {
+			opacity: 0;
+		}
+
+		& :is(.flug, .wende) {
+			animation-play-state: paused;
 		}
 	}
 
