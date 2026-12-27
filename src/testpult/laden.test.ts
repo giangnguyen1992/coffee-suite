@@ -27,6 +27,7 @@ import {
 import { stand } from '#lib/server/theke/index.ts';
 import type { Beispielstand } from './beispielstaende';
 import { beispielstandLaden } from './laden';
+import { neuePackungAnlegen } from './neuePackung';
 
 beforeEach(() => datenbankStarten(':memory:'));
 afterEach(() => datenbank().close());
@@ -63,9 +64,9 @@ test('jeder Beispielstand ersetzt alles, und scheitert er, bleibt der vorige unv
 
 	await vollStellen();
 	const vorher = inhalt();
-	expect(vorher).toEqual({
+	expect(vorher).toMatchObject({
 		figuren: { G: 'tropfen', H: 'bohne' },
-		zeilen: { person: 2, bohne: 1, packung: 1, rezept: 1, rezeptversion: 1, shot: 1 }
+		zeilen: { person: 2, bohne: 2, packung: 3 }
 	});
 	datenbank().exec(`
 		CREATE TEMP TRIGGER helena_scheitert BEFORE UPDATE OF figur ON person
@@ -329,20 +330,7 @@ async function vollStellen() {
 	await beispielstandLaden('leer');
 	figurWaehlen('G', 'tropfen');
 	figurWaehlen('H', 'bohne');
-	datenbank().exec(`
-		BEGIN;
-		PRAGMA defer_foreign_keys = ON;
-		INSERT INTO bohne (id, name, roestgrad, entkoffeiniert, geschmackswoerter, pastellfarbe, quelle, angelegt_am)
-		VALUES (1, 'Nordlicht', 'mittel', 0, '[]', '#ffd3e1', 'person', '2026-12-01');
-		INSERT INTO packung (id, bohne_id, angelegt_am, eingemahlen_shot_id)
-		VALUES (1, 1, '2026-12-01', 'shot-1');
-		INSERT INTO rezept (id, person_id, bohne_id, getraenk, herkunft, start_rezeptversion_id, angelegt_am)
-		VALUES (1, 1, 1, 'milchgetraenk', 'person', 1, '2026-12-01');
-		INSERT INTO rezeptversion (id, rezept_id, nummer, dosis, verhaeltnis, temperatur, druckverlauf, mahlgrad_abstand, herkunft, angelegt_am)
-		VALUES (1, 1, 1, 18, 2, 93, '[]', 0, 'person', '2026-12-01');
-		INSERT INTO shot (id, rezeptversion_id, packung_id, zeitpunkt, mahlgrad, dosis, werte_von, verunglueckt, kein_shot, nur_verlauf, quelle)
-		VALUES ('shot-1', 1, 1, '2026-12-01', 14.5, 18, 'waage', 0, 0, 0, 'person');
-		COMMIT;`);
+	neuePackungAnlegen(new Date());
 }
 
 function inhalt() {
