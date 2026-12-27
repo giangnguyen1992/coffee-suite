@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
+import { STUNDE } from '#lib/dauer.ts';
 import { datenbank, datenbankStarten } from '../datenbank';
 import {
 	duell,
@@ -12,7 +13,7 @@ import {
 	verlauf,
 	zaehlenLassen
 } from './index';
-import { mitTipps, nichtEingemahlen, spaeter, STUNDE, urteil, verunglueckt } from './vorbereitung';
+import { mitTipps, nichtEingemahlen, spaeter, urteil, verunglueckt } from './vorbereitung';
 
 beforeEach(() => datenbankStarten(':memory:'));
 afterEach(() => datenbank().close());

@@ -1,10 +1,9 @@
+import { MINUTE, TAG } from '#lib/dauer.ts';
 import { createTransport } from '@sentry/node';
 import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
 import { meldungenStarten } from '../meldung';
 import { freischalten, istFreigeschaltet, passwortPruefen } from './index';
 
-const MINUTE = 60 * 1000;
-const TAG = 24 * 60 * MINUTE;
 const START = Date.UTC(2026, 11, 24, 8);
 
 beforeEach(() => {

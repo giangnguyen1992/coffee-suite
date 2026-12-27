@@ -1,11 +1,11 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { mahlgradAufAnsage } from '../rezeptbuch';
-import { bohnenname } from '../verlaufsstand';
+import { bohnenname, versionVerlangen } from '../verlaufsstand';
 import { getraenkAngabe } from './getraenk';
 import { bohneVerlangen } from './lesend';
 import { personenname, personSchema } from './person';
-import { naechsteLesen, versionVerlangen } from './rezeptangaben';
+import { naechsteLesen } from './rezeptangaben';
 import { schreibend, SCHREIBEND } from './schreibend';
 
 export function mahlgradEintragenAnbieten(server: McpServer): void {

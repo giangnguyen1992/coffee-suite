@@ -1,3 +1,4 @@
+import { TAG } from '#lib/dauer.ts';
 import { createTransport } from '@sentry/node';
 import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
 import { handle, handleError } from '../../../hooks.server';
@@ -140,7 +141,6 @@ test('gemeldet wird nur Unerwartetes, und nie steht ein Geheimnis im Umschlag od
 });
 
 test('derselbe Fehler kommt einmal durch und erst wieder, nachdem er 24 Stunden ausblieb', () => {
-	const TAG = 24 * 60 * 60 * 1000;
 	const START = Date.UTC(2026, 11, 25, 3);
 	const kopie = (zeitpunkt: string, grund = 'fehlt') =>
 		new Error('Kopie misslungen', { cause: new RangeError(`naechtlich-${zeitpunkt} ${grund}`) });

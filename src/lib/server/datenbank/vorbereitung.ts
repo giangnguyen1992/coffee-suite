@@ -1,3 +1,4 @@
+import { STUNDE } from '#lib/dauer.ts';
 import type Database from 'better-sqlite3';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -128,7 +129,6 @@ const DRUCK = JSON.stringify({
 	stufen: [{ druck: 9, dauer: 25 }],
 	abfall: null
 });
-const STUNDE = 60 * 60 * 1000;
 const PERSONEN = { G: 1, H: 2 };
 
 interface Alterrezept {

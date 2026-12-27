@@ -1,3 +1,4 @@
+import { STUNDE } from '#lib/dauer.ts';
 import {
 	bestellungBeenden,
 	rezept,
@@ -7,8 +8,6 @@ import {
 import { kirunaTrinken } from './kirunaTrinken';
 
 type Vorschlag = Omit<Parameters<typeof tippAblegen>[0], 'kuerzel' | 'bohneId' | 'getraenk'>;
-
-const STUNDE = 60 * 60 * 1000;
 
 export function mutigHeuteAnlegen(jetzt: Date): void {
 	const vor = (stunden: number) => new Date(jetzt.getTime() - stunden * STUNDE);

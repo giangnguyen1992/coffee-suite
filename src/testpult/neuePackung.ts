@@ -1,3 +1,4 @@
+import { STUNDE, TAG } from '#lib/dauer.ts';
 import { speichern } from '#lib/server/bohnenkatalog/index.ts';
 import {
 	bestellen,
@@ -27,8 +28,6 @@ const KIRUNA: Angaben = {
 	geschmackswoerter: ['Jasmin', 'Pfirsich', 'Honig'],
 	pastellfarbe: 'rosa'
 };
-const STUNDE = 60 * 60 * 1000;
-const TAG = 24 * STUNDE;
 const JUENGSTER = 14;
 const GIANG = { kuerzel: 'G', getraenk: 'milchgetraenk' } as const;
 

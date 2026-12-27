@@ -4,7 +4,11 @@ import { bohnenname, offeneBohnen } from './bohnen';
 import { laufenderShot } from './laufenderShot';
 import { pruefungAufheben } from './pruefung';
 import { aktiveBestellung, stand, type Stand } from './stand';
-import { istDieselbe, uebertragungBeenden, uebertragungBeginnen } from './uebertragung';
+import {
+	hatSelbeBestellungUndSelbeVersion,
+	uebertragungBeenden,
+	uebertragungBeginnen
+} from './uebertragung';
 
 export type Tippergebnis =
 	| { ergebnis: 'besetzt'; bestellung: Bestellung }
@@ -48,7 +52,10 @@ async function bestellenUndAufspielen({ uebernehmen, ...tipp }: Tipp): Promise<T
 		if (ergebnis === 'aktiv') pruefungAufheben(bestellung);
 		if (bohnenname(bohneId) === null) return { ergebnis: 'keine-offene-packung' };
 		const aktive = aktiveBestellung(jetzt);
-		return { ergebnis: aktive && istDieselbe(aktive, bestellung) ? ergebnis : 'abgeloest' };
+		return {
+			ergebnis:
+				aktive && hatSelbeBestellungUndSelbeVersion(aktive, bestellung) ? ergebnis : 'abgeloest'
+		};
 	} catch (fehler) {
 		uebertragungBeenden(bestellung, 'ungewiss');
 		if (bohnenname(bohneId) === null) return { ergebnis: 'keine-offene-packung' };

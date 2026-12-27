@@ -1,3 +1,4 @@
+import { TAG } from '#lib/dauer.ts';
 import {
 	steckbriefSpeichern,
 	zeugnisSpeichern,
@@ -27,7 +28,6 @@ export type Antwort = [
 ];
 type Packung = { bohneId: number; packungId: number };
 
-const TAG = 24 * 60 * 60 * 1000;
 const MAHLGRAD = 16;
 const SEKUNDEN_JE_GRAMM = 1 / 3;
 

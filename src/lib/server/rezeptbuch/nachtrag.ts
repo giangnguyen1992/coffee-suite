@@ -1,3 +1,4 @@
+import { MINUTE } from '#lib/dauer.ts';
 import { heutigesGetraenk } from '#lib/getraenke.ts';
 import { istErlaubterWert } from '#lib/shotwerte.ts';
 import { offeneBestellungen, type Bestellung } from './bestellung';
@@ -20,7 +21,6 @@ import { istNieProbierterTipp } from './tipp';
 import { HEUTIGES_GETRAENK } from './weggefallen';
 import { gespeichertesGetraenkSchema, type GespeichertesGetraenk } from './werte';
 
-const MINUTE = 60 * 1000;
 const BESTELLUNG_NAH = 30 * MINUTE;
 const DERSELBE_BIS = 2 * MINUTE;
 

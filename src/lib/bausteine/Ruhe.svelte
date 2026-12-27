@@ -1,11 +1,10 @@
 <script lang="ts">
+	import { MINUTE } from '#lib/dauer.ts';
 	import { uhrzeit } from '#lib/datum.ts';
 	import type { Person } from '#lib/server/rezeptbuch/index.ts';
 	import FigurBild from './Figur.svelte';
 
 	let { personen }: { personen: Pick<Person, 'kuerzel' | 'figur'>[] } = $props();
-
-	const MINUTE = 60_000;
 
 	let jetzt = $state.raw(new Date());
 

@@ -181,7 +181,7 @@ export function rezeptVon({ rezeptversionId }: Shot) {
 	return versionVerlangen(rezeptversionId);
 }
 
-function versionVerlangen(id: number) {
+export function versionVerlangen(id: number) {
 	const gesuchte = rezeptversion(id);
 	if (!gesuchte) throw new Error(`Die Rezeptversion ${id} gibt es nicht`);
 	return gesuchte;

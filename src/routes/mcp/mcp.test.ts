@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { SkillsClient } from '@modelcontextprotocol/client/ext/skills';
 import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
+import { MINUTE, STUNDE } from '#lib/dauer.ts';
 import { bohne, speichern, startvorschlaegeVon } from '#lib/server/bohnenkatalog/index.ts';
 import { startvorschlagAnlegen } from '#lib/server/bohnenkatalog/vorbereitung.ts';
 import {
@@ -38,7 +39,6 @@ import {
 import {
 	eingemahlen,
 	erstesRezept,
-	MINUTE,
 	mitDuellen,
 	mitTipps,
 	MUTIG,
@@ -47,7 +47,6 @@ import {
 	offeneBohne,
 	rezeptAn,
 	spaeter,
-	STUNDE,
 	urteil,
 	verunglueckt
 } from '#lib/server/rezeptbuch/vorbereitung.ts';
@@ -1502,7 +1501,9 @@ test('/mcp antwortet bei jedem Tool nur mit dem MCP-Schlüssel, ein freigeschalt
 
 function toolNamen(text: string): string[] {
 	const inBackticks = [...text.matchAll(/`([^`]+)`/g)].map(([, name = '']) => name);
-	const zusammengesetzt = text.match(/[\p{L}\p{N}_]*(?:_|(?<=[\p{L}\p{N}])\p{Lu})[\p{L}\p{N}_]*/gu);
+	const zusammengesetzt = text.match(
+		/[\p{L}\p{N}_]*(?:_|(?<=[\p{Ll}\p{N}])\p{Lu})[\p{L}\p{N}_]*/gu
+	);
 	return [...inBackticks, ...(zusammengesetzt ?? [])];
 }
 

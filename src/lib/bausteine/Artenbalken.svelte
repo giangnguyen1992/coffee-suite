@@ -3,10 +3,10 @@
 
 	type Anteile = NonNullable<Postkarte['arten']>;
 
-	const LISTE = new Intl.ListFormat('de');
-
 	export function artenInWorten(anteile: Anteile): string {
-		return LISTE.format(artenVon(anteile).map(({ name, anteil }) => `${anteil}\u00a0% ${name}`));
+		return aufzaehlung.format(
+			artenVon(anteile).map(({ name, anteil }) => `${anteil}\u00a0% ${name}`)
+		);
 	}
 
 	function artenVon({ arabica, robusta, andere }: Anteile) {
@@ -19,6 +19,7 @@
 </script>
 
 <script lang="ts">
+	import { aufzaehlung } from '#lib/aufzaehlung.ts';
 	let { arten }: { arten: Anteile } = $props();
 
 	const gezeigte = $derived(artenVon(arten));

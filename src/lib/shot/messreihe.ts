@@ -8,7 +8,7 @@ export type Messreihe = readonly [Messwert, ...Messwert[]];
 const SPRUNG_GRAMM = 3;
 const HOECHSTENS_JE_SEKUNDE = 8;
 const ANGESTOSSEN_GRAMM = 1;
-const FLUSS_MS = 600;
+export const FLUSS_MS = 600;
 
 export function messreihe(
 	punkte: readonly Messpunkt[],

@@ -1,14 +1,8 @@
 import { istErlaubterWert } from '#lib/shotwerte.ts';
-import { naechsteVersion, rezeptversion, wirdAngeboten, type rezeptversionen } from '../rezeptbuch';
+import { naechsteVersion, wirdAngeboten, type rezeptversionen } from '../rezeptbuch';
 import { bohnenname } from '../verlaufsstand';
 
 type Version = ReturnType<typeof rezeptversionen>[number];
-
-export function versionVerlangen(id: number) {
-	const gesuchte = rezeptversion(id);
-	if (!gesuchte) throw new Error(`Die Rezeptversion ${id} gibt es nicht`);
-	return gesuchte;
-}
 
 export function rezeptangaben(version: Version) {
 	const { id, bohneId, getraenk, nummer, dosis, verhaeltnis, ertrag, temperatur } = version;

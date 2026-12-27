@@ -1,12 +1,11 @@
+import { MINUTE, TAG } from '#lib/dauer.ts';
 import { einmalMelden } from '../meldung';
 import { haushaltspasswortLesen } from '../umgebung';
 import { gleich } from './vergleich';
 
 const VERSUCHE = 5;
-const MINUTE = 60 * 1000;
 const PAUSEN = [1 * MINUTE, 2 * MINUTE, 4 * MINUTE, 8 * MINUTE];
 const LAENGSTE_PAUSE = 15 * MINUTE;
-const TAG = 24 * 60 * MINUTE;
 
 type Ergebnis =
 	| { urteil: 'richtig' }

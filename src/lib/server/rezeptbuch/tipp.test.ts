@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
+import { STUNDE } from '#lib/dauer.ts';
 import { datenbank, datenbankStarten } from '../datenbank';
 import { reglerSetzen, rezeptversion, rezeptversionen, shot, ueberblick } from './index';
 import {
@@ -6,7 +7,6 @@ import {
 	mitTipps,
 	nichtEingemahlen,
 	spaeter,
-	STUNDE,
 	urteil,
 	verunglueckt
 } from './vorbereitung';

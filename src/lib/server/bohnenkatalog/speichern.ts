@@ -26,7 +26,7 @@ export function speichern(eingabe: {
 		.transaction((): Speicherergebnis => {
 			const vorher = id === undefined ? null : bohne(id);
 			if (id !== undefined && !vorher) throw new Error(`Die Bohne ${id} gibt es nicht`);
-			if (!trotzdem && !(vorher && istDieselbe(vorher, angaben))) {
+			if (!trotzdem && !(vorher && istDieselbeBohne(vorher, angaben))) {
 				const bohnen = doppelteFinden(angaben, id);
 				if (bohnen.length > 0) return { ergebnis: 'gibt-es-schon', bohnen };
 			}
@@ -53,7 +53,7 @@ function gleicheRoesterei(eine: Kennzeichen, andere: Kennzeichen): boolean {
 	return vergleichbar(eine.roesterei ?? '') === vergleichbar(andere.roesterei ?? '');
 }
 
-export function istDieselbe(vorher: Kennzeichen, nachher: Kennzeichen): boolean {
+export function istDieselbeBohne(vorher: Kennzeichen, nachher: Kennzeichen): boolean {
 	return heisstGleich(vorher, nachher) && gleicheRoesterei(vorher, nachher);
 }
 

@@ -1,6 +1,6 @@
 import { istErlaubterWert } from '#lib/shotwerte.ts';
 import type { Bestellung, rezeptversion } from '../rezeptbuch';
-import { istDieselbe } from './uebertragung';
+import { hatSelbeBestellungUndSelbeVersion } from './uebertragung';
 
 export type Mahlgradangabe =
 	| { art: 'eingetragen'; wert: number }
@@ -16,7 +16,9 @@ export function mahlgradLesen(
 ): Mahlgradangabe {
 	if (packung?.id !== bestellung.packungId) {
 		const gemerkter =
-			zuletztGelesen && istDieselbe(zuletztGelesen.bestellung, bestellung) ? zuletztGelesen : null;
+			zuletztGelesen && hatSelbeBestellungUndSelbeVersion(zuletztGelesen.bestellung, bestellung)
+				? zuletztGelesen
+				: null;
 		return { art: 'packung-leer', wert: gemerkter?.wert ?? null };
 	}
 	const { letzteAenderung, ersterMahlgrad } = packung;

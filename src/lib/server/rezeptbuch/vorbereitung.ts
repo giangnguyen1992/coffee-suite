@@ -1,3 +1,4 @@
+import { MINUTE } from '#lib/dauer.ts';
 import { bohneAnlegen } from '../bohnenkatalog/vorbereitung';
 import { datenbank } from '../datenbank';
 import {
@@ -24,8 +25,6 @@ import {
 } from './index';
 
 const ANFANG = Date.parse('2026-12-24T08:12:00.000Z');
-export const MINUTE = 60 * 1000;
-export const STUNDE = 60 * MINUTE;
 export const nach = (millisekunden: number) => new Date(ANFANG + millisekunden);
 export const JETZT = nach(0);
 

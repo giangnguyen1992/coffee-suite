@@ -28,14 +28,14 @@ export function uebertragungBeginnen(bestellung: Bestellung, jetzt: Date): void 
 	const istNeu = bestellung.angetipptAm.getTime() === jetzt.getTime();
 	if (istNeu && !bestellungen.has(kennung)) bestellungen.set(kennung, 'nie-bestaetigt');
 	laufende.add(bestellung);
-	if (letzte && istDieselbe(letzte.bestellung, bestellung)) return;
+	if (letzte && hatSelbeBestellungUndSelbeVersion(letzte.bestellung, bestellung)) return;
 	letzte = { bestellung, uebertragung: 'ungewiss', loginIstUngueltig: false };
 }
 
 export function uebertragungBeenden(bestellung: Bestellung, uebertragung: Ausgang): void {
 	laufende.delete(bestellung);
 	if (uebertragung === 'aktiv') bestaetigen(bestellung);
-	if (!letzte || !istDieselbe(letzte.bestellung, bestellung)) return;
+	if (!letzte || !hatSelbeBestellungUndSelbeVersion(letzte.bestellung, bestellung)) return;
 	letzte = { bestellung, uebertragung, loginIstUngueltig: uebertragung === 'login-ungueltig' };
 }
 
@@ -47,8 +47,12 @@ export function ohneUebertragenMerken(bestellung: Bestellung): void {
 
 export function uebertragungVon(bestellung: Bestellung): Uebertragung {
 	const bisher =
-		letzte && istDieselbe(letzte.bestellung, bestellung) ? letzte.uebertragung : 'ungewiss';
-	const laeuftNoch = [...laufende].some((laufende) => istDieselbe(laufende, bestellung));
+		letzte && hatSelbeBestellungUndSelbeVersion(letzte.bestellung, bestellung)
+			? letzte.uebertragung
+			: 'ungewiss';
+	const laeuftNoch = [...laufende].some((laufende) =>
+		hatSelbeBestellungUndSelbeVersion(laufende, bestellung)
+	);
 	return laeuftNoch && bisher !== 'aktiv' ? 'uebertraegt' : bisher;
 }
 
@@ -58,7 +62,9 @@ export function istGescheitert(bestellung: Bestellung): boolean {
 }
 
 export function istLoginUngueltig(bestellung: Bestellung): boolean {
-	return !!letzte?.loginIstUngueltig && istDieselbe(letzte.bestellung, bestellung);
+	return (
+		!!letzte?.loginIstUngueltig && hatSelbeBestellungUndSelbeVersion(letzte.bestellung, bestellung)
+	);
 }
 
 export function istNieBestaetigt(bestellung: Bestellung): boolean {
@@ -69,7 +75,7 @@ export function istBestellungNieBestaetigt(bestellung: Kennzeichen): boolean {
 	return bestellungen.get(kennungVon(bestellung)) === 'nie-bestaetigt';
 }
 
-export function istDieselbe(eine: Bestellung, andere: Bestellung): boolean {
+export function hatSelbeBestellungUndSelbeVersion(eine: Bestellung, andere: Bestellung): boolean {
 	return schluesselVon(eine) === schluesselVon(andere);
 }
 

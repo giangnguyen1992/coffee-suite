@@ -17,7 +17,6 @@ import {
 	nichtEingemahlen,
 	rezeptLesen,
 	spaeter,
-	STUNDE,
 	urteil,
 	verunglueckt
 } from './rezeptbuch/vorbereitung';
@@ -31,6 +30,7 @@ import {
 import { mahlgradEintragen, stand } from './theke';
 import { aenderungssatz } from '../rezeptsaetze';
 import { shotdetails, verlaufsstand } from './verlaufsstand';
+import { STUNDE, TAG } from '#lib/dauer.ts';
 
 beforeEach(() => datenbankStarten(':memory:'));
 afterEach(datenbankSchliessen);
@@ -38,7 +38,6 @@ afterEach(datenbankSchliessen);
 type Geaendertes = Pick<ReturnType<typeof mitTipps>, 'wahl' | 'packung'>;
 type Aendern = (rezept: Geaendertes, rezeptversionId: number) => ReturnType<typeof dosisAendern>;
 
-const TAG = 24 * STUNDE;
 const ACHT_TAGE = 8 * TAG;
 
 const AENDERUNGEN: Record<string, Aendern> = {

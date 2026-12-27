@@ -20,16 +20,14 @@ import {
 	mitDuellen,
 	mitTipps,
 	spaeter,
-	STUNDE,
 	urteil,
 	verunglueckt
 } from './rezeptbuch/vorbereitung';
 import { stand } from './theke';
+import { TAG } from '#lib/dauer.ts';
 
 beforeEach(() => datenbankStarten(':memory:'));
 afterEach(datenbankSchliessen);
-
-const TAG = 24 * STUNDE;
 
 function mitVersuch(ertrag?: number) {
 	const { giang } = eingemahlen();

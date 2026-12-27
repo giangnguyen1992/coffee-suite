@@ -8,7 +8,7 @@ import {
 } from '../rezeptbuch';
 import type { Angaben } from './angaben';
 import { bohne } from './bohne';
-import { istDieselbe, speichern } from './speichern';
+import { istDieselbeBohne, speichern } from './speichern';
 import type { Gefundene } from './suchen';
 
 const HOECHSTENS_WIEDERHOLT = 2 * 60 * 1000;
@@ -72,7 +72,7 @@ function anlegen({
 	if (roestgrad === undefined) return { ergebnis: 'roestgrad-fehlt' };
 	const angaben = { ...weitere, name, roestgrad };
 	const genannte = { name, roestgrad, roesterei: angaben.roesterei ?? null };
-	const wiederholte = geradeAngelegte(jetzt).find((eine) => istDieselbe(eine, genannte));
+	const wiederholte = geradeAngelegte(jetzt).find((eine) => istDieselbeBohne(eine, genannte));
 	if (wiederholte) {
 		return { ergebnis: 'gerade-gespeichert', bohneId: wiederholte.id, packungId: null };
 	}

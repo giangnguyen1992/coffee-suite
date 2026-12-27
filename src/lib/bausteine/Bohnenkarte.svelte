@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { aufzaehlung } from '#lib/aufzaehlung.ts';
 	import type { Snippet } from 'svelte';
 	import { on } from 'svelte/events';
 	import { tagAlsDatum, zeitpunktAlsDatum } from '#lib/datum.ts';
@@ -38,8 +39,6 @@
 		knoepfe,
 		sticker
 	}: Props = $props();
-
-	const LISTE = new Intl.ListFormat('de');
 
 	let drehkarte: Drehkarte;
 	let vorn: HTMLElement;
@@ -134,7 +133,7 @@
 					<span class="krone"><Krone /></span>
 					<span class="traeumende">
 						<span class="versteckt">
-							Traumbohne von {LISTE.format(traeumende.map(({ name }) => name))}
+							Traumbohne von {aufzaehlung.format(traeumende.map(({ name }) => name))}
 						</span>
 						{#each traeumende as { kuerzel, figur } (kuerzel)}
 							<span class="figurbild"><Figur {figur} stimmung="sieg" still /></span>

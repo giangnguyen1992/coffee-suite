@@ -1,3 +1,4 @@
+import { MINUTE, TAG } from '#lib/dauer.ts';
 import { speichern } from '#lib/server/bohnenkatalog/index.ts';
 import {
 	bestellen,
@@ -20,8 +21,6 @@ import { kurveSchema } from '../simulierte-waage/kurvendatei';
 
 type Werte = Partial<Parameters<typeof shotEintragen>[0]>;
 
-const MINUTE = 60 * 1000;
-const TAG = 24 * 60 * MINUTE;
 const ERSTER_TAG = 14;
 const MAHLGRAD = 16;
 const OHNE_WERTE: Werte = { ertrag: null, laufzeit: null, werteVon: 'hand', kurve: null };

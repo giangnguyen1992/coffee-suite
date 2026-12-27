@@ -1,9 +1,9 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { besteAufAnsage } from '../rezeptbuch';
-import { bohnenname } from '../verlaufsstand';
+import { bohnenname, versionVerlangen } from '../verlaufsstand';
 import { personenname } from './person';
-import { naechsteLesen, versionVerlangen } from './rezeptangaben';
+import { naechsteLesen } from './rezeptangaben';
 import { schreibend, SCHREIBEND } from './schreibend';
 
 export function besteVersionWaehlenAnbieten(server: McpServer): void {

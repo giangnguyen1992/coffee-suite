@@ -1,5 +1,6 @@
 import { createTransport } from '@sentry/node';
 import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
+import { MINUTE, STUNDE } from '#lib/dauer.ts';
 import { simulierteFellowStarten, type SimulierteFellow } from '../../../simulierte-fellow';
 import {
 	GERAET,
@@ -12,15 +13,7 @@ import { umbenennen } from '../bohnenkatalog/vorbereitung';
 import { datenbank, datenbankStarten } from '../datenbank';
 import { meldungenStarten } from '../meldung';
 import { bestellungBeenden, shot, ueberblick } from '../rezeptbuch';
-import {
-	MINUTE,
-	nach,
-	neueBeste,
-	offeneBohne,
-	rezeptAn,
-	rezeptLesen,
-	STUNDE
-} from '../rezeptbuch/vorbereitung';
+import { nach, neueBeste, offeneBohne, rezeptAn, rezeptLesen } from '../rezeptbuch/vorbereitung';
 import {
 	antippen,
 	nachtragen,

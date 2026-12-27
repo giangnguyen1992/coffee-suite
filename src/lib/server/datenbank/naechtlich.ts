@@ -1,8 +1,6 @@
+import { MINUTE, STUNDE } from '#lib/dauer.ts';
 import { einmalMelden } from '../meldung';
 import { kopieAnlegen, kopienAuflisten } from './kopie';
-
-const MINUTE = 60 * 1000;
-const STUNDE = 60 * MINUTE;
 
 export function naechtlicheKopienPlanen(pfad: string): void {
 	const pruefen = () => void naechtlichPruefen(pfad, new Date());

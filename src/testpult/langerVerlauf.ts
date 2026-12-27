@@ -1,3 +1,4 @@
+import { STUNDE } from '#lib/dauer.ts';
 import {
 	bestellen,
 	dosisAendern,
@@ -12,7 +13,6 @@ import {
 } from '#lib/server/rezeptbuch/index.ts';
 import { kirunaKaufen } from './alltag';
 
-const STUNDE = 60 * 60 * 1000;
 const SHOTS = 500;
 const JE_PACKUNG = 50;
 const STUNDEN_JE_SHOT = 8.5;

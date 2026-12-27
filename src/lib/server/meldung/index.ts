@@ -2,13 +2,13 @@ import { defaultStackParser, makeNodeTransport, NodeClient, type StackFrame } fr
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { version } from '$app/env';
+import { TAG } from '#lib/dauer.ts';
 import { FEHLERLAENGE } from '#lib/fehlerlaenge.ts';
 import { sentryDsnLesen } from '../umgebung';
 import { saeubern } from './saeubern';
 
 const URSACHEN = 5;
 const LETZTE_MELDUNG = 2_000;
-const TAG = 24 * 60 * 60 * 1000;
 const ZEITSTEMPEL = /\d{4}-\d\d-\d\dT\d\d[:-]\d\d[:-]\d\d[.-]\d{3}Z/g;
 
 type Fehlerteil = { art: string; text: string; stack: string };

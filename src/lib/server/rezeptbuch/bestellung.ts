@@ -55,7 +55,7 @@ export function bestellen(
 				naechsteVersion(wahl, jetzt)?.rezeptversion.id ??
 				rezeptAnlegen(wahl, jetzt);
 			const id =
-				aktive && istDieselbe(aktive, { ...wahl, packungId })
+				aktive && hatSelbesRezeptUndSelbePackung(aktive, { ...wahl, packungId })
 					? versionWechseln(aktive.id, rezeptversionId)
 					: aktivAnlegen({ kuerzel, rezeptversionId, packungId, jetzt });
 			return {
@@ -123,7 +123,10 @@ function rezeptversionVerlangen(id: number, wahl: Rezeptwahl): void {
 	}
 }
 
-function istDieselbe(aktive: Bestellung, neue: Rezeptwahl & { packungId: number }): boolean {
+function hatSelbesRezeptUndSelbePackung(
+	aktive: Bestellung,
+	neue: Rezeptwahl & { packungId: number }
+): boolean {
 	return istVomSelbenRezept(aktive, neue) && aktive.packungId === neue.packungId;
 }
 

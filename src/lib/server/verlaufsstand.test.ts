@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
+import { MINUTE, STUNDE } from '#lib/dauer.ts';
 import { speichern } from './bohnenkatalog';
 import { startvorschlagAnlegen } from './bohnenkatalog/vorbereitung';
 import { datenbankStarten } from './datenbank';
@@ -44,9 +45,9 @@ test('„Von Claude“ zeigt alles, was Claude eingetragen oder vorgeschlagen ha
 	packungOeffnen({ packungId: neue.packungId ?? 0, jetzt: spaeter() });
 	startvorschlagAnlegen(neue.bohneId, 'milch', MUTIG, 'Hell verträgt Hitze');
 	const beiNeuer = { bohneId: neue.bohneId, getraenk: 'milchgetraenk' } as const;
-	const angetippt = new Date(spaeter().getTime() + 60 * 60 * 1000);
+	const angetippt = new Date(spaeter().getTime() + STUNDE);
 	bestellt('H', neue.bohneId, 'milchgetraenk', { jetzt: angetippt });
-	const danach = (minuten: number) => new Date(angetippt.getTime() + minuten * 60 * 1000);
+	const danach = (minuten: number) => new Date(angetippt.getTime() + minuten * MINUTE);
 
 	mahlgradAufAnsage({ kuerzel: 'H', ...beiNeuer, mahlgrad: 24, jetzt: danach(1) });
 	shotAufAnsage({ shotId, urteil: 'schlechter', jetzt: danach(2) });
@@ -95,9 +96,9 @@ test('„Von Claude“ enthält Bohne, Rezept und Kaufurteil aus den Tools, aber
 	await fragen('startrezeptVorschlagen', { bohneId: bohne.id, milch });
 	packungOeffnen({ packungId: packung.id, jetzt: spaeter() });
 	bestellt('G', bohne.id, 'milchgetraenk', {
-		jetzt: new Date(spaeter().getTime() + 60 * 60 * 1000)
+		jetzt: new Date(spaeter().getTime() + STUNDE)
 	});
-	vi.setSystemTime(spaeter().getTime() + 2 * 60 * 60 * 1000);
+	vi.setSystemTime(spaeter().getTime() + 2 * STUNDE);
 	await fragen('zeugnisEintragen', { packungId, kaufurteil: 'gern-mal' });
 	const zeugnis = { art: 'zeugnis', kuerzel: 'G', bohneId, stelle: null, kaufurteil: 'gern-mal' };
 	const uebrige = [
@@ -114,7 +115,7 @@ test('„Von Claude“ enthält Bohne, Rezept und Kaufurteil aus den Tools, aber
 			packungId,
 			...antwort,
 			quelle: 'app',
-			jetzt: new Date(Date.now() + 60 * 1000)
+			jetzt: new Date(Date.now() + MINUTE)
 		});
 	inDerApp({ stelle: { fruchtig: 0.3, kraeftig: 0.7 } });
 	expect(lesen()).toMatchObject([zeugnis, ...uebrige]);

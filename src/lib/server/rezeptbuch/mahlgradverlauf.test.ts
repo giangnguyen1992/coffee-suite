@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
+import { STUNDE } from '#lib/dauer.ts';
 import { bohneAnlegen } from '../bohnenkatalog/vorbereitung';
 import { datenbank, datenbankStarten } from '../datenbank';
 import { mahlgradverlauf, packungOeffnen, packungSpeichern } from './index';
-import { nach, offeneBohne, rezeptAn, STUNDE } from './vorbereitung';
+import { nach, offeneBohne, rezeptAn } from './vorbereitung';
 
 beforeEach(() => datenbankStarten(':memory:'));
 afterEach(() => datenbank().close());

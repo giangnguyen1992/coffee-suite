@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { tagesname } from '#lib/datum.ts';
+import { TAG } from '#lib/dauer.ts';
 import { istGrossregion, LAENDER } from '#lib/laender.ts';
 import { bohne, suchen } from '#lib/server/bohnenkatalog/index.ts';
 import { datenbank, datenbankStarten } from '#lib/server/datenbank/index.ts';
@@ -408,7 +409,7 @@ test('„Langer Verlauf“ hat 500 Shots, und Giangs geändertes Milchgetränk w
 	expect(
 		shots.filter(({ kuerzel, getraenk }) => kuerzel === 'G' && getraenk === 'milchgetraenk').length
 	).toBeGreaterThanOrEqual(300);
-	const vorZweiTagen = Date.now() - 2 * 24 * 60 * 60 * 1000;
+	const vorZweiTagen = Date.now() - 2 * TAG;
 	expect(shots.filter(({ zeitpunkt }) => zeitpunkt.getTime() > vorZweiTagen).length).toBe(6);
 	const [kiruna] = suchen();
 	const giangs = { kuerzel: 'G', bohneId: kiruna?.id ?? 0, getraenk: 'milchgetraenk' } as const;

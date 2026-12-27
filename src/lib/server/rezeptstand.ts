@@ -3,7 +3,7 @@ import { suchen } from './bohnenkatalog';
 import { claudesTippAus, istVormerkbar } from './nachfrage';
 import * as rezeptbuch from './rezeptbuch';
 import * as theke from './theke';
-import { bohnenname, lesezeit, shotdetails } from './verlaufsstand';
+import { bohnenname, lesezeit, shotdetails, versionVerlangen } from './verlaufsstand';
 
 export type Rezeptwahl = Parameters<typeof rezeptbuch.rezept>[0];
 export type Rezeptseite = NonNullable<ReturnType<typeof rezeptseite>>;
@@ -160,7 +160,7 @@ function einordnen(
 	jetzt: Date,
 	besteDavor?: number
 ): Aenderungsergebnis {
-	const { istBeste, nummer } = rezeptversionVerlangen(rezeptversionId);
+	const { istBeste, nummer } = versionVerlangen(rezeptversionId);
 	if (istBeste && besteDavor !== undefined && besteDavor !== rezeptversionId) {
 		return { ergebnis: 'jetzt-beste' };
 	}
@@ -174,12 +174,6 @@ function einordnen(
 
 function naechsteVon(wahl: Rezeptwahl, jetzt: Date) {
 	return rezeptbuch.naechsteVersion(wahl, jetzt)?.rezeptversion;
-}
-
-function rezeptversionVerlangen(id: number) {
-	const gesuchte = rezeptbuch.rezeptversion(id);
-	if (!gesuchte) throw new Error(`Die Rezeptversion ${id} gibt es nicht`);
-	return gesuchte;
 }
 
 function bohnenWaehlen(kuerzel: string, genannte: number | undefined, letzteOffene: number | null) {
@@ -211,7 +205,7 @@ function tafelLesen(wahl: Rezeptwahl, { dran, shot }: theke.Stand, jetzt: Date) 
 	const gelesenes = rezeptLesen(wahl, jetzt);
 	if (!gelesenes) return null;
 	const { rezept, naechste, versionen } = gelesenes;
-	const kopf = rezeptversionVerlangen(naechste.id);
+	const kopf = versionVerlangen(naechste.id);
 	const liegtAnders =
 		dran?.uebertragung === 'aktiv' &&
 		dran.kuerzel === wahl.kuerzel &&

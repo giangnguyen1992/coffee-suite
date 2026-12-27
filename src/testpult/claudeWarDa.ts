@@ -1,3 +1,4 @@
+import { STUNDE } from '#lib/dauer.ts';
 import { speichern, startvorschlagSpeichern } from '#lib/server/bohnenkatalog/index.ts';
 import { zeugnisSpeichern } from '#lib/server/geschmack/index.ts';
 import {
@@ -11,8 +12,7 @@ import {
 } from '#lib/server/rezeptbuch/index.ts';
 import { kirunaTrinken } from './kirunaTrinken';
 
-const STUNDE = 60 * 60 * 1000;
-const TAG = 24;
+const STUNDEN_JE_TAG = 24;
 const ETWAS_ZU_SCHNELL = { laufzeit: 9 };
 
 export function claudeWarDaAnlegen(jetzt: Date): void {
@@ -60,34 +60,38 @@ function polarlichtTrinken(vor: (stunden: number) => Date): void {
 				pastellfarbe: 'himmel'
 			},
 			quelle: 'claude',
-			jetzt: vor(21 * TAG)
+			jetzt: vor(21 * STUNDEN_JE_TAG)
 		})
 	);
 	if (packungId === undefined) throw new Error('Polarlicht kam ohne Packung');
-	packungOeffnen({ packungId, jetzt: vor(20 * TAG) });
+	packungOeffnen({ packungId, jetzt: vor(20 * STUNDEN_JE_TAG) });
 	const wahl = { kuerzel: 'G', bohneId, getraenk: 'milchgetraenk' } as const;
-	bestellen({ ...wahl, jetzt: vor(20 * TAG - 1) });
-	gespeichert(mahlgradAufAnsage({ ...wahl, mahlgrad: 18, jetzt: vor(20 * TAG - 1.1) }));
+	bestellen({ ...wahl, jetzt: vor(20 * STUNDEN_JE_TAG - 1) });
+	gespeichert(mahlgradAufAnsage({ ...wahl, mahlgrad: 18, jetzt: vor(20 * STUNDEN_JE_TAG - 1.1) }));
 	const gemessen = { ertrag: 32.4, sekundenDisplay: 27 };
-	gespeichert(shotAufAnsage({ nachtrag: wahl, ...gemessen, jetzt: vor(20 * TAG - 1.2) }));
+	gespeichert(
+		shotAufAnsage({ nachtrag: wahl, ...gemessen, jetzt: vor(20 * STUNDEN_JE_TAG - 1.2) })
+	);
 	const vonHelena = { ...wahl, kuerzel: 'H' };
-	bestellen({ ...vonHelena, jetzt: vor(12 * TAG) });
-	gespeichert(shotAufAnsage({ nachtrag: vonHelena, ...gemessen, jetzt: vor(12 * TAG - 0.2) }));
-	packungLeer({ packungId, jetzt: vor(9 * TAG) });
+	bestellen({ ...vonHelena, jetzt: vor(12 * STUNDEN_JE_TAG) });
+	gespeichert(
+		shotAufAnsage({ nachtrag: vonHelena, ...gemessen, jetzt: vor(12 * STUNDEN_JE_TAG - 0.2) })
+	);
+	packungLeer({ packungId, jetzt: vor(9 * STUNDEN_JE_TAG) });
 	zeugnisSpeichern({
 		kuerzel: 'G',
 		packungId,
 		stelle: { fruchtig: 0.2, kraeftig: 0.65 },
 		kaufurteil: 'gern-mal',
 		quelle: 'claude',
-		jetzt: vor(9 * TAG - 1)
+		jetzt: vor(9 * STUNDEN_JE_TAG - 1)
 	});
 	zeugnisSpeichern({
 		kuerzel: 'H',
 		packungId,
 		kaufurteil: 'immer-wieder',
 		quelle: 'claude',
-		jetzt: vor(9 * TAG - 2)
+		jetzt: vor(9 * STUNDEN_JE_TAG - 2)
 	});
 }
 

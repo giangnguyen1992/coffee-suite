@@ -1,3 +1,4 @@
+import { MINUTE, TAG } from '#lib/dauer.ts';
 import {
 	bildSpeichern,
 	bildVorbereiten,
@@ -75,9 +76,6 @@ export const GETRUNKEN: Kurzfassung[] = [
 ];
 
 const FOTOS = { Nordlicht: nordlicht, Kiruna: kiruna, Leuchtturm: leuchtturm };
-
-const MINUTE = 60 * 1000;
-const TAG = 24 * 60 * MINUTE;
 
 export type Fotos = Map<string, VorbereitetesBild>;
 

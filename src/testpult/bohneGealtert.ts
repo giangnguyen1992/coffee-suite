@@ -1,3 +1,4 @@
+import { TAG } from '#lib/dauer.ts';
 import { speichern } from '#lib/server/bohnenkatalog/index.ts';
 import {
 	bestellen,
@@ -7,7 +8,6 @@ import {
 	shotEintragen
 } from '#lib/server/rezeptbuch/index.ts';
 
-const TAG = 24 * 60 * 60 * 1000;
 const UEBLICH = 12;
 const ZU_SCHNELL = 8.5;
 

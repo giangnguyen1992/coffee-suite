@@ -1,4 +1,4 @@
-const STUNDE = 60 * 60 * 1000;
+import { STUNDE } from '#lib/dauer.ts';
 
 const minutengenau = new Intl.DateTimeFormat('sv-SE', {
 	dateStyle: 'short',

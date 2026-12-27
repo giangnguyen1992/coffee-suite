@@ -2,9 +2,10 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { endeVon, vergleichsreihe, wertBei } from '#lib/shot/messreihe.ts';
 import { duell, gezeigterVergleich, shot, type Shot } from '../rezeptbuch';
+import { versionVerlangen } from '../verlaufsstand';
 import { lesend, Unbekannt } from './lesend';
 import { personenname, personSchema } from './person';
-import { rezeptangaben, versionVerlangen } from './rezeptangaben';
+import { rezeptangaben } from './rezeptangaben';
 import { letzterShot, shotzeile } from './shotzeile';
 
 const SCHRITT_MS = 500;

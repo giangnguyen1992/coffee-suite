@@ -5,18 +5,17 @@ import sharp from 'sharp';
 import { feature } from 'topojson-client';
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { z } from 'zod';
+import { MINUTE, STUNDE } from '#lib/dauer.ts';
 import { datenbank, datenbankStarten } from '../datenbank';
 import { milchprofilAnlegen } from '../maschine/vorbereitung';
 import {
 	erstesRezept,
 	JETZT,
-	MINUTE,
 	nach,
 	neueBeste,
 	rezeptAn,
 	rezeptLesen,
 	spaeter,
-	STUNDE,
 	verunglueckt,
 	VON_HAND
 } from '../rezeptbuch/vorbereitung';

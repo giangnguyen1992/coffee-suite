@@ -1,6 +1,12 @@
 <script lang="ts">
 	import { druckBei, PLAN_VOR_TROPFEN, type Druckplan } from '#lib/shot/druckplan.ts';
-	import { endeVon, wertBei, type Messreihe, type Messwert } from '#lib/shot/messreihe.ts';
+	import {
+		endeVon,
+		FLUSS_MS,
+		wertBei,
+		type Messreihe,
+		type Messwert
+	} from '#lib/shot/messreihe.ts';
 
 	type Props = {
 		reihe: Messreihe;
@@ -15,7 +21,6 @@
 	const uid = $props.id();
 	const ZEITLEISTE = 396;
 	const LUFT = 1.08;
-	const FLUSSFENSTER_MS = 600;
 	const zahl = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
 	const messzahl = new Intl.NumberFormat('de-DE', {
 		minimumFractionDigits: 1,
@@ -80,8 +85,8 @@
 
 	function ohneAnlaufzacke([erster, ...weitere]: Messreihe): Messreihe {
 		const berichtigen = (messwert: Messwert) =>
-			messwert.ms < FLUSSFENSTER_MS
-				? { ...messwert, fluss: (messwert.gramm * 1000) / FLUSSFENSTER_MS }
+			messwert.ms < FLUSS_MS
+				? { ...messwert, fluss: (messwert.gramm * 1000) / FLUSS_MS }
 				: messwert;
 		return [erster, ...weitere.map(berichtigen)];
 	}

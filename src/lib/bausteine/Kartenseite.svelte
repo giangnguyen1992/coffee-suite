@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { aufzaehlung } from '#lib/aufzaehlung.ts';
 	import { tick, untrack } from 'svelte';
 	import { BILDFORMATE, HOECHSTENS_BYTES, ZU_GROSS } from '#lib/bildgrenzen.ts';
 	import { bildSpeichern, karte } from '#lib/bohnenkatalog.remote.ts';
@@ -26,8 +27,6 @@
 	const KEIN_BILD = 'Das lässt sich nicht als Bild lesen. JPEG, PNG und WebP gehen.';
 	const NICHTS_KOPIERT = 'In der Zwischenablage ist kein Bild.';
 	const VERBOTEN = 'Der Browser erlaubt das Einfügen nicht. Lade das Bild stattdessen hoch.';
-
-	const LISTE = new Intl.ListFormat('de');
 
 	type Geladen = Kartenstand & { bohne: Gefundene; kaufzeilen: Kaufzeile[] };
 
@@ -238,7 +237,7 @@
 					}}
 				>
 					<span class="bild">
-						Neu im Album: {LISTE.format(neueLaender.map(({ land }) => landname(land)))}
+						Neu im Album: {aufzaehlung.format(neueLaender.map(({ land }) => landname(land)))}
 						<Winkel />
 					</span>
 				</a>

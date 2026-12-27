@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
+import { MINUTE } from '#lib/dauer.ts';
+import { suchen } from '../bohnenkatalog';
 import { bohneAnlegen } from '../bohnenkatalog/vorbereitung';
 import { datenbank, datenbankStarten } from '../datenbank';
-import { packungenLoeschen, packungOeffnen, packungSpeichern } from './index';
-import { JETZT, MINUTE, nach, offeneBohne } from './vorbereitung';
+import { packungenLoeschen, packungenVon, packungOeffnen, packungSpeichern } from './index';
+import { JETZT, nach, offeneBohne } from './vorbereitung';
 
 beforeEach(() => datenbankStarten(':memory:'));
 afterEach(() => datenbank().close());
@@ -11,12 +13,9 @@ type Antworten = Parameters<typeof packungOeffnen>[0]['andere'];
 
 const zeiten = () =>
 	Object.fromEntries(
-		datenbank()
-			.prepare('SELECT id, geoeffnet_am, leer_am FROM packung')
-			.raw()
-			.all()
-			.map((zeile) => zeile as [number, string | null, string | null])
-			.map(([id, ...wann]) => [id, wann.map((text) => text && new Date(text))])
+		suchen()
+			.flatMap(({ id }) => packungenVon(id))
+			.map(({ id, geoeffnetAm, leerAm }) => [id, [geoeffnetAm, leerAm]])
 	);
 
 test('beim Aufmachen zählt, was mit den anderen offenen Packungen ist, und ohne Antwort ändert sich nichts', () => {

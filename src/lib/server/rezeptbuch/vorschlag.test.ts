@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
+import { MINUTE } from '#lib/dauer.ts';
 import { datenbank, datenbankStarten } from '../datenbank';
 import { mitrueckenVorschlagen, packungOeffnen, packungSpeichern } from './index';
 import {
 	besteWechseln,
 	leeren,
-	MINUTE,
 	MUTIG,
 	neueBeste,
 	offeneBohne,

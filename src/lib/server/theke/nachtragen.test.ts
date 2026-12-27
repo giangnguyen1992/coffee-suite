@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
+import { MINUTE, STUNDE } from '#lib/dauer.ts';
 import { simulierteFellowStarten, type SimulierteFellow } from '../../../simulierte-fellow';
 import {
 	ansprechen,
@@ -19,7 +20,7 @@ import {
 	ueberblick,
 	verlauf
 } from '../rezeptbuch';
-import { MINUTE, nach, neueBeste, offeneBohne, rezeptAn, STUNDE } from '../rezeptbuch/vorbereitung';
+import { nach, neueBeste, offeneBohne, rezeptAn } from '../rezeptbuch/vorbereitung';
 import {
 	antippen,
 	gabKeinen,

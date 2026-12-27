@@ -1,7 +1,7 @@
+import { aufzaehlung } from './aufzaehlung.ts';
 import type { Shotaenderung } from '#lib/server/rezeptbuch/index.ts';
 
 const zahl = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
-const aufzaehlung = new Intl.ListFormat('de');
 
 export function folgensatz(aenderung: Shotaenderung): string | null {
 	const { beste, alsNaechstes, eingemahlen, vorschlagOffen, ueblicheLaufzeit, duellEntschieden } =

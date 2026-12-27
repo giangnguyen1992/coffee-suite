@@ -1,3 +1,4 @@
+import { STUNDE } from '#lib/dauer.ts';
 import {
 	bestellen,
 	mahlgradEintragen,
@@ -13,7 +14,6 @@ import { kirunaKaufen } from './alltag';
 
 type Messung = { ertrag?: number; laufzeit?: number; quelle?: 'claude' };
 
-const STUNDE = 60 * 60 * 1000;
 const MAHLGRAD = 16;
 const SEKUNDEN_JE_GRAMM = 1 / 3;
 

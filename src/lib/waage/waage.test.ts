@@ -9,11 +9,11 @@ import { erkennen, verfolgen, type Lage, type Messpunkt } from './erkennung.ts';
 import { leser } from './protokoll.ts';
 import { VERBINDUNGSSAETZE } from './verbindungssaetze.ts';
 import { waageErzeugen } from './waage.svelte.ts';
+import { MINUTE } from '../dauer.ts';
 
 const ZERSCHNITTEN = 7;
 
 const SHOT = 'shot-2026-12-24T09-19-27';
-const MINUTE = 60_000;
 const NEUE_KURVEN = ['tasse-runter-andere-tasse-dann-shot', 'tasse-zu-spaet', 'tara-im-shot'];
 
 beforeEach(() => void vi.useFakeTimers());

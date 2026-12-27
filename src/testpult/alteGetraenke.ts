@@ -1,8 +1,7 @@
+import { STUNDE } from '#lib/dauer.ts';
 import { datenbank } from '#lib/server/datenbank/index.ts';
 import { tippAblegen, urteilen } from '#lib/server/rezeptbuch/index.ts';
 import { kirunaTrinken } from './kirunaTrinken';
-
-const STUNDE = 60 * 60 * 1000;
 
 export function alteGetraenkeAnlegen(jetzt: Date): void {
 	const vor = (stunden: number) => new Date(jetzt.getTime() - stunden * STUNDE);

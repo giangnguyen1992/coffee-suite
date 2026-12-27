@@ -1,3 +1,4 @@
+import { TAG } from './dauer.ts';
 const KURZ = { day: 'numeric', month: 'numeric', year: 'numeric' } as const;
 
 const zuHause = new Intl.DateTimeFormat('de-DE', { ...KURZ, timeZone: 'Europe/Berlin' });
@@ -29,7 +30,6 @@ export function uhrzeit(zeitpunkt: Date): string {
 	return uhr.format(zeitpunkt).replace(/^0/, '');
 }
 
-const TAG = 24 * 60 * 60 * 1000;
 const kalendertag = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' });
 const MIT_WOCHENTAG = {
 	weekday: 'long',

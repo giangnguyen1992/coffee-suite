@@ -2,11 +2,11 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { rezepteadresse } from '#lib/rezepteadresse.ts';
 import { druckverlaufAngabeSchema, rezept, tippAblegen, type Getraenk } from '../rezeptbuch';
-import { bohnenname } from '../verlaufsstand';
+import { bohnenname, versionVerlangen } from '../verlaufsstand';
 import { getraenkAngabe } from './getraenk';
 import { Abgelehnt, bohneVerlangen } from './lesend';
 import { personSchema } from './person';
-import { rezeptMitMahlgrad, versionVerlangen } from './rezeptangaben';
+import { rezeptMitMahlgrad } from './rezeptangaben';
 import { OHNE_REZEPT, schreibend, SCHREIBEND } from './schreibend';
 
 type Wahl = { kuerzel: string; bohneId: number; getraenk: Getraenk };

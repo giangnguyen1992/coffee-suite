@@ -1,10 +1,10 @@
+import { TAG } from '#lib/dauer.ts';
 import type { Cookies } from '@sveltejs/kit';
 import { createHmac } from 'node:crypto';
 import { cookieSchluesselLesen, haushaltspasswortLesen } from '../umgebung';
 import { gleich } from './vergleich';
 
 const NAME = 'bohnzo_zugang';
-const TAG = 24 * 60 * 60 * 1000;
 const GUELTIG = 365 * TAG;
 
 export function freischalten(cookies: Pick<Cookies, 'set'>, jetzt: number): void {

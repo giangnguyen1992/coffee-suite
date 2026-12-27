@@ -1,9 +1,8 @@
 import { WORTE } from '#lib/reglerworte.ts';
 import { istPur } from '#lib/tippsaetze.ts';
 import { duell, gezeigterVergleich, verlauf, type Eintrag } from '../rezeptbuch';
-import { bohnenname } from '../verlaufsstand';
+import { bohnenname, versionVerlangen } from '../verlaufsstand';
 import type { Person } from './person';
-import { versionVerlangen } from './rezeptangaben';
 import { zeitpunktAlsText } from './zeit';
 
 const NEUNZIG_TAGE = 90 * 24 * 60 * 60 * 1000;
