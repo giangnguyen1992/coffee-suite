@@ -63,9 +63,7 @@
 				{#if frage.art === 'andere-offen' && !istZuEnde}
 					{#if eigene}
 						<p>Von einer Bohne ist immer nur eine Packung offen.</p>
-					{:else if einzige}
-						<p>Oder hast du jetzt zwei offen?</p>
-					{:else}
+					{:else if !einzige}
 						<ul>
 							{#each offene as offen (offen.id)}
 								<li>
