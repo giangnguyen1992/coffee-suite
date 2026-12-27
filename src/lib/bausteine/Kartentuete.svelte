@@ -87,7 +87,6 @@
 		{/if}
 		{#if moment === 'laeuft'}<span class="spritzer"><Bohnenspritzer /></span>{/if}
 	</span>
-	{#if ort.bohnen.length > 1}<span class="anzahl">{ort.bohnen.length}</span>{/if}
 	<b class={{ offen: zustand === 'offen' }}>{name}</b>
 </button>
 
@@ -147,24 +146,6 @@
 		translate: 1rem -0.25rem;
 		rotate: 9deg;
 		filter: brightness(0.82);
-	}
-
-	.anzahl {
-		position: absolute;
-		top: 0;
-		right: 0;
-		display: grid;
-		place-items: center;
-		min-width: 1.6em;
-		height: 1.6em;
-		border-radius: 50%;
-		background: var(--tinte);
-		color: var(--grund);
-		font: 700 calc(var(--schrift) * 1.1) / 1 var(--kopf);
-	}
-
-	button:has(.floss) .anzahl {
-		right: calc(50% - var(--tuete) / 2 - 1.125rem);
 	}
 
 	b {
@@ -324,7 +305,7 @@
 				animation: davonwehen 0.46s var(--aufschlag) ease-in backwards;
 			}
 
-			& :is(b, .anzahl) {
+			& b {
 				animation: aufspringen 0.34s calc(var(--aufschlag) + 0.2s) ease-out backwards;
 			}
 		}
