@@ -16,6 +16,7 @@
 	import Packungsfrage from './Packungsfrage.svelte';
 	import Packungsknoepfe from './Packungsknoepfe.svelte';
 	import Umriss from './Umriss.svelte';
+	import Winkel from './Winkel.svelte';
 	import Zurueck from './Zurueck.svelte';
 
 	type Stand = { status: 'offen'; meldung?: string } | { status: 'liest' } | { status: 'laeuft' };
@@ -211,7 +212,7 @@
 	</div>
 
 	<div class="ansage">
-		<div class="titel">
+		<div class={['titel', { versteckt: bohne.zustand === 'offen' }]}>
 			<h1
 				tabindex="-1"
 				{@attach (element: HTMLHeadingElement) => {
@@ -223,7 +224,7 @@
 			{#if ansage.text}<p>{ansage.text}</p>{/if}
 		</div>
 		<div class="knoepfe">
-			<Knopf gesperrt={beschaeftigt} onclick={() => auswahl.click()}>
+			<Knopf leise={bohne.bildVom !== null} gesperrt={beschaeftigt} onclick={() => auswahl.click()}>
 				{bohne.bildVom ? 'Neues Bild hochladen' : 'Bild hochladen'}
 			</Knopf>
 			<Knopf leise gesperrt={beschaeftigt} onclick={einfuegen}>Bild einfügen</Knopf>
@@ -237,10 +238,8 @@
 					}}
 				>
 					<span class="bild">
-						<b>Neu im Album: {LISTE.format(neueLaender.map(({ land }) => landname(land)))}</b>
-						<span class="stand">
-							{frisch.stand.gesammelte.length} von {frisch.stand.plaetze} Ländern, ansehen
-						</span>
+						Neu im Album: {LISTE.format(neueLaender.map(({ land }) => landname(land)))}
+						<Winkel />
 					</span>
 				</a>
 			{/if}
@@ -341,25 +340,18 @@
 	}
 
 	.bild {
-		display: grid;
-		padding: 0.625rem 1.5rem 0.75rem;
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-height: 3rem;
+		padding: 0.5rem 1.5rem 0.625rem;
 		border-radius: inherit;
 		background: var(--haupt);
 		color: var(--auf-haupt);
-		font-size: clamp(1rem, 0.8rem + 0.7vw, 1.375rem);
-		line-height: 1.25;
+		font: 700 clamp(1.25rem, 1rem + 0.9vw, 1.75rem) / 1.15 var(--kopf);
+		hyphens: auto;
+		overflow-wrap: anywhere;
 		pointer-events: none;
-
-		& b {
-			font: 700 1.3em / 1.15 var(--kopf);
-			hyphens: auto;
-			overflow-wrap: anywhere;
-		}
-
-		& .stand {
-			text-decoration: underline;
-			text-underline-offset: 0.25em;
-		}
 	}
 
 	.landsticker {
