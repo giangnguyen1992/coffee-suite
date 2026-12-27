@@ -29,6 +29,7 @@ test('eine Figur gehört höchstens einer Person und wird beim Wechsel wieder fr
 	expect(figurWaehlen('G', 'keks')).toBe('gewaehlt');
 	expect(ueberblick()).toEqual(mitFiguren('keks', 'tasse'));
 
+	expect(() => figurWaehlen('G', 'drache' as Figur)).toThrow('Invalid option');
 	expect(() => figurWaehlen('X', 'mokka')).toThrow('X');
 	expect(() => figurWaehlen('X', 'keks')).toThrow('X');
 	expect(ueberblick()).toEqual(mitFiguren('keks', 'tasse'));

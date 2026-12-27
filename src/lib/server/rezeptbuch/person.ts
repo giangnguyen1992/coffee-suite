@@ -27,7 +27,7 @@ export function personVerlangen(kuerzel: string): void {
 export function figurWaehlen(kuerzel: string, figur: Figur): 'gewaehlt' | 'vergeben' {
 	const { changes } = datenbank()
 		.prepare('UPDATE OR IGNORE person SET figur = ? WHERE kuerzel = ?')
-		.run(figur, kuerzel);
+		.run(figurSchema.parse(figur), kuerzel);
 	if (changes > 0) return 'gewaehlt';
 	personVerlangen(kuerzel);
 	return 'vergeben';
