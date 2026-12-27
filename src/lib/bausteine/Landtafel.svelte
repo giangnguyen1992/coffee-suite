@@ -212,7 +212,7 @@
 		margin: -0.5rem calc(-1 * var(--luft)) calc(-1 * var(--luft));
 		padding: 0.5rem var(--luft) var(--luft);
 		overflow: auto hidden;
-		overscroll-behavior: contain;
+		overscroll-behavior-x: contain;
 		list-style: none;
 	}
 
