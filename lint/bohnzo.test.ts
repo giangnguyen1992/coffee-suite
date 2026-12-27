@@ -96,6 +96,13 @@ const SQL = alsVariablen(`
 	'SELECT id ' + 'FROM person'
 	\`SELECT \${'id'} FROM \${'person'}\`
 	\`UPDATE \${'person'} SET name = ?\`
+	'DELETE FROM"person"'
+	'INSERT INTO"person" VALUES (1)'
+	'UPDATE"person" SET name = ?'
+	'SELECT id FROM"person"'
+	'DROP TABLE"person"'
+	'CREATE TABLE[notiz] (text TEXT)'
+	'PRAGMA"user_version"'
 `);
 
 const HARMLOS = alsVariablen(`
@@ -171,5 +178,109 @@ test('MCP-Code darf theke und maschine in keiner Schreibweise importieren', asyn
 	expect(gemeldet).toEqual({
 		...Object.fromEntries(Object.keys(verboten).map((datei) => [datei, alleZeilen(importe('x'))])),
 		...Object.fromEntries(Object.keys(erlaubt).map((datei) => [datei, []]))
+	});
+}, 60_000);
+
+test('in fremde Tabellen schreibt kein Modul, in eigene und beim Lesen meldet der Lint nichts', async () => {
+	const schreiben = (tabelle: string) =>
+		alsVariablen(`
+			'INSERT INTO ${tabelle} (id) VALUES (1)'
+			'insert or ignore into ${tabelle} values (1)'
+			'REPLACE INTO ${tabelle} VALUES (1)'
+			'UPDATE ${tabelle} SET id = 1'
+			'update or ignore ${tabelle.toUpperCase()} set id = 1'
+			'DELETE FROM ${tabelle}'
+			'DELETE\\n\\tFROM -- alle\\n main."${tabelle}"'
+			'DELETE FROM /* alle */ [${tabelle}]'
+			'DELETE FROM"${tabelle}"'
+			'INSERT INTO"main"."${tabelle}" VALUES (1)'
+			'UPDATE[${tabelle}] SET id = 1'
+			'DELETE FROM ' + '${tabelle} WHERE id = 1'
+			\`UPDATE ${tabelle} SET id = \${1}\`
+			'WITH alte AS (VALUES (1)) DELETE FROM ${tabelle}'
+			'-- insert into eine_andere\\nDELETE FROM ${tabelle}'
+		`);
+	const lesen = alsVariablen(`
+		'SELECT * FROM bohne JOIN fellow_profil ON true'
+		'INSERT INTO eine_andere SELECT * FROM bohne'
+		'INSERT INTO bohne_x VALUES (1) ON CONFLICT DO UPDATE SET bohne = 1'
+	`);
+	const eigene = {
+		rezeptbuch: 'shot',
+		bohnenkatalog: 'bohne',
+		geschmack: 'zeugnis',
+		maschine: 'fellow_profil'
+	};
+	const datei = (modul: string, name: string) => `src/lib/server/${modul}/${name}.ts`;
+	const module = Object.keys(eigene);
+	const verboten = Object.entries(eigene).map(([modul, tabelle], stelle) => [
+		datei(module[(stelle + 1) % module.length] ?? '', `${modul}-probe`),
+		schreiben(tabelle)
+	]);
+	verboten.push([datei('theke', 'probe'), schreiben('person')]);
+	const erlaubt = Object.entries(eigene).flatMap(([modul, tabelle]) => [
+		[datei(modul, 'eigene-probe'), schreiben(tabelle)],
+		[datei(modul, 'lesen-probe'), lesen]
+	]);
+
+	const gemeldet = await fehlerzeilen(
+		['bohnzo(nur-eigene-tabellen)'],
+		Object.fromEntries([...verboten, ...erlaubt])
+	);
+
+	expect(gemeldet).toEqual({
+		...Object.fromEntries(verboten.map(([name, text = '']) => [name, alleZeilen(text)])),
+		...Object.fromEntries(erlaubt.map(([name]) => [name, []]))
+	});
+}, 60_000);
+
+test('außerhalb der Module importiert niemand better-sqlite3 oder datenbank(), die erlaubten Namen schon', async () => {
+	const DATENBANK = '#lib/server/datenbank/index.ts';
+	const verbotene = `
+import Database from 'better-sqlite3';
+import type { Database as Typ } from 'better-sqlite3';
+export type A = import('better-sqlite3').Database;
+export const b = await import('better-sqlite3');
+export * from 'better-sqlite3';
+import { datenbank } from '${DATENBANK}';
+import { datenbankStarten, datenbank as c } from '${DATENBANK}';
+import type { datenbank as D } from '${DATENBANK}';
+import { 'datenbank' as e } from '${DATENBANK}';
+import * as f from '#lib/server/datenbank';
+import g from '#lib/server/datenbank/index.ts';
+export const h = await import('../../lib/server/' + 'datenbank');
+export type I = typeof import('../../lib/server/datenbank');
+export { datenbank as j } from '../../lib/server/datenbank/index.js';
+export * from '../../lib/server/datenbank';
+export * as k from '../../lib/server/datenbank';
+import { datenbankOeffnen } from '#lib/server/datenbank/oeffnen.ts';
+import { kopieAnlegen } from '../../lib/server/datenbank/kopie';
+import { umgestelltStarten } from '#lib/server/datenbank/vorbereitung.ts';
+import { vierGetraenkeAnlegen } from '#lib/server/datenbank/vorbereitung.ts';`.trim();
+	const erlaubte = `
+import { datenbankStarten, datenbankPruefen as pruefen } from '${DATENBANK}';
+import { naechtlicheKopienPlanen, inEinerTransaktion } from '../../lib/server/datenbank';
+import { datenbankSchliessen, inhaltInBase64, nurLesen } from '#lib/server/datenbank/vorbereitung.ts';
+import { vierGetraenkeStarten } from '#lib/server/datenbank/vorbereitung.ts';
+export { datenbankStarten } from '#lib/server/datenbank';
+import { speichern } from '#lib/server/bohnenkatalog/index.ts';`.trim();
+	const imModul = 'src/lib/server/theke/probe.ts';
+
+	const gemeldet = await fehlerzeilen(['bohnzo(datenbank-nur-in-modulen)'], {
+		'src/routes/probe/probe.ts': verbotene,
+		'src/routes/probe/+page.svelte': `<script lang="ts">\n${verbotene}\n</script>`,
+		'src/lib/server/mcp/probe.ts': verbotene,
+		'betrieb/probe.ts': verbotene,
+		'src/routes/probe/erlaubt.ts': erlaubte,
+		[imModul]: verbotene
+	});
+
+	expect(gemeldet).toEqual({
+		'src/routes/probe/probe.ts': alleZeilen(verbotene),
+		'src/routes/probe/+page.svelte': alleZeilen(verbotene).map((zeile) => zeile + 1),
+		'src/lib/server/mcp/probe.ts': alleZeilen(verbotene),
+		'betrieb/probe.ts': alleZeilen(verbotene),
+		'src/routes/probe/erlaubt.ts': [],
+		[imModul]: []
 	});
 }, 60_000);

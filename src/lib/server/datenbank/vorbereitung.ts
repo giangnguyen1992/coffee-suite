@@ -3,9 +3,14 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { onTestFinished } from 'vite-plus/test';
-import { datenbankStarten } from './index';
+import { datenbank, datenbankStarten } from './index';
 import { migrationenImRepo } from './migrationen';
 import { datenbankOeffnen } from './oeffnen';
+
+export const datenbankSchliessen = () => void datenbank().close();
+export const inhaltInBase64 = () => datenbank().serialize().toString('base64');
+export const nurLesen = (an: boolean) =>
+	void datenbank().pragma(`query_only = ${an ? 'ON' : 'OFF'}`);
 
 export const bisStand = (stand: number) =>
 	migrationenImRepo.filter(({ datei }) => parseInt(datei) <= stand);
@@ -299,3 +304,5 @@ export async function umgestelltStarten(
 	alte.close();
 	await datenbankStarten(pfad);
 }
+
+export const vierGetraenkeStarten = (jetzt: Date) => umgestelltStarten(jetzt, vierGetraenkeAnlegen);

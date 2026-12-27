@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
 import { speichern } from './bohnenkatalog';
-import { datenbank, datenbankStarten } from './datenbank';
+import { startvorschlagAnlegen } from './bohnenkatalog/vorbereitung';
+import { datenbankStarten } from './datenbank';
+import { datenbankSchliessen } from './datenbank/vorbereitung';
 import { zeugnisSpeichern } from './geschmack';
 import { mcpBeantworten } from './mcp';
 import { mcpVerbinden } from './mcp/vorbereitung';
@@ -12,19 +14,13 @@ import {
 	shotAendern,
 	tippAblegen
 } from './rezeptbuch';
-import {
-	bestellt,
-	MUTIG,
-	nichtEingemahlen,
-	spaeter,
-	startvorschlagAnlegen
-} from './rezeptbuch/vorbereitung';
+import { bestellt, MUTIG, nichtEingemahlen, spaeter } from './rezeptbuch/vorbereitung';
 import { verlaufsstand } from './verlaufsstand';
 
 beforeEach(() => datenbankStarten(':memory:'));
 afterEach(() => {
 	vi.useRealTimers();
-	datenbank().close();
+	datenbankSchliessen();
 });
 
 test('„Von Claude“ zeigt alles, was Claude eingetragen oder vorgeschlagen hat, die neuesten zuerst, und nichts aus der App', () => {

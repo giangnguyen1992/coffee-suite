@@ -2,7 +2,8 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, vi } from 'vite-plus/test';
-import { datenbank, datenbankStarten } from '#lib/server/datenbank/index.ts';
+import { datenbankStarten } from '#lib/server/datenbank/index.ts';
+import { datenbankSchliessen } from '#lib/server/datenbank/vorbereitung.ts';
 import { GET } from './+server';
 
 test('/healthz antwortet mit 200, bis die Datenbankdatei fehlt oder leer ist', async () => {
@@ -25,7 +26,7 @@ test('/healthz antwortet mit 200, bis die Datenbankdatei fehlt oder leer ist', a
 	writeFileSync(pfad, '');
 	expect((await aufrufen()).status).toBe(503);
 
-	datenbank().close();
+	datenbankSchliessen();
 	rmSync(ordner, { recursive: true });
 	vi.unstubAllEnvs();
 	vi.restoreAllMocks();

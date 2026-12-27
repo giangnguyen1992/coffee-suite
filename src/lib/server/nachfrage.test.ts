@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
-import { datenbank, datenbankStarten } from './datenbank';
+import { datenbankStarten } from './datenbank';
+import { datenbankSchliessen } from './datenbank/vorbereitung';
 import { mitNachfragen, nachfrage, shotAendernUndNaechstesNennen, vorgemerkt } from './nachfrage';
 import {
 	bestellen,
@@ -26,7 +27,7 @@ import {
 import { stand } from './theke';
 
 beforeEach(() => datenbankStarten(':memory:'));
-afterEach(() => datenbank().close());
+afterEach(datenbankSchliessen);
 
 const TAG = 24 * STUNDE;
 

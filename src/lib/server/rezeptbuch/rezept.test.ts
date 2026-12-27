@@ -1,15 +1,14 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
+import { bohneAnlegen, startvorschlagAnlegen } from '../bohnenkatalog/vorbereitung';
 import { datenbank, datenbankStarten } from '../datenbank';
 import { mahlgradEintragen, packungOeffnen, packungSpeichern, rezept } from './index';
 import {
-	bohneAnlegen,
 	erstesRezept,
 	JETZT,
 	MUTIG,
 	neueBeste,
 	offeneBohne,
 	rezeptLesen,
-	startvorschlagAnlegen,
 	tippen,
 	type Werte
 } from './vorbereitung';
@@ -18,8 +17,7 @@ beforeEach(() => datenbankStarten(':memory:'));
 afterEach(() => datenbank().close());
 
 test('eine neue Bohne braucht nur eine geöffnete Packung, je Bohne ist höchstens eine offen', () => {
-	const bohneId = bohneAnlegen();
-	const packungId = packungSpeichern({ bohneId, roestdatum: '2026-12-01', jetzt: JETZT });
+	const { bohneId, packungId } = bohneAnlegen();
 	const antippen = () => tippen('G', bohneId, 'milchgetraenk');
 
 	expect(antippen()).toEqual({ ergebnis: 'keine-offene-packung' });

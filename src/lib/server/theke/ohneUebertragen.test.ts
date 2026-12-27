@@ -8,6 +8,7 @@ import {
 	zeitStellen
 } from '../../../simulierte-fellow/vorbereitung';
 import type { Schalter } from '../../../simulierte-fellow/steuerung';
+import { umbenennen } from '../bohnenkatalog/vorbereitung';
 import { datenbank, datenbankStarten } from '../datenbank';
 import { meldungenStarten } from '../meldung';
 import { bestellungBeenden, shot, ueberblick } from '../rezeptbuch';
@@ -200,7 +201,7 @@ test('liegt das Rezept nicht sicher im Profil, geht nur Kaffee ohne Aufzeichnung
 		},
 		'andere Bohne': async () => {
 			const { bohneId } = await mitAelterer();
-			datenbank().prepare("UPDATE bohne SET name = 'Kiruna' WHERE id = ?").run(bohneId);
+			umbenennen(bohneId, 'Kiruna');
 			schalten('nicht-erreichbar');
 			const aufDerMaschine = { art: 'andere-bohne', profil: 'G Milchgetraenk', bohne: 'Kiruna' };
 			return { ...giangsBohne(), aufDerMaschine };

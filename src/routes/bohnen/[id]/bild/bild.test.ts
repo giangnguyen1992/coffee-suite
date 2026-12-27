@@ -1,11 +1,12 @@
 import sharp from 'sharp';
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { bildSpeichern, bildVorbereiten, speichern } from '#lib/server/bohnenkatalog/index.ts';
-import { datenbank, datenbankStarten } from '#lib/server/datenbank/index.ts';
+import { datenbankStarten } from '#lib/server/datenbank/index.ts';
+import { datenbankSchliessen } from '#lib/server/datenbank/vorbereitung.ts';
 import { GET } from './+server';
 
 beforeEach(() => datenbankStarten(':memory:'));
-afterEach(() => datenbank().close());
+afterEach(datenbankSchliessen);
 
 test('das Bild kommt als WebP, wird nur nach einem Wechsel neu geschickt und fehlt mit 404', async () => {
 	const jetzt = new Date();

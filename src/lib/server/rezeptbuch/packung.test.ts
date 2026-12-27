@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
+import { bohneAnlegen } from '../bohnenkatalog/vorbereitung';
 import { datenbank, datenbankStarten } from '../datenbank';
 import { packungenLoeschen, packungOeffnen, packungSpeichern } from './index';
-import { bohneAnlegen, JETZT, MINUTE, nach, offeneBohne } from './vorbereitung';
+import { JETZT, MINUTE, nach, offeneBohne } from './vorbereitung';
 
 beforeEach(() => datenbankStarten(':memory:'));
 afterEach(() => datenbank().close());
@@ -24,8 +25,8 @@ test('beim Aufmachen zählt, was mit den anderen offenen Packungen ist, und ohne
 	const imSchrank = packungSpeichern({ bohneId: alte.bohneId, jetzt: JETZT });
 	const geloeschte = offeneBohne();
 	packungenLoeschen({ bohneId: geloeschte.bohneId });
-	const neue = packungSpeichern({ bohneId: bohneAnlegen(), jetzt: JETZT });
-	const uebernaechste = packungSpeichern({ bohneId: bohneAnlegen(), jetzt: JETZT });
+	const { packungId: neue } = bohneAnlegen();
+	const { packungId: uebernaechste } = bohneAnlegen();
 	const oeffnen = (packungId: number, andere: Antworten, minuten: number) =>
 		packungOeffnen({ packungId, andere, jetzt: nach(minuten * MINUTE) });
 	const antwort = (packungId: number, istLeer: boolean) => ({ packungId, istLeer });

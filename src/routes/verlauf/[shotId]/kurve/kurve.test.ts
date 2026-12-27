@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
-import { datenbank, datenbankStarten } from '#lib/server/datenbank/index.ts';
+import { datenbankStarten } from '#lib/server/datenbank/index.ts';
+import { datenbankSchliessen } from '#lib/server/datenbank/vorbereitung.ts';
 import { shotAendern, shotEintragen } from '#lib/server/rezeptbuch/index.ts';
 import {
 	erstesRezept,
@@ -14,7 +15,7 @@ import { kurveSchema } from '../../../../simulierte-waage/kurvendatei.ts';
 import { GET } from './+server';
 
 beforeEach(() => datenbankStarten(':memory:'));
-afterEach(() => datenbank().close());
+afterEach(datenbankSchliessen);
 
 const ordner = new URL('../../../../lib/waage/kurven/', import.meta.url);
 

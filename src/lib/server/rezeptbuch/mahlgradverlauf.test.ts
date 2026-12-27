@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
+import { bohneAnlegen } from '../bohnenkatalog/vorbereitung';
 import { datenbank, datenbankStarten } from '../datenbank';
 import { mahlgradverlauf, packungOeffnen, packungSpeichern } from './index';
-import { bohneAnlegen, nach, offeneBohne, rezeptAn, STUNDE } from './vorbereitung';
+import { nach, offeneBohne, rezeptAn, STUNDE } from './vorbereitung';
 
 beforeEach(() => datenbankStarten(':memory:'));
 afterEach(() => datenbank().close());
@@ -95,7 +96,7 @@ const ROESTDATEN: [string, (string | undefined)[], object][] = [
 test.each(ROESTDATEN)(
 	'gezählt wird in Kalendertagen in Berlin ab Röstdatum oder für beide ab dem Öffnen: %s',
 	(_, [roestdatumVorige, roestdatumDieser], erwartet) => {
-		const bohneId = bohneAnlegen();
+		const { bohneId } = bohneAnlegen();
 		const kaufen = (roestdatum: string | undefined, geoeffnet: Date, leere: number[]) => {
 			const packungId = packungSpeichern({ bohneId, roestdatum, jetzt: geoeffnet });
 			const andere = leere.map((eine) => ({ packungId: eine, istLeer: true }));

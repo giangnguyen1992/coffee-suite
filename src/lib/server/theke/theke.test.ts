@@ -10,8 +10,10 @@ import {
 	zeitStellen
 } from '../../../simulierte-fellow/vorbereitung';
 import { loeschen } from '../bohnenkatalog';
+import { startvorschlagAnlegen, umbenennen } from '../bohnenkatalog/vorbereitung';
 import { datenbank, datenbankStarten } from '../datenbank';
 import { umgestelltStarten } from '../datenbank/vorbereitung';
+import { rezeptversionUnterschieben } from '../maschine/vorbereitung';
 import { mcpBeantworten } from '../mcp';
 import { mcpVerbinden } from '../mcp/vorbereitung';
 import {
@@ -37,7 +39,6 @@ import {
 	offeneBohne,
 	rezeptAn,
 	rezeptLesen,
-	startvorschlagAnlegen,
 	STUNDE,
 	urteil,
 	VON_HAND
@@ -459,7 +460,7 @@ test('scheitert das Übertragen, bleibt die Bestellung, und der nächste Tipp ge
 	}
 
 	const espresso = rezeptAn('H', bohneId, { getraenk: 'espresso' });
-	neueBeste(espresso.stand().beste.id, MUTIG);
+	neueBeste(espresso.stand().beste.id, { ...MUTIG, temperatur: 95 });
 	expect(await getippt(bohneId, { kuerzel: 'H', getraenk: 'espresso' })).toMatchObject({
 		ergebnis: 'ausserhalb-der-grenzen',
 		stand: { dran: { name: 'Helena', uebertragung: 'ausserhalb-der-grenzen' } }
@@ -762,9 +763,7 @@ test('ohne Antwort von Fellow gilt die erste Auskunft, und ein Abbruch lässt di
 
 	await getippt(bohneId, { jetzt: sekunden(400) });
 	rezeptAn('G', bohneId, { getraenk: 'milchgetraenk' });
-	datenbank()
-		.prepare('UPDATE fellow_profil SET rezeptversion_id = ? WHERE fellow_id = ?')
-		.run(rezeptLesen('G', bohneId, 'milchgetraenk').beste.id, eigenesId);
+	rezeptversionUnterschieben(eigenesId, rezeptLesen('G', bohneId, 'milchgetraenk').beste.id);
 	beginnen('andere-version', sekunden(430));
 	expect(await imZeitraffer(profilpruefung({ shotId: 'andere-version' }))).toEqual({
 		ergebnis: 'fremd',
@@ -886,7 +885,7 @@ describe('Mühle', () => {
 
 	test('bei einer neuen Bohne steht der Vorschlag samt Grund da, und erst Eingetragenes zeichnet auf', async () => {
 		const { bohneId, giang } = zuZweit();
-		datenbank().prepare("UPDATE bohne SET name = 'Yirgacheffe' WHERE id = ?").run(bohneId);
+		umbenennen(bohneId, 'Yirgacheffe');
 		const { bohneId: mittlere } = offeneBohne();
 		const { bohneId: helle } = offeneBohne('hell');
 		await dranSein('G', mittlere);

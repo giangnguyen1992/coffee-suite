@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
+import { TABELLEN_JE_MODUL } from '../../../../lint/tabellen';
 import type { Migration } from './migrationen';
 import { datenbankOeffnen } from './oeffnen';
 import {
@@ -47,30 +48,10 @@ function tabellen(db: Database.Database) {
 		.all();
 }
 
-test('eine leere Datei bekommt genau die 19 Tabellen und den höchsten Stand im Repo', async () => {
+test('eine leere Datei bekommt genau die Tabellen aus lint/tabellen.ts und den höchsten Stand im Repo', async () => {
 	const db = await starten();
 
-	expect(tabellen(db)).toEqual([
-		'beste_wechsel',
-		'bestellung',
-		'bohne',
-		'bohne_bild',
-		'bohne_land',
-		'duell',
-		'fellow_profil',
-		'kurve',
-		'mahlgrad_aenderung',
-		'mahlgrad_vorschlag',
-		'packung',
-		'person',
-		'rezept',
-		'rezeptversion',
-		'shot',
-		'startvorschlag',
-		'steckbrief',
-		'uebliche_laufzeit',
-		'zeugnis'
-	]);
+	expect(Object.values(TABELLEN_JE_MODUL).flat().sort()).toEqual(tabellen(db));
 	const nummern = readdirSync(join(import.meta.dirname, 'migrationen')).map((datei) =>
 		Number(datei.slice(0, 4))
 	);

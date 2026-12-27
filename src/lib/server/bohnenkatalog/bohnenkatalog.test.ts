@@ -6,6 +6,7 @@ import { feature } from 'topojson-client';
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { z } from 'zod';
 import { datenbank, datenbankStarten } from '../datenbank';
+import { milchprofilAnlegen } from '../maschine/vorbereitung';
 import {
 	erstesRezept,
 	JETZT,
@@ -15,13 +16,14 @@ import {
 	rezeptAn,
 	rezeptLesen,
 	spaeter,
-	startvorschlagAnlegen,
 	STUNDE,
 	verunglueckt,
 	VON_HAND
 } from '../rezeptbuch/vorbereitung';
 import {
+	bestellungBeenden,
 	mahlgradEintragen,
+	mitrueckenVorschlagen,
 	packungenLoeschen,
 	packungLeer,
 	packungOeffnen,
@@ -29,6 +31,7 @@ import {
 	rezeptversionen,
 	shotAendern,
 	shotEintragen,
+	ueberblick,
 	type Getraenk
 } from '../rezeptbuch';
 import {
@@ -49,6 +52,7 @@ import {
 	vorraetige,
 	weltkarte
 } from './index';
+import { startvorschlagAnlegen } from './vorbereitung';
 
 beforeEach(() => datenbankStarten(':memory:'));
 afterEach(() => datenbank().close());
@@ -830,28 +834,17 @@ function gefuellteBohne(name: string, fellowKuerzel: string) {
 		jetzt: JETZT
 	});
 	startvorschlagAnlegen(bohneId, 'espresso', beste, 'Mehr Süße');
-	const am = JETZT.toISOString();
-	const eintragen = (befehl: string, ...werte: (string | number)[]) =>
-		datenbank()
-			.prepare(befehl)
-			.run(...werte);
-	eintragen(`INSERT INTO bohne_bild VALUES (?, x'00', 'image/webp', ?)`, bohneId, am);
-	eintragen(
-		`INSERT INTO mahlgrad_vorschlag (packung_id, striche, herkunft, begruendung, zustand, angelegt_am)
-		VALUES (?, 1, 'claude', 'zu-schnell', 'offen', ?)`,
-		packungId,
-		am
-	);
-	const fellowProfil = {
-		person_id: fellowKuerzel === 'G' ? 1 : 2,
-		getraenk: 'milchgetraenk',
-		fellow_id: `fellow-${bohneId}`,
-		rezeptversion_id: rezeptversionId,
-		angetippt_am: am,
-		titel: `${fellowKuerzel} Milchgetraenk`
-	};
-	eintragen('INSERT INTO fellow_profil VALUES (?, ?, ?, ?, ?, ?)', ...Object.values(fellowProfil));
-	return { bohneId, packungId, rezeptversionId, fellowProfil };
+	datenbank()
+		.prepare(`INSERT INTO bohne_bild VALUES (?, x'00', 'image/webp', ?)`)
+		.run(bohneId, JETZT.toISOString());
+	mitrueckenVorschlagen({ bohneId, striche: 1, begruendung: 'Gealtert', jetzt: JETZT });
+	milchprofilAnlegen({
+		kuerzel: fellowKuerzel,
+		fellowId: `fellow-${bohneId}`,
+		rezeptversionId,
+		jetzt: JETZT
+	});
+	return { bohneId, packungId, rezeptversionId };
 }
 
 const shotZu = (bezug: { rezeptversionId: number; packungId: number }, zeitpunkt = JETZT) =>
@@ -867,9 +860,15 @@ const shotZu = (bezug: { rezeptversionId: number; packungId: number }, zeitpunkt
 
 test('Löschen nimmt alles einer Bohne ohne Shot mit und lässt jede andere Zeile stehen', () => {
 	gefuellteBohne('Bleibt', 'G');
-	datenbank().exec("UPDATE bestellung SET zustand = 'nachtragen'");
+	const [bestellung] = ueberblick(JETZT).flatMap(({ bestellungen }) =>
+		bestellungen.filter(({ zustand }) => zustand === 'aktiv')
+	);
+	bestellungBeenden({ bestellungId: bestellung?.id ?? 0, jetzt: JETZT });
 	const vorher = alleZeilen();
-	expect(vorher.bestellung).toHaveLength(2);
+	expect(vorher).toMatchObject({
+		bestellung: [{ zustand: 'nachtragen' }, { zustand: 'gab-keinen' }],
+		mahlgrad_vorschlag: [{ zustand: 'offen' }]
+	});
 
 	const alte = gefuellteBohne('Vertippt', 'H');
 	const zustaende = 'SELECT zustand FROM bestellung WHERE packung_id = ? ORDER BY id';
@@ -877,6 +876,10 @@ test('Löschen nimmt alles einer Bohne ohne Shot mit und lässt jede andere Zeil
 		'nachtragen',
 		'aktiv'
 	]);
+	const profil = alleZeilen().fellow_profil?.find(
+		(zeile) =>
+			z.object({ fellow_id: z.string() }).parse(zeile).fellow_id === `fellow-${alte.bohneId}`
+	);
 	const hoechste = () =>
 		['bohne', 'packung', 'rezeptversion', 'bestellung'].map((tabelle) =>
 			Number(datenbank().prepare(`SELECT max(id) FROM ${tabelle}`).pluck().get())
@@ -886,10 +889,7 @@ test('Löschen nimmt alles einer Bohne ohne Shot mit und lässt jede andere Zeil
 	expect(loeschen({ bohneId: alte.bohneId })).toBe('geloescht');
 	expect(alleZeilen()).toEqual({
 		...vorher,
-		fellow_profil: [
-			...(vorher.fellow_profil ?? []),
-			{ ...alte.fellowProfil, rezeptversion_id: null }
-		]
+		fellow_profil: [...(vorher.fellow_profil ?? []), { ...Object(profil), rezeptversion_id: null }]
 	});
 
 	const neue = neueBohne({ ...NORDLICHT, name: 'Danach' });

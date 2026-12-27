@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { datenbank, datenbankStarten } from '../datenbank';
+import { milchprofilAnlegen } from '../maschine/vorbereitung';
 import {
 	bestellen,
 	naechsteVersion,
@@ -145,12 +146,12 @@ const PROBIERT: Record<string, (giang: MitTipps, id: number) => void> = {
 	},
 	getrunken: (giang, id) => void giang.trinken(id),
 	'als Fellow-Profil auf der Maschine': (_, id) => {
-		datenbank()
-			.prepare(
-				`INSERT INTO fellow_profil (person_id, getraenk, fellow_id, rezeptversion_id, angetippt_am)
-				SELECT id, 'milchgetraenk', 'erfunden', ?, ? FROM person WHERE kuerzel = 'G'`
-			)
-			.run(id, spaeter().toISOString());
+		milchprofilAnlegen({
+			kuerzel: 'G',
+			fellowId: 'erfunden',
+			rezeptversionId: id,
+			jetzt: spaeter()
+		});
 	}
 };
 

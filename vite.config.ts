@@ -65,19 +65,33 @@ export default defineConfig(({ command, mode }) => ({
 	lint: {
 		options: { typeAware: true, typeCheck: true, denyWarnings: true },
 		jsPlugins: ['./lint/bohnzo.ts'],
-		rules: { 'bohnzo/sql-nur-in-modulen': 'error' },
+		rules: {
+			'bohnzo/sql-nur-in-modulen': 'error',
+			'bohnzo/datenbank-nur-in-modulen': 'error',
+			'bohnzo/nur-eigene-tabellen': 'error'
+		},
 		overrides: [
 			{
 				files: ['src/lib/server/{rezeptbuch,bohnenkatalog,geschmack,theke,maschine,datenbank}/**'],
-				rules: { 'bohnzo/sql-nur-in-modulen': 'off' }
+				rules: {
+					'bohnzo/sql-nur-in-modulen': 'off',
+					'bohnzo/datenbank-nur-in-modulen': 'off'
+				}
+			},
+			{
+				files: ['src/lib/server/datenbank/{*.test,vorbereitung}.ts'],
+				rules: { 'bohnzo/nur-eigene-tabellen': 'off' }
 			},
 			{
 				files: [
 					'src/testpult/{leeren,alteGetraenke}.ts',
 					'src/testpult/laden.test.ts',
-					'betrieb/kopien.test.ts'
+					'betrieb/{kopien,kopien.test}.ts'
 				],
-				rules: { 'bohnzo/sql-nur-in-modulen': 'off' }
+				rules: {
+					'bohnzo/sql-nur-in-modulen': 'off',
+					'bohnzo/datenbank-nur-in-modulen': 'off'
+				}
 			},
 			{
 				files: ['src/lib/server/mcp/**', 'src/routes/mcp/**'],
