@@ -367,7 +367,7 @@
 	}
 
 	.landsticker {
-		--sticker: light-dark(var(--boden), #ff7a5c);
+		--sticker: var(--landsticker);
 		position: absolute;
 		top: -1rem;
 		left: -0.75rem;

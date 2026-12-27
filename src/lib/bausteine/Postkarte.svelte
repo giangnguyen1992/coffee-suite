@@ -260,7 +260,7 @@
 
 	.umriss {
 		--stickerrand: 5;
-		--sticker: light-dark(var(--boden), #ff7a5c);
+		--sticker: var(--landsticker);
 		flex: 1;
 		contain: size;
 		width: 80%;

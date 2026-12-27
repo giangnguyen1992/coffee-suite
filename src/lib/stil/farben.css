@@ -4,12 +4,13 @@
 	--glieder: light-dark(#1c1340, #e9e2ff);
 	--grund: light-dark(#ffb1cc, #1a1f73);
 	--tinte: light-dark(#1c2796, #ffc4d9);
-	--boden: light-dark(#ff5f3c, #2c35a8);
+	--boden: light-dark(#ff5f3c, #bd3257);
 	--auf-boden: light-dark(#141c78, #fff6ea);
 	--band: light-dark(#1c2796, #0f1352);
 	--auf-band: light-dark(#fff6ea, #ffc4d9);
 	--tafel: light-dark(#fff6ea, #10144f);
 	--auf-tafel: light-dark(#1c2796, #ffe3ec);
+	--landsticker: light-dark(#ff5f3c, #ff7a5c);
 	--karton: light-dark(#f7dfb4, #ecd2a3);
 	--karton-koralle: #ff5f3c;
 	--karton-rot: #d93a17;
