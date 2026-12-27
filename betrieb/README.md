@@ -7,6 +7,9 @@ Bohnzo läuft als Container `bohnzo-app` auf demselben Server wie der Essensplan
 | `compose.yaml` | der Container, seine Grenzen, sein Volume und das Netz `edge` |
 | `auftrag.sh` | das Einzige, was der Deploy-Schlüssel auf dem Server starten kann |
 | `deploy.sh`, `zurueckspielen.sh` | was `auftrag.sh` aufruft |
+| `server.sh` | was sich `deploy.sh` und `zurueckspielen.sh` teilen: Container starten und anhalten, Kopien, Sperre, Log |
+| `per-ssh.sh` | bringt den Auftrag aus GitHub Actions mit den Secrets auf den Server |
+| `commit-pruefen.ts` | findet den Commit für den Deploy und prüft, ob er auf `main` liegt und seine CI grün ist |
 | `kopien.ts` | Kopien anlegen, auflisten und einspielen, läuft im Container |
 | `probe.sh` | probiert das alles in der CI aus, ohne den Server |
 
@@ -48,7 +51,7 @@ In die `.env` kommt je Zeile ein `NAME=Wert`, ohne Anführungszeichen und ohne K
 | `FELLOW_EMAIL`, `FELLOW_PASSWORT` | der Login bei Fellow | liest die App erst, wenn sie Fellow braucht |
 | `SENTRY_DSN` | aus Punkt 9. Ohne DSN lässt du die Zeile weg. | freiwillig |
 
-`ORIGIN` steht fest in der `compose.yaml`, alles andere im Image. Eine geänderte `.env` gilt nach dem nächsten Deploy, auch desselben Commits.
+`ORIGIN` steht fest in der `compose.yaml`, alles andere im Image. `BOHNZO_COMMIT` gehört nicht in die `.env`: Beim Bauen wird er zur Version der App, beim Start wählt er das Image, und beides setzen Workflow und Skripte. Eine geänderte `.env` gilt nach dem nächsten Deploy, auch desselben Commits.
 
 Welche Fellow die App benutzt, entscheidet der Ort:
 

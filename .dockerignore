@@ -13,6 +13,7 @@ test-results
 
 e2e
 messen
+umrisse
 docs
 *.md
 Dockerfile

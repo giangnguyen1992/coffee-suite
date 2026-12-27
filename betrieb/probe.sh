@@ -270,7 +270,7 @@ fall_image() {
 	gleich 'Der Start, freigeschaltet' "$(status --header "Cookie: $keks" "$url/")" 200
 	gleich 'Das Regal, freigeschaltet' "$(status --header "Cookie: $keks" "$url/bohnen")" 200
 	gleich '/testpult, freigeschaltet' "$(status --header "Cookie: $keks" "$url/testpult")" 404
-	echo 'AK15 Das Image startet, /healthz antwortet, nichts vom Testpult, keine .env, kein .git'
+	echo 'Das Image startet, /healthz antwortet, nichts vom Testpult, keine .env, kein .git'
 }
 
 fall_grenzen() {
@@ -305,7 +305,7 @@ fall_grenzen() {
 	((dauer >= 3000)) || verstoss "Die offene Anfrage hielt den Container nicht auf, er endete nach $dauer ms"
 	((dauer <= 8000)) || verstoss "Mit offener Anfrage endet der Container erst nach $dauer ms"
 	[[ $(docker inspect --format '{{.State.ExitCode}}' "$APP") != 137 ]] || verstoss 'Docker musste hart abbrechen'
-	echo "AK16 FELLOW_HOST verhindert den Start, 5 KB ohne Freischaltung gehen nicht, 19 MB mit ihr gehen, 22 MB nicht, Ende nach $dauer ms"
+	echo "FELLOW_HOST verhindert den Start, 5 KB ohne Freischaltung gehen nicht, 19 MB mit ihr gehen, 22 MB nicht, Ende nach $dauer ms"
 }
 
 fall_reihe() {
@@ -344,7 +344,7 @@ fall_reihe() {
 	laeuft "$MEHR"
 	[[ $(start) != "$vorher" ]] || verstoss 'Derselbe Commit startet die App nicht neu'
 	docker image inspect "$BOHNZO_IMAGE:$MEHR" >/dev/null || verstoss 'Das Image des laufenden Commits fehlt'
-	echo 'AK17 Deploy mit Migration, ohne Image, neben main, mit misslungener Kopie und noch einmal derselbe'
+	echo 'Deploy mit Migration, ohne Image, neben main, mit misslungener Kopie und noch einmal derselbe'
 }
 
 rueckkehr() {
@@ -357,7 +357,7 @@ rueckkehr() {
 	log_abgelegt "$ausgabe" "$3"
 	laeuft "$GRUND"
 	gleich 'Die Daten nach der Rückkehr' "$(daten)" "$vorher"
-	echo "AK17 $4"
+	echo "$4"
 }
 
 fall_migration() {
@@ -378,7 +378,7 @@ fall_erster() {
 	ausgabe=$(scheitert 'Jetzt läuft nichts' deploy "$ABSTURZ")
 	log_abgelegt "$ausgabe" 'Kaffeefleck im App-Log'
 	gleich 'Ob nach dem ersten Deploy etwas läuft' "$(docker inspect --format '{{.State.Running}}' "$APP")" false
-	echo 'AK17 Scheitert der erste Deploy, läuft danach nichts'
+	echo 'Scheitert der erste Deploy, läuft danach nichts'
 }
 
 fall_kopien() {
@@ -415,7 +415,7 @@ fall_kopien() {
 	zurueckspielen "$bohne"
 	gleich 'Die Figur nach einer fehlenden Datenbank' "$(figur)" bohne
 	laeuft "$GRUND"
-	echo 'AK18 Liste, Einspielen, zurück zum Stand davor, beschädigte und fehlende Datenbank'
+	echo 'Liste, Einspielen, zurück zum Stand davor, beschädigte und fehlende Datenbank'
 }
 
 fall_stand() {
@@ -430,7 +430,7 @@ fall_stand() {
 	log_abgelegt "$ausgabe" 'hat Stand 999'
 	laeuft "$GRUND"
 	gleich 'Die Daten nach einer Kopie, die die App nicht kennt' "$(daten)" "$vorher"
-	echo 'AK18 Startet die App mit der Kopie nicht, kommt der Stand davor zurück'
+	echo 'Startet die App mit der Kopie nicht, kommt der Stand davor zurück'
 }
 
 fall_abbruch() {
@@ -456,7 +456,7 @@ fall_abbruch() {
 		((SECONDS < 300)) || verstoss 'Die Sperre bleibt nach dem Abbruch liegen'
 		sleep 1
 	done
-	echo 'AK19 Ein abgebrochener Aufruf läuft zu Ende, ein zweiter währenddessen lehnt ab'
+	echo 'Ein abgebrochener Aufruf läuft zu Ende, ein zweiter währenddessen lehnt ab'
 }
 
 fall_haertung() {
@@ -534,4 +534,4 @@ done
 aufraeumen
 gleich "Was nach der Probe von $NAME liegen bleibt" "$(eigenes)" ''
 gleich 'Was nach der Probe an Fremdem fehlt' "$(comm -23 "$ORDNER/davor" <(alles_in_docker))" ''
-echo "AK19 Nichts Eigenes bleibt liegen, nichts Fremdes fehlt, nach $SECONDS s"
+echo "Nichts Eigenes bleibt liegen, nichts Fremdes fehlt, nach $SECONDS s"
