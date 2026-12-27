@@ -1,12 +1,7 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
-import {
-	duellurteilSchema,
-	getraenkSchema,
-	shot,
-	shotAufAnsage,
-	type Nachtrag
-} from '../rezeptbuch';
+import { duellurteilSchema, shot, shotAufAnsage, type Nachtrag } from '../rezeptbuch';
+import { getraenkAngabe } from './getraenk';
 import { Abgelehnt, bohneVerlangen } from './lesend';
 import { personenname, personSchema } from './person';
 import { naechsteLesen } from './rezeptangaben';
@@ -18,7 +13,7 @@ const stufe = z.int().min(-2).max(2).optional();
 
 const nachtragSchema = z.strictObject({
 	bohneId: z.int(),
-	getraenk: getraenkSchema,
+	getraenk: getraenkAngabe,
 	zeitpunkt: z
 		.string()
 		.regex(/^\d{4}-\d\d-\d\d \d\d:\d\d$/)

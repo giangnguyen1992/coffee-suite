@@ -109,7 +109,7 @@ test.each(Object.entries(FAELLE))(
 	}
 );
 
-function nachtragenLassen({ bohneId }: { bohneId: number }, getraenk: Getraenk = 'latte') {
+function nachtragenLassen({ bohneId }: { bohneId: number }, getraenk: Getraenk = 'milchgetraenk') {
 	return (zeitpunkt: Date | undefined, angaben: Angaben & { rezeptversionId?: number } = {}) => {
 		const { rezeptversionId, ...weitere } = angaben;
 		const wahl = { kuerzel: 'G', bohneId, getraenk };
@@ -153,7 +153,10 @@ test('Nachtragen füllt die nächste offene Bestellung aus und trägt nichts dop
 	const nachtragen = nachtragenLassen(giang);
 	const neue = giang.versuch(17);
 	const angetippt = plus(spaeter(), STUNDE);
-	const bestellung = bestellt('G', bohneId, 'latte', { rezeptversionId: neue, jetzt: angetippt });
+	const bestellung = bestellt('G', bohneId, 'milchgetraenk', {
+		rezeptversionId: neue,
+		jetzt: angetippt
+	});
 	const { packungId } = giang;
 	const danach = plus(angetippt, STUNDE);
 	mitrueckenVorschlagen({ bohneId, striche: -2, begruendung: 'Gealtert', jetzt: danach });
@@ -206,7 +209,10 @@ test('Nachtragen füllt die nächste offene Bestellung aus und trägt nichts dop
 	]);
 
 	const aktiveSeit = plus(jetzt, STUNDE);
-	const aktive = bestellt('G', bohneId, 'latte', { rezeptversionId: neue, jetzt: aktiveSeit });
+	const aktive = bestellt('G', bohneId, 'milchgetraenk', {
+		rezeptversionId: neue,
+		jetzt: aktiveSeit
+	});
 	const gleichDanach = plus(aktiveSeit, 5 * MINUTE);
 	const davor = idAus(nachtragen(plus(aktiveSeit, -5 * MINUTE))(gleichDanach));
 	expect(shot(davor)?.bestellungId).toBeNull();
@@ -225,9 +231,9 @@ function ohneBestellungNachtragen() {
 	const neue = lage.versuch(17);
 	waehlen(neue);
 	const jetzt = plus(spaeter(), STUNDE);
-	const { rezeptversionId } = bestellt('G', lage.bohneId, 'cappuccino', { jetzt });
+	const { rezeptversionId } = bestellt('G', lage.bohneId, 'espresso', { jetzt });
 	const vorher = gespeichertes();
-	expect(nachtragenLassen(lage, 'cappuccino')(damals, { rezeptversionId })(jetzt)).toEqual({
+	expect(nachtragenLassen(lage, 'espresso')(damals, { rezeptversionId })(jetzt)).toEqual({
 		ergebnis: 'damals-kein-rezept'
 	});
 	for (const [zeitpunkt, angaben, ergebnis] of [

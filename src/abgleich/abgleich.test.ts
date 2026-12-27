@@ -48,7 +48,7 @@ function zugangSchreiben(inhalt: string) {
 async function fellowStarten(tempo: 'sofort' | 'gemessen' = 'sofort') {
 	fellow = await simulierteFellowStarten({ port: 0, tempo, uhr: () => performance.now() });
 	app = await ansprechen(fellow.adresse);
-	eigenes = await app.anlegen({ title: 'G Flat White' });
+	eigenes = await app.anlegen({ title: 'G Milchgetraenk' });
 	const { settingsVersion } = await app.geraet();
 	await app.senden('PATCH', `${GERAET}/active-profile`, {
 		profileId: eigenes,

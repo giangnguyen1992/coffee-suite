@@ -12,7 +12,7 @@ export const BEISPIELSTAENDE = [
 			'Giang ist die Bohne, Helena der Milchtropfen. Von Kiruna ist eine eingemahlene Packung ' +
 			'offen. In zwei Wochen kamen rund 30 Shots zusammen: fast alle mit Kurve, einer auffällig, ' +
 			'einer verunglückt, einer war kein Shot, einer von Hand und einer ohne Werte. ' +
-			'Zu Giangs jüngstem Flat White ist ein Duell offen.',
+			'Zu Giangs jüngstem Milchgetränk ist ein Duell offen.',
 		spaeter: 'Nichts, der Alltag ist da.'
 	},
 	{
@@ -21,8 +21,8 @@ export const BEISPIELSTAENDE = [
 		heute:
 			'Giang ist die Bohne, Helena der Milchtropfen. Von Nordlicht ist eine neue Packung offen, ' +
 			'noch nicht eingemahlen: Sie steht wieder auf 21, die vorige war zuletzt bei 20. ' +
-			'Giangs jüngster Flat White hat eine Kurve. Kiruna liegt im Schrank. ' +
-			'Helena hat vor 2 Stunden einen Cappuccino angetippt, und es kam nichts.',
+			'Giangs jüngstes Milchgetränk hat eine Kurve. Kiruna liegt im Schrank. ' +
+			'Helena hat vor 2 Stunden ihr Milchgetränk angetippt, und es kam nichts.',
 		spaeter: 'Mitrücken steht an.'
 	},
 	{
@@ -30,8 +30,8 @@ export const BEISPIELSTAENDE = [
 		name: 'Claude war da',
 		heute:
 			'Giang ist die Bohne, Helena der Milchtropfen. Von Kiruna ist eine eingemahlene Packung ' +
-			'offen. Zu Giangs Flat White wartet ein Tipp von Claude: 92 °C und die Mühle auf 15. ' +
-			'Für die ganze Bohne schlägt Claude einen halben Strich feiner vor. Helenas Cappuccino hat ' +
+			'offen. Zu Giangs Milchgetränk wartet ein Tipp von Claude: 92 °C und die Mühle auf 15. ' +
+			'Für die ganze Bohne schlägt Claude einen halben Strich feiner vor. Helenas Milchgetränk hat ' +
 			'Claude auf Ansage eingetragen: Mühle auf 17, ein Shot, besser. Polarlicht ist getrunken, ' +
 			'Bohne, erster Mahlgrad, Shots und Zeugnisse kommen von Claude. Von Helena hat er dort nur ' +
 			'das Kaufurteil, nach der Stelle fragt ihre Figur. Kaimauer liegt im Schrank, auch von ' +
@@ -83,7 +83,7 @@ export const BEISPIELSTAENDE = [
 		heute:
 			'Giang ist die Bohne, Helena der Milchtropfen. Nordlicht ist offen und eingemahlen. ' +
 			'Die vorige Packung wanderte für Giang von 23 über 22 und 21,5 auf 21. ' +
-			'Giangs Flat White steht auf 21, Helenas auf 24. Die letzten zwei Shots liefen zu schnell, ' +
+			'Giangs Milchgetränk steht auf 21, Helenas auf 24. Die letzten zwei Shots liefen zu schnell, ' +
 			'deshalb steht ein Vorschlag da: einen Strich feiner für beide.',
 		spaeter: 'Nichts, der Stand ist vollständig.'
 	},
@@ -92,7 +92,7 @@ export const BEISPIELSTAENDE = [
 		name: 'Duelle',
 		heute:
 			'Giang ist die Bohne, Helena der Milchtropfen. Von Kiruna ist eine eingemahlene Packung ' +
-			'offen. Zu Giangs Flat White wartet ein Duell: 4 g weniger in die Tasse. Helenas Cappuccino ' +
+			'offen. Zu Giangs Milchgetränk wartet ein Duell: 4 g weniger in die Tasse. Helenas ' +
 			'ist zu viel geworden, 43 g statt 36 g. Giangs erster Espresso wartet auf die zwei Regler.',
 		spaeter: 'Nichts, der Stand ist vollständig.'
 	},
@@ -101,10 +101,10 @@ export const BEISPIELSTAENDE = [
 		name: 'Mutig heute',
 		heute:
 			'Giang ist die Bohne, Helena der Milchtropfen. Von Kiruna ist eine eingemahlene Packung ' +
-			'offen. Unter Giangs Flat White wartet ein Turbo mit 17 g, 93 °C und der Mühle auf 22. ' +
+			'offen. Unter Giangs Milchgetränk wartet ein Turbo mit 17 g, 93 °C und der Mühle auf 22. ' +
 			'Auch zu seinem Espresso wartet etwas Mutiges, aber ohne Shot zum Vergleichen ist ' +
-			'„Probieren“ aus. Helena hat ihren mutigen Cappuccino getrunken, das Duell ist offen: ' +
-			'Er lief 14 s statt 25 s.',
+			'„Probieren“ aus. Helena hat ihr mutiges Milchgetränk getrunken, das Duell ist offen: ' +
+			'Es lief 14 s statt 25 s.',
 		spaeter: 'Nichts, der Stand ist vollständig.'
 	},
 	{
@@ -112,8 +112,8 @@ export const BEISPIELSTAENDE = [
 		name: 'Auffällig',
 		heute:
 			'Giang ist die Bohne, Helena der Milchtropfen. Von Kiruna ist eine eingemahlene Packung ' +
-			'offen. Giangs Flat White mit 4 g weniger in die Tasse lief viel zu schnell und kann doch ' +
-			'zählen. Helenas Cappuccino mit ihrem besten Rezept lief viel zu langsam.',
+			'offen. Giangs Milchgetränk mit 4 g weniger in die Tasse lief viel zu schnell und kann doch ' +
+			'zählen. Helenas Milchgetränk mit ihrem besten Rezept lief viel zu langsam.',
 		spaeter: 'Nichts, der Stand ist vollständig.'
 	},
 	{
@@ -121,8 +121,20 @@ export const BEISPIELSTAENDE = [
 		name: 'Langer Verlauf',
 		heute:
 			'Giang ist die Bohne, Helena der Milchtropfen. Beide trinken seit einem halben Jahr nur ' +
-			'Kiruna, zehn Packungen und 500 Shots, die meisten davon Giangs Flat White. Für ihn wartet ' +
+			'Kiruna, zehn Packungen und 500 Shots, die meisten davon Giangs Milchgetränk. Für ihn wartet ' +
 			'eine von Hand geänderte Dosis auf ihren ersten Shot.',
+		spaeter: 'Nichts, der Stand ist vollständig.'
+	},
+	{
+		stand: 'alte-getraenke',
+		name: 'Alte Getränke',
+		heute:
+			'Giang ist die Bohne, Helena der Milchtropfen. So sieht es direkt nach der Umstellung auf ' +
+			'zwei Getränke aus: Beide haben mit Kiruna ein Milchgetränk, das einmal ihr Latte war. ' +
+			'Giangs Flat White und Helenas Cappuccino stehen nur noch im Verlauf, seiner mit einem ' +
+			'offenen Duell und einem Tipp von Claude, ihrer mit einem beantworteten Duell. Giangs ' +
+			'jüngster Shot ist der erste, der Milchgetränk heißt. Ihn und den Latte davor hat Claude ' +
+			'eingetragen.',
 		spaeter: 'Nichts, der Stand ist vollständig.'
 	}
 ] as const;

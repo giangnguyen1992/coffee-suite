@@ -4,7 +4,7 @@ import { datenbank } from '../datenbank';
 import {
 	artVon,
 	druckverlaufSchema,
-	getraenkSchema,
+	gespeichertesGetraenkSchema,
 	istZuLang,
 	jsonAusText,
 	startwerte,
@@ -95,7 +95,7 @@ function vergebeneArten(bohneId: number): Art[] {
 		.prepare('SELECT getraenk FROM rezept WHERE bohne_id = ?')
 		.pluck()
 		.all(bohneId);
-	return z.array(getraenkSchema).parse(getraenke).map(artVon);
+	return z.array(gespeichertesGetraenkSchema).parse(getraenke).map(artVon);
 }
 
 function ersetzen(

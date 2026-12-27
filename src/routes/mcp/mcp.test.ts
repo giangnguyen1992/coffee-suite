@@ -11,6 +11,7 @@ import {
 	type Stelle
 } from '#lib/server/geschmack/index.ts';
 import { datenbank, datenbankStarten } from '#lib/server/datenbank/index.ts';
+import { umgestelltStarten, vierGetraenkeAnlegen } from '#lib/server/datenbank/vorbereitung.ts';
 import { mcpVerbinden } from '#lib/server/mcp/vorbereitung.ts';
 import {
 	BEGRUENDUNG_HOECHSTENS,
@@ -202,7 +203,7 @@ test('ueberblick zeigt offene Bohnen mit bestem Rezept, Tipp und Vorschlag, offe
 	expect(vorher.offeneBestellungen).toContainEqual({
 		bohneId,
 		bohne: 'Nordlicht',
-		getraenk: 'latte',
+		getraenk: 'milchgetraenk',
 		angetipptAm: '2026-12-24 09:12'
 	});
 	expect(vorher.offeneBohnen).toHaveLength(2);
@@ -215,7 +216,7 @@ test('ueberblick zeigt offene Bohnen mit bestem Rezept, Tipp und Vorschlag, offe
 		eingemahlen: true,
 		rezepte: [
 			{
-				getraenk: 'latte',
+				getraenk: 'milchgetraenk',
 				beste: expect.objectContaining({
 					id: alte,
 					dosis: 18,
@@ -249,7 +250,7 @@ test('ueberblick zeigt offene Bohnen mit bestem Rezept, Tipp und Vorschlag, offe
 	vi.setSystemTime(spaeter());
 	const nachher = await fragen('ueberblick', { person: 'Giang' });
 	expect(nachher.offeneDuelle).toMatchObject([
-		{ shotId, bohneId, bohne: 'Nordlicht', getraenk: 'latte' }
+		{ shotId, bohneId, bohne: 'Nordlicht', getraenk: 'milchgetraenk' }
 	]);
 	expect(nachher.letzterShot).toMatchObject({
 		id: shotId,
@@ -357,7 +358,7 @@ test('verlauf zeigt 90 Tage, mit seit auch Älteres, gefiltert nach Bohne und Ge
 	expect(alles).toMatchObject({ person: 'Giang', aeltere: null, weitere: null });
 	expect(alles.shots[0]).toMatchObject({
 		bohneId,
-		getraenk: 'latte',
+		getraenk: 'milchgetraenk',
 		mahlgrad: 20,
 		laufzeit: 30,
 		staerke: { stufe: 1, worte: 'erschlägt die Milch' },
@@ -371,9 +372,9 @@ test('verlauf zeigt 90 Tage, mit seit auch Älteres, gefiltert nach Bohne und Ge
 		alles.rezeptversionen.filter(({ id }: { id: number }) => id === shot.rezeptversionId)
 	);
 	expect(gezeigte).toMatchObject([
-		[{ bohneId, getraenk: 'latte', dosis: 17, istBeste: true }],
-		[{ bohneId, getraenk: 'latte', dosis: 18, istBeste: false }],
-		[{ bohneId, getraenk: 'latte', dosis: 18 }],
+		[{ bohneId, getraenk: 'milchgetraenk', dosis: 17, istBeste: true }],
+		[{ bohneId, getraenk: 'milchgetraenk', dosis: 18, istBeste: false }],
+		[{ bohneId, getraenk: 'milchgetraenk', dosis: 18 }],
 		[{ bohneId: erstes.bohneId, getraenk: 'espresso' }]
 	]);
 	expect(alles.rezeptversionen).toHaveLength(3);
@@ -559,7 +560,7 @@ test('geschmack zeigt immer den Steckbrief, dazu Zeugniszeilen ähnlicher Bohnen
 		stelle: { fruchtig: 0.3, kraeftig: 0.8, worte: 'eher schokoladig, kräftig' },
 		kaufurteil: 'nicht-nochmal',
 		shots: 5,
-		getraenk: 'latte',
+		getraenk: 'milchgetraenk',
 		rezeptversion: { dosis: 18, ertrag: 27, temperatur: 90 }
 	});
 	expect(gelesenes.zeugnisse[2]).toMatchObject({ kaufurteil: null, stelle: { fruchtig: 0.9 } });
@@ -585,13 +586,19 @@ test('rezeptVorschlagen legt einen Tipp mit Begründung ab und nennt Werte, Link
 	const { fragen } = await verbinden();
 	vi.setSystemTime(spaeter());
 	const begruendung = 'Er war noch herb.';
-	const eingabe = { bohneId, getraenk: 'latte', begruendung, temperatur: 90, mahlgrad: 18.5 };
+	const eingabe = {
+		bohneId,
+		getraenk: 'milchgetraenk',
+		begruendung,
+		temperatur: 90,
+		mahlgrad: 18.5
+	};
 
 	const antwort = await fragen('rezeptVorschlagen', eingabe);
 	expect(antwort).toEqual({
 		person: 'Giang',
 		bohne: { id: bohneId, name: 'Nordlicht' },
-		getraenk: 'latte',
+		getraenk: 'milchgetraenk',
 		werte: {
 			dosis: 18,
 			verhaeltnis: 1.8,
@@ -600,7 +607,7 @@ test('rezeptVorschlagen legt einen Tipp mit Begründung ab und nennt Werte, Link
 			druckverlauf: giang.stand().beste.druckverlauf,
 			mahlgrad: 18.5
 		},
-		link: `http://localhost/rezepte?person=G&getraenk=latte&bohne=${bohneId}`,
+		link: `http://localhost/rezepte?person=G&getraenk=milchgetraenk&bohne=${bohneId}`,
 		wartet: null
 	});
 	const vorgeschlagen = await fragen('mitrueckenVorschlagen', {
@@ -611,8 +618,8 @@ test('rezeptVorschlagen legt einen Tipp mit Begründung ab und nennt Werte, Link
 	expect(vorgeschlagen).toEqual({
 		bohne: { id: bohneId, name: 'Nordlicht' },
 		betroffene: [
-			{ person: 'Giang', getraenk: 'latte', von: 20, auf: 19 },
-			{ person: 'Helena', getraenk: 'latte', von: 20, auf: 19 }
+			{ person: 'Giang', getraenk: 'milchgetraenk', von: 20, auf: 19 },
+			{ person: 'Helena', getraenk: 'milchgetraenk', von: 20, auf: 19 }
 		],
 		link: 'http://localhost/'
 	});
@@ -645,15 +652,15 @@ test('rezeptVorschlagen legt mit entdecker einen Vorschlag im Entdecker-Modus ab
 	const druckverlauf = { vorbruehen: null, stufen: [{ druck: 6, dauer: 30 }], abfall: null };
 	const werte = { dosis: 17, verhaeltnis: 3, temperatur: 93, druckverlauf, mahlgrad: 28 };
 	const entdecker = { erwarteteLaufzeit: 12 };
-	const eingabe = { bohneId, getraenk: 'latte', begruendung, ...werte, entdecker };
+	const eingabe = { bohneId, getraenk: 'milchgetraenk', begruendung, ...werte, entdecker };
 
 	expect(await fragen('rezeptVorschlagen', eingabe)).toEqual({
 		person: 'Giang',
 		bohne: { id: bohneId, name: 'Nordlicht' },
-		getraenk: 'latte',
+		getraenk: 'milchgetraenk',
 		werte: { ...werte, ertrag: 51 },
 		erwarteteLaufzeit: 12,
-		link: `http://localhost/rezepte?person=G&getraenk=latte&bohne=${bohneId}`,
+		link: `http://localhost/rezepte?person=G&getraenk=milchgetraenk&bohne=${bohneId}`,
 		wartet: null
 	});
 	expect((await fragen('ueberblick')).offeneBohnen[0].rezepte[0]).toMatchObject({
@@ -680,7 +687,13 @@ test('ein Vorschlag im Entdecker-Modus außerhalb der Grenzen ändert nichts, gr
 	vi.setSystemTime(spaeter());
 	const vorher = inBase64();
 	const entdecker = { erwarteteLaufzeit: 12 };
-	const rezept = { bohneId, getraenk: 'latte', begruendung: 'Mutig', temperatur: 80, entdecker };
+	const rezept = {
+		bohneId,
+		getraenk: 'milchgetraenk',
+		begruendung: 'Mutig',
+		temperatur: 80,
+		entdecker
+	};
 	const stufen = [{ druck: 10, dauer: 20 }];
 	for (const [falsches, ...teile] of [
 		[{ temperatur: 95 }, 'temperatur', '50 bis 94'],
@@ -757,10 +770,10 @@ test('Werte außerhalb der Grenzen lehnen die Tools mit dem erlaubten Bereich ab
 	vi.setSystemTime(spaeter());
 	const jeZeile = () => datenbank().serialize().toString('base64');
 	const vorher = jeZeile();
-	const rezept = { bohneId, getraenk: 'latte', begruendung: 'Kühler' };
+	const rezept = { bohneId, getraenk: 'milchgetraenk', begruendung: 'Kühler' };
 	const druckverlauf = { vorbruehen: null, stufen: [{ druck: 0, dauer: 20 }], abfall: null };
 	const mitruecken = { bohneId, begruendung: 'Gealtert' };
-	const wahl = { bohneId, getraenk: 'latte' };
+	const wahl = { bohneId, getraenk: 'milchgetraenk' };
 	const { erster: shotId } = giang;
 
 	for (const [tool, eingabe, teile] of [
@@ -944,7 +957,7 @@ test('bohneSpeichern berichtigt nur, was genannt ist, und null oder eine leere L
 	});
 	startvorschlagAnlegen(bohneId, 'espresso', MUTIG, 'Mehr Süße');
 	packungOeffnen({ packungId, jetzt: spaeter() });
-	const wahl = { kuerzel: 'G', bohneId, getraenk: 'latte' } as const;
+	const wahl = { kuerzel: 'G', bohneId, getraenk: 'milchgetraenk' } as const;
 	mitDuellen('G', bohneId).stellen(20);
 	const { fragen } = await verbinden();
 	vi.setSystemTime(spaeter());
@@ -1093,7 +1106,7 @@ test('aus startrezeptVorschlagen wird beim ersten Antippen genau dieses Rezept, 
 		for (const teil of teile) expect(fehler).toContain(teil);
 	}
 	for (const [getraenk, erwartet] of [
-		['flat-white', milch],
+		['milchgetraenk', milch],
 		['espresso', espresso]
 	] as const) {
 		expect(erstesRezept('G', bohneId, getraenk)).toMatchObject({
@@ -1251,6 +1264,53 @@ test('lehnt eins der vier Tools für Bohnen und Zeugnisse ab, ist nichts gespeic
 	}
 });
 
+test('zu alten Getränken lesen die Tools jeden Shot und lehnen jeden Eintrag mit dem Weg ab', async () => {
+	await umgestelltStarten(new Date(), vierGetraenkeAnlegen);
+	const { fragen } = await verbinden();
+	const inBase64 = () => datenbank().serialize().toString('base64');
+	const vorher = inBase64();
+	const bohneId = 1;
+	for (const getraenk of ['flat-white', 'cappuccino', 'latte']) {
+		for (const [tool, eingabe] of [
+			['rezeptVorschlagen', { bohneId, getraenk, begruendung: 'Kühler', temperatur: 90 }],
+			['mahlgradEintragen', { bohneId, getraenk, mahlgrad: 18 }],
+			['shotEintragen', { nachtrag: { bohneId, getraenk }, ertrag: 36 }],
+			['verlauf', { getraenk }]
+		] as const) {
+			expect(await fragen(tool, eingabe), `${tool} ${getraenk}`).toEqual({
+				fehler: expect.stringContaining(
+					'Flat White, Cappuccino und Latte sind jetzt ein Getränk. Nimm milchgetraenk.'
+				)
+			});
+		}
+	}
+	expect(await fragen('besteVersionWaehlen', { rezeptversionId: 11 })).toEqual({
+		fehler: expect.stringMatching(/rezeptVorschlagen als Tipp zum milchgetraenk/)
+	});
+	expect(await fragen('shotEintragen', { shotId: 'fw-2', urteil: 'besser' })).toEqual({
+		fehler: expect.stringContaining('früheren Milch-Rezept')
+	});
+	expect(inBase64() === vorher).toBe(true);
+
+	const staerke = { stufe: -1, worte: 'geht in der Milch unter' };
+	const verlauf = await fragen('verlauf', { getraenk: 'milchgetraenk' });
+	expect(verlauf.shots).toMatchObject([
+		{ id: 'ca-3', getraenk: 'cappuccino', staerke },
+		{ id: 'fw-2', getraenk: 'flat-white', staerke },
+		{ id: 'ca-2', getraenk: 'cappuccino' },
+		{ id: 'ca-1', getraenk: 'cappuccino' },
+		{ id: 'fw-1', getraenk: 'flat-white' }
+	]);
+	expect(await fragen('ueberblick')).toMatchObject({
+		offeneDuelle: [],
+		letzterShot: { id: 'ca-3', getraenk: 'cappuccino', staerke }
+	});
+	expect(await fragen('shotAnsehen', { shotId: 'fw-2' })).toMatchObject({
+		shot: { getraenk: 'flat-white', staerke, rezeptversion: { getraenk: 'flat-white' } },
+		vergleichsShot: { getraenk: 'flat-white' }
+	});
+});
+
 test('eine Begründung hat höchstens 300 Zeichen, und so bleibt ueberblick unter 40.000', async () => {
 	const { fragen } = await verbinden();
 	const volle = '"'.repeat(BEGRUENDUNG_HOECHSTENS);
@@ -1279,7 +1339,7 @@ test('eine Begründung hat höchstens 300 Zeichen, und so bleibt ueberblick unte
 	const rezepte = gelesenes.offeneBohnen.flatMap(
 		(bohne: { rezepte: { tipp: object; vorschlag: object }[] }) => bohne.rezepte
 	);
-	expect(rezepte).toHaveLength(8);
+	expect(rezepte).toHaveLength(4);
 	for (const { tipp, vorschlag } of rezepte) {
 		expect([tipp, vorschlag]).toMatchObject([{ begruendung: volle }, { begruendung: volle }]);
 	}
@@ -1300,7 +1360,7 @@ test('nur shotAnsehen enthält eine Kurve, und kein Aufruf schreibt', async () =
 	for (const [name, eingabe] of [
 		['ueberblick', {}],
 		['verlauf', {}],
-		['verlauf', { seit: '2020-01-01', bohneId, getraenk: 'latte' }],
+		['verlauf', { seit: '2020-01-01', bohneId, getraenk: 'milchgetraenk' }],
 		['bohnenSuchen', { suche: 'nordlicht' }],
 		['geschmack', { bohneId }],
 		['geschmack', { alle: true }]
@@ -1368,14 +1428,14 @@ test('/mcp antwortet bei jedem Tool nur mit dem MCP-Schlüssel, ein freigeschalt
 	const eingaben: Record<string, object> = {
 		rezeptVorschlagen: {
 			bohneId,
-			getraenk: 'latte',
+			getraenk: 'milchgetraenk',
 			temperatur: 90,
 			begruendung: 'Kühler',
 			entdecker: { erwarteteLaufzeit: 12 }
 		},
 		mitrueckenVorschlagen: { bohneId, striche: -1, begruendung: 'Gealtert' },
 		shotEintragen: { shotId: erster, sekundenDisplay: 36 },
-		mahlgradEintragen: { bohneId, getraenk: 'latte', mahlgrad: 18 },
+		mahlgradEintragen: { bohneId, getraenk: 'milchgetraenk', mahlgrad: 18 },
 		besteVersionWaehlen: { rezeptversionId: alte },
 		bohneSpeichern: { bohneId, angaben: { region: 'Guji' } },
 		startrezeptVorschlagen: { bohneId, espresso: { begruendung: 'Startwerte' } },

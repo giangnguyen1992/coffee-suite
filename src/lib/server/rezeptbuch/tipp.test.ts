@@ -19,13 +19,13 @@ const OHNE_SIEG = { art: 'steht', grund: 'ohne-sieg' };
 test('der Regler, der weiter von der Mitte weg ist, bestimmt den Schritt', () => {
 	const bei = (ertrag: number, temperatur: number) => ({ ertrag, temperatur });
 	for (const [getraenk, staerke, geschmack, grund, zahlen, schritt] of [
-		['latte', -1, 0, 'zu-schwach', bei(28.4, 92), { wert: 'ertrag', um: -4 }],
-		['latte', 1, null, 'zu-kraeftig', bei(36.4, 92), { wert: 'ertrag', um: 4 }],
-		['latte', 0, -1, 'sauer', bei(32.4, 94), { wert: 'temperatur', um: 2 }],
-		['latte', null, 1, 'bitter', bei(32.4, 90), { wert: 'temperatur', um: -2 }],
-		['latte', -1, 2, 'bitter', bei(32.4, 90), {}],
-		['latte', -2, 1, 'zu-schwach', bei(28.4, 92), {}],
-		['latte', -1, 1, 'zu-schwach', bei(28.4, 92), {}],
+		['milchgetraenk', -1, 0, 'zu-schwach', bei(28.4, 92), { wert: 'ertrag', um: -4 }],
+		['milchgetraenk', 1, null, 'zu-kraeftig', bei(36.4, 92), { wert: 'ertrag', um: 4 }],
+		['milchgetraenk', 0, -1, 'sauer', bei(32.4, 94), { wert: 'temperatur', um: 2 }],
+		['milchgetraenk', null, 1, 'bitter', bei(32.4, 90), { wert: 'temperatur', um: -2 }],
+		['milchgetraenk', -1, 2, 'bitter', bei(32.4, 90), {}],
+		['milchgetraenk', -2, 1, 'zu-schwach', bei(28.4, 92), {}],
+		['milchgetraenk', -1, 1, 'zu-schwach', bei(28.4, 92), {}],
 		['espresso', -1, 1, 'bitter', bei(36, 90), {}],
 		['espresso', -2, -1, 'zu-schwach', bei(32, 92), {}]
 	] as const) {

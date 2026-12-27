@@ -17,7 +17,7 @@
 	import { tagesname, uhrzeit } from '#lib/datum.ts';
 	import { frischHalten } from '#lib/frischerStand.svelte.ts';
 	import { claudesworte } from '#lib/claudessaetze.ts';
-	import { GETRAENKE } from '#lib/getraenke.ts';
+	import { GEZOGEN_ALS } from '#lib/getraenke.ts';
 	import { KEINE_ANTWORT } from '#lib/getraenkweg.svelte.ts';
 	import { leererClaudesatz, leererVerlaufssatz } from '#lib/rezeptsaetze.ts';
 	import { beiRueckkehr } from '#lib/rueckkehr.svelte.ts';
@@ -211,7 +211,7 @@
 			</span>
 			<span class="text">
 				<b>
-					{von ? 'Shot: ' : ''}{GETRAENKE[eintrag.getraenk]}<span class="wort">
+					{von ? 'Shot: ' : ''}{GEZOGEN_ALS[eintrag.gezogenAls]}<span class="wort">
 						, {trinkende?.name}
 					</span>
 				</b>

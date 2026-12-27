@@ -1,5 +1,5 @@
-import { REIHENFOLGE } from '#lib/getraenke.ts';
-import type { Getraenk } from '#lib/server/rezeptbuch/index.ts';
+import { heutigesGetraenk, istGespeichertesGetraenk } from '#lib/getraenke.ts';
+import type { GespeichertesGetraenk, Getraenk } from '#lib/server/rezeptbuch/index.ts';
 
 export type GemerkterShot = {
 	shotId: string;
@@ -30,19 +30,22 @@ export function shotVergessen(): void {
 export function gemerktenShotLesen(): GemerkterShot | undefined {
 	try {
 		const gemerkter: unknown = JSON.parse(sessionStorage.getItem(SCHLUESSEL) ?? 'null');
-		return istGemerkterShot(gemerkter) ? gemerkter : undefined;
+		if (!istGespeicherterShot(gemerkter)) return undefined;
+		return { ...gemerkter, getraenk: heutigesGetraenk(gemerkter.getraenk) };
 	} catch {
 		return undefined;
 	}
 }
 
-function istGemerkterShot(wert: unknown): wert is GemerkterShot {
+function istGespeicherterShot(
+	wert: unknown
+): wert is Omit<GemerkterShot, 'getraenk'> & { getraenk: GespeichertesGetraenk } {
 	if (typeof wert !== 'object' || wert === null) return false;
 	if (!('shotId' in wert && 'bestellungId' in wert && 'getraenk' in wert)) return false;
 	if (!('kuerzel' in wert && 'name' in wert)) return false;
 	return (
 		[wert.shotId, wert.kuerzel, wert.name].every((text) => typeof text === 'string') &&
 		Number.isInteger(wert.bestellungId) &&
-		REIHENFOLGE.some((getraenk) => getraenk === wert.getraenk)
+		istGespeichertesGetraenk(wert.getraenk)
 	);
 }

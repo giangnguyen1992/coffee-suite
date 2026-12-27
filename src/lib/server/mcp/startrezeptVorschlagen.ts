@@ -35,7 +35,7 @@ export function startrezeptVorschlagenAnbieten(server: McpServer, adresse: strin
 				'ein Getränk dieser Art antippt, bis dahin steht er dort nirgends.',
 			inputSchema: z.strictObject({
 				bohneId: z.int(),
-				milch: vorschlagSchema.optional().describe('Für Flat White, Cappuccino und Latte'),
+				milch: vorschlagSchema.optional().describe('Für das Milchgetränk'),
 				espresso: vorschlagSchema.optional()
 			}),
 			annotations: SCHREIBEND

@@ -191,13 +191,13 @@ test('frühere Rezeptversionen und alle anderen Rezepte bleiben, wie sie waren',
 	giang.passtSo();
 	giang.shot(30);
 	expect(erstesRezept('H', bohneId, 'espresso').startRezeptversionId).toBe(giang.stand().beste.id);
-	rezeptAn('G', bohneId, { getraenk: 'latte', abstand: 1 }).shot(28);
+	rezeptAn('G', bohneId, { getraenk: 'milchgetraenk', abstand: 1 }).shot(28);
 
 	const seine = { kuerzel: 'G', bohneId, getraenk: 'espresso' } as const;
 	const andere = () =>
 		[
 			{ ...seine, kuerzel: 'H' },
-			{ ...seine, getraenk: 'latte' as const }
+			{ ...seine, getraenk: 'milchgetraenk' as const }
 		].map((wahl) => [rezept(wahl), rezeptversionen(wahl)]);
 	const frueher = rezeptversionen(seine);
 	const andereFrueher = andere();

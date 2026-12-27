@@ -6,13 +6,14 @@ import { bohneVerlangen, offenePackung } from './packung';
 import { personVerlangen } from './person';
 import { rezeptAnlegen } from './rezept';
 import { istVomSelbenRezept, rezeptversionLesen, type Rezeptwahl } from './rezeptversion';
-import { getraenkSchema, zeitpunktAusText } from './werte';
+import { wirdAngeboten } from './weggefallen';
+import { gespeichertesGetraenkSchema, getraenkSchema, zeitpunktAusText } from './werte';
 
-const bestellungen = z.array(
+const gespeicherte = z.array(
 	z.object({
 		id: z.number(),
 		kuerzel: z.string(),
-		getraenk: getraenkSchema,
+		getraenk: gespeichertesGetraenkSchema,
 		bohneId: z.number(),
 		packungId: z.number(),
 		rezeptversionId: z.number(),
@@ -21,7 +22,8 @@ const bestellungen = z.array(
 	})
 );
 
-export type Bestellung = z.infer<typeof bestellungen>[number];
+type Gespeicherte = z.infer<typeof gespeicherte>[number];
+export type Bestellung = Gespeicherte & Rezeptwahl;
 
 export type Bestellergebnis =
 	| { ergebnis: 'bestellt' | 'besetzt'; bestellung: Bestellung }
@@ -56,7 +58,10 @@ export function bestellen(
 				aktive && istDieselbe(aktive, { ...wahl, packungId })
 					? versionWechseln(aktive.id, rezeptversionId)
 					: aktivAnlegen({ kuerzel, rezeptversionId, packungId, jetzt });
-			return { ergebnis: 'bestellt', bestellung: bestellungLesen(id, jetzt) };
+			return {
+				ergebnis: 'bestellt',
+				bestellung: { ...bestellungLesen(id, jetzt), getraenk: wahl.getraenk }
+			};
 		})
 		.immediate();
 }
@@ -78,23 +83,23 @@ export function bestellungBeenden({
 		.immediate();
 }
 
-export function bestellungLesen(id: number, jetzt: Date): Bestellung {
+export function bestellungLesen(id: number, jetzt: Date): Gespeicherte {
 	const [bestellung] = bestellungenLesen('bestellung.id = ?', jetzt, id);
 	if (!bestellung) throw new Error(`Die Bestellung ${id} gibt es nicht`);
 	return bestellung;
 }
 
 export function offeneBestellungen(jetzt: Date): Bestellung[] {
-	return bestellungenLesen("zustand IN ('aktiv', 'nachtragen')", jetzt).filter(
-		({ zustand }) => zustand !== 'verfallen'
-	);
+	return bestellungenLesen("zustand IN ('aktiv', 'nachtragen')", jetzt)
+		.filter(({ zustand }) => zustand !== 'verfallen')
+		.filter(wirdAngeboten);
 }
 
 export function zustandSetzen(id: number, zustand: Zustand): void {
 	datenbank().prepare('UPDATE bestellung SET zustand = ? WHERE id = ?').run(zustand, id);
 }
 
-function bestellungenLesen(bedingung: string, jetzt: Date, ...werte: number[]): Bestellung[] {
+function bestellungenLesen(bedingung: string, jetzt: Date, ...werte: number[]): Gespeicherte[] {
 	const zeilen = datenbank()
 		.prepare(
 			`SELECT bestellung.id, kuerzel, getraenk, bohne_id AS bohneId, packung_id AS packungId,
@@ -106,7 +111,7 @@ function bestellungenLesen(bedingung: string, jetzt: Date, ...werte: number[]): 
 			WHERE ${bedingung} ORDER BY angetippt_am, bestellung.id`
 		)
 		.all(...werte);
-	return bestellungen.parse(zeilen).map((bestellung) => ({
+	return gespeicherte.parse(zeilen).map((bestellung) => ({
 		...bestellung,
 		zustand: zustandUm(jetzt, bestellung.zustand, bestellung.angetipptAm)
 	}));

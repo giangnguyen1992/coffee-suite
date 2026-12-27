@@ -38,13 +38,13 @@ const GEMESSEN = {
 
 function mitBestellung() {
 	const { bohneId, packungId } = offeneBohne();
-	const { id: bestellungId, rezeptversionId } = bestellt('G', bohneId, 'latte');
+	const { id: bestellungId, rezeptversionId } = bestellt('G', bohneId, 'milchgetraenk');
 	return { bohneId, zuBestellung: { bestellungId, rezeptversionId, packungId } };
 }
 
 function rezeptMitBohne() {
 	const { bohneId, packungId } = offeneBohne();
-	const rezeptversionId = erstesRezept('G', bohneId, 'latte').beste.id;
+	const rezeptversionId = erstesRezept('G', bohneId, 'milchgetraenk').beste.id;
 	return {
 		eintragen: (id: string, zeitpunkt: Date, jetzt = zeitpunkt) =>
 			shotEintragen({
@@ -56,7 +56,7 @@ function rezeptMitBohne() {
 				packungId,
 				bestellungId: null
 			}),
-		vergleich: () => rezeptLesen('G', bohneId, 'latte').vergleichsShot?.id ?? null
+		vergleich: () => rezeptLesen('G', bohneId, 'milchgetraenk').vergleichsShot?.id ?? null
 	};
 }
 
@@ -65,14 +65,15 @@ const verlaufIds = () => verlauf().map(({ id }) => id);
 test('ein Shot behält alle Angaben und zählt für die Rezeptversion, mit der er lief', () => {
 	const { bohneId, zuBestellung } = mitBestellung();
 	const neue = neueBeste(zuBestellung.rezeptversionId);
-	bestellt('G', bohneId, 'latte', { jetzt: nach(MINUTE) });
+	bestellt('G', bohneId, 'milchgetraenk', { jetzt: nach(MINUTE) });
 	const vonWaage = { ...GEMESSEN, ...zuBestellung, id: 'waage', zeitpunkt: nach(MINUTE) };
 
 	expect(shotEintragen({ ...vonWaage, jetzt: nach(2 * MINUTE) })).toEqual({
 		ergebnis: 'gespeichert',
 		shotId: 'waage'
 	});
-	const person = { kuerzel: 'G', bohneId, getraenk: 'latte' };
+	const milch = { getraenk: 'milchgetraenk', gezogenAls: 'milchgetraenk' };
+	const person = { kuerzel: 'G', bohneId, ...milch };
 	const marken = { verunglueckt: false, keinShot: false, nurVerlauf: false, auffaellig: null };
 	expect(shot('waage')).toEqual({
 		...vonWaage,
@@ -82,7 +83,7 @@ test('ein Shot behält alle Angaben und zählt für die Rezeptversion, mit der e
 		geschmack: null
 	});
 	expect(ueberblick(nach(2 * MINUTE)).flatMap(({ bestellungen }) => bestellungen)).toEqual([]);
-	expect(rezeptLesen('G', bohneId, 'latte').vergleichsShot).toEqual(shot('waage'));
+	expect(rezeptLesen('G', bohneId, 'milchgetraenk').vergleichsShot).toEqual(shot('waage'));
 
 	const vonHand = {
 		...VON_HAND,
@@ -94,7 +95,7 @@ test('ein Shot behält alle Angaben und zählt für die Rezeptversion, mit der e
 	const jetzt = nach(5 * MINUTE);
 	shotEintragen({ ...vonHand, zeitpunkt: nach(STUNDE), jetzt });
 	expect(shot('hand')).toMatchObject({ ...vonHand, zeitpunkt: jetzt });
-	expect(rezeptLesen('G', bohneId, 'latte').vergleichsShot).toEqual(shot('waage'));
+	expect(rezeptLesen('G', bohneId, 'milchgetraenk').vergleichsShot).toEqual(shot('waage'));
 
 	const { kurve: _kurve, ...ohneKurve } = shot('hand') ?? {};
 	expect(verlauf()[0]).toEqual(ohneKurve);
@@ -189,7 +190,7 @@ test('„Kein Shot“ nimmt einen Eintrag überall heraus, Zurückholen stellt i
 test('unmögliche Werte und fremde Packungen oder Rezepte werden ganz abgelehnt', () => {
 	const { bohneId, zuBestellung } = mitBestellung();
 	const fremde = offeneBohne();
-	const fremdesRezept = erstesRezept('H', bohneId, 'latte').beste.id;
+	const fremdesRezept = erstesRezept('H', bohneId, 'milchgetraenk').beste.id;
 	const gut = { ...GEMESSEN, ...zuBestellung, id: 'x', zeitpunkt: JETZT, jetzt: JETZT };
 	const wartend = ueberblick(JETZT);
 

@@ -45,7 +45,7 @@ function aktivieren({ bohneId }: Pick<Lage, 'bohneId'>) {
 	const aktive = ueberblick(jetzt)
 		.flatMap(({ bestellungen }) => bestellungen)
 		.find(({ zustand }) => zustand === 'aktiv');
-	bestellt('G', bohneId, 'latte', { uebernehmen: aktive?.id, jetzt });
+	bestellt('G', bohneId, 'milchgetraenk', { uebernehmen: aktive?.id, jetzt });
 }
 
 test('ein angesagter Mahlgrad gilt nach dem Einmahlen nur für dieses Rezept, davor und bei offenem Vorschlag für alle', () => {
@@ -55,7 +55,7 @@ test('ein angesagter Mahlgrad gilt nach dem Einmahlen nur für dieses Rezept, da
 	expect(abgelehnt(() => eintragen(giang, 18))).toEqual({ ergebnis: 'wartender-tipp' });
 	expect(eintragen(giang, 19)).toMatchObject({
 		ergebnis: 'gespeichert',
-		betroffene: [{ kuerzel: 'G', getraenk: 'latte', von: 20, auf: 19 }]
+		betroffene: [{ kuerzel: 'G', getraenk: 'milchgetraenk', von: 20, auf: 19 }]
 	});
 	const [eigene] = rezeptversionen(wahl);
 	expect(eigene).toMatchObject({ mahlgrad: 19, herkunft: 'von-hand-claude', istBeste: false });
@@ -89,8 +89,8 @@ test('ein angesagter Mahlgrad gilt nach dem Einmahlen nur für dieses Rezept, da
 
 	const frisch = nichtEingemahlen();
 	const espresso = rezeptAn('G', frisch.bohneId, { getraenk: 'espresso', abstand: 2 });
-	const latte = { kuerzel: 'G', bohneId: frisch.bohneId, getraenk: 'latte' } as const;
-	expect(eintragen({ wahl: latte }, 16).ergebnis).toBe('gespeichert');
+	const milch = { kuerzel: 'G', bohneId: frisch.bohneId, getraenk: 'milchgetraenk' } as const;
+	expect(eintragen({ wahl: milch }, 16).ergebnis).toBe('gespeichert');
 	expect([frisch.giang.mahlgrad(), espresso.mahlgrad()]).toEqual([16, 18]);
 
 	const ohneDuell = mitTipps();

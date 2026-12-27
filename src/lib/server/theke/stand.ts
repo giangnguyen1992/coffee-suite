@@ -1,4 +1,4 @@
-import { zuletztAufgespielt } from '../maschine';
+import { titelAmDisplay, zuletztAufgespielt } from '../maschine';
 import { freiIn, rezeptversion, ueberblick } from '../rezeptbuch';
 import { aufDerMaschine } from './aufDerMaschine';
 import { bohnenname, offeneBohnen } from './bohnen';
@@ -69,6 +69,7 @@ function dranLesen(aktive: AktiveBestellung, jetzt: Date) {
 		rezeptversionId,
 		nummer,
 		uebertragung,
+		profil: titelAmDisplay(aktive),
 		aufDerMaschine: aufDerMaschine(aktive),
 		schreibenIstOffen: zuletztAufgespielt(aktive)?.schreibenIstOffen ?? false,
 		freiIn: freiIn(angetipptAm, jetzt),

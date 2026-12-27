@@ -20,13 +20,25 @@ import { OHNE_VERSUCHE } from './entdecker';
 import { fristbeginn } from './fristen';
 import { grundwertBeimEinmahlen, mitAbstand } from './grundwert';
 import { offenePackung, packungLesen } from './packung';
-import { besteRezeptversion, rezeptversionLesen, type Rezeptwahl } from './rezeptversion';
+import {
+	besteRezeptversion,
+	rezeptversionLesen,
+	type Lesewahl,
+	type Rezeptwahl
+} from './rezeptversion';
 import { gibtShot, GUELTIG, juengsteLesen, OHNE_GRENZE, shotVerlangen, UEBERHOLT } from './shot';
 import { istMitgerueckt } from './shotAuswerten';
 import { ueblicheLaufzeitSetzen } from './ueblicheLaufzeit';
 import { juengsterVergleichbarer } from './verlauf';
 import { ruhenderSieg, ruhendeVerfallenLassen } from './wechsel';
-import { getraenkSchema, jaNein, quelleSchema, zeitpunktAusText, type Quelle } from './werte';
+import { wirdAngeboten } from './weggefallen';
+import {
+	gespeichertesGetraenkSchema,
+	jaNein,
+	quelleSchema,
+	zeitpunktAusText,
+	type Quelle
+} from './werte';
 
 export const duellurteilSchema = z.enum(DUELLURTEILE);
 
@@ -36,7 +48,8 @@ const gespeicherte = z.array(
 		rezeptversionId: z.number(),
 		kuerzel: z.string(),
 		bohneId: z.number(),
-		getraenk: getraenkSchema,
+		getraenk: gespeichertesGetraenkSchema,
+		gezogenAls: gespeichertesGetraenkSchema,
 		zeitpunkt: zeitpunktAusText,
 		vergleichsShotId: z.string(),
 		zaehlt: jaNein,
@@ -108,13 +121,13 @@ export function duell(shotId: string, jetzt: Date): Duell | null {
 	return duelleLesen('duell.shot_id = ?', jetzt, shotId)[0] ?? null;
 }
 
-export function duelle({ kuerzel, bohneId, getraenk }: Rezeptwahl, jetzt: Date): Duell[] {
+export function duelle({ kuerzel, bohneId, getraenk }: Lesewahl, jetzt: Date): Duell[] {
 	return duelleLesen(
 		'kuerzel = ? AND bohne_id = ? AND getraenk = ?',
 		jetzt,
 		kuerzel,
 		bohneId,
-		getraenkSchema.parse(getraenk)
+		gespeichertesGetraenkSchema.parse(getraenk)
 	);
 }
 
@@ -142,8 +155,8 @@ export function gezeigterVergleich({ vergleichsShotId }: Duell): string | null {
 	return gibtShot('id = ? AND kein_shot = 0', vergleichsShotId) ? vergleichsShotId : null;
 }
 
-export function offeneDuelle(jetzt: Date): Duell[] {
-	return offeneLesen('TRUE', jetzt).reverse();
+export function offeneDuelle(jetzt: Date): (Duell & Rezeptwahl)[] {
+	return offeneLesen('TRUE', jetzt).filter(wirdAngeboten).reverse();
 }
 
 function offeneLesen(bedingung: string, jetzt: Date, ...werte: number[]): Duell[] {
@@ -307,7 +320,8 @@ function juengsteMitMarken(
 	const zeilen = datenbank()
 		.prepare(
 			`SELECT duell.shot_id AS shotId, shot.rezeptversion_id AS rezeptversionId, kuerzel,
-				bohne_id AS bohneId, getraenk, shot.zeitpunkt, vergleichs_shot_id AS vergleichsShotId,
+				bohne_id AS bohneId, getraenk, coalesce(gezogen_als, getraenk) AS gezogenAls,
+				shot.zeitpunkt, vergleichs_shot_id AS vergleichsShotId,
 				zaehlt, zaehlt_grund AS zaehltGrund, zaehlt_doch AS zaehltDoch, urteil,
 				beantwortet_am AS beantwortetAm, folge, duell.quelle, ${GUELTIG} AS shotGueltig,
 				${UEBERHOLT} AS ueberholt

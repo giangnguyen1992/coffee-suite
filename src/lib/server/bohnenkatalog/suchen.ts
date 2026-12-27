@@ -6,6 +6,7 @@ import {
 	quelleSchema,
 	rezept,
 	roestdatumSchema,
+	WEGGEFALLEN,
 	zeitpunktAusText,
 	type Roestgrad
 } from '../rezeptbuch';
@@ -111,7 +112,8 @@ function mahlgradeLesen(bohneId: number) {
 		datenbank()
 			.prepare(
 				`SELECT person_id AS personId, kuerzel, name, getraenk
-				FROM rezept JOIN person ON person.id = person_id WHERE bohne_id = ?`
+				FROM rezept JOIN person ON person.id = person_id
+				WHERE bohne_id = ? AND NOT ${WEGGEFALLEN}`
 			)
 			.all(bohneId)
 	);

@@ -14,6 +14,7 @@ import {
 	shotAendern,
 	shothinweise,
 	tippAnnehmen,
+	wirdAngeboten,
 	type Annahmeergebnis,
 	type Duell,
 	type Nochmal,
@@ -105,7 +106,7 @@ export function shotAendernUndNaechstesNennen(
 	const aenderung = shotAendern(eingabe);
 	const genannte = aenderung.alsNaechstes?.nachher;
 	const geaenderter = shot(eingabe.id);
-	if (!genannte || !geaenderter) return aenderung;
+	if (!genannte || !geaenderter || !wirdAngeboten(geaenderter)) return aenderung;
 	const naechste = naechsteVersion(geaenderter, eingabe.jetzt)?.rezeptversion;
 	const kommtDran = naechste?.id === genannte.rezeptversionId;
 	return kommtDran ? aenderung : { ...aenderung, alsNaechstes: null };
@@ -113,8 +114,9 @@ export function shotAendernUndNaechstesNennen(
 
 export function nachfrage({ kuerzel, shotId }: { kuerzel: string; shotId: string }, jetzt: Date) {
 	const neuer = shot(shotId);
-	const seinRezept = neuer && rezept(neuer, jetzt);
-	if (!seinRezept || neuer.kuerzel !== kuerzel) return null;
+	if (!neuer || !wirdAngeboten(neuer) || neuer.kuerzel !== kuerzel) return null;
+	const seinRezept = rezept(neuer, jetzt);
+	if (!seinRezept) return null;
 	const { getraenk, bohneId, rezeptversionId, staerke, geschmack } = neuer;
 	const naechste = naechsteVersion(neuer, jetzt);
 	const naechsteId = naechste?.rezeptversion.id ?? null;
@@ -182,7 +184,7 @@ function kurzfassen({
 	shotId,
 	getraenk,
 	zeitpunkt
-}: Pick<Duell, 'shotId' | 'getraenk' | 'zeitpunkt'>) {
+}: Pick<Duell & Rezeptwahl, 'shotId' | 'getraenk' | 'zeitpunkt'>) {
 	return { shotId, getraenk, zeitpunkt };
 }
 
@@ -277,7 +279,7 @@ function nochmalLesen(shotId: string, jetzt: Date): Karte | null {
 }
 
 function karteLesen(
-	{ id, ...wahl }: Shot,
+	{ id, ...wahl }: Shot & Rezeptwahl,
 	{ tipp, mengenhinweis, alsNaechstes, beste }: Rezept,
 	naechsteId: number | null,
 	jetzt: Date

@@ -1,7 +1,8 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
-import { getraenkSchema, mahlgradAufAnsage } from '../rezeptbuch';
+import { mahlgradAufAnsage } from '../rezeptbuch';
 import { bohnenname } from '../verlaufsstand';
+import { getraenkAngabe } from './getraenk';
 import { bohneVerlangen } from './lesend';
 import { personenname, personSchema } from './person';
 import { naechsteLesen, versionVerlangen } from './rezeptangaben';
@@ -24,7 +25,7 @@ export function mahlgradEintragenAnbieten(server: McpServer): void {
 			inputSchema: z.strictObject({
 				person: personSchema(),
 				bohneId: z.int(),
-				getraenk: getraenkSchema,
+				getraenk: getraenkAngabe,
 				mahlgrad: z.number().describe('Zahl an der Mühle in halben Strichen, höher ist gröber')
 			}),
 			annotations: SCHREIBEND

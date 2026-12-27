@@ -4,7 +4,7 @@ import {
 	AKTIV,
 	beispielstandLaden,
 	geraetFreischalten,
-	giangsFlatWhiteAntippen,
+	giangsMilchgetraenkAntippen,
 	temperaturAufDerFellow,
 	zurueckkehren
 } from './geraete';
@@ -29,11 +29,17 @@ test('Claude legt einen Tipp ab, er erscheint beim Zurückkehren, und „Probier
 	};
 	const page = await geraetFreischalten(browser);
 	await beispielstandLaden(page, 'Claude war da');
-	await giangsFlatWhiteAntippen(page);
+	await giangsMilchgetraenkAntippen(page);
 	const [{ id: bohneId }] = (await fragen('ueberblick')).offeneBohnen;
 
 	const begruendung = 'Noch kühler, dafür gröber.';
-	const eingabe = { bohneId, getraenk: 'flat-white', temperatur: 90, mahlgrad: 17.5, begruendung };
+	const eingabe = {
+		bohneId,
+		getraenk: 'milchgetraenk',
+		temperatur: 90,
+		mahlgrad: 17.5,
+		begruendung
+	};
 	const { wartet } = await fragen('rezeptVorschlagen', eingabe);
 	expect(wartet).toBeNull();
 	const tipp = page.getByRole('heading', {

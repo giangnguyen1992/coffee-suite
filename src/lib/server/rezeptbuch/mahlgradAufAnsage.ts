@@ -9,7 +9,7 @@ import { naechsteVersion } from './naechsteVersion';
 import { offenePackung } from './packung';
 import { rezept } from './rezept';
 import {
-	gespeicherteLesen,
+	besteDerBohne,
 	istVomSelbenRezept,
 	rezeptversion,
 	rezeptversionen,
@@ -119,7 +119,7 @@ function andereRezepte(
 ): Eingetragener['betroffene'] {
 	const grundwert = letzteAenderung(packungId)?.auf;
 	if (grundwert === undefined) throw new Error(`Der Packung ${packungId} fehlt ihr Mahlgrad`);
-	return gespeicherteLesen('bohne_id = ? AND istBeste', wahl.bohneId)
+	return besteDerBohne(wahl.bohneId)
 		.filter((beste) => !istVomSelbenRezept(beste, wahl))
 		.map(({ kuerzel, getraenk, mahlgradAbstand }) => ({
 			kuerzel,

@@ -11,7 +11,7 @@ import {
 } from '#lib/server/rezeptbuch/index.ts';
 import { kirunaKaufen } from './alltag';
 
-type Messung = { ertrag?: number; laufzeit?: number };
+type Messung = { ertrag?: number; laufzeit?: number; quelle?: 'claude' };
 
 const STUNDE = 60 * 60 * 1000;
 const MAHLGRAD = 16;
@@ -42,6 +42,7 @@ export function kirunaTrinken(jetzt: Date) {
 		if (!getrunkene?.mahlgrad) throw new Error(`Der Version ${rezeptversionId} fehlt ihr Mahlgrad`);
 		const { kuerzel, getraenk, dosis, mahlgrad } = getrunkene;
 		const { ertrag = getrunkene.ertrag, laufzeit = ertrag * SEKUNDEN_JE_GRAMM } = gemessen;
+		const { quelle = 'app' } = gemessen;
 		const shotId = `kiruna-${kuerzel}-${getraenk}-${stunden}`;
 		shotEintragen({
 			id: shotId,
@@ -56,7 +57,7 @@ export function kirunaTrinken(jetzt: Date) {
 			sekundenDisplay: null,
 			werteVon: 'waage',
 			kurve: null,
-			quelle: 'app',
+			quelle,
 			jetzt: vor(stunden)
 		});
 		return shotId;
@@ -75,12 +76,12 @@ export function kirunaTrinken(jetzt: Date) {
 		const angenommen = tippAnnehmen({ ...wahl, kennung: tipp.kennung, jetzt: am });
 		if (angenommen.ergebnis !== 'angenommen') throw new Error('Der Tipp war überholt');
 		const bestellung = bestellt(kuerzel, getraenk, stunden, angenommen.rezeptversionId);
-		trinken(bestellung, stunden, gemessen);
+		return trinken(bestellung, stunden, gemessen);
 	};
 
-	const flatWhite = bestellt('G', 'flat-white', 44);
+	const giangs = bestellt('G', 'milchgetraenk', 44);
 	mahlgradEintragen({
-		rezeptversionId: flatWhite.rezeptversionId,
+		rezeptversionId: giangs.rezeptversionId,
 		packungId,
 		vorschlagId: null,
 		kuerzel: 'G',
@@ -88,9 +89,9 @@ export function kirunaTrinken(jetzt: Date) {
 		quelle: 'app',
 		jetzt: vor(44.05)
 	});
-	const alterFlatWhite = trinken(flatWhite, 44);
-	const cappuccino = bestellt('H', 'cappuccino', 43);
-	const alterCappuccino = trinken(cappuccino, 43);
-	const erster = { flatWhite: alterFlatWhite, cappuccino: alterCappuccino };
-	return { flatWhite, cappuccino, erster, bestellt, trinken, tippTrinken };
+	const giangsErster = trinken(giangs, 44);
+	const helenas = bestellt('H', 'milchgetraenk', 43);
+	const helenasErster = trinken(helenas, 43);
+	const erster = { giangs: giangsErster, helenas: helenasErster };
+	return { giangs, helenas, erster, bestellt, trinken, tippTrinken };
 }

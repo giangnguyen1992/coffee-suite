@@ -9,6 +9,7 @@ import {
 	shothinweis,
 	verlauf,
 	vonClaude,
+	wirdAngeboten,
 	type Eintrag,
 	type Shot,
 	type Verlaufsfilter
@@ -51,14 +52,14 @@ function verkuerzen(
 	{ bohneId, quelle, ...eintrag }: Eintrag,
 	nameVon: ReturnType<typeof bohnennamenMerken>
 ) {
-	const { id, kuerzel, getraenk, zeitpunkt, ertrag, laufzeit, sekundenDisplay } = eintrag;
+	const { id, kuerzel, gezogenAls, zeitpunkt, ertrag, laufzeit, sekundenDisplay } = eintrag;
 	const { verunglueckt, auffaellig } = eintrag;
 	const messwerte = { ertrag, laufzeit, sekundenDisplay };
 	return {
 		art: 'shot' as const,
 		id,
 		kuerzel,
-		getraenk,
+		gezogenAls,
 		zeitpunkt,
 		...messwerte,
 		verunglueckt,
@@ -86,17 +87,19 @@ function claudesEintraege(
 			vorgaenger: vorgaengerId === null ? null : vorgaengerLesen(vorgaengerId),
 			zeitpunkt: angelegtAm
 		})),
-		...duelle.flatMap(({ shotId, kuerzel, bohneId, getraenk, urteil, beantwortetAm, ...duell }) => {
-			const { rezeptversionId } = duell;
-			if (urteil === null || beantwortetAm === null) return [];
-			return {
-				art: 'duell' as const,
-				id: shotId,
-				...mitBohne({ kuerzel, bohneId, getraenk, urteil, rezeptversionId }),
-				nummer: versionVerlangen(rezeptversionId).nummer,
-				zeitpunkt: beantwortetAm
-			};
-		}),
+		...duelle.flatMap(
+			({ shotId, kuerzel, bohneId, gezogenAls, urteil, beantwortetAm, ...duell }) => {
+				const { rezeptversionId } = duell;
+				if (urteil === null || beantwortetAm === null) return [];
+				return {
+					art: 'duell' as const,
+					id: shotId,
+					...mitBohne({ kuerzel, bohneId, gezogenAls, urteil, rezeptversionId }),
+					nummer: versionVerlangen(rezeptversionId).nummer,
+					zeitpunkt: beantwortetAm
+				};
+			}
+		),
 		...mahlgrade.map(({ geaendertAm, von, auf, ...aenderung }) => ({
 			art: 'mahlgrad' as const,
 			...mitBohne(aenderung),
@@ -139,12 +142,13 @@ function mitGezeigtemMahlgrad<Version extends { mahlgrad: number | null }>(versi
 export function shotdetails(id: string, jetzt: Date) {
 	const gesuchter = shot(id);
 	if (!gesuchter) return null;
-	const { kuerzel, getraenk, zeitpunkt, ertrag, laufzeit, sekundenDisplay } = gesuchter;
+	const { kuerzel, gezogenAls, zeitpunkt, ertrag, laufzeit, sekundenDisplay } = gesuchter;
 	const { mahlgrad, keinShot, verunglueckt, auffaellig, kurve, quelle } = gesuchter;
+	const { id: rezeptversionId, nummer, ertrag: zielmenge, druckverlauf } = rezeptVon(gesuchter);
 	return {
 		id,
 		kuerzel,
-		getraenk,
+		gezogenAls,
 		zeitpunkt,
 		ertrag,
 		laufzeit,
@@ -157,8 +161,9 @@ export function shotdetails(id: string, jetzt: Date) {
 		kannNochmal: shothinweis(gesuchter, jetzt)?.art === 'verunglueckt',
 		kurve,
 		bohne: bohnenname(gesuchter.bohneId),
-		zielmenge: rezeptVon(gesuchter).ertrag,
-		druckverlauf: rezeptVon(gesuchter).druckverlauf,
+		zielmenge,
+		druckverlauf,
+		weggefalleneVersion: wirdAngeboten(gesuchter) ? null : { rezeptversionId, nummer },
 		vergleich: vergleichZu(id, jetzt),
 		jetzt,
 		gelesenUm: lesezeit()

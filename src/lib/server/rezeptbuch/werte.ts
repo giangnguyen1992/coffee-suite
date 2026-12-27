@@ -1,7 +1,14 @@
 import { z } from 'zod';
 
-export const getraenkSchema = z.enum(['flat-white', 'cappuccino', 'latte', 'espresso']);
+export const getraenkSchema = z.enum(['milchgetraenk', 'espresso']);
 export type Getraenk = z.infer<typeof getraenkSchema>;
+export const gespeichertesGetraenkSchema = z.enum([
+	...getraenkSchema.options,
+	'flat-white',
+	'cappuccino',
+	'latte'
+]);
+export type GespeichertesGetraenk = z.infer<typeof gespeichertesGetraenkSchema>;
 
 export const roestgradSchema = z.enum(['hell', 'mittel', 'dunkel']);
 export type Roestgrad = z.infer<typeof roestgradSchema>;

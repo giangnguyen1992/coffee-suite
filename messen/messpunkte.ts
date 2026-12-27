@@ -37,7 +37,7 @@ export const DURCHGAENGE = 7;
 const GIANG = '.mensch[data-kuerzel="G"]';
 const BEGRUESSUNG = { selektor: 'h1', text: 'Was gibt’s, Giang?' };
 const GETRAENK = '.getraenke button';
-const FLAT_WHITE = `${GETRAENK}:has-text("Flat White")`;
+const MILCHGETRAENK = `${GETRAENK}:has-text("Milchgetränk")`;
 const GEDRUECKT = { selektor: '.getraenke button[aria-pressed="true"]' };
 const AUSWAHL = { selektor: 'dialog[open]', text: 'Such dir eine Figur aus, Giang' };
 const FREIE_FIGUR = 'dialog button[aria-pressed="false"]:enabled';
@@ -79,7 +79,7 @@ const DETAILS = { selektor: 'article h2' };
 const KURVEN = '.kurven input';
 const ABGELESEN = { selektor: '.ablesung', text: 'g/s' };
 
-const DUELL = '/?person=G&shot=kiruna-G-flat-white-20';
+const DUELL = '/?person=G&shot=kiruna-G-milchgetraenk-20';
 const DER_NEUE = '.gegner.besser';
 const GEWAEHLTE_TASSE = { selektor: `${DER_NEUE}[aria-pressed="true"]` };
 const KRONENFLUG = 680;
@@ -214,9 +214,9 @@ export const GRENZWERTE: Grenzwert[] = [
 				messen: (page) => getraenkAntippen(page, GETRAENK)
 			},
 			{
-				gemessenAn: 'der Flat White nach 500 Shots, bis er gedrückt ist',
+				gemessenAn: 'das Milchgetränk nach 500 Shots, bis es gedrückt ist',
 				stand: LANGER_VERLAUF,
-				messen: (page) => getraenkAntippen(page, FLAT_WHITE)
+				messen: (page) => getraenkAntippen(page, MILCHGETRAENK)
 			},
 			{
 				gemessenAn: '„Figur ändern“',
@@ -541,10 +541,10 @@ async function getraenkAntippen(page: Page, getraenk: string) {
 }
 
 async function shotAbspielen(page: Page, tempo: 'Echtes Tempo' | 'Zehnmal so schnell') {
-	await page.goto('/?person=G&getraenk=flat-white', { waitUntil: 'networkidle' });
-	const istAktiv = page.getByRole('heading', { name: 'G Flat White ist aktiv' });
+	await page.goto('/?person=G&getraenk=milchgetraenk', { waitUntil: 'networkidle' });
+	const istAktiv = page.getByRole('heading', { name: 'G Milchgetraenk ist aktiv' });
 	if (!(await istAktiv.isVisible())) {
-		await page.getByRole('button', { name: 'Flat White' }).click();
+		await page.getByRole('button', { name: 'Milchgetränk' }).click();
 		await istAktiv.waitFor();
 	}
 	await page.goto('/testpult', { waitUntil: 'networkidle' });

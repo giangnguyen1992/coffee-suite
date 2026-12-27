@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import {
 	AKTIV,
 	geraetFreischalten,
-	giangsFlatWhiteAntippen,
+	giangsMilchgetraenkAntippen,
 	neuePackungLaden,
 	zurueckkehren
 } from './geraete';
@@ -14,7 +14,7 @@ test('der Shot erscheint von selbst, das andere Gerät zeigt „Shot läuft“, 
 	const kueche = await geraetFreischalten(browser);
 	const handy = await geraetFreischalten(browser);
 	await neuePackungLaden(kueche);
-	await giangsFlatWhiteAntippen(kueche);
+	await giangsMilchgetraenkAntippen(kueche);
 	await handy.goto('/', { waitUntil: 'networkidle' });
 	await expect(handy.getByRole('link', AKTIV)).toBeVisible();
 

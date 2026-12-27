@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { AKTIV, flatWhiteFuerGiangAntippen, geraetFreischalten, neuePackungLaden } from './geraete';
+import {
+	AKTIV,
+	milchgetraenkFuerGiangAntippen,
+	geraetFreischalten,
+	neuePackungLaden
+} from './geraete';
 
 test('ohne Waage trägt Giang Gramm und Sekunden am Display von Hand ein', async ({ browser }) => {
 	const page = await geraetFreischalten(browser);
@@ -10,7 +15,7 @@ test('ohne Waage trägt Giang Gramm und Sekunden am Display von Hand ein', async
 	await expect(page.getByRole('heading', { name: 'Wer hat Durst?' })).toBeVisible();
 	await expect(page.getByText('Waage einschalten')).toBeHidden();
 
-	await flatWhiteFuerGiangAntippen(page);
+	await milchgetraenkFuerGiangAntippen(page);
 	await expect(page.getByText('Waage einschalten')).toBeVisible();
 	await page.getByRole('button', { name: 'Shot fertig' }).click();
 	const eingabe = page.getByRole('dialog', { name: 'Wie viel ist drin?' });

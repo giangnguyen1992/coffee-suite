@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { GETRAENKE } from '#lib/getraenke.ts';
 	import type { Thekenstand } from '#lib/getraenkweg.svelte.ts';
 	import type { Person } from '#lib/server/rezeptbuch/index.ts';
 	import type { Dran } from '#lib/server/theke/index.ts';
@@ -37,7 +36,6 @@
 
 	const zahlen = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
 	const waage = waageHolen();
-	const profil = $derived(`${dran.kuerzel} ${GETRAENKE[dran.getraenk]}`);
 	const ohneUebertragen = $derived(dran.uebertragung === 'ohne-uebertragen');
 	const muehle = $derived(shotLaeuft ? null : dran.muehle);
 	const claudesTipp = $derived(shotLaeuft ? null : dran.claudesTipp);
@@ -93,9 +91,9 @@
 		}}
 	>
 		{#if ohneUebertragen}
-			Wähle am Display „{profil}“
+			Wähle am Display „{dran.profil}“
 		{:else}
-			{profil} ist aktiv
+			{dran.profil} ist aktiv
 		{/if}
 	</h1>
 	{#if ohneUebertragen && dran.aufDerMaschine.art === 'rezept'}

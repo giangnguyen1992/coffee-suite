@@ -306,8 +306,8 @@ test('Claudes Vorschlag zum Mitrücken ersetzt den der App und gilt erst, wenn i
 	expect(abgelegt).toEqual({
 		ergebnis: 'gespeichert',
 		betroffene: [
-			{ kuerzel: 'G', getraenk: 'latte', von: 20, auf: 18.5 },
-			{ kuerzel: 'H', getraenk: 'latte', von: 16, auf: 14.5 }
+			{ kuerzel: 'G', getraenk: 'milchgetraenk', von: 20, auf: 18.5 },
+			{ kuerzel: 'H', getraenk: 'milchgetraenk', von: 16, auf: 14.5 }
 		]
 	});
 	expect(giang.packung().vorschlag).toMatchObject({

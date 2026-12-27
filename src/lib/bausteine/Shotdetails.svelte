@@ -5,7 +5,7 @@
 	import { tagesname, uhrzeit } from '#lib/datum.ts';
 	import { frischHalten } from '#lib/frischerStand.svelte.ts';
 	import { neuLadenWennGesperrt } from '#lib/gesperrt.ts';
-	import { GETRAENKE } from '#lib/getraenke.ts';
+	import { GEZOGEN_ALS } from '#lib/getraenke.ts';
 	import { KEINE_ANTWORT, nachfrageadresse } from '#lib/getraenkweg.svelte.ts';
 	import type { Korrektur, Person } from '#lib/server/rezeptbuch/index.ts';
 	import type { Shotdetails } from '#lib/server/verlaufsstand.ts';
@@ -43,9 +43,10 @@
 
 	const shot = $derived(frisch.stand);
 	const titel = $derived(
-		[GETRAENKE[shot.getraenk], personen.find(({ kuerzel }) => kuerzel === shot.kuerzel)?.name].join(
-			', '
-		)
+		[
+			GEZOGEN_ALS[shot.gezogenAls],
+			personen.find(({ kuerzel }) => kuerzel === shot.kuerzel)?.name
+		].join(', ')
 	);
 	const marke = $derived(
 		shot.verunglueckt ? 'Verunglückt' : shot.auffaellig && auffaelligsatz(shot.auffaellig)
@@ -140,6 +141,10 @@
 				{titel}
 			</h2>
 			<p>{tagesname(shot.zeitpunkt, shot.jetzt)}, {uhrzeit(shot.zeitpunkt)} mit {shot.bohne}</p>
+			{#if shot.weggefalleneVersion}
+				{const { rezeptversionId, nummer } = $derived(shot.weggefalleneVersion)}
+				<p><a href="/rezepte/{rezeptversionId}">Rezept von damals, Version {nummer}</a></p>
+			{/if}
 			{#if shot.vonClaude}<p><VonClaude /></p>{/if}
 			{#if shot.keinShot}<p class="marke">Herausgenommen</p>{/if}
 			{#if marke}<p class="marke">{marke}</p>{/if}
@@ -298,6 +303,13 @@
 
 	header p {
 		font-size: clamp(1rem, 0.9rem + 0.3vw, 1.1875rem);
+	}
+
+	header a {
+		display: inline-block;
+		margin-block: -0.5rem;
+		padding-block: 0.5rem;
+		color: inherit;
 	}
 
 	.marke {

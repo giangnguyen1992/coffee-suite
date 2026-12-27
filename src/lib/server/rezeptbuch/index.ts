@@ -40,7 +40,7 @@ export {
 } from './packung';
 export { hatShots, packungenLoeschen } from './packungenLoeschen';
 export { figurSchema, figurWaehlen, personenLesen } from './person';
-export { rezept } from './rezept';
+export { rezept, startherkunft } from './rezept';
 export { rezeptversion, rezeptversionen } from './rezeptversion';
 export { bleibtAussenVor } from './auffaellig';
 export { eintraegeLesen, GUELTIG, shotSchema } from './shot';
@@ -53,6 +53,7 @@ export { shotEintragen, type Shotergebnis } from './shotEintragen';
 export {
 	druckverlaufAngabeSchema,
 	druckverlaufSchema,
+	gespeichertesGetraenkSchema,
 	getraenkSchema,
 	jaNein,
 	jsonAusText,
@@ -61,10 +62,12 @@ export {
 	roestgradSchema,
 	zeitpunktAusText,
 	type Druckverlauf,
+	type GespeichertesGetraenk,
 	type Getraenk,
 	type Quelle,
 	type Roestgrad
 } from './werte';
+export { HEUTIGES_GETRAENK, WEGGEFALLEN, wirdAngeboten } from './weggefallen';
 export { neuesZielUebernehmen, type Zielergebnis } from './neuesZiel';
 export { nimmtReglerAn, reglerSetzen } from './regler';
 export {

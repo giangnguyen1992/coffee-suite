@@ -4,14 +4,13 @@ import type { Stand } from './fellow';
 import { gemerktesProfilLesen } from './gemerkt';
 import { mitFellow, type Fellowproblem } from './mitFellow';
 import { nachgeholteMerken } from './nachholen';
-import { profilname } from './profil';
 
 export type AktivesProfil =
 	| {
 			ergebnis: 'eigenes';
 			kuerzel: string;
 			getraenk: Getraenk;
-			name: string;
+			name: string | null;
 			rezeptversionId: number | null;
 	  }
 	| { ergebnis: 'fremdes'; name: string | null }
@@ -28,10 +27,10 @@ export async function aktivesProfil(): Promise<AktivesProfil> {
 function einordnen(stand: Stand): AktivesProfil {
 	nachgeholteMerken(stand);
 	const { aktiveId, profile } = stand;
+	const gelesener = profile.find(({ id }) => id === aktiveId)?.title;
+	const name = typeof gelesener === 'string' ? gelesener : null;
 	const eigenes = aktiveId === null ? null : gemerktesProfilLesen(aktiveId);
-	if (eigenes) {
-		return { ergebnis: 'eigenes', name: profilname(eigenes.kuerzel, eigenes.getraenk), ...eigenes };
-	}
-	const titel = profile.find(({ id }) => id === aktiveId)?.title;
-	return { ergebnis: 'fremdes', name: typeof titel === 'string' ? titel : null };
+	if (!eigenes) return { ergebnis: 'fremdes', name };
+	const { titel, ...gemerktes } = eigenes;
+	return { ergebnis: 'eigenes', name: titel ?? name, ...gemerktes };
 }

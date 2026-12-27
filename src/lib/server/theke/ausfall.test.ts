@@ -48,13 +48,13 @@ const um = (minuten: number) => new Date(FRUEH.getTime() + minuten * MINUTE);
 type Tipp = Parameters<typeof antippen>[0];
 
 function getippt(bohneId: number, minute: number, weiteres: Partial<Tipp> = {}) {
-	const tipp = { kuerzel: 'G', getraenk: 'flat-white', bohneId, jetzt: um(minute) } as const;
+	const tipp = { kuerzel: 'G', getraenk: 'milchgetraenk', bohneId, jetzt: um(minute) } as const;
 	return imZeitraffer(antippen({ ...tipp, ...weiteres }));
 }
 
 test('der Notzettel nennt je Person, was bestätigt auf der Maschine liegt, und was ein Tipp brächte', async () => {
 	const { bohneId } = offeneBohne();
-	const giang = rezeptAn('G', bohneId, { getraenk: 'flat-white', abstand: 1.5 });
+	const giang = rezeptAn('G', bohneId, { getraenk: 'milchgetraenk', abstand: 1.5 });
 	const helena = { kuerzel: 'H', name: 'Helena', figur: null, profile: [] };
 	expect(stand(um(0)).notzettel).toEqual([{ ...helena, kuerzel: 'G', name: 'Giang' }, helena]);
 	const versionFuer = (kuerzel: string, getraenk: string) =>
@@ -64,25 +64,38 @@ test('der Notzettel nennt je Person, was bestätigt auf der Maschine liegt, und 
 				naechste.getraenk === getraenk &&
 				naechste.bohneId === bohneId
 		)?.nummer;
-	expect(stand(um(0)).naechsteVersionen).toHaveLength(8);
-	expect(versionFuer('G', 'flat-white')).toBe(2);
+	expect(stand(um(0)).naechsteVersionen).toHaveLength(4);
+	expect(versionFuer('G', 'milchgetraenk')).toBe(2);
 	expect(versionFuer('H', 'espresso')).toBe(1);
 
 	await getippt(bohneId, 1);
-	const flatWhite = { getraenk: 'flat-white', bohneId, bohne: 'Nordlicht', nummer: 2, dosis: 18 };
-	expect(stand(um(1)).notzettel[0]?.profile).toEqual([{ ...flatWhite, mahlgrad: null }]);
+	const milch = {
+		getraenk: 'milchgetraenk',
+		titel: 'G Milchgetraenk',
+		bohneId,
+		bohne: 'Nordlicht',
+		nummer: 2,
+		dosis: 18
+	};
+	expect(stand(um(1)).notzettel[0]?.profile).toEqual([{ ...milch, mahlgrad: null }]);
 	giang.stellen(20);
-	await getippt(bohneId, 2, { getraenk: 'latte' });
-	const latte = { ...flatWhite, getraenk: 'latte', nummer: 1, mahlgrad: 20 };
-	const mitMahlgrad = { ...flatWhite, mahlgrad: 20 };
-	expect(stand(um(2)).notzettel).toMatchObject([{ profile: [latte, mitMahlgrad] }, helena]);
+	await getippt(bohneId, 2, { getraenk: 'espresso' });
+	const espresso = {
+		...milch,
+		getraenk: 'espresso',
+		titel: 'G Espresso',
+		nummer: 1,
+		mahlgrad: 18.5
+	};
+	const mitMahlgrad = { ...milch, mahlgrad: 20 };
+	expect(stand(um(2)).notzettel).toMatchObject([{ profile: [espresso, mitMahlgrad] }, helena]);
 
 	const { beste } = giang.stand();
 	neueBeste(beste.id, { ...beste, dosis: 17, abstand: 2 });
 	fellow.steuern({ schalter: 'nicht-erreichbar', an: true });
 	expect((await getippt(bohneId, 3)).ergebnis).toBe('nicht-erreichbar');
-	expect(stand(um(3)).notzettel[0]?.profile).toEqual([mitMahlgrad, latte]);
-	expect(versionFuer('G', 'flat-white')).toBe(3);
+	expect(stand(um(3)).notzettel[0]?.profile).toEqual([mitMahlgrad, espresso]);
+	expect(versionFuer('G', 'milchgetraenk')).toBe(3);
 	expect(stand(um(3)).dran).toMatchObject({
 		nummer: 3,
 		uebertragung: 'nicht-erreichbar',
@@ -107,7 +120,7 @@ test('schon der Stand nach dem Antippen enthält, was das Gerät für einen Shot
 		uebertragung: 'aktiv',
 		angaben: null
 	});
-	const giang = rezeptAn('G', bohneId, { getraenk: 'flat-white', abstand: 1.5 });
+	const giang = rezeptAn('G', bohneId, { getraenk: 'milchgetraenk', abstand: 1.5 });
 	giang.stellen(20);
 	giang.shot(28, { kurve: KURVE });
 
@@ -135,7 +148,7 @@ async function bestellt(bohneId: number, minute: number, weiteres?: Partial<Tipp
 
 function eingestellteBohne() {
 	const { bohneId } = offeneBohne();
-	const giang = rezeptAn('G', bohneId, { getraenk: 'flat-white' });
+	const giang = rezeptAn('G', bohneId, { getraenk: 'milchgetraenk' });
 	giang.stellen(20);
 	giang.passtSo();
 	return bohneId;
@@ -219,7 +232,7 @@ test('lag beim ersten Tropfen schon das Rezept der nächsten Bestellung bereit, 
 	const abloesen = async (
 		minute: number,
 		{ bestellungId: uebernehmen }: Angaben,
-		getraenk: Tipp['getraenk'] = 'latte'
+		getraenk: Tipp['getraenk'] = 'espresso'
 	) => (await getippt(bohneId, minute, { kuerzel: 'H', getraenk, uebernehmen })).ergebnis;
 
 	const offene = await bestellt(bohneId, 0);
@@ -250,7 +263,7 @@ test('lag beim ersten Tropfen schon das Rezept der nächsten Bestellung bereit, 
 
 	const { theke, beenden } = await neuGestartet();
 	fellow.steuern({ schalter: 'nicht-erreichbar', an: true });
-	const nochmal = { kuerzel: 'H', getraenk: 'latte', bohneId, jetzt: um(96) } as const;
+	const nochmal = { kuerzel: 'H', getraenk: 'espresso', bohneId, jetzt: um(96) } as const;
 	expect((await imZeitraffer(theke.antippen(nochmal))).stand.dran).toMatchObject({
 		id,
 		uebertragung: 'nicht-erreichbar'
@@ -263,7 +276,7 @@ test('lag beim ersten Tropfen schon das Rezept der nächsten Bestellung bereit, 
 
 	const gebliebene = await bestellt(bohneId, 130);
 	fellow.steuern({ schalter: 'nicht-erreichbar', an: true });
-	expect(await abloesen(131, gebliebene, 'cappuccino')).toBe('nicht-erreichbar');
+	expect(await abloesen(131, gebliebene, 'milchgetraenk')).toBe('nicht-erreichbar');
 	const trotzdem = { shotId: 'trotzdem', tropfen: 132, minute: 133 };
 	expect((await nachreichen(gebliebene, trotzdem)).ergebnis).toBe('gespeichert');
 	expect(shot('trotzdem')).toMatchObject({ bestellungId: gebliebene.bestellungId });
@@ -275,7 +288,7 @@ test('lag beim ersten Tropfen schon das Rezept der nächsten Bestellung bereit, 
 			? { wirkt: false, antwort: { status: 503 } }
 			: undefined
 	);
-	expect(await abloesen(171, ohneUmschalten, 'cappuccino')).toBe('nicht-erreichbar');
+	expect(await abloesen(171, ohneUmschalten, 'milchgetraenk')).toBe('nicht-erreichbar');
 	fellow.stoeren(() => undefined);
 	const nachProfil = { shotId: 'nach-profil', tropfen: 172, minute: 173 };
 	expect((await nachreichen(ohneUmschalten, nachProfil)).ergebnis).toBe('verworfen');

@@ -3,7 +3,7 @@ import { passwortAbsenden } from './passwort';
 
 const GERAET = '/v2/solo/devices/FS_SIMULIERT';
 
-export const AKTIV = { name: 'G Flat White ist aktiv' };
+export const AKTIV = { name: 'G Milchgetraenk ist aktiv' };
 
 export async function geraetFreischalten(browser: Browser): Promise<Page> {
 	const kontext = await browser.newContext();
@@ -38,15 +38,15 @@ export async function beispielstandLaden(page: Page, name: string): Promise<void
 	}).toPass();
 }
 
-export async function giangsFlatWhiteAntippen(page: Page): Promise<void> {
+export async function giangsMilchgetraenkAntippen(page: Page): Promise<void> {
 	await page.goto('/');
-	await flatWhiteFuerGiangAntippen(page);
+	await milchgetraenkFuerGiangAntippen(page);
 }
 
-export async function flatWhiteFuerGiangAntippen(page: Page): Promise<void> {
+export async function milchgetraenkFuerGiangAntippen(page: Page): Promise<void> {
 	await page.getByRole('link', { name: 'Giang' }).click();
 	await expect(async () => {
-		await page.getByRole('button', { name: 'Flat White' }).click({ timeout: 1000 });
+		await page.getByRole('button', { name: 'Milchgetränk' }).click({ timeout: 1000 });
 		await expect(page.getByText('Rezept hüpft auf die Maschine')).toBeVisible({ timeout: 1000 });
 	}).toPass();
 	await expect(page.getByRole('heading', AKTIV)).toBeVisible({ timeout: 15_000 });

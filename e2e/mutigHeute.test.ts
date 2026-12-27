@@ -3,11 +3,11 @@ import {
 	AKTIV,
 	beispielstandLaden,
 	geraetFreischalten,
-	giangsFlatWhiteAntippen,
+	giangsMilchgetraenkAntippen,
 	temperaturAufDerFellow
 } from './geraete';
 
-test('„Probieren“ überträgt den mutigen Flat White, „Doch normal“ und der nächste Kaffee bringen den normalen zurück', async ({
+test('„Probieren“ überträgt das mutige Milchgetränk, „Doch normal“ und der nächste Kaffee bringen das normale zurück', async ({
 	browser,
 	baseURL,
 	request
@@ -17,7 +17,7 @@ test('„Probieren“ überträgt den mutigen Flat White, „Doch normal“ und 
 	const aufDerFellow = () => temperaturAufDerFellow(request, baseURL);
 	const page = await geraetFreischalten(browser);
 	await beispielstandLaden(page, 'Mutig heute');
-	await giangsFlatWhiteAntippen(page);
+	await giangsMilchgetraenkAntippen(page);
 	const probieren = page.getByRole('button', { name: 'Probieren' });
 	const mutigAktiv = page.getByText('Mutig heute: 1 g weniger Kaffee');
 	await expect(page.getByRole('heading', { name: 'Mutig heute?' })).toBeVisible();
@@ -36,7 +36,7 @@ test('„Probieren“ überträgt den mutigen Flat White, „Doch normal“ und 
 	await probieren.click();
 	await expect(mutigAktiv).toBeVisible({ timeout: 15_000 });
 	expect(await aufDerFellow()).toBe(mutige);
-	await giangsFlatWhiteAntippen(page);
+	await giangsMilchgetraenkAntippen(page);
 	await expect(page.getByRole('heading', AKTIV)).toBeVisible();
 	await expect(mutigAktiv).toBeHidden();
 	expect(await aufDerFellow()).toBe(normale);
@@ -46,16 +46,16 @@ test('„Probieren“ überträgt den mutigen Flat White, „Doch normal“ und 
 		await beispielstandLaden(page, 'Mutig heute');
 		await page.goto('/', { waitUntil: 'networkidle' });
 		await page.getByRole('link', { name: 'Helena' }).click();
-		await page.getByRole('button', { name: 'Cappuccino' }).click();
+		await page.getByRole('button', { name: 'Milchgetränk' }).click();
 		if (gewinntVorher) {
 			await page.getByRole('button', { name: 'Der Neue' }).click();
 			await expect(page.getByRole('heading', { name: 'Neuer Bester!' })).toBeVisible();
 			await page.getByRole('button', { name: 'Antwort ändern' }).click();
 		}
-		const frage = page.getByRole('heading', { name: 'Welcher Cappuccino war besser?' });
+		const frage = page.getByRole('heading', { name: 'Welches Milchgetränk war besser?' });
 		await expect(frage).toBeVisible();
 		await page.getByRole('button', { name: 'Verunglückt' }).click();
-		const helenas = page.getByRole('heading', { name: 'H Cappuccino ist aktiv' });
+		const helenas = page.getByRole('heading', { name: 'H Milchgetraenk ist aktiv' });
 		await expect(helenas).toBeVisible({ timeout: 15_000 });
 		expect(await aufDerFellow()).toBe(normale);
 		await expect(page.getByRole('heading', { name: 'Mutig heute?' })).toBeVisible();

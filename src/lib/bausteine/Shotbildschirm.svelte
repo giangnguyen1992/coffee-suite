@@ -106,11 +106,11 @@
 	}}
 >
 	{#if bildschirm.status === 'zaehltNicht'}
-		{const { person, getraenk } = $derived(bildschirm.angaben)}
+		{const { person } = $derived(bildschirm.angaben)}
 		<div class="nicht">
 			<div class="tafel">
 				<h1 id="shot-titel" tabindex="-1">Dieser Shot zählt nicht</h1>
-				<p>{warum(bildschirm.grund, { kuerzel: person.kuerzel, getraenk })}</p>
+				<p>{warum(bildschirm.grund)}</p>
 				<Knopf onclick={shot.allesKlar}>Alles klar</Knopf>
 			</div>
 		</div>

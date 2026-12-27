@@ -71,7 +71,7 @@ const AENDERN = new RegExp(`^PATCH ${GERAET}/profiles/`);
 type Tipp = Parameters<typeof antippen>[0];
 
 const tippen = (bohneId: number, jetzt: Date, weiteres: Partial<Tipp> = {}) =>
-	antippen({ kuerzel: 'G', getraenk: 'flat-white', bohneId, jetzt, ...weiteres });
+	antippen({ kuerzel: 'G', getraenk: 'milchgetraenk', bohneId, jetzt, ...weiteres });
 const getippt = (...eingabe: Parameters<typeof tippen>) => imZeitraffer(tippen(...eingabe));
 
 const schalten = (schalter: Schalter, an = true) => fellow.steuern({ schalter, an });
@@ -85,15 +85,15 @@ const nichtMehrStoeren = () => fellow.stoeren(() => undefined);
 
 function giangsBohne() {
 	const { bohneId } = offeneBohne();
-	const giang = rezeptAn('G', bohneId, { getraenk: 'flat-white' });
+	const giang = rezeptAn('G', bohneId, { getraenk: 'milchgetraenk' });
 	giang.stellen(20);
 	giang.shot(30);
 	for (const { bestellungen } of ueberblick(FRUEH)) {
 		for (const { id } of bestellungen) bestellungBeenden({ bestellungId: id, jetzt: FRUEH });
 	}
-	const besteId = () => rezeptLesen('G', bohneId, 'flat-white').beste.id;
+	const besteId = () => rezeptLesen('G', bohneId, 'milchgetraenk').beste.id;
 	const neue = (dosis: number) => {
-		const { beste } = rezeptLesen('G', bohneId, 'flat-white');
+		const { beste } = rezeptLesen('G', bohneId, 'milchgetraenk');
 		return neueBeste(beste.id, { ...beste, dosis, abstand: 1.5 });
 	};
 	return { bohneId, besteId, neue };
@@ -131,7 +131,7 @@ const gefragtWirdNach = (jetzt: Date) =>
 
 const aelteresRezept = (rezeptversionId: number) => ({
 	art: 'rezept',
-	profil: 'G Flat White',
+	profil: 'G Milchgetraenk',
 	rezeptversionId,
 	nummer: 2
 });
@@ -202,7 +202,7 @@ test('liegt das Rezept nicht sicher im Profil, geht nur Kaffee ohne Aufzeichnung
 			const { bohneId } = await mitAelterer();
 			datenbank().prepare("UPDATE bohne SET name = 'Kiruna' WHERE id = ?").run(bohneId);
 			schalten('nicht-erreichbar');
-			const aufDerMaschine = { art: 'andere-bohne', profil: 'G Flat White', bohne: 'Kiruna' };
+			const aufDerMaschine = { art: 'andere-bohne', profil: 'G Milchgetraenk', bohne: 'Kiruna' };
 			return { ...giangsBohne(), aufDerMaschine };
 		},
 		'Profil verschwunden': async () => {

@@ -14,6 +14,8 @@
 
 	let { person, bohnen, vorgewaehlte, gedrueckt, tippen }: Props = $props();
 
+	const FARBEN: Record<Getraenk, string> = { milchgetraenk: 'var(--g1)', espresso: 'var(--g4)' };
+
 	const uid = $props.id();
 	let selbstGewaehlt = $state<number>();
 	let beimErstenTipp = $state.raw<{ letztes: Getraenk | null }>();
@@ -23,7 +25,7 @@
 			person.letzteBohneId
 	);
 	const letztes = $derived(beimErstenTipp ? beimErstenTipp.letztes : person.letztesGetraenk);
-	const vorn = $derived(letztes ?? 'flat-white');
+	const vorn = $derived(letztes ?? 'milchgetraenk');
 	const reihe = $derived([vorn, ...REIHENFOLGE.filter((getraenk) => getraenk !== vorn)]);
 
 	function antippen(getraenk: Getraenk) {
@@ -54,7 +56,7 @@
 	{#each reihe as getraenk (getraenk)}
 		<button
 			type="button"
-			style:--farbe="var(--g{REIHENFOLGE.indexOf(getraenk) + 1})"
+			style:--farbe={FARBEN[getraenk]}
 			aria-pressed={getraenk === gedrueckt}
 			aria-disabled={bohneId === null}
 			onclick={() => antippen(getraenk)}
@@ -119,49 +121,42 @@
 
 	.getraenke {
 		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
+		grid-template-columns: minmax(0, 1fr);
 		gap: 0.75rem;
 
 		& button {
 			--ecken: 1.75rem;
 			border-radius: var(--ecken);
-			font: 700 clamp(1.0625rem, 0.75rem + 1.25vw, 1.875rem) / 1 var(--kopf);
+			font: 700 clamp(1.5rem, 1.25rem + 1vw, 2.25rem) / 1 var(--kopf);
 		}
 
 		& button:first-child {
-			grid-column: 1 / -1;
-			font-size: clamp(2rem, 1.6rem + 1.6vw, 3rem);
+			font-size: min(9.6vw - 0.34rem, clamp(2rem, 1.6rem + 1.6vw, 3rem));
 		}
 	}
 
 	.bild {
 		display: grid;
-		justify-items: center;
-		align-content: space-between;
+		grid-template-columns: auto auto;
+		align-items: center;
+		align-content: center;
+		justify-content: space-evenly;
 		gap: 0.5rem;
 		height: 100%;
 		min-height: clamp(7.75rem, 5.9rem + 7.5vw, 11.5rem);
-		padding: 0.75rem 0.25rem 1rem;
+		padding: 0.75rem 1rem 1rem;
 		border-radius: var(--ecken);
 		background: var(--farbe);
 		box-shadow: 0 0.5rem color-mix(in oklab, var(--farbe), var(--tief) 34%);
 		pointer-events: none;
 
 		& > :global(svg) {
-			height: clamp(3.5rem, 2.3rem + 4.8vw, 6rem);
+			height: clamp(4.5rem, 3.5rem + 4vw, 6.5rem);
 		}
 	}
 
-	:first-child > .bild {
-		grid-template-columns: auto auto;
-		align-items: center;
-		align-content: center;
-		justify-content: space-evenly;
-		padding-inline: 1rem;
-
-		& > :global(svg) {
-			height: clamp(5.5rem, 4.4rem + 4.4vw, 8.75rem);
-		}
+	:first-child > .bild > :global(svg) {
+		height: clamp(5.5rem, 4.4rem + 4.4vw, 8.75rem);
 	}
 
 	.name {
@@ -195,16 +190,17 @@
 		}
 
 		.getraenke {
-			grid-template-columns: 1.95fr 1fr 1fr 1fr;
+			grid-template-columns: 1.95fr 1fr;
 			gap: 1.25rem;
 
 			& button {
 				--ecken: 2.25rem;
 			}
+		}
 
-			& button:first-child {
-				grid-column: auto;
-			}
+		button:last-child > .bild {
+			grid-template-columns: auto;
+			justify-items: center;
 		}
 	}
 

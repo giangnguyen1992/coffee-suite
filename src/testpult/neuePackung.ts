@@ -30,7 +30,7 @@ const KIRUNA: Angaben = {
 const STUNDE = 60 * 60 * 1000;
 const TAG = 24 * STUNDE;
 const JUENGSTER = 14;
-const GIANG = { kuerzel: 'G', getraenk: 'flat-white' } as const;
+const GIANG = { kuerzel: 'G', getraenk: 'milchgetraenk' } as const;
 
 export function neuePackungAnlegen(jetzt: Date): void {
 	const vorTagen = (tage: number) => new Date(jetzt.getTime() - tage * TAG);
@@ -52,7 +52,7 @@ export function neuePackungAnlegen(jetzt: Date): void {
 	});
 	bestellen({
 		kuerzel: 'H',
-		getraenk: 'cappuccino',
+		getraenk: 'milchgetraenk',
 		bohneId,
 		jetzt: new Date(jetzt.getTime() - 2 * STUNDE)
 	});

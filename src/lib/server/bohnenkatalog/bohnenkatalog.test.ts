@@ -222,13 +222,13 @@ test('eine Korrektur ersetzt alle Angaben, aber weder Packungen noch Rezepte', (
 	const { bohneId, packungId } = neueBohne(ALLES, { quelle: 'claude' });
 	packungOeffnen({ packungId, jetzt: JETZT });
 	const packungen = zeilen('packung');
-	const erste = erstesRezept('G', bohneId, 'latte').beste;
+	const erste = erstesRezept('G', bohneId, 'milchgetraenk').beste;
 	neueBeste(erste.id, { ...erste, dosis: 20, abstand: 1 });
-	erstesRezept('H', bohneId, 'flat-white');
+	erstesRezept('H', bohneId, 'milchgetraenk');
 	const rezepte = () =>
 		[
-			['G', 'latte'],
-			['H', 'flat-white']
+			['G', 'milchgetraenk'],
+			['H', 'milchgetraenk']
 		].map(([kuerzel = '', getraenk]) => [
 			rezeptLesen(kuerzel, bohneId, getraenk as Getraenk),
 			rezeptversionen({ kuerzel, bohneId, getraenk: getraenk as Getraenk })
@@ -350,13 +350,13 @@ test('Regal und Karte zeigen dieselbe Packung und die fertigen Mahlgrade beider 
 	packungOeffnen({ packungId, jetzt: JETZT });
 	const offen = { offene: packungId, naechste: dritte, imSchrank: 3 };
 	rezeptAn('H', bohneId, { getraenk: 'espresso', abstand: -0.5 });
-	const latte = rezeptAn('G', bohneId, { getraenk: 'latte', abstand: 1 });
-	rezeptAn('G', bohneId, { getraenk: 'flat-white' });
+	rezeptAn('G', bohneId, { getraenk: 'espresso' });
+	const milchgetraenk = rezeptAn('G', bohneId, { abstand: 1 });
 	erwarten('offen', '2026-12-01', JETZT, offen).toEqual([]);
-	latte.eintragen(21.5);
+	milchgetraenk.eintragen(21.5);
 	erwarten('offen', '2026-12-01', JETZT, offen).toEqual([
-		{ kuerzel: 'G', name: 'Giang', getraenk: 'flat-white', mahlgrad: 20.5 },
-		{ kuerzel: 'G', name: 'Giang', getraenk: 'latte', mahlgrad: 21.5 },
+		{ kuerzel: 'G', name: 'Giang', getraenk: 'milchgetraenk', mahlgrad: 21.5 },
+		{ kuerzel: 'G', name: 'Giang', getraenk: 'espresso', mahlgrad: 20.5 },
 		{ kuerzel: 'H', name: 'Helena', getraenk: 'espresso', mahlgrad: 20 }
 	]);
 	expect(karte(bohneId)).toEqual({
@@ -790,9 +790,9 @@ function gefuellteBohne(name: string, fellowKuerzel: string) {
 	const { bohneId, packungId } = neueBohne({ ...NORDLICHT, name, herkunft: ['KE', 'BR'] });
 	packungSpeichern({ bohneId, jetzt: JETZT });
 	packungOeffnen({ packungId, jetzt: JETZT });
-	const { beste } = erstesRezept('G', bohneId, 'latte');
+	const { beste } = erstesRezept('G', bohneId, 'milchgetraenk');
 	const rezeptversionId = neueBeste(beste.id, { ...beste, dosis: 20, abstand: 1 });
-	erstesRezept('H', bohneId, 'latte');
+	erstesRezept('H', bohneId, 'milchgetraenk');
 	mahlgradEintragen({
 		rezeptversionId,
 		packungId,
@@ -817,12 +817,13 @@ function gefuellteBohne(name: string, fellowKuerzel: string) {
 	);
 	const fellowProfil = {
 		person_id: fellowKuerzel === 'G' ? 1 : 2,
-		getraenk: 'latte',
+		getraenk: 'milchgetraenk',
 		fellow_id: `fellow-${bohneId}`,
 		rezeptversion_id: rezeptversionId,
-		angetippt_am: am
+		angetippt_am: am,
+		titel: `${fellowKuerzel} Milchgetraenk`
 	};
-	eintragen('INSERT INTO fellow_profil VALUES (?, ?, ?, ?, ?)', ...Object.values(fellowProfil));
+	eintragen('INSERT INTO fellow_profil VALUES (?, ?, ?, ?, ?, ?)', ...Object.values(fellowProfil));
 	return { bohneId, packungId, rezeptversionId, fellowProfil };
 }
 
@@ -866,7 +867,7 @@ test('Löschen nimmt alles einer Bohne ohne Shot mit und lässt jede andere Zeil
 
 	const neue = neueBohne({ ...NORDLICHT, name: 'Danach' });
 	packungOeffnen({ packungId: neue.packungId, jetzt: JETZT });
-	erstesRezept('G', neue.bohneId, 'latte');
+	erstesRezept('G', neue.bohneId, 'milchgetraenk');
 	hoechste().forEach((kennung, i) => expect(kennung).toBeGreaterThan(alteKennungen[i] ?? 0));
 	expect(() => shotZu(alte)).toThrow('gibt es nicht');
 	expect(() => loeschen({ bohneId: alte.bohneId })).toThrow('gibt es nicht');

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { heutigesGetraenk } from '#lib/getraenke.ts';
 import { datenbank } from '../datenbank';
 import { packungenVon, rezeptversionen, type Getraenk } from '../rezeptbuch';
 import { gueltigeShots } from './berechtigung';
@@ -50,7 +51,8 @@ export function getrunkenes({ kuerzel, bohneId }: { kuerzel: string; bohneId: nu
 	const juengsteZuerst = packungenVon(bohneId)
 		.flatMap(({ id: packungId }) => gueltigeShots({ kuerzel, packungId }))
 		.sort((a, b) => b.zeitpunkt.getTime() - a.zeitpunkt.getTime());
-	const getraenk = meistgetrunkenes(juengsteZuerst.map((shot) => shot.getraenk)) ?? null;
+	const getraenk =
+		meistgetrunkenes(juengsteZuerst.map((shot) => heutigesGetraenk(shot.getraenk))) ?? null;
 	const beste =
 		getraenk && rezeptversionen({ kuerzel, bohneId, getraenk }).find(({ istBeste }) => istBeste);
 	return { shots: juengsteZuerst.length, getraenk, beste: beste ?? null };

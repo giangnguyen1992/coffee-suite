@@ -1,5 +1,5 @@
 import { KAUFURTEILE, stelleInWorten } from './geschmackssaetze.ts';
-import { GETRAENKE } from './getraenke.ts';
+import { GEZOGEN_ALS } from './getraenke.ts';
 import { versionstitel } from './rezeptsaetze.ts';
 import type { Claudeeintrag } from './server/verlaufsstand.ts';
 
@@ -25,7 +25,7 @@ export function claudesworte(eintrag: Claudeeintrag): {
 			const { id, getraenk, nummer, herkunft, begruendung } = eintrag;
 			const startquelle = herkunft === 'startvorschlag' ? { art: herkunft } : null;
 			return {
-				titel: `Rezept: ${GETRAENKE[getraenk]}, Version\u00a0${nummer}`,
+				titel: `Rezept: ${GEZOGEN_ALS[getraenk]}, Version\u00a0${nummer}`,
 				text: versionstitel({ ...eintrag, startquelle }),
 				begruendung,
 				href: `/rezepte/${id}`
@@ -33,7 +33,7 @@ export function claudesworte(eintrag: Claudeeintrag): {
 		}
 		case 'duell':
 			return {
-				titel: `Duell: ${GETRAENKE[eintrag.getraenk]}, Version\u00a0${eintrag.nummer}`,
+				titel: `Duell: ${GEZOGEN_ALS[eintrag.gezogenAls]}, Version\u00a0${eintrag.nummer}`,
 				text: URTEILE[eintrag.urteil],
 				href: `/rezepte/${eintrag.rezeptversionId}`
 			};

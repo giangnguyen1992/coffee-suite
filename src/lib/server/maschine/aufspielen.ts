@@ -4,12 +4,11 @@ import { fellowAdresseLesen } from '../umgebung';
 import { naechsteVersion, type Fellow, type Profil, type Schreibwache, type Stand } from './fellow';
 import {
 	antippenMerken,
+	bestaetigtesMerken,
 	fellowIdLesen,
 	fellowIdMerken,
-	gemerkteIdsLesen,
 	personIdLesen,
-	profilVergessen,
-	rezeptversionMerken
+	profilVergessen
 } from './gemerkt';
 import { FellowFehler } from './fellowFehler';
 import { mitFellow, type Fellowproblem } from './mitFellow';
@@ -31,7 +30,6 @@ export type Aufspielergebnis =
 	| Fellowproblem;
 
 const ABSTAND = 500;
-const HOECHSTENS_EIGENE = 8;
 
 let letzterAufruf: Promise<unknown> = Promise.resolve();
 
@@ -112,7 +110,6 @@ async function uebertragen(
 	let id = gemerkte;
 	if (id === null || !bisheriges) {
 		if (id !== null) profilVergessen(id);
-		stand = await verdraengen(fellow, stand, jetzt);
 		id = await fellow.anlegen(soll, naechsteVersion(stand, jetzt));
 		fellowIdMerken(platz, id, jetzt);
 		schreibenAngenommen(id, schreiben);
@@ -135,7 +132,7 @@ async function uebertragen(
 		return eigenes.synced !== false && !istOffenOhneSynced(eigenes);
 	};
 	stand = await abwarten(fellow, stand, istUebertragen);
-	rezeptversionMerken(id, rezeptversion.id);
+	bestaetigtesMerken(id, schreiben);
 
 	if (immerUmschalten || stand.aktiveId !== id) {
 		if (immerUmschalten) nachwirkungBeginnen(host);
@@ -144,15 +141,6 @@ async function uebertragen(
 		await abwarten(fellow, await fellow.lesen(), istAktiv);
 	}
 	return { ergebnis: 'aktiv', name: soll.title };
-}
-
-async function verdraengen(fellow: Fellow, stand: Stand, jetzt: Date): Promise<Stand> {
-	const eigene = gemerkteIdsLesen().filter((id) => profilFinden(stand, id));
-	const aeltestes = eigene.find((id) => id !== stand.aktiveId);
-	if (eigene.length < HOECHSTENS_EIGENE || aeltestes === undefined) return stand;
-	await fellow.loeschen(aeltestes, naechsteVersion(stand, jetzt));
-	profilVergessen(aeltestes);
-	return verdraengen(fellow, await fellow.lesen(), jetzt);
 }
 
 function istOffenOhneSynced({ id, synced }: Profil): boolean {

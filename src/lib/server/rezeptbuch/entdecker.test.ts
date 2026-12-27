@@ -33,7 +33,7 @@ const HELENAS_BESTELLUNG = 2;
 
 function aufDieMaschine({ bohneId }: MitTipps, rezeptversionId: number): void {
 	const weiteres = { rezeptversionId, uebernehmen: HELENAS_BESTELLUNG, jetzt: spaeter() };
-	bestellt('G', bohneId, 'latte', weiteres);
+	bestellt('G', bohneId, 'milchgetraenk', weiteres);
 }
 
 test('Tipp und Vorschlag im Entdecker-Modus ersetzen einander, und gewinnt eine andere Version, wartet keiner mehr', () => {
@@ -141,7 +141,7 @@ test('probieren geht erst, wenn das Duell zählen würde', () => {
 	};
 
 	const { giang: frischer, bohneId } = nichtEingemahlen();
-	const wahl = { kuerzel: 'G', bohneId, getraenk: 'latte' } as const;
+	const wahl = { kuerzel: 'G', bohneId, getraenk: 'milchgetraenk' } as const;
 	const entdecker = () => {
 		const wartender = frischer.stand().entdecker;
 		if (!wartender) throw new Error('Es wartet kein Vorschlag im Entdecker-Modus');

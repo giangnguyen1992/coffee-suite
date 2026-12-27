@@ -78,7 +78,7 @@ function eintippen(
 
 function eingestellteBohne() {
 	const { bohneId, packungId } = offeneBohne();
-	const giang = rezeptAn('G', bohneId, { getraenk: 'flat-white' });
+	const giang = rezeptAn('G', bohneId, { getraenk: 'milchgetraenk' });
 	giang.stellen(20);
 	for (const { bestellungen } of ueberblick(FRUEH)) {
 		for (const { id } of bestellungen) bestellungBeenden({ bestellungId: id, jetzt: FRUEH });
@@ -99,7 +99,7 @@ function getippt(
 	jetzt: Date,
 	weiteres: Partial<Parameters<typeof antippen>[0]> = {}
 ) {
-	const tipp = { kuerzel: 'G', getraenk: 'flat-white', bohneId, jetzt } as const;
+	const tipp = { kuerzel: 'G', getraenk: 'milchgetraenk', bohneId, jetzt } as const;
 	return imZeitraffer(antippen({ ...tipp, ...weiteres }));
 }
 
@@ -178,7 +178,7 @@ test('ohne Waage zählt, was jemand eintippt, für die aktive Bestellung, auch o
 test('30 Minuten nach dem Antippen fragt die App nach dem Kaffee, bis zu 48 Stunden lang', async () => {
 	const { bohneId } = eingestellteBohne();
 	const abgeloeste = await bestellt(bohneId, um(200));
-	const zweite = await bestellt(bohneId, um(201), { getraenk: 'latte' });
+	const zweite = await bestellt(bohneId, um(201), { getraenk: 'espresso' });
 
 	expect(gefragtWirdNach(um(229.9))).toEqual([]);
 	expect(gefragtWirdNach(um(230))).toEqual([abgeloeste]);
@@ -191,11 +191,11 @@ test('30 Minuten nach dem Antippen fragt die App nach dem Kaffee, bis zu 48 Stun
 				nachzutragende: [
 					{
 						bestellungId: abgeloeste,
-						getraenk: 'flat-white',
+						getraenk: 'milchgetraenk',
 						bohne: 'Nordlicht',
 						angetipptAm: um(200)
 					},
-					{ bestellungId: zweite, getraenk: 'latte', bohne: 'Nordlicht', angetipptAm: um(201) }
+					{ bestellungId: zweite, getraenk: 'espresso', bohne: 'Nordlicht', angetipptAm: um(201) }
 				]
 			},
 			{ kuerzel: 'H', nachzutragende: [] }
@@ -294,7 +294,7 @@ test('ein laufender Shot und ein fremdes Profil sperren nur die eigene Bestellun
 		gabKeinen({ bestellungId, jetzt }).ergebnis
 	];
 	const wartende = await bestellt(bohneId, um(400));
-	const abzusagende = await bestellt(bohneId, um(401), { getraenk: 'latte' });
+	const abzusagende = await bestellt(bohneId, um(401), { getraenk: 'espresso' });
 	const laufende = await bestellt(bohneId, um(402));
 
 	wiegen('laeuft-lange', um(431.5));
@@ -306,7 +306,12 @@ test('ein laufender Shot und ein fremdes Profil sperren nur die eigene Bestellun
 	const aufgegeben = await eintippen(laufende, 'laeuft-lange', um(432.6));
 	expect(aufgegeben).toMatchObject({ ergebnis: 'gespeichert', stand: { shot: null } });
 
-	const fremd = { ergebnis: 'fremd', grund: 'anderes-profil', name: 'Turbo Shot' };
+	const fremd = {
+		ergebnis: 'fremd',
+		eigenes: 'G Milchgetraenk',
+		grund: 'anderes-profil',
+		name: 'Turbo Shot'
+	};
 	const fremdesId = await maschine.anlegen({ title: fremd.name });
 	const fremdBeginnen = async (shotId: string, minute: number) => {
 		const bestellungId = await bestellt(bohneId, um(minute));
@@ -350,7 +355,7 @@ test('der Mahlgrad ist der letzte, der eingetragen war, solange die Bestellung d
 	stellen(22, 531);
 	const abgeloeste = await bestellt(bohneId, um(540));
 	stellen(23, 541);
-	const naechste = await bestellt(bohneId, um(542), { getraenk: 'latte' });
+	const naechste = await bestellt(bohneId, um(542), { getraenk: 'espresso' });
 	stellen(24, 543);
 	const geleerte = await bestellt(bohneId, um(550));
 	const neue = packungSpeichern({ bohneId, jetzt: um(551) });

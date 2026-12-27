@@ -3,6 +3,7 @@ import { istErlaubterWert } from '#lib/shotwerte.ts';
 import { datenbank } from '../datenbank';
 import {
 	getraenkSchema,
+	HEUTIGES_GETRAENK,
 	rezeptversionen,
 	roestgradSchema,
 	zeitpunktAusText,
@@ -89,7 +90,7 @@ function vorschlagLesen(vorschlag: Packung['vorschlag']) {
 	const { herkunft, begruendung, shotId } = vorschlag;
 	const zeile = datenbank()
 		.prepare(
-			`SELECT person.name AS person, getraenk
+			`SELECT person.name AS person, ${HEUTIGES_GETRAENK} AS getraenk
 			FROM shot
 			JOIN rezeptversion ON rezeptversion.id = rezeptversion_id
 			JOIN rezept ON rezept.id = rezept_id

@@ -2,7 +2,9 @@ import { duell } from './duell';
 import { fristbeginn } from './fristen';
 import { offenePackung } from './packung';
 import { eintraegeLesen, UEBERHOLT } from './shot';
+import type { Rezeptwahl } from './rezeptversion';
 import { mitAuffaellig, type Eintrag } from './verlauf';
+import { wirdAngeboten } from './weggefallen';
 
 export type Shothinweis =
 	| { art: 'verunglueckt' }
@@ -15,7 +17,7 @@ export function shothinweis({ id }: Pick<Eintrag, 'id'>, jetzt: Date): Shothinwe
 export function shothinweise(
 	kuerzel: string,
 	jetzt: Date
-): { shot: Eintrag; hinweis: Shothinweis }[] {
+): { shot: Eintrag & Rezeptwahl; hinweis: Shothinweis }[] {
 	return hinweiseLesen('kuerzel = ?', kuerzel, jetzt);
 }
 
@@ -26,6 +28,7 @@ function hinweiseLesen(bedingung: string, wert: string, jetzt: Date) {
 		fristbeginn(jetzt).toISOString()
 	).flatMap((gelesener) => {
 		const shot = mitAuffaellig(gelesener);
+		if (!wirdAngeboten(shot)) return [];
 		const hinweis = hinweisZu(shot, jetzt);
 		return hinweis ? [{ shot, hinweis }] : [];
 	});

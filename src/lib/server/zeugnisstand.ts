@@ -1,3 +1,4 @@
+import { heutigesGetraenk } from '#lib/getraenke.ts';
 import { karte } from './bohnenkatalog';
 import { datenbank } from './datenbank';
 import {
@@ -119,7 +120,7 @@ function erinnern(
 		const urteil = duell(id, jetzt)?.urteil ?? 'weiss-nicht-mehr';
 		return urteil !== 'weiss-nicht-mehr';
 	});
-	const getraenk = meistgetrunkenes(shots.map((shot) => shot.getraenk));
+	const getraenk = meistgetrunkenes(shots.map((shot) => heutigesGetraenk(shot.getraenk)));
 	const beste = getraenk && rezept({ kuerzel: wahl.kuerzel, bohneId, getraenk }, jetzt)?.beste;
 	const zuletzt = shots.find((shot) => (shot.staerke ?? shot.geschmack) !== null) ?? shots[0];
 	return {
@@ -128,7 +129,7 @@ function erinnern(
 		bestes: beste ? { getraenk, ertrag: beste.ertrag, temperatur: beste.temperatur } : null,
 		zuletzt: zuletzt
 			? {
-					getraenk: zuletzt.getraenk,
+					getraenk: heutigesGetraenk(zuletzt.getraenk),
 					staerke: zuletzt.staerke,
 					geschmack: zuletzt.geschmack,
 					zeitpunkt: zuletzt.zeitpunkt

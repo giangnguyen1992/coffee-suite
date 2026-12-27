@@ -1,7 +1,8 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { kalendertagVon } from '#lib/datum.ts';
-import { aeltereShots, getraenkSchema, verlauf } from '../rezeptbuch';
+import { aeltereShots, verlauf } from '../rezeptbuch';
+import { getraenkAngabe } from './getraenk';
 import { bohneVerlangen, lesend } from './lesend';
 import { personSchema } from './person';
 import { rezeptangaben, versionVerlangen } from './rezeptangaben';
@@ -23,6 +24,7 @@ export function verlaufAnbieten(server: McpServer): void {
 				'seinem duell fehlt, was leer oder falsch ist: ohne verunglueckt ist er nicht ' +
 				'verunglückt, ohne urteil fehlt das Urteil. staerke und geschmack gehen von -2 ' +
 				'bis 2, 0 passt. Fehlen sie am Shot, hat sie niemand eingetragen. ' +
+				'flat-white, cappuccino und latte an älteren Shots gehören zum heutigen milchgetraenk. ' +
 				'Dosis und Ertrag in g, Temperatur in °C, ' +
 				'Druck in bar, Zeiten in s. ertrag an der Rezeptversion ist das Ziel. laufzeit zählt ab ' +
 				'dem ersten Tropfen, ein höherer Mahlgrad ist gröber. Ohne genannte Person ist Giang ' +
@@ -30,7 +32,7 @@ export function verlaufAnbieten(server: McpServer): void {
 			inputSchema: z.strictObject({
 				person: personSchema(),
 				bohneId: z.int().optional(),
-				getraenk: getraenkSchema.optional(),
+				getraenk: getraenkAngabe.optional(),
 				seit: z.iso.date().optional().describe('Ab diesem Tag, JJJJ-MM-TT, auch älter als 90 Tage'),
 				ab: abSchema
 			}),

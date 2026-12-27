@@ -9,8 +9,8 @@ test('in Handygröße trägt Helena einen Mahlgrad nur für ihr Rezept ein, und 
 	await beispielstandLaden(page, 'Alltag');
 	await page.goto('/', { waitUntil: 'networkidle' });
 	await page.getByRole('link', { name: 'Helena' }).click();
-	await page.getByRole('button', { name: 'Cappuccino' }).click();
-	const aktiv = page.getByRole('heading', { name: 'H Cappuccino ist aktiv' });
+	await page.getByRole('button', { name: 'Milchgetränk' }).click();
+	const aktiv = page.getByRole('heading', { name: 'H Milchgetraenk ist aktiv' });
 	await expect(aktiv).toBeVisible({ timeout: 15_000 });
 	await expect(page.getByRole('main')).toContainText(/Mahlgrad\s*16\s*Kaffee rein/);
 

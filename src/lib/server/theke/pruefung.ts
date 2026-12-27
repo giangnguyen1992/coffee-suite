@@ -1,9 +1,9 @@
-import { aktivesProfil, type AktivesProfil } from '../maschine';
+import { aktivesProfil, titelAmDisplay, type AktivesProfil } from '../maschine';
 import { einmalMelden } from '../meldung';
 import type { Bestellung } from '../rezeptbuch';
 import { istLoginUngueltig } from './uebertragung';
 
-export type Fremd = { ergebnis: 'fremd' } & (
+export type Fremd = { ergebnis: 'fremd'; eigenes: string } & (
 	| { grund: 'anderes-profil'; name: string | null }
 	| { grund: 'andere-version' }
 );
@@ -45,16 +45,17 @@ async function fragen(): Promise<AktivesProfil> {
 }
 
 function vergleichen(aktives: AktivesProfil, bestellung: Bestellung): Pruefergebnis | null {
+	const eigenes = titelAmDisplay(bestellung);
 	switch (aktives.ergebnis) {
 		case 'eigenes':
 			if (aktives.kuerzel !== bestellung.kuerzel || aktives.getraenk !== bestellung.getraenk) {
-				return { ergebnis: 'fremd', grund: 'anderes-profil', name: aktives.name };
+				return { ergebnis: 'fremd', eigenes, grund: 'anderes-profil', name: aktives.name };
 			}
 			return aktives.rezeptversionId === bestellung.rezeptversionId
 				? { ergebnis: 'passt' }
-				: { ergebnis: 'fremd', grund: 'andere-version' };
+				: { ergebnis: 'fremd', eigenes, grund: 'andere-version' };
 		case 'fremdes':
-			return { ergebnis: 'fremd', grund: 'anderes-profil', name: aktives.name };
+			return { ergebnis: 'fremd', eigenes, grund: 'anderes-profil', name: aktives.name };
 		case 'keine-fellow':
 		case 'login-ungueltig':
 		case 'nicht-erreichbar':

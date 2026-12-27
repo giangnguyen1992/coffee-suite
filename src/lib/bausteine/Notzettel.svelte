@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { uhrzeit } from '#lib/datum.ts';
-	import { GETRAENKE } from '#lib/getraenke.ts';
+	import { BEUGUNG, GETRAENKE } from '#lib/getraenke.ts';
 	import { notzettel, zettelVon, type GelesenerStand } from '#lib/notzettel.svelte.ts';
 	import { wartende } from '#lib/shot/wartende.svelte.ts';
 	import { verbindung } from '#lib/verbindung.svelte.ts';
@@ -69,7 +69,7 @@
 								<h2>{person.name}</h2>
 								{#if profil}
 									<p>
-										Am Display <b>„{person.kuerzel} {GETRAENKE[profil.getraenk]}“</b> wählen
+										Am Display <b>„{profil.titel}“</b> wählen
 									</p>
 								{:else}
 									<p>Noch nichts auf der Maschine</p>
@@ -107,7 +107,7 @@
 						{#if satz}
 							zeichne ich auf, sobald die Waage verbunden ist. {satz}
 						{:else}
-							zeichne ich noch auf und reiche ihn nach.
+							zeichne ich noch auf und reiche {BEUGUNG[aufgezeichneter.getraenk].ihn} nach.
 						{/if}
 					</p>
 				{:else}

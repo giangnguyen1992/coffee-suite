@@ -97,7 +97,7 @@ test('Claudes Tipp steht statt des Tipps nach Regeln da, bis er erledigt ist', (
 	expect(steht.probieren()).not.toMatchObject({ rezeptversionId: gleicheWerte });
 
 	const { giang: wartender, bohneId } = nichtEingemahlen();
-	const inPackung = { kuerzel: 'G', bohneId, getraenk: 'latte' } as const;
+	const inPackung = { kuerzel: 'G', bohneId, getraenk: 'milchgetraenk' } as const;
 	const ablegen = (weiteres: Partial<Parameters<typeof tippAblegen>[0]>) =>
 		tippAblegen({ ...inPackung, begruendung: 'Kühler', jetzt: spaeter(), ...weiteres });
 	expect(ablegen({ temperatur: 90 })).toMatchObject({ ergebnis: 'gespeichert' });
@@ -148,7 +148,7 @@ const PROBIERT: Record<string, (giang: MitTipps, id: number) => void> = {
 		datenbank()
 			.prepare(
 				`INSERT INTO fellow_profil (person_id, getraenk, fellow_id, rezeptversion_id, angetippt_am)
-				SELECT id, 'latte', 'erfunden', ?, ? FROM person WHERE kuerzel = 'G'`
+				SELECT id, 'milchgetraenk', 'erfunden', ?, ? FROM person WHERE kuerzel = 'G'`
 			)
 			.run(id, spaeter().toISOString());
 	}
@@ -173,7 +173,7 @@ test('ein neuer Tipp ersetzt den alten, und nur ein nie probierter wird gelösch
 	}
 
 	const { giang: wartender, bohneId } = nichtEingemahlen();
-	const wahl = { kuerzel: 'G', bohneId, getraenk: 'latte' } as const;
+	const wahl = { kuerzel: 'G', bohneId, getraenk: 'milchgetraenk' } as const;
 	tippAblegen({ ...wahl, temperatur: 90, begruendung: 'Kühler', jetzt: spaeter() });
 	expect(wartender.stand().tipp).toBeNull();
 	wartender.trinken(undefined, { laufzeit: 12 });
@@ -195,7 +195,7 @@ test('ein angenommener Tipp bleibt dran, wenn Claude danach einen neuen ablegt',
 	});
 	expect(naechste?.grund).toBe('tipp');
 
-	const angenommene = bestellt('G', giang.bohneId, 'latte', {
+	const angenommene = bestellt('G', giang.bohneId, 'milchgetraenk', {
 		rezeptversionId: vonClaude,
 		jetzt: spaeter()
 	});
@@ -214,7 +214,7 @@ test('von einem nie probierten Tipp aus ändern Mahlgrad und Dosis nichts, von e
 	expect(dosieren(17, tipp)).toEqual({ ergebnis: 'ueberholt' });
 	expect(rezeptversionen(wahl)).toEqual(vorher);
 
-	bestellt('G', giang.bohneId, 'latte', { rezeptversionId: tipp, jetzt: spaeter() });
+	bestellt('G', giang.bohneId, 'milchgetraenk', { rezeptversionId: tipp, jetzt: spaeter() });
 	expect(eintragen(18, { rezeptversionId: tipp }).ergebnis).toBe('nur-dieses-rezept');
 	expect(dosieren(17, tipp).ergebnis).toBe('gespeichert');
 	expect(rezeptversionen(wahl)).toMatchObject([

@@ -15,6 +15,7 @@ import { GUELTIG, shotSchema } from './shot';
 import { shotAuswerten } from './shotAuswerten';
 import { besteDurchShot } from './shotwirkung';
 import { wurdeSeitdemEntschieden } from './wechsel';
+import { wirdAngeboten } from './weggefallen';
 import { zeitpunktAusText } from './werte';
 
 type Eingabe = z.infer<typeof shotSchema>;
@@ -30,6 +31,7 @@ export function shotEintragen({ jetzt, ...eingabe }: Eingabe & { jetzt: Date }):
 		.transaction((): Shotergebnis => {
 			const getrunkene = rezeptversionLesen(neuer.rezeptversionId);
 			const { rezeptId, bohneId, istBeste } = getrunkene;
+			const loestEtwasAus = wirdAngeboten(getrunkene);
 			geoeffnetePackung(neuer.packungId, bohneId);
 			const bestellung =
 				neuer.bestellungId === null ? null : bestellungLesen(neuer.bestellungId, jetzt);
@@ -53,7 +55,10 @@ export function shotEintragen({ jetzt, ...eingabe }: Eingabe & { jetzt: Date }):
 			const nurVerlauf =
 				zuAlt(neuer.zeitpunkt, jetzt) || (juengster !== null && juengster > neuer.zeitpunkt);
 			const trittAn =
-				!nurVerlauf && !istBeste && !wurdeSeitdemEntschieden(rezeptId, neuer.zeitpunkt);
+				loestEtwasAus &&
+				!nurVerlauf &&
+				!istBeste &&
+				!wurdeSeitdemEntschieden(rezeptId, neuer.zeitpunkt);
 			const stand =
 				trittAn && juengster
 					? vergleichsstand(besteRezeptversion(rezeptId), neuer.packungId, neuer.zeitpunkt)
@@ -77,7 +82,7 @@ export function shotEintragen({ jetzt, ...eingabe }: Eingabe & { jetzt: Date }):
 					kannDuellGeben: stand?.duell != null
 				});
 			}
-			shotAuswerten(neuer.id, neuer.packungId, einmahlungDavor, jetzt);
+			if (loestEtwasAus) shotAuswerten(neuer.id, neuer.packungId, einmahlungDavor, jetzt);
 			return { ergebnis: 'gespeichert', shotId: neuer.id };
 		})
 		.immediate();

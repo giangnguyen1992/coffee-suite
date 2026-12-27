@@ -80,8 +80,8 @@ async function wirdBeantwortet(shot: WartenderShot): Promise<boolean> {
 
 function meldungZu(alle: readonly Nachgereichter[]): string | undefined {
 	const laute = alle.filter(({ ende }) => ende.ergebnis !== 'verworfen');
-	for (const { shot, ende } of laute) {
-		if (ende.ergebnis === 'fremd') return warum(ende, shot);
+	for (const { ende } of laute) {
+		if (ende.ergebnis === 'fremd') return warum(ende);
 	}
 	const [erster] = laute;
 	if (!erster) return;

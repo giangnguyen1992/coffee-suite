@@ -1,11 +1,16 @@
 import { expect, test } from '@playwright/test';
-import { AKTIV, geraetFreischalten, giangsFlatWhiteAntippen, neuePackungLaden } from './geraete';
+import {
+	AKTIV,
+	geraetFreischalten,
+	giangsMilchgetraenkAntippen,
+	neuePackungLaden
+} from './geraete';
 
 test('fällt das Netz mitten im Shot aus, kommt er genau einmal an', async ({ browser }) => {
 	test.setTimeout(120_000);
 	const page = await geraetFreischalten(browser);
 	await neuePackungLaden(page);
-	await giangsFlatWhiteAntippen(page);
+	await giangsMilchgetraenkAntippen(page);
 	await page.goto('/testpult', { waitUntil: 'networkidle' });
 	await page.getByLabel('Kurve').selectOption('shot-2026-12-24T09-19-27');
 	await page.getByRole('button', { name: 'Abspielen' }).click();

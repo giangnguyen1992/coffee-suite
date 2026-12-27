@@ -20,7 +20,7 @@ const FLACHER = { ...BESTE.druckverlauf, stufen: [{ druck: 6, dauer: 25 }] };
 
 test('jedes Kennwort ergibt seinen Satz, und eine andere Dosis heißt nur Dosis', () => {
 	const inMilchUndPur = (grund: Parameters<typeof tippsatz>[0]) =>
-		(['flat-white', 'espresso'] as const).map((getraenk) => tippsatz(grund, getraenk));
+		(['milchgetraenk', 'espresso'] as const).map((getraenk) => tippsatz(grund, getraenk));
 	expect(inMilchUndPur('zu-schwach')).toEqual(['Er ging in der Milch unter.', 'Er war wässrig.']);
 	expect(inMilchUndPur('zu-kraeftig')).toEqual([
 		'Er hat die Milch erschlagen.',

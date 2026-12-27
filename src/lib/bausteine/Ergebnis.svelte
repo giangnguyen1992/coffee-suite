@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { tagesname, uhrzeit } from '#lib/datum.ts';
 	import type { Figur } from '#lib/figuren.ts';
-	import { GETRAENKE } from '#lib/getraenke.ts';
+	import { BEUGUNG, GETRAENKE } from '#lib/getraenke.ts';
 	import type { Antwortweg } from '#lib/nachfrageweg.svelte.ts';
 	import type { Reglernachfrage } from '#lib/server/nachfrage.ts';
 	import { eckdaten } from '#lib/shot/wertetext.ts';
@@ -81,7 +81,9 @@
 		</div>
 	</div>
 	<section>
-		<p>Magst du sagen, wie {nachfrage.art === 'duell' ? 'der Neue' : 'er'} war?</p>
+		<p>
+			Magst du sagen, wie {nachfrage.art === 'duell' ? 'der Neue' : BEUGUNG[nachfrage.getraenk].es} war?
+		</p>
 		<div class="regler">
 			{#each reihe as regler (regler)}
 				<Reglerfeld

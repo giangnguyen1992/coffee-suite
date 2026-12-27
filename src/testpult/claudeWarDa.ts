@@ -19,10 +19,10 @@ export function claudeWarDaAnlegen(jetzt: Date): void {
 	const vor = (stunden: number) => new Date(jetzt.getTime() - stunden * STUNDE);
 	polarlichtTrinken(vor);
 	kaimauerEintragen(vor);
-	const { flatWhite, cappuccino, bestellt, trinken } = kirunaTrinken(jetzt);
-	const { kuerzel, bohneId, getraenk } = flatWhite;
+	const { giangs, helenas, bestellt, trinken } = kirunaTrinken(jetzt);
+	const { kuerzel, bohneId, getraenk } = giangs;
 	trinken(bestellt(kuerzel, getraenk, 20), 20, ETWAS_ZU_SCHNELL);
-	helenasCappuccinoEintragen(cappuccino, vor);
+	helenasMilchgetraenkEintragen(helenas, vor);
 	trinken(bestellt(kuerzel, getraenk, 3), 3, ETWAS_ZU_SCHNELL);
 
 	const vorEinerStunde = vor(1);
@@ -65,7 +65,7 @@ function polarlichtTrinken(vor: (stunden: number) => Date): void {
 	);
 	if (packungId === undefined) throw new Error('Polarlicht kam ohne Packung');
 	packungOeffnen({ packungId, jetzt: vor(20 * TAG) });
-	const wahl = { kuerzel: 'G', bohneId, getraenk: 'flat-white' } as const;
+	const wahl = { kuerzel: 'G', bohneId, getraenk: 'milchgetraenk' } as const;
 	bestellen({ ...wahl, jetzt: vor(20 * TAG - 1) });
 	gespeichert(mahlgradAufAnsage({ ...wahl, mahlgrad: 18, jetzt: vor(20 * TAG - 1.1) }));
 	const gemessen = { ertrag: 32.4, sekundenDisplay: 27 };
@@ -118,11 +118,11 @@ function kaimauerEintragen(vor: (stunden: number) => Date): void {
 	);
 }
 
-function helenasCappuccinoEintragen(
+function helenasMilchgetraenkEintragen(
 	{ bohneId }: { bohneId: number },
 	vor: (stunden: number) => Date
 ): void {
-	const wahl = { kuerzel: 'H', bohneId, getraenk: 'cappuccino' } as const;
+	const wahl = { kuerzel: 'H', bohneId, getraenk: 'milchgetraenk' } as const;
 	const { rezeptversionId } = gespeichert(
 		mahlgradAufAnsage({ ...wahl, mahlgrad: 17, jetzt: vor(10) })
 	);

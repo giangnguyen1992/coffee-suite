@@ -142,7 +142,7 @@ export function kaufen(angaben: Angaben, jetzt: Date) {
 
 function trinken({ bohneId, packungId }: ReturnType<typeof kaufen>, jetzt: Date): void {
 	packungOeffnen({ packungId, jetzt });
-	const versuch = bestellen({ kuerzel: 'G', bohneId, getraenk: 'flat-white', jetzt });
+	const versuch = bestellen({ kuerzel: 'G', bohneId, getraenk: 'milchgetraenk', jetzt });
 	if (versuch.ergebnis !== 'bestellt') throw new Error(`Es kam ${versuch.ergebnis}`);
 	const { id: bestellungId, rezeptversionId } = versuch.bestellung;
 	const mahlgrad = 20.5;

@@ -47,6 +47,7 @@ const INHALT: Record<
 		| 'mutig-heute'
 		| 'auffaellig'
 		| 'langer-verlauf'
+		| 'alte-getraenke'
 	>,
 	object
 > = {
@@ -134,14 +135,14 @@ test('„Neue Packung“ ist offen, aber nicht eingemahlen, und jeder andere Sta
 	expect(frisch.figuren).toEqual(BOHNE_UND_TROPFEN);
 	expect(ueberblick()).toMatchObject([
 		{ bestellungen: [], duelle: [] },
-		{ bestellungen: [{ getraenk: 'cappuccino', zustand: 'nachtragen' }], duelle: [] }
+		{ bestellungen: [{ getraenk: 'milchgetraenk', zustand: 'nachtragen' }], duelle: [] }
 	]);
 
 	const [nordlicht, kiruna] = suchen();
 	expect(nordlicht).toMatchObject({ name: 'Nordlicht', zustand: 'offen', imSchrank: 0 });
 	expect(kiruna).toMatchObject({ name: 'Kiruna', zustand: 'im-schrank', imSchrank: 1 });
 	expect(
-		rezept({ kuerzel: 'G', bohneId: nordlicht?.id ?? 0, getraenk: 'flat-white' })
+		rezept({ kuerzel: 'G', bohneId: nordlicht?.id ?? 0, getraenk: 'milchgetraenk' })
 	).toMatchObject({
 		beste: { mahlgrad: 21 },
 		packung: {
@@ -191,7 +192,7 @@ test('„Alltag“ enthält zwei Wochen voller Shots, und jeder andere Stand rä
 		expect(shot(id ?? '')?.kurve).not.toBeNull();
 	}
 	expect(
-		rezept({ kuerzel: 'G', bohneId: kiruna?.id ?? 0, getraenk: 'flat-white' })?.packung
+		rezept({ kuerzel: 'G', bohneId: kiruna?.id ?? 0, getraenk: 'milchgetraenk' })?.packung
 	).toMatchObject({ eingemahlen: true, vorschlag: null });
 });
 
@@ -336,7 +337,7 @@ async function vollStellen() {
 		INSERT INTO packung (id, bohne_id, angelegt_am, eingemahlen_shot_id)
 		VALUES (1, 1, '2026-12-01', 'shot-1');
 		INSERT INTO rezept (id, person_id, bohne_id, getraenk, herkunft, start_rezeptversion_id, angelegt_am)
-		VALUES (1, 1, 1, 'flat', 'person', 1, '2026-12-01');
+		VALUES (1, 1, 1, 'milchgetraenk', 'person', 1, '2026-12-01');
 		INSERT INTO rezeptversion (id, rezept_id, nummer, dosis, verhaeltnis, temperatur, druckverlauf, mahlgrad_abstand, herkunft, angelegt_am)
 		VALUES (1, 1, 1, 18, 2, 93, '[]', 0, 'person', '2026-12-01');
 		INSERT INTO shot (id, rezeptversion_id, packung_id, zeitpunkt, mahlgrad, dosis, werte_von, verunglueckt, kein_shot, nur_verlauf, quelle)
@@ -361,16 +362,16 @@ function inhalt() {
 }
 
 test('„Neue Packung“ lässt sich mit zwei Kurven einmahlen, und bei „Bohne gealtert“ steht das Mitrücken an', async () => {
-	const flatWhite = (kuerzel: string) => {
-		const wahl = { kuerzel, bohneId: suchen()[0]?.id ?? 0, getraenk: 'flat-white' } as const;
+	const milchgetraenkVon = (kuerzel: string) => {
+		const wahl = { kuerzel, bohneId: suchen()[0]?.id ?? 0, getraenk: 'milchgetraenk' } as const;
 		const { beste, packung } = rezept(wahl) ?? {};
-		if (!beste || !packung) throw new Error(`${kuerzel} hat keinen Flat White mit Nordlicht`);
+		if (!beste || !packung) throw new Error(`${kuerzel} hat kein Milchgetränk mit Nordlicht`);
 		return { beste, packung };
 	};
 
 	await beispielstandLaden('neue-packung');
 	const trinken = (id: string, ertrag: number, laufzeit: number) => {
-		const { beste, packung } = flatWhite('G');
+		const { beste, packung } = milchgetraenkVon('G');
 		const jetzt = new Date();
 		shotEintragen({
 			id,
@@ -390,7 +391,7 @@ test('„Neue Packung“ lässt sich mit zwei Kurven einmahlen, und bei „Bohne
 		});
 	};
 	trinken('schnelle-kurve', 44, 7.8);
-	const { beste, packung } = flatWhite('G');
+	const { beste, packung } = milchgetraenkVon('G');
 	expect(packung).toMatchObject({ eingemahlen: false, vorschlag: { begruendung: 'zu-schnell' } });
 	mahlgradEintragen({
 		rezeptversionId: beste.id,
@@ -402,26 +403,26 @@ test('„Neue Packung“ lässt sich mit zwei Kurven einmahlen, und bei „Bohne
 		jetzt: new Date()
 	});
 	trinken('normale-kurve', 35.6, 11.8);
-	expect(flatWhite('G').packung).toMatchObject({ eingemahlen: true, vorschlag: null });
+	expect(milchgetraenkVon('G').packung).toMatchObject({ eingemahlen: true, vorschlag: null });
 
 	await beispielstandLaden('bohne-gealtert');
-	const zahlen = (kuerzel: string) => flatWhite(kuerzel).packung.vorschlag;
-	expect(flatWhite('G').packung.eingemahlen).toBe(true);
+	const zahlen = (kuerzel: string) => milchgetraenkVon(kuerzel).packung.vorschlag;
+	expect(milchgetraenkVon('G').packung.eingemahlen).toBe(true);
 	expect(zahlen('G')).toMatchObject({ begruendung: 'zu-schnell', von: 21, auf: 20 });
 	expect(zahlen('H')).toMatchObject({ begruendung: 'zu-schnell', von: 24, auf: 23 });
 	expect(ueberblick().flatMap(({ bestellungen }) => bestellungen)).toEqual([]);
 });
 
-test('„Langer Verlauf“ hat 500 Shots, und Giangs geänderter Flat White wartet noch', async () => {
+test('„Langer Verlauf“ hat 500 Shots, und Giangs geändertes Milchgetränk wartet noch', async () => {
 	await beispielstandLaden('langer-verlauf');
 	const shots = verlauf();
 	expect(shots).toHaveLength(500);
 	expect(
-		shots.filter(({ kuerzel, getraenk }) => kuerzel === 'G' && getraenk === 'flat-white').length
+		shots.filter(({ kuerzel, getraenk }) => kuerzel === 'G' && getraenk === 'milchgetraenk').length
 	).toBeGreaterThanOrEqual(300);
 	const vorZweiTagen = Date.now() - 2 * 24 * 60 * 60 * 1000;
 	expect(shots.filter(({ zeitpunkt }) => zeitpunkt.getTime() > vorZweiTagen).length).toBe(6);
 	const [kiruna] = suchen();
-	const flatWhite = { kuerzel: 'G', bohneId: kiruna?.id ?? 0, getraenk: 'flat-white' } as const;
-	expect(naechsteVersion(flatWhite, new Date())).toMatchObject({ grund: 'von-hand' });
+	const giangs = { kuerzel: 'G', bohneId: kiruna?.id ?? 0, getraenk: 'milchgetraenk' } as const;
+	expect(naechsteVersion(giangs, new Date())).toMatchObject({ grund: 'von-hand' });
 });

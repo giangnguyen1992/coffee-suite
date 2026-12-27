@@ -1,15 +1,22 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
-import { getraenkSchema, jaNein, quelleSchema, RECHENREST, zeitpunktAusText } from './werte';
+import { WEGGEFALLEN } from './weggefallen';
+import {
+	gespeichertesGetraenkSchema,
+	jaNein,
+	quelleSchema,
+	RECHENREST,
+	zeitpunktAusText
+} from './werte';
 
 export const GUELTIG = 'shot.verunglueckt = 0 AND shot.kein_shot = 0 AND shot.nur_verlauf = 0';
 
-export const UEBERHOLT = `EXISTS (
+export const UEBERHOLT = `(${WEGGEFALLEN} OR EXISTS (
 	SELECT 1
 	FROM shot AS spaeterer JOIN rezeptversion AS spaetere ON spaetere.id = spaeterer.rezeptversion_id
 	WHERE spaetere.rezept_id = rezeptversion.rezept_id AND spaeterer.kein_shot = 0
 		AND (spaeterer.zeitpunkt, spaeterer.rowid) > (shot.zeitpunkt, shot.rowid)
-)`;
+))`;
 
 export const MIT_EINGESTELLTEM_MAHLGRAD = `abs(shot.mahlgrad - rezeptversion.mahlgrad_abstand - (
 	SELECT auf FROM mahlgrad_aenderung
@@ -54,7 +61,8 @@ const eintraege = z.array(
 		zeitpunkt: zeitpunktAusText,
 		kuerzel: z.string(),
 		bohneId: z.number(),
-		getraenk: getraenkSchema,
+		getraenk: gespeichertesGetraenkSchema,
+		gezogenAls: gespeichertesGetraenkSchema,
 		staerke: z.number().nullable(),
 		geschmack: z.number().nullable(),
 		verunglueckt: jaNein,
@@ -99,7 +107,8 @@ export function juengsteLesen(
 					bestellung_id AS bestellungId, zeitpunkt, mahlgrad, shot.dosis, ertrag, laufzeit,
 					sekunden_display AS sekundenDisplay, werte_von AS werteVon, quelle, staerke, geschmack,
 					verunglueckt, kein_shot AS keinShot, nur_verlauf AS nurVerlauf,
-					kuerzel, bohne_id AS bohneId, getraenk
+					kuerzel, bohne_id AS bohneId, getraenk,
+					coalesce(gezogen_als, getraenk) AS gezogenAls
 				${SHOTS_MIT_REZEPT}
 				WHERE ${bedingung} ORDER BY zeitpunkt DESC, shot.rowid DESC
 				LIMIT ?`

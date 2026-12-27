@@ -29,7 +29,7 @@ Der Abschnitt „Waage“ spielt die Kurven aus `src/lib/waage/kurven/` ab, als 
 
 Der Abschnitt „Fellow“ schaltet Fehler der simulierten Fellow ein und zeigt, was die App davon merkt. Dafür läuft `pnpm fellow` daneben.
 
-Ein neues Modul ergänzt seine Beispiele in `src/testpult/laden.ts`, und zwar nur über die Aufrufe der Module. Was der Stand dann enthält, steht in `src/testpult/beispielstaende.ts`. Zeiten rechnest du relativ zu jetzt und reichst sie in die Aufrufe hinein, denn feste Zeiten veralten.
+Ein neues Modul ergänzt seine Beispiele in `src/testpult/laden.ts`, und zwar nur über die Aufrufe der Module. Allein „Alte Getränke“ setzt Namen per SQL, denn die Module schreiben sie nicht mehr. Was der Stand dann enthält, steht in `src/testpult/beispielstaende.ts`. Zeiten rechnest du relativ zu jetzt und reichst sie in die Aufrufe hinein, denn feste Zeiten veralten.
 
 Der Build enthält das Testpult nicht. Nach `pnpm build` findet dieser Befehl nichts:
 

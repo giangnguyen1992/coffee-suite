@@ -45,9 +45,9 @@ export function langenVerlaufAnlegen(jetzt: Date): void {
 		return ergebnis.rezeptversionId;
 	};
 	const espresso = rezeptAnfangen('G', 'espresso').rezeptversionId;
-	const flatWhite = rezeptAnfangen('G', 'flat-white');
-	const cappuccino = rezeptAnfangen('H', 'cappuccino', flatWhite.id).rezeptversionId;
-	let beste = flatWhite.rezeptversionId;
+	const giangs = rezeptAnfangen('G', 'milchgetraenk');
+	const helenas = rezeptAnfangen('H', 'milchgetraenk', giangs.id).rezeptversionId;
+	let beste = giangs.rezeptversionId;
 	mahlgradEintragen({
 		rezeptversionId: beste,
 		packungId,
@@ -68,7 +68,7 @@ export function langenVerlaufAnlegen(jetzt: Date): void {
 		}
 		const dosis = NEUE_DOSEN.get(stelle);
 		if (dosis) beste = neueDosis(beste, dosis, vor(stundenVor(stelle) + 1));
-		const rezeptversionId = stelle % 8 === 7 ? espresso : stelle % 4 === 3 ? cappuccino : beste;
+		const rezeptversionId = stelle % 8 === 7 ? espresso : stelle % 4 === 3 ? helenas : beste;
 		const getrunkene = rezeptversion(rezeptversionId);
 		if (!getrunkene) throw new Error(`Die Rezeptversion ${rezeptversionId} fehlt`);
 		const { ertrag } = getrunkene;

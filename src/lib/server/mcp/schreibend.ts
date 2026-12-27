@@ -60,7 +60,7 @@ function absagesatz(absage: Absage): string {
 		case 'auffaellig':
 			return 'Der Shot lief viel schneller oder langsamer als sonst. Urteil und Regler gehen erst, wenn jemand in der App „Zählt doch“ tippt.';
 		case 'zu-spaet':
-			return 'Der Shot ist älter als 48 Stunden, oder danach kam schon einer mit demselben Rezept. Werte und Marken gehen noch, Urteil und Regler nicht mehr.';
+			return 'Der Shot ist älter als 48 Stunden, danach kam schon einer mit demselben Rezept, oder er gehört zu einem früheren Milch-Rezept, das die App nicht mehr anbietet. Werte und Marken gehen noch, Urteil und Regler nicht mehr.';
 		case 'kein-duell':
 			return 'Zu diesem Shot gibt es kein Duell, also auch kein Urteil. Wie er schmeckte, sagen staerke und geschmack.';
 		case 'duell-zaehlt-nicht':
@@ -105,10 +105,12 @@ function absagesatz(absage: Absage): string {
 		}
 		case 'unbekannte-version':
 			return 'Diese Rezeptversion gibt es nicht.';
+		case 'weggefallen':
+			return 'Diese Rezeptversion gehört zu einem früheren Milch-Rezept, das die App nicht mehr anbietet. Leg ihre Werte mit rezeptVorschlagen als Tipp zum milchgetraenk ab.';
 		case 'nie-getrunken':
 			return 'Zu dieser Rezeptversion gibt es noch keinen gültigen Shot. In der App geht „Probieren“ oder „Zur besten machen“.';
 		case 'hat-schon-rezept': {
-			const art = absage.art === 'milch' ? 'ein Milchgetränk' : 'Espresso';
+			const art = absage.art === 'milch' ? 'das Milchgetränk' : 'Espresso';
 			return `Nicht gespeichert. Für ${art} gibt es zu dieser Bohne schon ein Rezept, ein erster Vorschlag bliebe ohne Wirkung. Nimm rezeptVorschlagen.`;
 		}
 		case 'name-fehlt':

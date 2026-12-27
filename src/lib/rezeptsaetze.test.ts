@@ -13,9 +13,7 @@ test('das Display rundet auf halbe Schritte, und jede Herkunft hat einen Satz', 
 	expect(herkunftssatz('tipp-claude')).toBe('Tipp von Claude');
 	expect(herkunftssatz('neues-ziel')).toBe('neues Ziel nach dem Duell');
 
-	expect(startsatz({ art: 'eigenes-milchgetraenk', getraenk: 'latte' })).toBe(
-		'Start wie dein Latte'
-	);
+	expect(startsatz({ art: 'eigenes-milchgetraenk' })).toBe('Start wie dein früheres Milchgetränk');
 	expect(startsatz({ art: 'andere-person', name: 'Helena' })).toBe('Start wie bei Helena');
 	expect(startsatz({ art: 'startvorschlag' })).toBe('Start nach Claudes Vorschlag');
 	expect(startsatz({ art: 'tabelle' })).toBe('Startwerte nach Röstgrad');

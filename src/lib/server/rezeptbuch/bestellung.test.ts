@@ -31,37 +31,40 @@ function offen(jetzt = JETZT) {
 
 test('höchstens eine Bestellung ist aktiv, und jede verdrängte wartet auf eine Antwort', () => {
 	const { bohneId } = offeneBohne();
-	const flat = bestellt('H', bohneId, 'flat-white');
-	expect(flat).toEqual({
-		...flat,
+	const milchgetraenk = bestellt('H', bohneId, 'milchgetraenk');
+	expect(milchgetraenk).toEqual({
+		...milchgetraenk,
 		kuerzel: 'H',
-		getraenk: 'flat-white',
+		getraenk: 'milchgetraenk',
 		bohneId,
 		angetipptAm: JETZT,
 		zustand: 'aktiv'
 	});
 
-	expect(tippen('G', bohneId, 'espresso')).toEqual({ ergebnis: 'besetzt', bestellung: flat });
+	expect(tippen('G', bohneId, 'espresso')).toEqual({
+		ergebnis: 'besetzt',
+		bestellung: milchgetraenk
+	});
 	expect(rezept({ kuerzel: 'G', bohneId, getraenk: 'espresso' })).toBeNull();
 
-	const latte = bestellt('H', bohneId, 'latte');
+	const zweites = bestellt('H', bohneId, 'espresso');
 	expect(offen()).toEqual({
 		G: [],
 		H: [
-			[flat.id, 'nachtragen'],
-			[latte.id, 'aktiv']
+			[milchgetraenk.id, 'nachtragen'],
+			[zweites.id, 'aktiv']
 		]
 	});
-	expect(tippen('G', bohneId, 'espresso', { uebernehmen: flat.id })).toEqual({
+	expect(tippen('G', bohneId, 'espresso', { uebernehmen: milchgetraenk.id })).toEqual({
 		ergebnis: 'besetzt',
-		bestellung: latte
+		bestellung: zweites
 	});
 	expect(rezept({ kuerzel: 'G', bohneId, getraenk: 'espresso' })).toBeNull();
 
-	const espresso = bestellt('G', bohneId, 'espresso', { uebernehmen: latte.id });
+	const espresso = bestellt('G', bohneId, 'espresso', { uebernehmen: zweites.id });
 	const alleWarten = [
-		[flat.id, 'nachtragen'],
-		[latte.id, 'nachtragen']
+		[milchgetraenk.id, 'nachtragen'],
+		[zweites.id, 'nachtragen']
 	];
 	expect(offen()).toEqual({ G: [[espresso.id, 'aktiv']], H: alleWarten });
 
@@ -76,7 +79,7 @@ test('höchstens eine Bestellung ist aktiv, und jede verdrängte wartet auf eine
 		espresso
 	);
 	expect(offen()).toEqual({ G: [[espresso.id, 'aktiv']], H: alleWarten });
-	expect(() => tippen('G', bohneId, 'latte', { rezeptversionId: alteVersion })).toThrow(
+	expect(() => tippen('G', bohneId, 'milchgetraenk', { rezeptversionId: alteVersion })).toThrow(
 		String(alteVersion)
 	);
 });
@@ -87,12 +90,12 @@ test('nach einem Neustart ist die Bestellung noch aktiv und blockiert die andere
 		const pfad = join(ordner, 'bohnzo.sqlite');
 		await datenbankStarten(pfad);
 		const { bohneId } = offeneBohne();
-		const bestellung = bestellt('H', bohneId, 'latte');
+		const bestellung = bestellt('H', bohneId, 'espresso');
 		datenbank().close();
 
 		await datenbankStarten(pfad);
 		expect(offen()).toEqual({ G: [], H: [[bestellung.id, 'aktiv']] });
-		expect(tippen('G', bohneId, 'latte')).toEqual({ ergebnis: 'besetzt', bestellung });
+		expect(tippen('G', bohneId, 'espresso')).toEqual({ ergebnis: 'besetzt', bestellung });
 	} finally {
 		datenbank().close();
 		rmSync(ordner, { recursive: true });
@@ -101,7 +104,7 @@ test('nach einem Neustart ist die Bestellung noch aktiv und blockiert die andere
 
 test('eine Bestellung gibt die Maschine nach 30 Minuten frei und verfällt nach 48 Stunden', () => {
 	const { bohneId } = offeneBohne();
-	const { id } = bestellt('H', bohneId, 'latte');
+	const { id } = bestellt('H', bohneId, 'espresso');
 	const beiHelena = (alter: number) => offen(nach(alter)).H;
 
 	expect(beiHelena(48 * STUNDE + 1)).toEqual([]);
@@ -109,8 +112,10 @@ test('eine Bestellung gibt die Maschine nach 30 Minuten frei und verfällt nach 
 	expect(beiHelena(30 * MINUTE)).toEqual([[id, 'nachtragen']]);
 	expect(beiHelena(30 * MINUTE - 1)).toEqual([[id, 'aktiv']]);
 
-	expect(tippen('G', bohneId, 'latte', { jetzt: nach(30 * MINUTE - 1) }).ergebnis).toBe('besetzt');
-	const giangs = bestellt('G', bohneId, 'latte', { jetzt: nach(30 * MINUTE) });
+	expect(tippen('G', bohneId, 'espresso', { jetzt: nach(30 * MINUTE - 1) }).ergebnis).toBe(
+		'besetzt'
+	);
+	const giangs = bestellt('G', bohneId, 'espresso', { jetzt: nach(30 * MINUTE) });
 	expect(offen(nach(30 * MINUTE))).toEqual({
 		G: [[giangs.id, 'aktiv']],
 		H: [[id, 'nachtragen']]
@@ -119,19 +124,19 @@ test('eine Bestellung gibt die Maschine nach 30 Minuten frei und verfällt nach 
 	const nachTagen = nach(5 * 24 * STUNDE);
 	expect(offen(nachTagen)).toEqual({ G: [], H: [] });
 	expect(bestellungBeenden({ bestellungId: giangs.id, jetzt: nachTagen })).toBe('verfallen');
-	const neue = bestellt('H', bohneId, 'latte', { jetzt: nachTagen });
+	const neue = bestellt('H', bohneId, 'espresso', { jetzt: nachTagen });
 	expect(offen(nachTagen)).toEqual({ G: [], H: [[neue.id, 'aktiv']] });
 });
 
 test('„Gab keinen“ beendet die aktive und jede wartende Bestellung, sonst keine', () => {
 	const { bohneId } = offeneBohne();
 	const beenden = (bestellungId: number) => bestellungBeenden({ bestellungId, jetzt: JETZT });
-	const flat = bestellt('H', bohneId, 'flat-white');
-	const latte = bestellt('H', bohneId, 'latte');
+	const milchgetraenk = bestellt('H', bohneId, 'milchgetraenk');
+	const zweites = bestellt('H', bohneId, 'espresso');
 
-	expect(beenden(latte.id)).toBe('gab-keinen');
-	const giangs = bestellt('G', bohneId, 'latte');
-	expect(beenden(flat.id)).toBe('gab-keinen');
+	expect(beenden(zweites.id)).toBe('gab-keinen');
+	const giangs = bestellt('G', bohneId, 'espresso');
+	expect(beenden(milchgetraenk.id)).toBe('gab-keinen');
 	expect(offen()).toEqual({ G: [[giangs.id, 'aktiv']], H: [] });
 
 	const { rezeptversionId, packungId } = giangs;
@@ -151,7 +156,7 @@ test('„Gab keinen“ beendet die aktive und jede wartende Bestellung, sonst ke
 test('wird die Packung leer gemeldet, läuft die Bestellung weiter, und ihr Shot zählt', () => {
 	const letzterKaffee = () => {
 		const { bohneId, packungId } = offeneBohne();
-		const bestellung = bestellt('G', bohneId, 'latte');
+		const bestellung = bestellt('G', bohneId, 'espresso');
 		packungLeer({ packungId, jetzt: nach(MINUTE) });
 		expect(offen(nach(MINUTE)).G).toEqual([[bestellung.id, 'aktiv']]);
 		return bestellung;
@@ -162,10 +167,10 @@ test('wird die Packung leer gemeldet, läuft die Bestellung weiter, und ihr Shot
 	const shot = { ...VON_HAND, bestellungId, packungId, rezeptversionId, zeitpunkt: fertig };
 	expect(shotEintragen({ ...shot, id: 'letzter', jetzt: fertig }).ergebnis).toBe('gespeichert');
 	expect(offen(fertig).G).toEqual([]);
-	expect(rezeptLesen('G', bohneId, 'latte').vergleichsShot?.id).toBe('letzter');
+	expect(rezeptLesen('G', bohneId, 'espresso').vergleichsShot?.id).toBe('letzter');
 
 	const verdraengte = letzterKaffee();
-	const neue = bestellt('G', offeneBohne().bohneId, 'latte', { jetzt: fertig });
+	const neue = bestellt('G', offeneBohne().bohneId, 'espresso', { jetzt: fertig });
 	expect(offen(fertig).G).toEqual([
 		[verdraengte.id, 'nachtragen'],
 		[neue.id, 'aktiv']

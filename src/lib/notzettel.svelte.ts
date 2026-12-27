@@ -1,5 +1,5 @@
 import type { FrischerStand } from './frischerStand.svelte.ts';
-import { GETRAENKE } from './getraenke.ts';
+import { profiltitel } from './getraenke.ts';
 import type { Getraenk } from './server/rezeptbuch/index.ts';
 import type { Notzettel, Shotangaben } from './server/theke/index.ts';
 import { wartende } from './shot/wartende.svelte.ts';
@@ -133,7 +133,7 @@ function vielleichtVersion(
 ): string | undefined {
 	if (nummer === undefined) return 'vielleicht schon eine neue Version';
 	const version = `vielleicht schon Version ${nummer}`;
-	if (!gemeintes) return `${version} von „${kuerzel} ${GETRAENKE[getraenk]}“`;
+	if (!gemeintes) return `${version} von „${profiltitel(kuerzel, getraenk)}“`;
 	if (gemeintes.bohneId !== bohneId) return `${version} mit ${bohne}`;
 	return gemeintes.nummer === nummer ? undefined : version;
 }

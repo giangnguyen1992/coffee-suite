@@ -72,7 +72,11 @@ export default defineConfig(({ command, mode }) => ({
 				rules: { 'bohnzo/sql-nur-in-modulen': 'off' }
 			},
 			{
-				files: ['src/testpult/leeren.ts', 'src/testpult/laden.test.ts', 'betrieb/kopien.test.ts'],
+				files: [
+					'src/testpult/{leeren,alteGetraenke}.ts',
+					'src/testpult/laden.test.ts',
+					'betrieb/kopien.test.ts'
+				],
 				rules: { 'bohnzo/sql-nur-in-modulen': 'off' }
 			},
 			{

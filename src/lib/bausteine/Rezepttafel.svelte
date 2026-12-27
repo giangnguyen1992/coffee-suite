@@ -2,7 +2,7 @@
 	import { tick, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { frischHalten } from '#lib/frischerStand.svelte.ts';
-	import { GETRAENKE } from '#lib/getraenke.ts';
+	import { BEUGUNG, GETRAENKE } from '#lib/getraenke.ts';
 	import { KEINE_ANTWORT, UEBERHOLT } from '#lib/getraenkweg.svelte.ts';
 	import {
 		dosisAendern,
@@ -13,6 +13,7 @@
 	import {
 		aenderungssatz,
 		mahlgradwirkung,
+		nurDiesesSatz,
 		ohneMahlgrad,
 		verhaeltnissatz
 	} from '#lib/rezeptsaetze.ts';
@@ -67,6 +68,7 @@
 
 	const seite = $derived(frisch.stand);
 	const name = $derived(GETRAENKE[seite.getraenk]);
+	const beugung = $derived(BEUGUNG[seite.getraenk]);
 	const rezeptname = $derived({
 		getraenk: seite.getraenk,
 		bohne: seite.bohne?.name ?? '',
@@ -208,7 +210,7 @@
 	{#if seite.tafel}
 		{@render rezept(seite.tafel)}
 	{:else}
-		<p>Noch kein Rezept. Tipp den {name} einmal an, dann steht er hier.</p>
+		<p>Noch kein Rezept. Tipp {beugung.das} {name} einmal an, dann steht {beugung.es} hier.</p>
 	{/if}
 </article>
 
@@ -217,7 +219,9 @@
 	{#if frage.art === 'dosis'}
 		<Dosisfrage
 			{vorher}
-			wirkung="Das Verhältnis bleibt, in die Tasse kommt entsprechend mehr oder weniger. Das gilt nur für deinen {name}."
+			wirkung="Das Verhältnis bleibt, in die Tasse kommt entsprechend mehr oder weniger. {nurDiesesSatz(
+				seite.getraenk
+			)}"
 			meldung={meldung?.text}
 			{gesperrt}
 			eintragen={(dosis) =>

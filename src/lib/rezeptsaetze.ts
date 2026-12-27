@@ -1,6 +1,7 @@
-import { GETRAENKE } from './getraenke.ts';
+import { BEUGUNG, GETRAENKE } from './getraenke.ts';
 import type {
 	Druckverlauf,
+	GespeichertesGetraenk,
 	Getraenk,
 	Mahlgradverlauf,
 	Packungsverlauf
@@ -61,7 +62,7 @@ export function herkunftssatz(herkunft: Versionsangaben['herkunft']): string | u
 export function startsatz(quelle: Startquelle): string {
 	switch (quelle.art) {
 		case 'eigenes-milchgetraenk':
-			return `Start wie dein ${GETRAENKE[quelle.getraenk]}`;
+			return 'Start wie dein früheres Milchgetränk';
 		case 'andere-person':
 			return `Start wie bei ${quelle.name}`;
 		case 'startvorschlag':
@@ -89,7 +90,7 @@ export function versionstitel(version: Betitelte): string {
 
 export function grundsatz(
 	{ herkunft, begruendung }: Pick<Versionsangaben, 'herkunft' | 'begruendung'>,
-	getraenk: Getraenk
+	getraenk: GespeichertesGetraenk
 ): string | null {
 	if (herkunft !== 'tipp' || begruendung === null) return begruendung;
 	return istTippgrund(begruendung) ? tippsatz(begruendung, getraenk) : null;
@@ -171,7 +172,11 @@ export function mahlgradwirkung(
 	if (aenderungId === null) return;
 	return !eingemahlen || vorschlagId !== null
 		? `Alle Rezepte mit ${bohne} rücken mit.`
-		: `Das gilt nur für deinen ${GETRAENKE[getraenk]}.`;
+		: nurDiesesSatz(getraenk);
+}
+
+export function nurDiesesSatz(getraenk: Getraenk): string {
+	return `Das gilt nur für ${BEUGUNG[getraenk].deinen} ${GETRAENKE[getraenk]}.`;
 }
 
 export function aenderungssatz(
@@ -192,7 +197,7 @@ export function aenderungssatz(
 			return 'Das ist Claudes Tipp. Tipp auf „Probieren“.';
 		case 'ist-beste': {
 			const danach = istOffen ? '' : ', sobald wieder eine Packung offen ist';
-			return `Das ist dein bestes Rezept. Tipp den ${name} an und dann „Doch wie bisher“${danach}.`;
+			return `Das ist dein bestes Rezept. Tipp ${BEUGUNG[getraenk].das} ${name} an und dann „Doch wie bisher“${danach}.`;
 		}
 		case 'gewaehlt':
 			return istOffen

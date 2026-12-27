@@ -7,14 +7,16 @@ import { offenePackung, packungLesen } from './packung';
 import { ueblicheLaufzeit } from './ueblicheLaufzeit';
 import { offenerVorschlag, type Vorschlag } from './vorschlag';
 import { WECHSEL_GILT } from './wechselregel';
+import { wirdAngeboten } from './weggefallen';
 import {
 	druckverlaufSchema,
-	getraenkSchema,
+	gespeichertesGetraenkSchema,
 	herkunftSchema,
 	jaNein,
 	jsonAusText,
 	wechselgrundSchema,
 	zeitpunktAusText,
+	type GespeichertesGetraenk,
 	type Getraenk
 } from './werte';
 
@@ -24,7 +26,9 @@ export interface Rezeptwahl {
 	getraenk: Getraenk;
 }
 
-export function istVomSelbenRezept(eines: Rezeptwahl, anderes: Rezeptwahl): boolean {
+export type Lesewahl = Omit<Rezeptwahl, 'getraenk'> & { getraenk: GespeichertesGetraenk };
+
+export function istVomSelbenRezept(eines: Lesewahl, anderes: Lesewahl): boolean {
 	return (
 		eines.kuerzel === anderes.kuerzel &&
 		eines.bohneId === anderes.bohneId &&
@@ -45,7 +49,7 @@ const gespeicherte = z.array(
 		rezeptId: z.number(),
 		kuerzel: z.string(),
 		bohneId: z.number(),
-		getraenk: getraenkSchema,
+		getraenk: gespeichertesGetraenkSchema,
 		nummer: z.number(),
 		vorgaengerId: z.number().nullable(),
 		mahlgradAbstand: z.number(),
@@ -70,12 +74,12 @@ export function rezeptversion(id: number) {
 	return gelesene ? mitFertigenZahlen(gelesene) : null;
 }
 
-export function rezeptversionen({ kuerzel, bohneId, getraenk }: Rezeptwahl) {
+export function rezeptversionen({ kuerzel, bohneId, getraenk }: Lesewahl) {
 	return gespeicherteLesen(
 		'kuerzel = ? AND bohne_id = ? AND getraenk = ?',
 		kuerzel,
 		bohneId,
-		getraenkSchema.parse(getraenk)
+		gespeichertesGetraenkSchema.parse(getraenk)
 	).map(angabenVon);
 }
 
@@ -106,6 +110,10 @@ export function besteRezeptversion(rezeptId: number): Gespeicherte {
 	const [beste] = gespeicherteLesen('rezept_id = ? AND istBeste', rezeptId);
 	if (!beste) throw new Error(`Das Rezept ${rezeptId} hat keine beste Rezeptversion`);
 	return beste;
+}
+
+export function besteDerBohne(bohneId: number): (Gespeicherte & Rezeptwahl)[] {
+	return gespeicherteLesen('bohne_id = ? AND istBeste', bohneId).filter(wirdAngeboten);
 }
 
 export function damalsBesteRezeptversion(

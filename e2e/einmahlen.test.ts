@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import {
 	AKTIV,
 	geraetFreischalten,
-	giangsFlatWhiteAntippen,
+	giangsMilchgetraenkAntippen,
 	neuePackungLaden,
 	zurueckkehren
 } from './geraete';
@@ -22,7 +22,7 @@ test('bei einer neuen Bohne trägt Giang statt des Vorschlags eine andere Zahl e
 		.getByRole('button', { name: 'Ja, leer' })
 		.click();
 	await expect(a.getByRole('button', { name: 'Kiruna' })).toBeVisible();
-	await giangsFlatWhiteAntippen(a);
+	await giangsMilchgetraenkAntippen(a);
 	const vorschlag =
 		/Mahlgrad, Vorschlag\s*20\s*Kaffee rein\s*18\sg\s*wie bei Nordlicht\s*Eingestellt/;
 	await expect(a.getByRole('main')).toContainText(vorschlag);

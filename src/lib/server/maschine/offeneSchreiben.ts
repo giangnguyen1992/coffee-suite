@@ -30,8 +30,7 @@ export function istSchreibenOffen(fellowId: string): boolean {
 	return offene.has(fellowId);
 }
 
-export function nachgeholteRezeptversion(profil: Profil): number | undefined {
+export function nachgeholtesSchreiben(profil: Profil): Schreiben | undefined {
 	if (profil.synced !== true) return undefined;
-	const nachgeholtes = offene.get(profil.id)?.findLast(({ soll }) => entspricht(profil, soll));
-	return nachgeholtes?.rezeptversionId;
+	return offene.get(profil.id)?.findLast(({ soll }) => entspricht(profil, soll));
 }

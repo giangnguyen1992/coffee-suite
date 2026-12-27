@@ -149,14 +149,14 @@ test('trifft eine Änderung von Hand die Werte aus Claudes Tipp, entsteht keine 
 			kennung: giang.angebot().kennung
 		});
 	}
-	const name = { getraenk: 'latte', bohne: 'Nordlicht', istOffen: true } as const;
+	const name = { getraenk: 'milchgetraenk', bohne: 'Nordlicht', istOffen: true } as const;
 	expect(aenderungssatz({ ergebnis: 'claudes-tipp' }, name)).toBe(
 		'Das ist Claudes Tipp. Tipp auf „Probieren“.'
 	);
 
 	const { giang, versionen, vorher, tippId } = mitTippVonClaude({ mahlgrad: 25 });
 	const jetzt = new Date(spaeter().getTime() + STUNDE);
-	const { id: bestellungId } = bestellt('G', giang.bohneId, 'latte', { jetzt });
+	const { id: bestellungId } = bestellt('G', giang.bohneId, 'milchgetraenk', { jetzt });
 	const gesehen = {
 		bestellungId,
 		rezeptversionId: giang.alte,

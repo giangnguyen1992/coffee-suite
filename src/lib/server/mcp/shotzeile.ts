@@ -17,7 +17,7 @@ export function letzterShot({ kuerzel }: Person, jetzt: Date): Eintrag | null {
 }
 
 export function shotzeile(shot: Eintrag, jetzt: Date) {
-	const { id, zeitpunkt, bohneId, packungId, getraenk, rezeptversionId } = shot;
+	const { id, zeitpunkt, bohneId, packungId, gezogenAls, rezeptversionId } = shot;
 	const { mahlgrad, ertrag, laufzeit, verunglueckt, auffaellig, nurVerlauf, quelle } = shot;
 	return {
 		id,
@@ -25,7 +25,7 @@ export function shotzeile(shot: Eintrag, jetzt: Date) {
 		bohneId,
 		bohne: bohnenname(bohneId),
 		packungId,
-		getraenk,
+		getraenk: gezogenAls,
 		rezeptversionId,
 		nummer: versionVerlangen(rezeptversionId).nummer,
 		mahlgrad,

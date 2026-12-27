@@ -1,11 +1,14 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { expect, test } from 'vite-plus/test';
+import { expect, test, vi } from 'vite-plus/test';
 import { kurveSchema as gespeicherteKurve } from '#lib/server/rezeptbuch/shot.ts';
 import { erkennen, type Ereignis, type Messpunkt } from '#lib/waage/erkennung.ts';
 import { kurveSchema } from '../../simulierte-waage/kurvendatei.ts';
+import { gemerktenShotLesen } from './gemerkterShot.ts';
 import { kurveInGramm, kurveZuschneiden } from './kurve.ts';
 import { mengenhinweis } from './mengenhinweis.ts';
 import { shotVerfolgen } from './shotstand.ts';
+import { nachreichen } from './nachreichen.svelte.ts';
+import { wartende } from './wartende.svelte.ts';
 
 const ordner = new URL('../waage/kurven/', import.meta.url);
 const TAFEL_MS = 10_000;
@@ -146,4 +149,52 @@ test('nur eine Waage, die im Shot auf 0 sprang, und eine mitgewogene Tasse geben
 	});
 	expect(hinweise.length).toBeGreaterThan(36);
 	expect(new Set(hinweise)).toEqual(new Set([undefined]));
+});
+
+const { shotFertig } = vi.hoisted(() => ({ shotFertig: vi.fn() }));
+vi.mock('#lib/theke.remote.ts', () => ({ shotFertig }));
+vi.mock('$app/state', () => ({ page: { status: 200 } }));
+
+test('im Browser gemerkte Shots mit altem Getränk gelten weiter und werden nachgereicht', async () => {
+	const speicher = () => {
+		const eintraege: Record<string, string> = {};
+		Object.defineProperties(eintraege, {
+			getItem: { value: (name: string) => eintraege[name] ?? null },
+			setItem: { value: (name: string, wert: string) => (eintraege[name] = wert) },
+			removeItem: { value: (name: string) => delete eintraege[name] }
+		});
+		return eintraege;
+	};
+	vi.stubGlobal('sessionStorage', speicher());
+	vi.stubGlobal('localStorage', speicher());
+	shotFertig.mockResolvedValue({ ergebnis: 'gespeichert' });
+	const messwerte = { mahlgrad: 20, dosis: 18, ertrag: 36, laufzeit: 12, werteVon: 'waage' };
+	const kennungen = { rezeptversionId: 11, packungId: 1, kuerzel: 'G' };
+	for (const [stelle, getraenk] of ['flat-white', 'cappuccino', 'latte', 'tee'].entries()) {
+		const eigene = { shotId: getraenk, bestellungId: stelle + 1, getraenk };
+		sessionStorage.setItem(
+			'bohnzo:laufender-shot',
+			JSON.stringify({ ...eigene, kuerzel: 'G', name: 'Giang' })
+		);
+		expect(gemerktenShotLesen()?.getraenk).toBe(getraenk === 'tee' ? undefined : 'milchgetraenk');
+		const wartender = {
+			...messwerte,
+			...kennungen,
+			...eigene,
+			tropfenUm: Date.now() + stelle,
+			kurve: []
+		};
+		localStorage.setItem(`bohnzo:wartender-shot:${getraenk}`, JSON.stringify(wartender));
+	}
+	expect(wartende.neuLesen().map(({ getraenk }) => getraenk)).toEqual(
+		Array(3).fill('milchgetraenk')
+	);
+	expect(await nachreichen.alle()).toBe(true);
+	expect(shotFertig.mock.calls.map(([{ shotId }]) => shotId)).toEqual([
+		'flat-white',
+		'cappuccino',
+		'latte'
+	]);
+	expect(wartende.alle).toEqual([]);
+	vi.unstubAllGlobals();
 });

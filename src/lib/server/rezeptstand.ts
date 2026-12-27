@@ -44,7 +44,7 @@ export function rezeptseite(
 	const gelesener = theke.stand(jetzt);
 	const person = gelesener.personen.find((eine) => eine.kuerzel === kuerzel);
 	if (!person?.figur) return null;
-	const getraenk = gesucht.getraenk ?? person.letztesGetraenk ?? 'flat-white';
+	const getraenk = gesucht.getraenk ?? person.letztesGetraenk ?? 'milchgetraenk';
 	const { bohne, bohnen } = bohnenWaehlen(kuerzel, gesucht.bohneId, person.letzteBohneId);
 	return {
 		person: { kuerzel, name: person.name },
@@ -60,13 +60,16 @@ export function versionsseite(id: number, jetzt: Date) {
 	const gesuchte = rezeptbuch.rezeptversion(id);
 	if (!gesuchte) return null;
 	const { kuerzel, getraenk, bohneId, packung } = gesuchte;
-	const gelesenes = rezeptLesen({ kuerzel, getraenk, bohneId }, jetzt);
-	const angaben = gelesenes?.versionen.find((version) => version.id === id);
-	if (!gelesenes || !angaben) throw new Error(`Der Rezeptversion ${id} fehlt ihr Rezept`);
-	const shots = gelesenes.shots.filter(({ rezeptversionId }) => rezeptversionId === id);
+	const wirdAngeboten = rezeptbuch.wirdAngeboten(gesuchte);
+	const naechste = wirdAngeboten ? naechsteVon(gesuchte, jetzt) : undefined;
+	const gelesene = versionenLesen({ kuerzel, getraenk, bohneId }, naechste?.id, jetzt);
+	const angaben = gelesene.versionen.find((version) => version.id === id);
+	if (!angaben) throw new Error(`Der Rezeptversion ${id} fehlt ihr Rezept`);
+	const shots = gelesene.shots.filter(({ rezeptversionId }) => rezeptversionId === id);
 	return {
 		person: { kuerzel, name: personenname(kuerzel) },
 		getraenk,
+		wirdAngeboten,
 		bohne: { id: bohneId, name: bohnenname(bohneId), istOffen: packung !== null },
 		angaben,
 		gezeichneter: gezeichnetenLesen(shots, jetzt),
@@ -143,8 +146,8 @@ export function tippProbieren(
 }
 
 export function zurBestenMachen(rezeptversionId: number, jetzt: Date) {
-	rezeptbuch.besteWaehlen({ rezeptversionId, jetzt });
-	return { ergebnis: 'gewaehlt' } as const;
+	const ergebnis = rezeptbuch.besteWaehlen({ rezeptversionId, jetzt });
+	return ergebnis === 'ueberholt' ? UEBERHOLT : ({ ergebnis: 'gewaehlt' } as const);
 }
 
 function einordnen(
@@ -238,7 +241,16 @@ function rezeptLesen(wahl: Rezeptwahl, jetzt: Date) {
 	const rezept = rezeptbuch.rezept(wahl, jetzt);
 	const naechste = naechsteVon(wahl, jetzt);
 	if (!rezept || !naechste) return null;
+	return { rezept, naechste, versionen: versionenLesen(wahl, naechste.id, jetzt).versionen };
+}
+
+function versionenLesen(
+	wahl: Parameters<typeof rezeptbuch.rezeptversionen>[0],
+	naechsteId: number | undefined,
+	jetzt: Date
+) {
 	const alle = rezeptbuch.rezeptversionen(wahl);
+	const start = rezeptbuch.startherkunft(wahl);
 	const shots = rezeptbuch.verlauf({ kuerzel: wahl.kuerzel });
 	const duelle = rezeptbuch.duelle(wahl, jetzt);
 	const versionen = alle.map((version) => {
@@ -251,11 +263,11 @@ function rezeptLesen(wahl: Rezeptwahl, jetzt: Date) {
 			angelegtAm,
 			istBeste,
 			vorgaenger: vorgaenger ? werteVon(vorgaenger) : null,
-			startquelle: version.nummer === 1 ? startquelleVon(rezept) : null,
-			...ergebnisVon(version, naechste.id, duelle, shots)
+			startquelle: version.nummer === 1 && start ? startquelleVon(start) : null,
+			...ergebnisVon(version, naechsteId, duelle, shots)
 		};
 	});
-	return { rezept, naechste, versionen, shots };
+	return { versionen, shots };
 }
 
 function werteVon(version: Omit<Version, 'packung'>) {
@@ -275,7 +287,7 @@ function werteVon(version: Omit<Version, 'packung'>) {
 
 function ergebnisVon(
 	{ id, nummer, istBeste, herkunft }: Version,
-	naechsteId: number,
+	naechsteId: number | undefined,
 	duelle: rezeptbuch.Duell[],
 	shots: rezeptbuch.Eintrag[]
 ): { ergebnis: Versionsergebnis; ergebnisVonClaude: boolean } {
@@ -311,13 +323,15 @@ function ergebnisVon(
 	return ohneClaude(nummer === 1 ? 'start' : 'ohne-duell');
 }
 
-function startquelleVon({ herkunft, startRezeptversionId }: Rezept): theke.Startquelle | null {
+function startquelleVon({
+	herkunft,
+	startRezeptversionId
+}: Pick<Rezept, 'herkunft' | 'startRezeptversionId'>): theke.Startquelle | null {
 	const vorlage = startRezeptversionId ? rezeptbuch.rezeptversion(startRezeptversionId) : null;
 	switch (herkunft) {
-		case 'eigenes-milchgetraenk':
-			return vorlage && { art: herkunft, getraenk: vorlage.getraenk };
 		case 'andere-person':
 			return vorlage && { art: herkunft, name: personenname(vorlage.kuerzel) };
+		case 'eigenes-milchgetraenk':
 		case 'startvorschlag':
 		case 'tabelle':
 			return { art: herkunft };

@@ -63,14 +63,14 @@
 		return tag === 'heute' ? kaffee : `${kaffee}, ${tag}`;
 	}
 
-	function abgelehnt(ablehnung: Ablehnung, bestellte: Eingabe): string {
+	function abgelehnt(ablehnung: Ablehnung): string {
 		switch (ablehnung.ergebnis) {
 			case 'nicht-offen':
 				return 'Dieser Kaffee ist nicht mehr offen. Vielleicht hat ihn schon jemand eingetragen.';
 			case 'shot-laeuft':
 				return 'Die Waage zeichnet diesen Shot gerade auf.';
 			case 'fremd':
-				return warum(ablehnung, bestellte);
+				return warum(ablehnung);
 			default:
 				return ablehnung satisfies never;
 		}
@@ -128,7 +128,7 @@
 			{:else if stand.status === 'offen' && stand.meldung}
 				<p class="meldung">{stand.meldung}</p>
 			{:else if stand.status === 'abgelehnt'}
-				<p class="meldung">{abgelehnt(stand.ablehnung, eingabe)}</p>
+				<p class="meldung">{abgelehnt(stand.ablehnung)}</p>
 			{/if}
 		</div>
 	</Rueckfrage>

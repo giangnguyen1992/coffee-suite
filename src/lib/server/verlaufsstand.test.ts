@@ -31,7 +31,7 @@ test('„Von Claude“ zeigt alles, was Claude eingetragen oder vorgeschlagen ha
 	const { giang, bohneId, packungId } = nichtEingemahlen();
 	giang.passtSo();
 	const alte = giang.besteId();
-	const wahl = { kuerzel: 'G', bohneId, getraenk: 'latte' } as const;
+	const wahl = { kuerzel: 'G', bohneId, getraenk: 'milchgetraenk' } as const;
 	for (let i = 0; i < 5; i++) giang.trinken(alte, { quelle: 'app' });
 	const versuch = giang.versuch(17);
 	const shotId = giang.trinken(versuch, { quelle: 'app' });
@@ -47,9 +47,9 @@ test('„Von Claude“ zeigt alles, was Claude eingetragen oder vorgeschlagen ha
 	if (neue.ergebnis !== 'gespeichert') throw new Error(`Es kam ${neue.ergebnis}`);
 	packungOeffnen({ packungId: neue.packungId ?? 0, jetzt: spaeter() });
 	startvorschlagAnlegen(neue.bohneId, 'milch', MUTIG, 'Hell verträgt Hitze');
-	const beiNeuer = { bohneId: neue.bohneId, getraenk: 'cappuccino' } as const;
+	const beiNeuer = { bohneId: neue.bohneId, getraenk: 'milchgetraenk' } as const;
 	const angetippt = new Date(spaeter().getTime() + 60 * 60 * 1000);
-	bestellt('H', neue.bohneId, 'cappuccino', { jetzt: angetippt });
+	bestellt('H', neue.bohneId, 'milchgetraenk', { jetzt: angetippt });
 	const danach = (minuten: number) => new Date(angetippt.getTime() + minuten * 60 * 1000);
 
 	mahlgradAufAnsage({ kuerzel: 'H', ...beiNeuer, mahlgrad: 24, jetzt: danach(1) });
@@ -98,7 +98,9 @@ test('„Von Claude“ enthält Bohne, Rezept und Kaufurteil aus den Tools, aber
 	const milch = { begruendung: 'Hell verträgt Hitze' };
 	await fragen('startrezeptVorschlagen', { bohneId: bohne.id, milch });
 	packungOeffnen({ packungId: packung.id, jetzt: spaeter() });
-	bestellt('G', bohne.id, 'latte', { jetzt: new Date(spaeter().getTime() + 60 * 60 * 1000) });
+	bestellt('G', bohne.id, 'milchgetraenk', {
+		jetzt: new Date(spaeter().getTime() + 60 * 60 * 1000)
+	});
 	vi.setSystemTime(spaeter().getTime() + 2 * 60 * 60 * 1000);
 	await fragen('zeugnisEintragen', { packungId, kaufurteil: 'gern-mal' });
 	const zeugnis = { art: 'zeugnis', kuerzel: 'G', bohneId, stelle: null, kaufurteil: 'gern-mal' };

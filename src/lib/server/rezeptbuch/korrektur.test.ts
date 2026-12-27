@@ -117,7 +117,7 @@ test('eine Korrektur rechnet Tipp, Hinweise und übliche Laufzeit neu, Entschied
 			beste: beste.id,
 			packung,
 			duelle: [sieger, offener].map((id) => duell(id, spaeter())),
-			mahlgrade: rezeptversionen({ kuerzel: 'G', bohneId, getraenk: 'latte' }).map(
+			mahlgrade: rezeptversionen({ kuerzel: 'G', bohneId, getraenk: 'milchgetraenk' }).map(
 				(version) => version.mahlgrad
 			),
 			vonHelena: helena.stand().beste.mahlgrad

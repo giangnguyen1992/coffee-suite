@@ -1,6 +1,11 @@
 import { expect, test } from '@playwright/test';
 import type { Steuerungsbefehl } from '../src/simulierte-fellow/steuerung';
-import { AKTIV, geraetFreischalten, giangsFlatWhiteAntippen, neuePackungLaden } from './geraete';
+import {
+	AKTIV,
+	geraetFreischalten,
+	giangsMilchgetraenkAntippen,
+	neuePackungLaden
+} from './geraete';
 
 let fellowSteuern: (befehl: Steuerungsbefehl) => Promise<void>;
 
@@ -19,19 +24,21 @@ test('fällt die Fellow aus, trinkt Giang mit dem Rezept, das schon auf der Masc
 }) => {
 	const page = await geraetFreischalten(browser);
 	await neuePackungLaden(page);
-	await giangsFlatWhiteAntippen(page);
+	await giangsMilchgetraenkAntippen(page);
 	await fellowSteuern({ schalter: 'nicht-erreichbar', an: true });
 
 	await page.getByRole('link', { name: 'Start' }).click();
 	await page.getByRole('link', { name: 'Giang', exact: true }).click();
-	await page.getByRole('button', { name: 'Flat White' }).click();
+	await page.getByRole('button', { name: 'Milchgetränk' }).click();
 	await expect(page.getByRole('heading', { name: 'Maschine nicht erreichbar' })).toBeFocused({
 		timeout: 15_000
 	});
-	await expect(page.getByText('Am Display liegt in „G Flat White“ noch Version 1.')).toBeVisible();
+	await expect(
+		page.getByText('Am Display liegt in „G Milchgetraenk“ noch Version 1.')
+	).toBeVisible();
 
 	await page.getByRole('button', { name: 'Ohne Übertragen weiter' }).click();
-	const waehlen = page.getByRole('heading', { name: 'Wähle am Display „G Flat White“' });
+	const waehlen = page.getByRole('heading', { name: 'Wähle am Display „G Milchgetraenk“' });
 	await expect(waehlen).toBeFocused();
 	await expect(page.getByText(AKTIV.name)).toBeHidden();
 

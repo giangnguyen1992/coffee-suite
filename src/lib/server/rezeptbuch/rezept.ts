@@ -8,6 +8,7 @@ import {
 	besteRezeptversion,
 	einstellungen,
 	mitFertigenZahlen,
+	type Lesewahl,
 	type Rezeptwahl
 } from './rezeptversion';
 import { GUELTIG } from './shot';
@@ -49,16 +50,21 @@ export function rezept(wahl: Rezeptwahl, jetzt = new Date()) {
 	};
 }
 
-export function rezeptstandLesen({ kuerzel, bohneId, getraenk }: Rezeptwahl, jetzt: Date) {
+export function startherkunft({ kuerzel, bohneId, getraenk }: Lesewahl) {
 	const zeile = datenbank()
 		.prepare(
 			`SELECT rezept.id, herkunft, start_rezeptversion_id AS startRezeptversionId
 			FROM rezept JOIN person ON person.id = person_id
 			WHERE kuerzel = ? AND bohne_id = ? AND getraenk = ?`
 		)
-		.get(kuerzel, bohneId, getraenkSchema.parse(getraenk));
-	if (!zeile) return null;
-	const { id: rezeptId, herkunft, startRezeptversionId } = rezepte.parse(zeile);
+		.get(kuerzel, bohneId, getraenk);
+	return zeile ? rezepte.parse(zeile) : null;
+}
+
+export function rezeptstandLesen({ kuerzel, bohneId, getraenk }: Rezeptwahl, jetzt: Date) {
+	const gelesene = startherkunft({ kuerzel, bohneId, getraenk: getraenkSchema.parse(getraenk) });
+	if (!gelesene) return null;
+	const { id: rezeptId, herkunft, startRezeptversionId } = gelesene;
 	const gespeicherte = besteRezeptversion(rezeptId);
 	const { packung, ...beste } = mitFertigenZahlen(gespeicherte);
 	return {
@@ -104,32 +110,26 @@ function startFinden(wahl: Rezeptwahl) {
 }
 
 function kopieFinden(wahl: Rezeptwahl) {
-	const zeile = datenbank()
+	const rezeptId = datenbank()
 		.prepare(
-			`SELECT rezept.id AS rezeptId,
-				iif(kuerzel = @kuerzel, 'eigenes-milchgetraenk', 'andere-person') AS startherkunft
+			`SELECT rezept.id
 			FROM rezept
 			JOIN person ON person.id = person_id
 			JOIN rezeptversion ON rezept_id = rezept.id
 			LEFT JOIN shot ON shot.rezeptversion_id = rezeptversion.id AND ${GUELTIG}
 				AND ${OHNE_VERSUCHE}
-			WHERE bohne_id = @bohneId AND iif(
-				kuerzel = @kuerzel,
-				getraenk <> 'espresso' AND @getraenk <> 'espresso',
-				getraenk = @getraenk
-			)
-			ORDER BY kuerzel = @kuerzel DESC, shot.zeitpunkt DESC, shot.rowid DESC,
-				rezept.angelegt_am DESC, rezept.id DESC LIMIT 1`
+			WHERE bohne_id = @bohneId AND kuerzel <> @kuerzel AND getraenk = @getraenk
+			ORDER BY shot.zeitpunkt DESC, shot.rowid DESC, rezept.angelegt_am DESC, rezept.id DESC
+			LIMIT 1`
 		)
+		.pluck()
 		.get(wahl);
-	if (!zeile) return null;
-	const { rezeptId, startherkunft: herkunft } = z
-		.object({ rezeptId: z.number(), startherkunft: startherkunftSchema })
-		.parse(zeile);
-	const { id, dosis, verhaeltnis, temperatur, druckverlauf, mahlgradAbstand } =
-		besteRezeptversion(rezeptId);
+	if (rezeptId === undefined) return null;
+	const { id, dosis, verhaeltnis, temperatur, druckverlauf, mahlgradAbstand } = besteRezeptversion(
+		z.number().parse(rezeptId)
+	);
 	return {
-		herkunft,
+		herkunft: 'andere-person',
 		startRezeptversionId: id,
 		dosis,
 		verhaeltnis,

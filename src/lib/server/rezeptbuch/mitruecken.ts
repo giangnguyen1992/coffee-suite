@@ -5,7 +5,7 @@ import { datenbank } from '../datenbank';
 import { begruendungSchema, istZuLang } from './begruendung';
 import { letzteAenderung, mitAbstand } from './grundwert';
 import { bohneVerlangen, offenePackung } from './packung';
-import { gespeicherteLesen } from './rezeptversion';
+import { besteDerBohne } from './rezeptversion';
 import { wartenderVorschlag } from './tippfindung';
 import { offenenBeenden, vorschlagSpeichern } from './vorschlag';
 import type { Getraenk } from './werte';
@@ -49,7 +49,7 @@ export function mitrueckenVorschlagen({
 			const packung = eingestelltePackung(bohneId);
 			if (!packung) return { ergebnis: 'kein-mahlgrad' };
 			const { packungId, grundwert } = packung;
-			const beste = gespeicherteLesen('bohne_id = ? AND istBeste', bohneId);
+			const beste = besteDerBohne(bohneId);
 			const wartende = beste.flatMap((eine) => wartenderVorschlag(eine)?.mahlgrad ?? []);
 			const mahlgrade = beste.map((eine) => mitAbstand(grundwert, eine.mahlgradAbstand));
 			const verstoss = strichePruefen(striche, [...mahlgrade, ...wartende]);

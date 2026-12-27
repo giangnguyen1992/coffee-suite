@@ -25,7 +25,7 @@
 	import type { Figur } from '#lib/figuren.ts';
 	import { frischHalten } from '#lib/frischerStand.svelte.ts';
 	import { neuLadenWennGesperrt } from '#lib/gesperrt.ts';
-	import { GETRAENKE } from '#lib/getraenke.ts';
+	import { getraenkAus, GETRAENKE } from '#lib/getraenke.ts';
 	import {
 		getraenkweg,
 		KEINE_ANTWORT,
@@ -142,7 +142,7 @@
 		if (wechselnde) return huepftGerade(wechselnde);
 		if (!theke.istFrisch || !dran) return;
 		if (aktives) {
-			const profil = `${aktives.kuerzel} ${GETRAENKE[aktives.getraenk]}`;
+			const { profil } = aktives;
 			const text =
 				aktives.uebertragung === 'aktiv'
 					? `${profil} ist aktiv`
@@ -198,7 +198,10 @@
 	});
 
 	function istAufSeinerSeite({ kuerzel, getraenk }: Dran): boolean {
-		return kuerzel === gewaehlt?.kuerzel && getraenk === page.url.searchParams.get('getraenk');
+		return (
+			kuerzel === gewaehlt?.kuerzel &&
+			getraenk === getraenkAus(page.url.searchParams.get('getraenk'))
+		);
 	}
 
 	function huepftGerade({ kuerzel, name }: { kuerzel: string; name: string }) {

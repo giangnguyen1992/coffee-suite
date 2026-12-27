@@ -282,9 +282,9 @@ test('„duell“, „duelle“ und „ueberblick“ liefern alle Angaben und de
 	const { bohneId, giang, helena, erster } = eingemahlen();
 	const espresso = mitDuellen('G', bohneId, { getraenk: 'espresso' });
 	for (const { trinken } of [helena, espresso]) trinken();
-	const seine = { kuerzel: 'G', bohneId, getraenk: 'latte' } as const;
+	const seine = { kuerzel: 'G', bohneId, getraenk: 'milchgetraenk' } as const;
 	expect(duelle(seine, spaeter())).toEqual([]);
-	expect(duelle({ ...seine, getraenk: 'cappuccino' }, spaeter())).toEqual([]);
+	expect(duelle({ ...seine, getraenk: 'espresso' }, spaeter())).toEqual([]);
 
 	const neue = giang.versuch(17);
 	const antreten = () => giang.trinken(neue);
@@ -298,6 +298,7 @@ test('„duell“, „duelle“ und „ueberblick“ liefern alle Angaben und de
 
 	const offen = {
 		...seine,
+		gezogenAls: 'milchgetraenk',
 		shotId: offenes,
 		rezeptversionId: neue,
 		zeitpunkt,
@@ -338,7 +339,7 @@ test('„duell“, „duelle“ und „ueberblick“ liefern alle Angaben und de
 test('ein nachgetragener Shot lässt eine beste stehen, die danach jemand gewählt hat', () => {
 	const { bohneId, giang } = nichtEingemahlen();
 	const [duenne, dichte] = [giang.versuch(17), giang.versuch(19)];
-	const bestellung = bestellt('G', bohneId, 'latte', { rezeptversionId: duenne });
+	const bestellung = bestellt('G', bohneId, 'milchgetraenk', { rezeptversionId: duenne });
 	giang.waehlen(dichte);
 
 	const nachgetragener = giang.trinken(duenne, {

@@ -90,9 +90,7 @@
 			beine: [84, 136, 190],
 			rumpf: keks
 		},
-		'flat-white': { haut: '#fff', gesicht: [101, 136], beine: TASSENBEINE, rumpf: flatWhite },
-		cappuccino: { haut: '#fff', gesicht: [101, 136], beine: TASSENBEINE, rumpf: cappuccino },
-		latte: { haut: '#fff6ea', gesicht: [104, 102], beine: TASSENBEINE, rumpf: latte },
+		milchgetraenk: { haut: '#fff', gesicht: [101, 136], beine: TASSENBEINE, rumpf: milchgetraenk },
 		espresso: { haut: '#fff', gesicht: [98, 150], beine: TASSENBEINE, rumpf: espresso }
 	};
 	const { haut, gesicht, arme, beine, rumpf } = $derived(BAUTEN[figur]);
@@ -117,16 +115,8 @@
 	<path class="bein" d="M{links} {y}V228h-14M{rechts} {y}V228h14" />
 {/snippet}
 
-{#snippet flatWhite()}
-	<g transform="translate(0 20)"><Gefaess getraenk="flat-white" /></g>
-{/snippet}
-
-{#snippet cappuccino()}
-	<g transform="translate(0 12)"><Gefaess getraenk="cappuccino" /></g>
-{/snippet}
-
-{#snippet latte()}
-	<g transform="translate(0 5)"><Gefaess getraenk="latte" /></g>
+{#snippet milchgetraenk()}
+	<g transform="translate(0 20)"><Gefaess getraenk="milchgetraenk" /></g>
 {/snippet}
 
 {#snippet espresso()}

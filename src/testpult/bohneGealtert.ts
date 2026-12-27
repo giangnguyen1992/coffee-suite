@@ -22,7 +22,7 @@ export function gealterteBohneAnlegen(jetzt: Date): void {
 	});
 
 	const bestellt = (kuerzel: string, tage: number, rezeptversionId?: number) => {
-		const wahl = { kuerzel, bohneId, getraenk: 'flat-white', rezeptversionId } as const;
+		const wahl = { kuerzel, bohneId, getraenk: 'milchgetraenk', rezeptversionId } as const;
 		const versuch = bestellen({ ...wahl, jetzt: vorTagen(tage) });
 		if (versuch.ergebnis !== 'bestellt') throw new Error(`Es kam ${versuch.ergebnis}`);
 		return versuch.bestellung;

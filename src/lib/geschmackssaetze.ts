@@ -1,6 +1,6 @@
 import { tagImMonat } from './datum.ts';
 import type { Stimmung } from './figuren.ts';
-import { GETRAENKE } from './getraenke.ts';
+import { BEUGUNG, GETRAENKE } from './getraenke.ts';
 import { PASST, WORTE } from './reglerworte.ts';
 import type { Kaufurteil, Stelle } from './server/geschmack/index.ts';
 import type { Erinnerung } from './server/zeugnisstand.ts';
@@ -69,7 +69,7 @@ export function erinnerungszeilen({ shots, duelle, bestes, zuletzt }: Erinnerung
 	return [
 		anzahl.filter(Boolean).join(', '),
 		bestes &&
-			`Bester: ${GETRAENKE[bestes.getraenk]}, ${zahlen.format(bestes.ertrag)}\u00a0g, ${zahlen.format(bestes.temperatur)}\u00a0°C`,
+			`${BEUGUNG[bestes.getraenk].bestes}: ${GETRAENKE[bestes.getraenk]}, ${zahlen.format(bestes.ertrag)}\u00a0g, ${zahlen.format(bestes.temperatur)}\u00a0°C`,
 		zuletzt && zuletztsatz(zuletzt)
 	].flatMap((zeile) => zeile || []);
 }

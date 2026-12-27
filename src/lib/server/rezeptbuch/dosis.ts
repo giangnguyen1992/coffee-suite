@@ -5,6 +5,7 @@ import { rezeptversionLesen } from './rezeptversion';
 import type { Angelegte } from './rezeptversionAnlegen';
 import { istNieProbierterTipp } from './tipp';
 import { vonHandAnlegen } from './vonHand';
+import { wirdAngeboten } from './weggefallen';
 
 const dosisSchema = z.number();
 
@@ -22,8 +23,10 @@ export function dosisAendern(eingabe: {
 	const dosis = dosisSchema.parse(eingabe.dosis);
 	return datenbank()
 		.transaction((): Dosisergebnis => {
-			if (istNieProbierterTipp(rezeptversionId)) return { ergebnis: 'ueberholt' };
 			const bisherige = rezeptversionLesen(rezeptversionId);
+			if (!wirdAngeboten(bisherige) || istNieProbierterTipp(rezeptversionId)) {
+				return { ergebnis: 'ueberholt' };
+			}
 			const verstoesse = grenzenPruefen({ ...bisherige, dosis });
 			if (verstoesse.length > 0) return { ergebnis: 'ausserhalb-der-grenzen', verstoesse };
 			const { mahlgradAbstand } = bisherige;

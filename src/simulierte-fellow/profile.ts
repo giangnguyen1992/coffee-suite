@@ -65,7 +65,7 @@ export function anfangsprofile(settingsVersion: number): [id: string, felder: Fe
 			adaptive: true,
 			folder: 'Drops'
 		})),
-		...reihe('fremd', 1, () => ({ title: 'G Flat White', folder: 'custom' })),
+		...reihe('fremd', 1, () => ({ title: 'G Milchgetraenk', folder: 'custom' })),
 		['fremd-2', { title: 'Ohne alles', notes: null, dose: 18, folder: 'custom' }]
 	];
 }

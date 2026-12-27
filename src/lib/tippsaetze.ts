@@ -5,7 +5,7 @@ import type {
 	Stehtgrund,
 	Tippgrund
 } from './server/nachfrage.ts';
-import type { Eintrag, Getraenk, Tipp } from './server/rezeptbuch/index.ts';
+import type { Eintrag, GespeichertesGetraenk, Getraenk, Tipp } from './server/rezeptbuch/index.ts';
 
 export type Vergleichswerte = Omit<Rezeptwerte, 'mahlgrad'> & { mahlgrad?: number | null };
 
@@ -51,11 +51,11 @@ const AUFFAELLIG: Record<NonNullable<Eintrag['auffaellig']>, string> = {
 	'zu-langsam': 'Lief viel langsamer als sonst'
 };
 
-export function istPur(getraenk: Getraenk): boolean {
+export function istPur(getraenk: GespeichertesGetraenk): boolean {
 	return getraenk === 'espresso';
 }
 
-export function tippsatz(grund: Tippgrund, getraenk: Getraenk): string {
+export function tippsatz(grund: Tippgrund, getraenk: GespeichertesGetraenk): string {
 	const satz = TIPPS[grund];
 	return typeof satz === 'string' ? satz : satz[istPur(getraenk) ? 'pur' : 'milch'];
 }

@@ -46,10 +46,10 @@ Sieh dir das Ergebnis an, bevor du es zeigst: Kanten sauber, nichts abgeschnitte
 
 ## 4. Erstes Rezept
 
-Nur bei einer neuen Bohne, eins für Milch und eins für Espresso.
+Nur bei einer neuen Bohne, eins für das Milchgetränk und eins für Espresso.
 
 1. Sieh zuerst nach, was bei anderen Bohnen gewonnen hat: In `bohnenSuchen` steht dann an der besten Rezeptversion ein Duell als Grund. Nimm so ein Rezept der ähnlichsten Bohne aus dem Katalog als Ausgangspunkt. Ähnlich heißt gleicher Röstgrad, dann Herkunft und Geschmack. Gut ist es, wenn die Regler bei 0 stehen.
-2. Such dann, was die Rösterei und andere für diese Bohne empfehlen, und pass an. Hat noch nichts Ähnliches gewonnen, ist die Empfehlung der Ausgangspunkt. Was sie offen lässt, kommt aus den Startwerten zum Röstgrad. Mehrere Werte auf einmal sind hier in Ordnung. Rezepte aus dem Netz sind meist für Espresso pur: Für Milch darf der Ertrag kürzer sein.
+2. Such dann, was die Rösterei und andere für diese Bohne empfehlen, und pass an. Hat noch nichts Ähnliches gewonnen, ist die Empfehlung der Ausgangspunkt. Was sie offen lässt, kommt aus den Startwerten zum Röstgrad. Mehrere Werte auf einmal sind hier in Ordnung. Rezepte aus dem Netz sind meist für Espresso pur: Für das Milchgetränk darf der Ertrag kürzer sein.
 3. Findest du weder eine ähnliche Bohne noch eine Empfehlung, sag das. Dann gelten die Startwerte, und du schlägst nichts vor.
 
 Zeig beide Rezepte mit je einem Satz Begründung samt Quelle und frag, ob du sie speichern sollst. Erst nach dem Ja speichern, mit `startrezeptVorschlagen`.

@@ -1,12 +1,16 @@
 <script lang="ts">
 	import { zeitpunktAlsDatum } from '#lib/datum.ts';
 	import { ergebnissatz, grundsatz, herkunftssatz, versionstitel } from '#lib/rezeptsaetze.ts';
-	import type { Getraenk } from '#lib/server/rezeptbuch/index.ts';
+	import type { GespeichertesGetraenk } from '#lib/server/rezeptbuch/index.ts';
 	import type { Versionsangaben } from '#lib/server/rezeptstand.ts';
 	import Krone from './Krone.svelte';
 	import VonClaude from './VonClaude.svelte';
 
-	type Props = { angaben: Versionsangaben; getraenk: Getraenk; mahlgradgrund?: string };
+	type Props = {
+		angaben: Versionsangaben;
+		getraenk: GespeichertesGetraenk;
+		mahlgradgrund?: string;
+	};
 
 	let { angaben, getraenk, mahlgradgrund }: Props = $props();
 

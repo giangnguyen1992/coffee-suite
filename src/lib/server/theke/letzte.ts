@@ -1,10 +1,10 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
-import { getraenkSchema, type Getraenk } from '../rezeptbuch';
+import { getraenkSchema, HEUTIGES_GETRAENK, type Getraenk } from '../rezeptbuch';
 import type { OffeneBohne } from './bohnen';
 
 export function letztesGetraenk(kuerzel: string): Getraenk | null {
-	const [getraenk] = letzteLesen('getraenk', kuerzel);
+	const [getraenk] = letzteLesen(HEUTIGES_GETRAENK, kuerzel);
 	return getraenk === undefined ? null : getraenkSchema.parse(getraenk);
 }
 
@@ -13,7 +13,7 @@ export function letzteBohneId(kuerzel: string, offene: OffeneBohne[]): number | 
 	return bohneId === undefined ? (offene[0]?.id ?? null) : z.number().parse(bohneId);
 }
 
-function letzteLesen(spalte: 'getraenk' | 'bohne_id', kuerzel: string, nurVon?: OffeneBohne[]) {
+function letzteLesen(spalte: string, kuerzel: string, nurVon?: OffeneBohne[]) {
 	const ids = nurVon?.map(({ id }) => id);
 	return datenbank()
 		.prepare(

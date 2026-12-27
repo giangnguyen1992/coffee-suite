@@ -1,8 +1,8 @@
-import type { Druckverlauf, Getraenk, Roestgrad } from './werte';
+import type { Druckverlauf, GespeichertesGetraenk, Roestgrad } from './werte';
 
 export type Art = 'milch' | 'espresso';
 
-export function artVon(getraenk: Getraenk): Art {
+export function artVon(getraenk: GespeichertesGetraenk): Art {
 	return getraenk === 'espresso' ? 'espresso' : 'milch';
 }
 

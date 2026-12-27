@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
 import { zuletztAufgespielt } from '../maschine';
-import { getraenkSchema, zeitpunktAusText } from '../rezeptbuch';
+import { getraenkSchema, HEUTIGES_GETRAENK, zeitpunktAusText } from '../rezeptbuch';
 import { istBestellungNieBestaetigt } from './uebertragung';
 
 const abloesende = z.array(
@@ -17,7 +17,7 @@ const abloesende = z.array(
 export function wurdeAbgeloest(bestellungId: number, ersterTropfen: Date): boolean {
 	const spaetere = datenbank()
 		.prepare(
-			`SELECT naechste.id, kuerzel, getraenk, naechste.rezeptversion_id AS rezeptversionId,
+			`SELECT naechste.id, kuerzel, ${HEUTIGES_GETRAENK} AS getraenk, naechste.rezeptversion_id AS rezeptversionId,
 				naechste.angetippt_am AS angetipptAm
 			FROM bestellung
 			JOIN bestellung AS naechste

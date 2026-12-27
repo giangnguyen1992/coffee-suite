@@ -5,6 +5,10 @@ import { getraenkSchema, naechsteVersion, rezeptversion, type Person } from '../
 import type { OffeneBohne } from './bohnen';
 import { bohnenname } from './bohnen';
 
+const bestaetigte = z.array(
+	z.object({ rezeptversionId: z.number(), getraenk: getraenkSchema, titel: z.string() })
+);
+
 export type Notzettel = ReturnType<typeof notzettelFuer>;
 
 export function notzettelFuer({ kuerzel, name, figur }: Person) {
@@ -24,28 +28,31 @@ export function naechsteVersionen(personen: Person[], offene: OffeneBohne[], jet
 	);
 }
 
-function bestaetigteLesen(kuerzel: string): number[] {
-	return z.array(z.number()).parse(
+function bestaetigteLesen(kuerzel: string) {
+	return bestaetigte.parse(
 		datenbank()
 			.prepare(
-				`SELECT rezeptversion_id
+				`SELECT rezeptversion_id AS rezeptversionId, getraenk, titel
 				FROM fellow_profil JOIN person ON person.id = person_id
-				WHERE kuerzel = ? AND rezeptversion_id IS NOT NULL
+				WHERE kuerzel = ? AND rezeptversion_id IS NOT NULL AND titel IS NOT NULL
 				ORDER BY angetippt_am DESC`
 			)
-			.pluck()
 			.all(kuerzel)
 	);
 }
 
-function profilLesen(rezeptversionId: number) {
-	const bestaetigte = rezeptversion(rezeptversionId);
-	const bohne = bestaetigte && bohnenname(bestaetigte.bohneId);
-	if (!bestaetigte || !bohne) throw new Error(`Die Rezeptversion ${rezeptversionId} fehlt`);
-	const { getraenk, bohneId, nummer, dosis } = bestaetigte;
+function profilLesen({
+	rezeptversionId,
+	getraenk,
+	titel
+}: ReturnType<typeof bestaetigteLesen>[number]) {
+	const liegende = rezeptversion(rezeptversionId);
+	const bohne = liegende && bohnenname(liegende.bohneId);
+	if (!liegende || !bohne) throw new Error(`Die Rezeptversion ${rezeptversionId} fehlt`);
+	const { bohneId, nummer, dosis } = liegende;
 	const mahlgrad =
-		bestaetigte.mahlgrad !== null && istErlaubterWert('mahlgrad', bestaetigte.mahlgrad)
-			? bestaetigte.mahlgrad
+		liegende.mahlgrad !== null && istErlaubterWert('mahlgrad', liegende.mahlgrad)
+			? liegende.mahlgrad
 			: null;
-	return { getraenk, bohneId, bohne, nummer, mahlgrad, dosis };
+	return { getraenk, titel, bohneId, bohne, nummer, mahlgrad, dosis };
 }

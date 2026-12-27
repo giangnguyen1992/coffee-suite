@@ -7,7 +7,7 @@ export function folgensatz(aenderung: Shotaenderung): string | null {
 	const { beste, alsNaechstes, eingemahlen, vorschlagOffen, ueblicheLaufzeit, duellEntschieden } =
 		aenderung;
 	const teile: string[] = [];
-	if (beste) teile.push(`ist Version ${beste.nachher.nummer} wieder die beste`);
+	if (beste?.nachher) teile.push(`ist Version ${beste.nachher.nummer} wieder die beste`);
 	const naechste = alsNaechstes?.nachher;
 	if (naechste?.grund === 'nochmal') teile.push(`kommt Version ${naechste.nummer} nochmal dran`);
 	if (eingemahlen) {

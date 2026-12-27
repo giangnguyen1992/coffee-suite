@@ -1,5 +1,6 @@
 import { figurWaehlen } from '#lib/server/rezeptbuch/index.ts';
 import { alltagAnlegen } from './alltag';
+import { alteGetraenkeAnlegen } from './alteGetraenke';
 import { auffaelligeAnlegen } from './auffaellig';
 import type { Beispielstand } from './beispielstaende';
 import { gealterteBohneAnlegen } from './bohneGealtert';
@@ -67,6 +68,10 @@ const VORBEREITUNGEN: Record<Beispielstand, () => Fuellung | Promise<Fuellung>> 
 	'langer-verlauf': () => () => {
 		figurenVerteilen();
 		langenVerlaufAnlegen(new Date());
+	},
+	'alte-getraenke': () => () => {
+		figurenVerteilen();
+		alteGetraenkeAnlegen(new Date());
 	}
 };
 

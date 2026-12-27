@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import {
 	AKTIV,
 	geraetFreischalten,
-	giangsFlatWhiteAntippen,
+	giangsMilchgetraenkAntippen,
 	neuePackungLaden,
 	zurueckkehren
 } from './geraete';
@@ -15,7 +15,7 @@ test('zwei Geräte zeigen denselben Stand, und Helena übernimmt die Maschine vo
 	await neuePackungLaden(a);
 
 	await b.goto('/', { waitUntil: 'networkidle' });
-	await giangsFlatWhiteAntippen(a);
+	await giangsMilchgetraenkAntippen(a);
 	await expect(a.getByRole('main')).toContainText(/Mahlgrad\s*21\s*Kaffee rein\s*18\sg/);
 
 	await expect(b.getByText('ist aktiv')).toBeHidden();
@@ -26,10 +26,10 @@ test('zwei Geräte zeigen denselben Stand, und Helena übernimmt die Maschine vo
 
 	await b.getByRole('link', { name: 'Start' }).click();
 	await b.getByRole('link', { name: 'Helena' }).click();
-	await b.getByRole('button', { name: 'Flat White' }).click();
+	await b.getByRole('button', { name: /^Milchgetränk/ }).click();
 	const frage = b.getByRole('dialog', { name: 'Giang ist noch dran. Übernehmen?' });
 	await frage.getByRole('button', { name: 'Übernehmen' }).click();
-	await expect(b.getByRole('heading', { name: 'H Flat White ist aktiv' })).toBeVisible({
+	await expect(b.getByRole('heading', { name: 'H Milchgetraenk ist aktiv' })).toBeVisible({
 		timeout: 15_000
 	});
 

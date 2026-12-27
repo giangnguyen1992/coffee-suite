@@ -12,6 +12,7 @@ import {
 	type GespeicherterShot
 } from './shot';
 import { jsonAusText, zeitpunktAusText, type Getraenk, type Quelle } from './werte';
+import { HEUTIGES_GETRAENK } from './weggefallen';
 import type { Auffaellig } from './zeitregel';
 
 export type Eintrag = GespeicherterShot & { auffaellig: Auffaellig | null };
@@ -87,7 +88,7 @@ function bedingungAus(
 	const filter = [
 		['kuerzel = ?', kuerzel],
 		['bohne_id = ?', bohneId],
-		['getraenk = ?', getraenk],
+		[`${HEUTIGES_GETRAENK} = ?`, getraenk],
 		['zeitpunkt >= ?', seit?.toISOString()],
 		['quelle = ?', quelle]
 	] as const;

@@ -1,4 +1,5 @@
 import { CUSTOM_FOLDER, toMachineText, type Es1WireProfile } from 'fellow-es1';
+import { profiltitel } from '#lib/getraenke.ts';
 import type { Druckverlauf, Getraenk } from '../rezeptbuch';
 
 export interface Aufspieleingabe {
@@ -18,20 +19,9 @@ export interface Aufspieleingabe {
 
 export type Sollprofil = Omit<Es1WireProfile, 'settingsVersion'>;
 
-const GETRAENKE: Record<Getraenk, string> = {
-	'flat-white': 'Flat White',
-	cappuccino: 'Cappuccino',
-	latte: 'Latte',
-	espresso: 'Espresso'
-};
-
 const UMLAUTE = { ä: 'ae', ö: 'oe', ü: 'ue', Ä: 'Ae', Ö: 'Oe', Ü: 'Ue', ß: 'ss' };
 
 const AUSGESCHALTETES_VORBRUEHEN = { druck: 3, durchfluss: 4.5, dauer: 5 };
-
-export function profilname(kuerzel: string, getraenk: Getraenk): string {
-	return umwandeln(`${kuerzel} ${GETRAENKE[getraenk]}`);
-}
 
 export function sollprofil(eingabe: Aufspieleingabe): Sollprofil {
 	const { nummer, dosis, verhaeltnis, temperatur, druckverlauf } = eingabe.rezeptversion;
@@ -39,7 +29,7 @@ export function sollprofil(eingabe: Aufspieleingabe): Sollprofil {
 	const { druck, durchfluss, dauer } = vorbruehen ?? AUSGESCHALTETES_VORBRUEHEN;
 	const bohne = umwandeln(eingabe.bohne);
 	return {
-		title: profilname(eingabe.kuerzel, eingabe.getraenk),
+		title: profiltitel(eingabe.kuerzel, eingabe.getraenk),
 		notes: bohne === '' ? `Version ${nummer}` : `${bohne}, Version ${nummer}`,
 		dose: dosis,
 		ratio: verhaeltnis,

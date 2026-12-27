@@ -14,8 +14,7 @@ import {
 	reglerSetzen,
 	rezeptversion,
 	shotEintragen,
-	urteilen,
-	type Getraenk
+	urteilen
 } from '#lib/server/rezeptbuch/index.ts';
 import { kirunaKaufen } from './alltag';
 import { ausfuehren, GETRUNKEN, kaufen, NORDLICHT } from './vollesRegal';
@@ -31,7 +30,6 @@ type Packung = { bohneId: number; packungId: number };
 const TAG = 24 * 60 * 60 * 1000;
 const MAHLGRAD = 16;
 const SEKUNDEN_JE_GRAMM = 1 / 3;
-const LIEBLING: Record<string, Getraenk> = { G: 'flat-white', H: 'cappuccino' };
 
 const ERSTE_STERNWARTE: Record<string, Antwort> = {
 	G: [0.6, 0.8, 'immer-wieder'],
@@ -55,7 +53,7 @@ const STECKBRIEFE = [
 		ueberschrift: 'Schokolade, Nuss und ordentlich Wumms.',
 		saetze: [
 			'Am liebsten magst du kräftige, dunkle Bohnen, die nach Kakao und Lakritz schmecken.',
-			'Im Flat White dürfen sie ruhig herb sein, dort überdeckt die Milch viel.',
+			'Im Milchgetränk dürfen sie ruhig herb sein, dort überdeckt die Milch viel.',
 			'Mittlere Röstungen findest du nett, kaufst sie aber selten nach.',
 			'Nordlicht liegt dir am besten, wenn der Kakao vor der Kirsche kommt.',
 			'Helle Röstungen mit Zitrus oder Grapefruit waren bisher nichts für dich.',
@@ -67,7 +65,7 @@ const STECKBRIEFE = [
 		ueberschrift: 'Früchte und Blüten, aber bitte sanft.',
 		saetze: [
 			'Du magst fruchtige Bohnen, die weich bleiben, etwa mit Zitrone und Jasmin.',
-			'Dunkle Röstungen sind dir auch im Cappuccino zu bitter.'
+			'Dunkle Röstungen sind dir auch im Milchgetränk zu bitter.'
 		]
 	}
 ];
@@ -77,8 +75,12 @@ export function packungsleben(jetzt: Date) {
 
 	const trinken = (packung: Packung, kuerzel: string, tage: number, version?: number) => {
 		const { bohneId, packungId } = packung;
-		const getraenk = LIEBLING[kuerzel] ?? 'espresso';
-		const wahl = { kuerzel, bohneId, getraenk, rezeptversionId: version };
+		const wahl = {
+			kuerzel,
+			bohneId,
+			getraenk: 'milchgetraenk',
+			rezeptversionId: version
+		} as const;
 		const versuch = bestellen({ ...wahl, jetzt: vor(tage) });
 		if (versuch.ergebnis !== 'bestellt') throw new Error(`Es kam ${versuch.ergebnis}`);
 		const { id: bestellungId, rezeptversionId } = versuch.bestellung;

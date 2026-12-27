@@ -168,7 +168,7 @@ export function leeren(packungId: number): void {
 export function rezeptAn(
 	kuerzel: string,
 	bohneId: number,
-	{ getraenk = 'latte', abstand = 0 }: { getraenk?: Getraenk; abstand?: number } = {}
+	{ getraenk = 'milchgetraenk', abstand = 0 }: { getraenk?: Getraenk; abstand?: number } = {}
 ) {
 	const erstes = erstesRezept(kuerzel, bohneId, getraenk).beste;
 	neueBeste(erstes.id, { ...erstes, abstand });
@@ -289,7 +289,7 @@ export const urteil = (
 ) => urteilen({ shotId, urteil: antwort, quelle: 'app', jetzt });
 
 export function mitTipps({
-	getraenk = 'latte',
+	getraenk = 'milchgetraenk',
 	...werte
 }: Partial<Werte> & { getraenk?: Getraenk } = {}) {
 	const { bohneId, packungId, giang, helena } = bestaetigt({ getraenk });

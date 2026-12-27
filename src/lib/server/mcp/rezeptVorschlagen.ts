@@ -1,14 +1,9 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { rezepteadresse } from '#lib/rezepteadresse.ts';
-import {
-	druckverlaufAngabeSchema,
-	getraenkSchema,
-	rezept,
-	tippAblegen,
-	type Getraenk
-} from '../rezeptbuch';
+import { druckverlaufAngabeSchema, rezept, tippAblegen, type Getraenk } from '../rezeptbuch';
 import { bohnenname } from '../verlaufsstand';
+import { getraenkAngabe } from './getraenk';
 import { Abgelehnt, bohneVerlangen } from './lesend';
 import { personSchema } from './person';
 import { rezeptMitMahlgrad, versionVerlangen } from './rezeptangaben';
@@ -45,7 +40,7 @@ export function rezeptVorschlagenAnbieten(server: McpServer, adresse: string): v
 			inputSchema: z.strictObject({
 				person: personSchema(),
 				bohneId: z.int(),
-				getraenk: getraenkSchema,
+				getraenk: getraenkAngabe,
 				begruendung: z.string().trim().min(1).describe('Steht am Tipp, höchstens 300 Zeichen'),
 				dosis: z.number().optional(),
 				verhaeltnis: z.number().optional().describe('Ertrag geteilt durch Dosis, 2 heißt 1:2'),

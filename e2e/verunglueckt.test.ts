@@ -9,7 +9,7 @@ test('Giang markiert den Shot auf der Tafel als verunglückt, und „Nochmal“ 
 	await beispielstandLaden(page, 'Duelle');
 	await page.goto('/', { waitUntil: 'networkidle' });
 	await page.getByRole('link', { name: 'Giang' }).click();
-	await page.getByRole('button', { name: 'Flat White' }).click();
+	await page.getByRole('button', { name: 'Milchgetränk' }).click();
 	await page.getByRole('button', { name: 'Weiß nicht mehr' }).click();
 	await expect(page.getByRole('heading', AKTIV)).toBeVisible({ timeout: 15_000 });
 
@@ -29,6 +29,6 @@ test('Giang markiert den Shot auf der Tafel als verunglückt, und „Nochmal“ 
 
 	await page.goto('/verlauf');
 	await expect(
-		page.getByRole('link', { name: /Flat White.*35,6 g in 11,8 s Verunglückt/ })
+		page.getByRole('link', { name: /Milchgetränk.*35,6 g in 11,8 s Verunglückt/ })
 	).toBeVisible();
 });

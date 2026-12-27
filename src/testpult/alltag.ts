@@ -7,7 +7,8 @@ import {
 	rezeptversion,
 	shotAendern,
 	shotEintragen,
-	urteilen
+	urteilen,
+	type Getraenk
 } from '#lib/server/rezeptbuch/index.ts';
 import { kurveZuschneiden } from '#lib/shot/kurve.ts';
 import bohnenAbgewogen from '#lib/waage/kurven/shot-2026-12-24T09-02-45.json';
@@ -32,11 +33,7 @@ export function alltagAnlegen(jetzt: Date): void {
 	const { bohneId, packungId } = kirunaKaufen(vor(ERSTER_TAG + 2));
 	packungOeffnen({ packungId, jetzt: vor(ERSTER_TAG, 60) });
 
-	const rezeptAnfangen = (
-		kuerzel: string,
-		getraenk: 'flat-white' | 'cappuccino' | 'espresso',
-		am: Date
-	) => {
+	const rezeptAnfangen = (kuerzel: string, getraenk: Getraenk, am: Date) => {
 		const versuch = bestellen({ kuerzel, bohneId, getraenk, jetzt: am });
 		if (versuch.ergebnis !== 'bestellt') throw new Error(`Es kam ${versuch.ergebnis}`);
 		const { id: bestellungId, rezeptversionId } = versuch.bestellung;
@@ -69,9 +66,9 @@ export function alltagAnlegen(jetzt: Date): void {
 		return ergebnis.rezeptversionId;
 	};
 
-	const flatWhite = rezeptAnfangen('G', 'flat-white', vor(ERSTER_TAG, 5));
+	const giangs = rezeptAnfangen('G', 'milchgetraenk', vor(ERSTER_TAG, 5));
 	mahlgradEintragen({
-		rezeptversionId: flatWhite.rezeptversionId,
+		rezeptversionId: giangs.rezeptversionId,
 		packungId,
 		vorschlagId: null,
 		kuerzel: 'G',
@@ -79,17 +76,17 @@ export function alltagAnlegen(jetzt: Date): void {
 		quelle: 'app',
 		jetzt: vor(ERSTER_TAG, 4)
 	});
-	trinken(flatWhite.rezeptversionId, vor(ERSTER_TAG), {
+	trinken(giangs.rezeptversionId, vor(ERSTER_TAG), {
 		...aufnahme(normal),
-		bestellungId: flatWhite.bestellungId
+		bestellungId: giangs.bestellungId
 	});
-	const cappuccino = rezeptAnfangen('H', 'cappuccino', vor(ERSTER_TAG - 1, 44));
-	trinken(cappuccino.rezeptversionId, vor(ERSTER_TAG - 1, 40), {
+	const helenas = rezeptAnfangen('H', 'milchgetraenk', vor(ERSTER_TAG - 1, 44));
+	trinken(helenas.rezeptversionId, vor(ERSTER_TAG - 1, 40), {
 		...aufnahme(normal),
-		bestellungId: cappuccino.bestellungId
+		bestellungId: helenas.bestellungId
 	});
 	const espresso = rezeptAnfangen('G', 'espresso', vor(NACHMITTAGS[0] ?? 0, 304));
-	let vonHelena = cappuccino.rezeptversionId;
+	let vonHelena = helenas.rezeptversionId;
 
 	for (let tag = ERSTER_TAG - 1; tag >= 1; tag--) {
 		const ueblich = aufnahme(tag % 3 === 0 ? schneller : normal);
@@ -108,14 +105,14 @@ export function alltagAnlegen(jetzt: Date): void {
 		}
 		if (tag === 4) {
 			const abgewogen = { ...OHNE_WERTE, ertrag: 17, kurve: kurveVon(bohnenAbgewogen).kurve };
-			const id = trinken(flatWhite.rezeptversionId, vor(tag, 8), abgewogen);
+			const id = trinken(giangs.rezeptversionId, vor(tag, 8), abgewogen);
 			shotAendern({ id, keinShot: true, jetzt: vor(tag, 7) });
 		}
 		const vonGiang = tag === 9 ? aufnahme(zuGrob) : tag === 2 ? OHNE_WERTE : ueblich;
-		trinken(flatWhite.rezeptversionId, vor(tag), vonGiang);
+		trinken(giangs.rezeptversionId, vor(tag), vonGiang);
 	}
 
-	const versuch = neueDosis(flatWhite.rezeptversionId, 17.5, vor(0, 5));
+	const versuch = neueDosis(giangs.rezeptversionId, 17.5, vor(0, 5));
 	trinken(vonHelena, vor(0, 3), aufnahme(normal));
 	trinken(versuch, jetzt, aufnahme(schneller));
 }

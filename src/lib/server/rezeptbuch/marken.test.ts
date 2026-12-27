@@ -501,7 +501,8 @@ test.each(Object.entries(VERUNGLUECKTE))(
 		const am = spaeter();
 		const trinken = (weiteres = {}) =>
 			giang.trinken(getrunkene, { id: 'pech', laufzeit, zeitpunkt: am, jetzt: am, ...weiteres });
-		const { kuerzel, bohneId, getraenk } = giang.stand().beste;
+		const { kuerzel, bohneId } = giang.stand().beste;
+		const getraenk = 'milchgetraenk';
 		const dran = () => naechsteVersion({ kuerzel, bohneId, getraenk }, spaeter());
 		const lesen = () => {
 			const { beste, packung, vergleichsShot } = giang.stand();
@@ -543,7 +544,7 @@ test.each(['gleiche ID', 'gleiche Bestellung'])(
 	'ein zweiter Versuch mit Marke markiert den Shot, der schon gespeichert ist: %s',
 	(fall) => {
 		const { bohneId, giang, alte } = eingemahlen();
-		const { id: bestellungId } = bestellt('G', bohneId, 'latte', { jetzt: spaeter() });
+		const { id: bestellungId } = bestellt('G', bohneId, 'milchgetraenk', { jetzt: spaeter() });
 		const gespeicherter = giang.trinken(alte, { bestellungId });
 		const id = fall === 'gleiche ID' ? gespeicherter : 'zweiter';
 		const nochmal = { id, bestellungId, laufzeit: 30, jetzt: spaeter() };

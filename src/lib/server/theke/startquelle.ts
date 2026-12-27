@@ -1,24 +1,22 @@
-import { rezept, rezeptversion, ueberblick, verlauf, type Getraenk } from '../rezeptbuch';
+import { rezept, rezeptversion, ueberblick, verlauf, wirdAngeboten } from '../rezeptbuch';
 
 export type Startquelle =
-	| { art: 'eigenes-milchgetraenk'; getraenk: Getraenk }
 	| { art: 'andere-person'; name: string }
-	| { art: 'startvorschlag' | 'tabelle' };
+	| { art: 'eigenes-milchgetraenk' | 'startvorschlag' | 'tabelle' };
 
 type Bestellte = NonNullable<ReturnType<typeof rezeptversion>>;
 
 export function startquelle(bestellte: Bestellte, jetzt: Date): Startquelle | null {
-	if (bestellte.nummer !== 1) return null;
+	if (bestellte.nummer !== 1 || !wirdAngeboten(bestellte)) return null;
 	const { herkunft, startRezeptversionId, vergleichsShot } = rezept(bestellte, jetzt) ?? {};
 	if (vergleichsShot || hatGueltigenShot(bestellte)) return null;
 	const vorlage = startRezeptversionId ? rezeptversion(startRezeptversionId) : null;
 	switch (herkunft) {
-		case 'eigenes-milchgetraenk':
-			return vorlage && { art: herkunft, getraenk: vorlage.getraenk };
 		case 'andere-person': {
 			const andere = ueberblick(jetzt).find(({ kuerzel }) => kuerzel === vorlage?.kuerzel);
 			return andere ? { art: herkunft, name: andere.name } : null;
 		}
+		case 'eigenes-milchgetraenk':
 		case 'startvorschlag':
 		case 'tabelle':
 			return { art: herkunft };

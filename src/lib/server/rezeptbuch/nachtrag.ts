@@ -1,3 +1,4 @@
+import { heutigesGetraenk } from '#lib/getraenke.ts';
 import { istErlaubterWert } from '#lib/shotwerte.ts';
 import { offeneBestellungen, type Bestellung } from './bestellung';
 import { grundwertAm, mitAbstand } from './grundwert';
@@ -16,6 +17,8 @@ import {
 import { eintraegeLesen, juengsteLesen, type GespeicherterShot } from './shot';
 import { shotEintragen } from './shotEintragen';
 import { istNieProbierterTipp } from './tipp';
+import { HEUTIGES_GETRAENK } from './weggefallen';
+import { gespeichertesGetraenkSchema, type GespeichertesGetraenk } from './werte';
 
 const MINUTE = 60 * 1000;
 const BESTELLUNG_NAH = 30 * MINUTE;
@@ -62,8 +65,12 @@ export function shotNachtragen({
 	const wahl = { kuerzel, bohneId, getraenk };
 	const zeitpunkt = genannter ?? jetzt;
 	if (zeitpunkt > jetzt) return { ergebnis: 'in-der-zukunft' };
-	const shotId = `claude-${kuerzel}-${bohneId}-${getraenk}-${Math.floor(zeitpunkt.getTime() / MINUTE)}`;
-	const [wiederholter] = eintraegeLesen('shot.id = ?', shotId);
+	const shotIdMit = (name: GespeichertesGetraenk) =>
+		`claude-${kuerzel}-${bohneId}-${name}-${Math.floor(zeitpunkt.getTime() / MINUTE)}`;
+	const shotId = shotIdMit(getraenk);
+	const [wiederholter] = gespeichertesGetraenkSchema.options
+		.filter((name) => heutigesGetraenk(name) === getraenk)
+		.flatMap((name) => eintraegeLesen('shot.id = ?', shotIdMit(name)));
 	if (wiederholter) return schonEingetragen(wiederholter);
 
 	const bestellung = bestellungFinden(wahl, zeitpunkt, jetzt);
@@ -169,7 +176,7 @@ function getrunkenenFinden(
 	const um = (millisekunden: number) => new Date(zeitpunkt.getTime() + millisekunden).toISOString();
 	return juengsteLesen(
 		1,
-		`kuerzel = ? AND bohne_id = ? AND getraenk = ? AND verunglueckt = 0 AND kein_shot = 0
+		`kuerzel = ? AND bohne_id = ? AND ${HEUTIGES_GETRAENK} = ? AND verunglueckt = 0 AND kein_shot = 0
 			AND zeitpunkt BETWEEN ? AND ?`,
 		kuerzel,
 		bohneId,

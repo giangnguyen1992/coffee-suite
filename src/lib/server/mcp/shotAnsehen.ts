@@ -18,7 +18,8 @@ export function shotAnsehenAnbieten(server: McpServer): void {
 				'Liest einen einzelnen Shot genau: Messwerte, Regler, Duell, seine Rezeptversion, den ' +
 				'Vergleichs-Shot aus dem Duell und als einziges Tool die Kurven. Ohne shotId ist der ' +
 				'letzte Shot der Person aus den letzten 90 Tagen gemeint, ohne genannte Person der von ' +
-				'Giang. Mit shotId zählt die Person des Shots, auch bei einem älteren. Dosis und Ertrag ' +
+				'Giang. Mit shotId zählt die Person des Shots, auch bei einem älteren. flat-white, ' +
+				'cappuccino und latte an älteren Shots gehören zum heutigen milchgetraenk. Dosis und Ertrag ' +
 				'in g, Temperatur in °C, Druck in bar, Zeiten in s. ertrag an der Rezeptversion ist das ' +
 				'Ziel. laufzeit zählt ab dem ersten Tropfen, sekundenDisplay ab dem Knopf. Ein höherer ' +
 				'Mahlgrad ist gröber. staerke und geschmack gehen von -2 bis 2, 0 passt. kurve sind ' +

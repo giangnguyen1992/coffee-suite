@@ -3,8 +3,17 @@ import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
-import { migrationenImRepo, type Migration } from './migrationen';
+import type { Migration } from './migrationen';
 import { datenbankOeffnen } from './oeffnen';
+import {
+	alterStand,
+	AM,
+	bisStand,
+	eintragenIn,
+	GUELTIGE_ZEILEN,
+	vierGetraenkeAnlegen,
+	type Zeile
+} from './vorbereitung';
 
 let ordner: string;
 let pfad: string;
@@ -28,9 +37,6 @@ function merken(db: Database.Database) {
 async function starten(migrationen?: Migration[], datei = pfad) {
 	return merken(await datenbankOeffnen(datei, migrationen));
 }
-
-const bisStand = (stand: number) =>
-	migrationenImRepo.filter(({ datei }) => parseInt(datei) <= stand);
 
 function tabellen(db: Database.Database) {
 	return db
@@ -97,114 +103,6 @@ function inhalt(db: Database.Database) {
 	};
 }
 
-type Zeile = Record<string, string | number | null>;
-
-const AM = '2026-12-24T08:12:00.000Z';
-const WERTE = { dosis: 18, verhaeltnis: 2, temperatur: 93.5, druckverlauf: '{}' };
-
-const GUELTIGE_ZEILEN: Record<string, Zeile> = {
-	person: { id: 3, name: 'Gast', kuerzel: 'X', figur: 'keks' },
-	bohne: {
-		id: 1,
-		name: 'Sidamo',
-		roestgrad: 'hell',
-		entkoffeiniert: 0,
-		geschmackswoerter: '[]',
-		pastellfarbe: 'rosa',
-		quelle: 'app',
-		angelegt_am: AM
-	},
-	bohne_land: { bohne_id: 1, land: 'ET' },
-	startvorschlag: { bohne_id: 1, art: 'milch', ...WERTE, begruendung: 'hell', angelegt_am: AM },
-	packung: { id: 1, bohne_id: 1, angelegt_am: AM, geoeffnet_am: AM },
-	rezept: {
-		id: 1,
-		person_id: 1,
-		bohne_id: 1,
-		getraenk: 'espresso',
-		herkunft: 'app',
-		angelegt_am: AM
-	},
-	rezeptversion: {
-		id: 1,
-		rezept_id: 1,
-		nummer: 1,
-		...WERTE,
-		mahlgrad_abstand: 0.5,
-		herkunft: 'start',
-		angelegt_am: AM
-	},
-	bestellung: {
-		id: 1,
-		person_id: 1,
-		rezeptversion_id: 1,
-		packung_id: 1,
-		angetippt_am: AM,
-		zustand: 'aktiv'
-	},
-	shot: {
-		id: 'a',
-		rezeptversion_id: 1,
-		packung_id: 1,
-		bestellung_id: 1,
-		zeitpunkt: AM,
-		mahlgrad: 20.5,
-		dosis: 18,
-		werte_von: 'waage',
-		verunglueckt: 0,
-		kein_shot: 0,
-		nur_verlauf: 0,
-		quelle: 'app'
-	},
-	kurve: { shot_id: 'a', punkte: '[]' },
-	duell: { id: 1, shot_id: 'a', vergleichs_shot_id: 'a', zaehlt: 1, zaehlt_doch: 0, quelle: 'app' },
-	mahlgrad_aenderung: {
-		id: 1,
-		packung_id: 1,
-		auf: 20,
-		quelle: 'app',
-		grund: 'erster',
-		geaendert_am: AM
-	},
-	mahlgrad_vorschlag: {
-		id: 1,
-		packung_id: 1,
-		striche: -0.5,
-		herkunft: 'app',
-		begruendung: 'zu schnell',
-		zustand: 'offen',
-		angelegt_am: AM
-	},
-	beste_wechsel: { id: 1, rezeptversion_id: 1, grund: 'start', gewechselt_am: AM },
-	uebliche_laufzeit: { id: 1, shot_id: 'a', grund: 'erster', gesetzt_am: AM },
-	fellow_profil: { person_id: 1, getraenk: 'espresso', fellow_id: 'f1', angetippt_am: AM },
-	zeugnis: {
-		person_id: 1,
-		packung_id: 1,
-		spaeter_gesagt: 0,
-		wird_gefragt: 1,
-		quelle: 'app',
-		geaendert_am: AM
-	},
-	steckbrief: {
-		person_id: 1,
-		ueberschrift: 'Fruchtig',
-		text: 'Mag es hell',
-		zahl_der_bohnen: 1,
-		geschrieben_am: AM
-	}
-};
-
-function eintragenIn(db: Database.Database) {
-	return (tabelle: string, anders: Zeile = {}, befehl = 'INSERT') => {
-		const zeile = { ...GUELTIGE_ZEILEN[tabelle], ...anders };
-		const spalten = Object.keys(zeile);
-		const namen = spalten.join(', ');
-		const werte = spalten.map((spalte) => `@${spalte}`).join(', ');
-		return db.prepare(`${befehl} INTO ${tabelle} (${namen}) VALUES (${werte})`).run(zeile);
-	};
-}
-
 test('Migration 2 behält alle Zeilen und Regeln, nur Kennungen kehren danach nie zurück', async () => {
 	const alt = await starten(bisStand(1));
 	const eintragen = eintragenIn(alt);
@@ -253,6 +151,163 @@ test('Migration 3 lässt jedes Zeugnis, wie es ist, und kennt die Herkunft alter
 	alt.close();
 
 	expect(zeugnisse(await starten())).toEqual(vorher);
+});
+
+const JETZT = new Date('2026-12-27T08:00:00.000Z');
+
+test('Migration 4 behält jeden Shot, jedes Duell, jede Kurve und jede Rezeptversion unverändert', async () => {
+	const alt = await starten(bisStand(3));
+	vierGetraenkeAnlegen(alterStand(alt, JETZT));
+	const behaltene = (db: Database.Database) => {
+		const { shot, rezept, ...alle } = alleZeilen(db);
+		const { rezeptversion, duell, kurve, beste_wechsel, uebliche_laufzeit } = alle;
+		return {
+			rezeptversion,
+			duell,
+			kurve,
+			beste_wechsel,
+			uebliche_laufzeit,
+			shot: shot?.map((zeile) => ({
+				...Object(zeile),
+				gezogen_als: undefined
+			})),
+			rezept: rezept?.map((zeile) => ({
+				...Object(zeile),
+				getraenk: undefined
+			}))
+		};
+	};
+	const vorher = behaltene(alt);
+	expect(Object.values(vorher).every((zeilen) => (zeilen?.length ?? 0) > 1)).toBe(true);
+	alt.close();
+
+	const neu = await starten();
+	expect(neu.pragma('table_info(shot)')).toContainEqual(
+		expect.objectContaining({ name: 'gezogen_als', notnull: 0 })
+	);
+	expect(behaltene(neu)).toEqual(vorher);
+});
+
+async function umgestellt(fuellen: (stand: ReturnType<typeof alterStand>) => void) {
+	const alt = await starten(bisStand(3));
+	fuellen(alterStand(alt, JETZT));
+	alt.close();
+	return starten();
+}
+
+function spalte(db: Database.Database, tabelle: string, wert: string) {
+	const zeilen = db.prepare(`SELECT ${wert} FROM ${tabelle} ORDER BY ${tabelle}.rowid`);
+	return zeilen.pluck().all();
+}
+
+test('ohne Shot wird das Rezept mit der jüngsten Rezeptversion übernommen, die kein Vorschlag ist, sonst das erste', async () => {
+	const neu = await umgestellt(({ bohne, rezept, version, vor }) => {
+		for (const id of [1, 2]) bohne(id);
+		rezept({ id: 3, kuerzel: 'G', getraenk: 'flat-white' });
+		rezept({ id: 4, kuerzel: 'G', getraenk: 'cappuccino' });
+		rezept({ id: 5, kuerzel: 'G', getraenk: 'latte' });
+		for (const id of [32, 42]) version(id, { herkunft: 'tipp', angelegt_am: vor(50) });
+		for (const [stelle, herkunft] of ['entdecker', 'entdecker-claude', 'tipp-claude'].entries()) {
+			version(43 + stelle, { herkunft, angelegt_am: vor(10) });
+		}
+		version(52, { herkunft: 'von-hand', angelegt_am: vor(40) });
+		rezept({ id: 6, kuerzel: 'G', getraenk: 'latte', bohneId: 2 });
+		rezept({ id: 7, kuerzel: 'G', getraenk: 'flat-white', bohneId: 2 });
+	});
+	expect(spalte(neu, 'rezept', "id || ' ' || getraenk")).toEqual([
+		'3 flat-white',
+		'4 cappuccino',
+		'5 milchgetraenk',
+		'6 milchgetraenk',
+		'7 flat-white'
+	]);
+});
+
+test.each([
+	['eine leere Datenbank', [], []],
+	['einen Stand nur mit Espresso', ['espresso'], ['espresso']],
+	['genau ein Milch-Rezept', ['cappuccino'], ['milchgetraenk']]
+])('Migration 4 läuft über %s, und ein zweiter Start ändert nichts', async (_, davor, danach) => {
+	const neu = await umgestellt(({ bohne, rezept, shot, profil }) => {
+		for (const getraenk of davor) {
+			bohne(1);
+			rezept({ id: 1, kuerzel: 'G', getraenk });
+			shot('a', 11, 3);
+			profil('G', getraenk, 11);
+		}
+	});
+	expect(spalte(neu, 'rezept', 'getraenk')).toEqual(danach);
+	expect(spalte(neu, 'fellow_profil', 'getraenk')).toEqual(danach);
+	const vorher = alleZeilen(neu);
+	neu.close();
+
+	const nochmal = await starten();
+	expect(alleZeilen(nochmal)).toEqual(vorher);
+	expect(nochmal.pragma('user_version', { simple: true })).toBe(4);
+});
+
+test('Bestellungen an weggefallenen Rezepten verfallen, und nur Vorschläge aus deren Shots sind erledigt', async () => {
+	const neu = await umgestellt(({ bohne, rezept, shot, bestellung, eintragen }) => {
+		for (const id of [1, 2, 3]) bohne(id);
+		rezept({ id: 1, kuerzel: 'G', getraenk: 'flat-white' });
+		rezept({ id: 2, kuerzel: 'G', getraenk: 'latte' });
+		shot('weg', 11, 5);
+		shot('bleibt', 21, 4);
+		for (const [id, zustand] of ['aktiv', 'nachtragen', 'shot', 'gab-keinen'].entries()) {
+			bestellung(id + 1, 11, 9, zustand);
+		}
+		bestellung(5, 21, 9, 'nachtragen');
+		eintragen('mahlgrad_vorschlag', { id: 1, shot_id: 'weg' });
+		eintragen('mahlgrad_vorschlag', { id: 2, packung_id: 2, shot_id: 'bleibt' });
+		eintragen('mahlgrad_vorschlag', { id: 3, packung_id: 3, herkunft: 'claude' });
+		eintragen('mahlgrad_vorschlag', { id: 4, shot_id: 'weg', zustand: 'abgelehnt' });
+	});
+	expect(spalte(neu, 'bestellung', 'zustand')).toEqual([
+		'verfallen',
+		'verfallen',
+		'shot',
+		'gab-keinen',
+		'nachtragen'
+	]);
+	expect(spalte(neu, 'mahlgrad_vorschlag', 'zustand')).toEqual([
+		'erledigt',
+		'offen',
+		'offen',
+		'abgelehnt'
+	]);
+});
+
+test.each([
+	['das zum jüngsten Milch-Shot über alle Bohnen', 'latte', 31, 'latte', 'Latte', 31],
+	['sonst das zuletzt angetippte', 'cappuccino', 21, 'flat-white', 'Flat White', null]
+])('je Person bleibt ein Milch-Profil mit seinem alten Titel, %s', async (...fall) => {
+	const [, zweites, zweiteVersion, bleibt, titel, rezeptversionId] = fall;
+	const neu = await umgestellt(({ bohne, rezept, shot, profil }) => {
+		for (const id of [1, 2]) bohne(id);
+		rezept({ id: 1, kuerzel: 'G', getraenk: 'flat-white' });
+		rezept({ id: 2, kuerzel: 'G', getraenk: 'cappuccino' });
+		rezept({ id: 3, kuerzel: 'G', getraenk: 'latte', bohneId: 2 });
+		rezept({ id: 4, kuerzel: 'G', getraenk: 'espresso' });
+		rezept({ id: 5, kuerzel: 'H', getraenk: 'latte' });
+		shot('a', 11, 9);
+		shot('b', 21, 8);
+		shot('c', 31, 7);
+		shot('d', 41, 6);
+		shot('e', 11, 5, { kein_shot: 1 });
+		profil('G', 'espresso', 41, 1);
+		profil('G', 'flat-white', 11, 2);
+		profil('G', zweites, zweiteVersion, 3);
+		profil('H', 'cappuccino', null, 5);
+		profil('H', 'latte', 51, 4);
+	});
+	const spalten = 'fellow_id, getraenk, titel, rezeptversion_id';
+	expect(
+		neu.prepare(`SELECT ${spalten} FROM fellow_profil ORDER BY angetippt_am DESC`).raw().all()
+	).toEqual([
+		['G-espresso', 'espresso', 'G Espresso', 41],
+		[`G-${bleibt}`, 'milchgetraenk', `G ${titel}`, rezeptversionId],
+		['H-latte', 'milchgetraenk', 'H Latte', 51]
+	]);
 });
 
 function alleZeilen(db: Database.Database) {
@@ -331,7 +386,7 @@ test('jede Regel der Tabellen lehnt den verbotenen Eintrag ab und lässt den Nac
 	db.exec("UPDATE mahlgrad_vorschlag SET zustand = 'abgelehnt'");
 	eintragen('mahlgrad_vorschlag', { id: 2 });
 	eintragen('mahlgrad_vorschlag', { id: 3, packung_id: 2 });
-	eintragen('rezept', { id: 2, getraenk: 'cappuccino' });
+	eintragen('rezept', { id: 2, getraenk: 'milchgetraenk' });
 	eintragen('rezept', { id: 3, person_id: 2 });
 	eintragen('rezept', { id: 4, bohne_id: 2 });
 	db.exec("UPDATE bestellung SET zustand = 'shot'");
@@ -340,7 +395,7 @@ test('jede Regel der Tabellen lehnt den verbotenen Eintrag ab und lässt den Nac
 	eintragen('shot', { id: 'c', bestellung_id: null });
 	eintragen('kurve', { shot_id: 'b' });
 	eintragen('duell', { id: 2, shot_id: 'b' });
-	eintragen('fellow_profil', { getraenk: 'cappuccino', fellow_id: 'f2' });
+	eintragen('fellow_profil', { getraenk: 'milchgetraenk', fellow_id: 'f2' });
 	eintragen('fellow_profil', { person_id: 2, fellow_id: 'f3' });
 	eintragen('zeugnis', { person_id: 2 });
 	eintragen('zeugnis', { packung_id: 2 });

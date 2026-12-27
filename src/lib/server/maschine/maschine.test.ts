@@ -81,7 +81,7 @@ const SCHLICHT: Druckverlauf = {
 	abfall: null
 };
 
-function getippt(kuerzel = 'G', getraenk: Getraenk = 'flat-white', bohne = 'Nordlicht') {
+function getippt(kuerzel = 'G', getraenk: Getraenk = 'milchgetraenk', bohne = 'Nordlicht') {
 	const { bohneId } = offeneBohne();
 	erstesRezept(kuerzel, bohneId, getraenk);
 	return eingabe(bohneId, kuerzel, getraenk, bohne);
@@ -99,8 +99,8 @@ function eingabe(bohneId: number, kuerzel: string, getraenk: Getraenk, bohne: st
 
 const NICHT_ERREICHBAR = { ergebnis: 'nicht-erreichbar' };
 const LOGIN_UNGUELTIG = { ergebnis: 'login-ungueltig' };
-const G_AKTIV = { ergebnis: 'aktiv', name: 'G Flat White' };
-const H_AKTIV = { ergebnis: 'aktiv', name: 'H Flat White' };
+const G_AKTIV = { ergebnis: 'aktiv', name: 'G Milchgetraenk' };
+const H_AKTIV = { ergebnis: 'aktiv', name: 'H Milchgetraenk' };
 
 const ANMELDEN = 'POST /v1/auth/login';
 const LESEN = `GET ${GERAET}/profiles`;
@@ -153,11 +153,15 @@ async function geschriebenBei(arbeit: () => Promise<unknown>) {
 }
 
 test('ein Fellow-Profil je Person und Getränk trägt alle Werte und wird überschrieben', async () => {
-	const erste = getippt('G', 'flat-white', `Süße Ölmühle ${'Ärger-Straße Café'.normalize('NFD')}`);
-	expect(await aufspielen(erste)).toEqual({ ergebnis: 'aktiv', name: 'G Flat White' });
+	const erste = getippt(
+		'G',
+		'milchgetraenk',
+		`Süße Ölmühle ${'Ärger-Straße Café'.normalize('NFD')}`
+	);
+	expect(await aufspielen(erste)).toEqual({ ergebnis: 'aktiv', name: 'G Milchgetraenk' });
 	const angelegt = await aktives();
 	expect(angelegt).toMatchObject({
-		title: 'G Flat White',
+		title: 'G Milchgetraenk',
 		notes: 'Suesse Oelmuehle Aerger-Strasse Cafe, Version 1',
 		dose: 18
 	});
@@ -175,7 +179,7 @@ test('ein Fellow-Profil je Person und Getränk trägt alle Werte und wird übers
 	expect(await aktives()).toMatchObject({
 		...fest,
 		id: angelegt?.id,
-		title: 'G Flat White',
+		title: 'G Milchgetraenk',
 		notes: 'Suesse Oelmuehle Aerger-Strasse Cafe, Version 2',
 		dose: 17.5,
 		ratio: 2.3,
@@ -209,21 +213,19 @@ test('ein Fellow-Profil je Person und Getränk trägt alle Werte und wird übers
 	});
 
 	const weitere = [
-		['H', 'flat-white', 'H Flat White'],
-		['G', 'cappuccino', 'G Cappuccino'],
-		['G', 'latte', 'G Latte'],
+		['H', 'milchgetraenk', 'H Milchgetraenk'],
 		['G', 'espresso', 'G Espresso']
 	] as const;
 	for (const [kuerzel, getraenk, name] of weitere) {
 		expect(await aufspielen(getippt(kuerzel, getraenk))).toEqual({ ergebnis: 'aktiv', name });
 	}
-	const alle = ['G Flat White', ...weitere.map(([, , name]) => name)];
+	const alle = ['G Milchgetraenk', ...weitere.map(([, , name]) => name)];
 	expect((await eigene()).map(({ title }) => title)).toEqual(alle);
 
 	await neueFellow();
-	expect(await aufspielen(erste)).toEqual({ ergebnis: 'aktiv', name: 'G Flat White' });
+	expect(await aufspielen(erste)).toEqual({ ergebnis: 'aktiv', name: 'G Milchgetraenk' });
 	await aufspielen(erste);
-	expect((await eigene()).map(({ title }) => title)).toEqual(['G Flat White']);
+	expect((await eigene()).map(({ title }) => title)).toEqual(['G Milchgetraenk']);
 });
 
 test('geschrieben und umgeschaltet wird nur, was abweicht, mit einer höheren Version', async () => {
@@ -274,7 +276,7 @@ test('Erfolg meldet der Aufruf erst, wenn Fellow das Profil als synced und aktiv
 		ergebnis = null;
 		return aufspielen(eingabe).then((fertig) => (ergebnis = fertig));
 	};
-	const aktiv = { ergebnis: 'aktiv', name: 'G Flat White' };
+	const aktiv = { ergebnis: 'aktiv', name: 'G Milchgetraenk' };
 
 	const erste = getippt();
 	const lauf = beginnen(erste);
@@ -305,7 +307,7 @@ test('Erfolg meldet der Aufruf erst, wenn Fellow das Profil als synced und aktiv
 
 test('fremde, Werks- und Drops-Profile bleiben, wie sie sind', async () => {
 	const vorher = await app.profile();
-	expect(vorher.filter(({ title }) => title === 'G Flat White')).toHaveLength(1);
+	expect(vorher.filter(({ title }) => title === 'G Milchgetraenk')).toHaveLength(1);
 	const erste = getippt();
 	await aufspielen(erste);
 	await aufspielen(erste.naechste(ALLES));
@@ -314,7 +316,7 @@ test('fremde, Werks- und Drops-Profile bleiben, wie sie sind', async () => {
 
 	const nachher = await app.profile();
 	expect(nachher.slice(0, vorher.length)).toEqual(vorher);
-	expect(nachher.slice(vorher.length)).toMatchObject([{ title: 'G Flat White' }]);
+	expect(nachher.slice(vorher.length)).toMatchObject([{ title: 'G Milchgetraenk' }]);
 });
 
 const GRENZEN: [feld: string, von: number, bis: number, beiFellow: string][] = [
@@ -393,7 +395,7 @@ test('beide Grenzwerte kommen an, was darüber oder darunter liegt, wird vorher 
 test('das aktive Profil gehört zu Person, Getränk und Rezeptversion oder ist ein fremdes', async () => {
 	await neueFellow('gemessen');
 	schritt = 1000;
-	const helenas = getippt('H', 'latte');
+	const helenas = getippt('H', 'milchgetraenk');
 	await aufspielen(helenas);
 	const giangs = getippt();
 	await aufspielen(giangs);
@@ -402,11 +404,11 @@ test('das aktive Profil gehört zu Person, Getränk und Rezeptversion oder ist e
 	const eigenes = {
 		ergebnis: 'eigenes',
 		kuerzel: 'G',
-		getraenk: 'flat-white',
-		name: 'G Flat White',
+		getraenk: 'milchgetraenk',
+		name: 'G Milchgetraenk',
 		rezeptversionId: giangs.rezeptversion.id
 	};
-	const fremdes = { ergebnis: 'fremdes', name: 'G Flat White' };
+	const fremdes = { ergebnis: 'fremdes', name: 'G Milchgetraenk' };
 	expect(await aktivesProfil()).toEqual(eigenes);
 	const { activeProfileId } = await app.geraet();
 	for (const [ziel, vorher, nachher] of [
@@ -453,12 +455,12 @@ test('gleichzeitige Tipps laufen nacheinander, und ein gescheiterter hält keine
 	expect(await eigene()).toMatchObject([{ notes: 'Nordlicht, Version 2', dose: 17.5 }]);
 
 	await Promise.all([aufspielen(erste), aufspielen(getippt('H'))]);
-	expect(await aktivesProfil()).toMatchObject({ kuerzel: 'H', name: 'H Flat White' });
+	expect(await aktivesProfil()).toMatchObject({ kuerzel: 'H', name: 'H Milchgetraenk' });
 
 	vi.stubEnv('FELLOW_HOST', 'http://127.0.0.1:1');
 	const gescheitert = aufspielen(getippt('H'));
 	vi.stubEnv('FELLOW_HOST', fellow.adresse);
-	expect(await aufspielen(zweite)).toEqual({ ergebnis: 'aktiv', name: 'G Flat White' });
+	expect(await aufspielen(zweite)).toEqual({ ergebnis: 'aktiv', name: 'G Milchgetraenk' });
 	expect(await gescheitert).toEqual(NICHT_ERREICHBAR);
 	expect(await aktivesProfil()).toMatchObject({ rezeptversionId: zweite.rezeptversion.id });
 });
@@ -570,7 +572,7 @@ test('ein abgelaufenes Token wird erneuert, ohne dass jemand etwas merkt', async
 		expect(await zaehlen(aufspielenGelingt), mitten).toEqual({ angemeldet: 0, erneuert: 1 });
 		app = await ansprechen(fellow.adresse);
 		expect(await eigene(), mitten).toHaveLength(1);
-		expect(await aktives(), mitten).toMatchObject({ title: 'G Flat White' });
+		expect(await aktives(), mitten).toMatchObject({ title: 'G Milchgetraenk' });
 	}
 
 	for (const an of [true, false]) fellow.steuern({ schalter: 'login-ungueltig', an });
@@ -605,49 +607,6 @@ test('ein fremd geändertes Fellow-Profil wird überschrieben, ein gelöschtes e
 	expect(await eigene()).toHaveLength(1);
 });
 
-test('das neunte Fellow-Profil verdrängt das am längsten nicht angetippte, nie das aktive', async () => {
-	datenbank().exec("INSERT INTO person (name, kuerzel) VALUES ('Kim', 'K')");
-	let minute = 0;
-	const antippen = async (eingabe: Parameters<typeof aufspielen>[0]) => {
-		const jetzt = new Date(JETZT.getTime() + ++minute * 60_000);
-		expect(await aufspielen({ ...eingabe, jetzt })).toMatchObject({ ergebnis: 'aktiv' });
-		return String((await aktives())?.id);
-	};
-	const getraenke = ['flat-white', 'cappuccino', 'latte', 'espresso'] as const;
-	const acht = ['G', 'H'].flatMap((kuerzel) =>
-		getraenke.map((getraenk) => getippt(kuerzel, getraenk))
-	);
-	const ids: string[] = [];
-	for (const eingabe of acht) ids.push(await antippen(eingabe));
-	const [gFlat, gCappuccino, gLatte] = acht;
-	if (!gFlat || !gCappuccino || !gLatte) throw new Error('Es fehlen Getränke');
-	expect(await antippen(gFlat)).toBe(ids[0]);
-
-	const verdraengtBei = async (kuerzel: string, getraenk: Getraenk) => {
-		const vorher = await app.profile();
-		const neue = await antippen(getippt(kuerzel, getraenk));
-		const nachher = await app.profile();
-		expect(nachher.at(-1)?.id).toBe(neue);
-		const uebrige = new Set(nachher.map(({ id }) => id));
-		expect(nachher.slice(0, -1)).toEqual(vorher.filter(({ id }) => uebrige.has(id)));
-		return vorher.filter(({ id }) => !uebrige.has(id)).map(({ id }) => id);
-	};
-	expect(await verdraengtBei('K', 'flat-white')).toEqual([ids[1]]);
-
-	fellow.amDisplayWechseln(String(ids[2]));
-	expect(await verdraengtBei('K', 'cappuccino')).toEqual([ids[3]]);
-
-	fellow.steuern({ ereignis: 'fellow-app-loeschen', profilId: String(ids[7]) });
-	expect(await verdraengtBei('K', 'latte')).toEqual([]);
-	expect(await eigene()).toHaveLength(8);
-
-	const wieder = await antippen(gCappuccino);
-	expect(ids).not.toContain(wieder);
-	expect(await eigene()).toHaveLength(8);
-	expect(await profilAuf(String(ids[2]))).toBeUndefined();
-	expect(await profilAuf('fremd-1')).toMatchObject({ title: 'G Flat White' });
-});
-
 test('nach einem unbestätigten Umschalten gilt am Ende das zuletzt Angetippte', async () => {
 	const giangs = getippt();
 	const helenas = getippt('H');
@@ -667,15 +626,15 @@ test('nach einem unbestätigten Umschalten gilt am Ende das zuletzt Angetippte',
 			expect(await imZeitraffer(lauf)).toEqual(NICHT_ERREICHBAR);
 		});
 		expect(anfragen.map(alsText)).toContain(UMSCHALTEN);
-		expect(await aktiverName()).toBe('G Flat White');
+		expect(await aktiverName()).toBe('G Milchgetraenk');
 
 		expect(await imZeitraffer(aufspielen(giangs))).toEqual(G_AKTIV);
 		if (nochmalHelena) {
-			while ((await aktiverName()) !== 'H Flat White') await vorspulen(100);
+			while ((await aktiverName()) !== 'H Milchgetraenk') await vorspulen(100);
 			expect(await imZeitraffer(aufspielen(helenasNeue))).toEqual(H_AKTIV);
 		}
 		await vorspulen(10_000);
-		expect(await aktiverName()).toBe(nochmalHelena ? 'H Flat White' : 'G Flat White');
+		expect(await aktiverName()).toBe(nochmalHelena ? 'H Milchgetraenk' : 'G Milchgetraenk');
 
 		const letzte = nochmalHelena ? helenasNeue : giangs;
 		await vorspulen(60_000);
@@ -770,7 +729,7 @@ test('nur was keine Störung ist, wird gemeldet, einmal und ohne Geheimnisse', a
 	for (const [anfrage, antworten, anzahl] of [
 		[`PATCH ${GERAET}/profiles/`, ablehnen, 1],
 		[LESEN, () => ({ status: 200, inhalt: { profile: [] } }), 1],
-		[LESEN, () => ({ status: 200, inhalt: [{ title: 'G Flat White', folder: 'custom' }] }), 1],
+		[LESEN, () => ({ status: 200, inhalt: [{ title: 'G Milchgetraenk', folder: 'custom' }] }), 1],
 		[`GET ${GERAET}`, () => ({ status: 200, inhalt: {} }), 1],
 		[`GET ${GERAET}`, () => ({ status: 200, inhalt: { settingsVersion: 2_000_000_000 } }), 1],
 		[

@@ -6,13 +6,22 @@ import { einmahlungLesen } from './einmahlung';
 import { korrekturSchema, werteBerichtigen, type Korrektur } from './korrektur';
 import { offenePackung, packungLesen } from './packung';
 import { rezept } from './rezept';
-import { rezeptversionLesen } from './rezeptversion';
+import { rezeptversionLesen, type Rezeptwahl } from './rezeptversion';
 import { gibtShot, GUELTIG, shotVerlangen } from './shot';
 import { wirkungNachholen } from './shotwirkung';
 import { ueblicheLaufzeit } from './ueblicheLaufzeit';
 import { offenerVorschlag } from './vorschlag';
+import { wirdAngeboten } from './weggefallen';
 
 type Stand = ReturnType<typeof standLesen>;
+
+const OHNE_WIRKUNG = {
+	beste: null,
+	alsNaechstes: null,
+	vergleichsShotId: null,
+	ueblicheLaufzeit: null,
+	duellEntschieden: false
+};
 
 export type Shotaenderung = {
 	[Feld in keyof Stand]: { vorher: Stand[Feld]; nachher: Stand[Feld] } | null;
@@ -45,7 +54,9 @@ export function shotAendern({
 					id
 				);
 			werteBerichtigen(id, korrektur);
-			if (!warGueltig && istGueltig(id)) wirkungNachholen(id, einmahlungDavor, jetzt);
+			if (!warGueltig && istGueltig(id) && wirdAngeboten(bisheriger)) {
+				wirkungNachholen(id, einmahlungDavor, jetzt);
+			}
 			const nachher = standLesen(id, jetzt);
 			return {
 				beste: geaendert(vorher.beste, nachher.beste),
@@ -61,11 +72,24 @@ export function shotAendern({
 }
 
 function standLesen(shotId: string, jetzt: Date) {
-	const { packungId, rezeptversionId, ...wahl } = shotVerlangen(shotId);
+	const { packungId, bohneId, ...getrunkener } = shotVerlangen(shotId);
+	const offene = offenePackung(bohneId);
+	const imRezept = { ...getrunkener, bohneId };
+	return {
+		...(wirdAngeboten(imRezept) ? rezeptwirkung(shotId, imRezept, jetzt) : OHNE_WIRKUNG),
+		eingemahlen: packungLesen(packungId).eingemahlenAm !== null,
+		vorschlagOffen: offene !== null && offenerVorschlag(offene) !== null
+	};
+}
+
+function rezeptwirkung(
+	shotId: string,
+	{ rezeptversionId, ...wahl }: Rezeptwahl & { rezeptversionId: number },
+	jetzt: Date
+) {
 	const gelesenes = rezept(wahl, jetzt);
 	if (!gelesenes) throw new Error(`Der Shot ${shotId} gehört zu keinem Rezept`);
 	const { beste, alsNaechstes, vergleichsShot } = gelesenes;
-	const offene = offenePackung(wahl.bohneId);
 	const folge = duell(shotId, jetzt)?.folge ?? null;
 	return {
 		beste: { rezeptversionId: beste.id, nummer: beste.nummer },
@@ -75,8 +99,6 @@ function standLesen(shotId: string, jetzt: Date) {
 		},
 		vergleichsShotId: vergleichsShot?.id ?? null,
 		ueblicheLaufzeit: ueblicheLaufzeit(rezeptversionId),
-		eingemahlen: packungLesen(packungId).eingemahlenAm !== null,
-		vorschlagOffen: offene !== null && offenerVorschlag(offene) !== null,
 		duellEntschieden: istGueltig(shotId) && istEntschieden(folge)
 	};
 }

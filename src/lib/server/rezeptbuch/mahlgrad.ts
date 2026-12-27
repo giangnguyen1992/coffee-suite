@@ -9,6 +9,7 @@ import { istNieProbierterTipp } from './tipp';
 import { ueblicheLaufzeitSetzen } from './ueblicheLaufzeit';
 import { vonHandAnlegen } from './vonHand';
 import { offenenBeenden, offenerVorschlag, vorschlagVerlangen } from './vorschlag';
+import { wirdAngeboten } from './weggefallen';
 import { quelleSchema, type Quelle } from './werte';
 
 const { von, bis, schritt } = SHOTWERTE.mahlgrad;
@@ -40,7 +41,8 @@ export function mahlgradEintragen(eingabe: {
 			if (vorschlagId !== null) vorschlagVerlangen(vorschlagId);
 
 			const vorschlag = offenerVorschlag(packungId);
-			const istVeraltet = leerAm !== null || vorschlagId !== (vorschlag?.id ?? null);
+			const istVeraltet =
+				!wirdAngeboten(eingestellte) || leerAm !== null || vorschlagId !== (vorschlag?.id ?? null);
 			if (istVeraltet || istNieProbierterTipp(rezeptversionId)) {
 				return { ergebnis: 'ueberholt' };
 			}

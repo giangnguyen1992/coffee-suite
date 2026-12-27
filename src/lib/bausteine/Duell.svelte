@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { tagesname, uhrzeit } from '#lib/datum.ts';
 	import type { Figur, Stimmung } from '#lib/figuren.ts';
-	import { GETRAENKE } from '#lib/getraenke.ts';
+	import { BEUGUNG, GETRAENKE } from '#lib/getraenke.ts';
 	import type { Duellantwort, Duellurteil } from '#lib/nachfrageweg.svelte.ts';
 	import type { Getrunkener, Nachfrage } from '#lib/server/nachfrage.ts';
 	import type { Getraenk } from '#lib/server/rezeptbuch/index.ts';
@@ -27,9 +27,7 @@
 	let { nachfrage, figur, gewaehlt, ansage, waehlen }: Props = $props();
 
 	const TASSENRAND: Record<Getraenk, number> = {
-		'flat-white': 31,
-		cappuccino: 19,
-		latte: 10,
+		milchgetraenk: 31,
 		espresso: 44
 	};
 
@@ -90,7 +88,7 @@
 		<div class="duell">
 			<header><Zurueck href="/" ersetzt={gewaehlt !== null}>Start</Zurueck></header>
 			<div class="frage">
-				<h1 tabindex="-1">Welcher {GETRAENKE[getraenk]} war besser?</h1>
+				<h1 tabindex="-1">{BEUGUNG[getraenk].welches} {GETRAENKE[getraenk]} war besser?</h1>
 				<p>mit {nachfrage.bohne}</p>
 			</div>
 			<div

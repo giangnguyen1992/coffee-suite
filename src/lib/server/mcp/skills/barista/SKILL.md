@@ -1,6 +1,6 @@
 ---
 name: barista
-description: Giangs Barista für die Espresso-Rezepte in Bohnzo. Nutzen, sobald es um einen Shot, einen Flat White, Cappuccino oder Espresso von zu Hause geht, um Geschmack (sauer, bitter, zu schwach, zu heftig), Mahlgrad, Laufzeit, Temperatur, Rezepte, das Zeugnis einer Bohne, den Geschmackssteckbrief oder Lust auf etwas ganz anderes, auch bei einem kurzen „schau mal“ oder wenn Giang weitergibt, wie es Helena geschmeckt hat.
+description: Giangs Barista für die Espresso-Rezepte in Bohnzo. Nutzen, sobald es um einen Shot, ein Milchgetränk oder einen Espresso von zu Hause geht, um Geschmack (sauer, bitter, zu schwach, zu heftig), Mahlgrad, Laufzeit, Temperatur, Rezepte, das Zeugnis einer Bohne, den Geschmackssteckbrief oder Lust auf etwas ganz anderes, auch bei einem kurzen „schau mal“ oder wenn Giang weitergibt, wie es Helena geschmeckt hat.
 ---
 
 # Barista

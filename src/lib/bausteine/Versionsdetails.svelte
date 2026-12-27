@@ -3,8 +3,8 @@
 	import { afterNavigate } from '$app/navigation';
 	import { tagesname, uhrzeit } from '#lib/datum.ts';
 	import { frischHalten } from '#lib/frischerStand.svelte.ts';
-	import { GETRAENKE } from '#lib/getraenke.ts';
-	import { KEINE_ANTWORT } from '#lib/getraenkweg.svelte.ts';
+	import { GEZOGEN_ALS, heutigesGetraenk } from '#lib/getraenke.ts';
+	import { KEINE_ANTWORT, UEBERHOLT } from '#lib/getraenkweg.svelte.ts';
 	import { versionsseite, zurBestenMachen } from '#lib/rezepte.remote.ts';
 	import {
 		aenderungssatz,
@@ -38,7 +38,8 @@
 	const seite = $derived(frisch.stand);
 	const angaben = $derived(seite.angaben);
 	const kuerzel = $derived(seite.person.kuerzel);
-	const titel = $derived(`${GETRAENKE[seite.getraenk]}, Version ${angaben.nummer}`);
+	const titel = $derived(`${GEZOGEN_ALS[seite.getraenk]}, Version ${angaben.nummer}`);
+	const getraenk = $derived(heutigesGetraenk(seite.getraenk));
 	const kurven = $derived.by(() => {
 		if (!seite.gezeichneter) return;
 		const { kurve, zielmenge, druckverlauf, zeitpunkt, vergleich } = seite.gezeichneter;
@@ -66,21 +67,25 @@
 	}
 
 	async function zurBesten() {
-		const { person, getraenk } = seite;
 		zustand = { status: 'laeuft' };
 		const antwort = await rezeptaenderungSchicken(() => zurBestenMachen(angaben.id), {
 			theke,
 			frisch,
-			aenderung: { art: 'rezept', kuerzel: person.kuerzel, getraenk }
+			aenderung: { art: 'rezept', kuerzel, getraenk }
 		});
 		if (!frisch.istDa) return;
 		const { name, istOffen } = seite.bohne;
-		const meldung = antwort
-			? aenderungssatz(antwort, { getraenk, bohne: name, istOffen })
-			: KEINE_ANTWORT;
-		zustand = { status: 'ruht', meldung };
+		zustand = { status: 'ruht', meldung: meldungZu(antwort, { getraenk, bohne: name, istOffen }) };
 		await tick();
 		if (document.activeElement === document.body) ueberschrift.focus();
+	}
+
+	function meldungZu(
+		antwort: Awaited<ReturnType<typeof zurBestenMachen>> | undefined,
+		rezeptname: Parameters<typeof aenderungssatz>[1]
+	): string {
+		if (!antwort) return KEINE_ANTWORT;
+		return antwort.ergebnis === 'ueberholt' ? UEBERHOLT : aenderungssatz(antwort, rezeptname);
 	}
 </script>
 
@@ -89,7 +94,7 @@
 </svelte:head>
 
 <div class="seite">
-	<Zurueck href={rezepteadresse({ kuerzel, getraenk: seite.getraenk, bohneId: seite.bohne.id })}>
+	<Zurueck href={rezepteadresse({ kuerzel, getraenk, bohneId: seite.bohne.id })}>
 		Meine Rezepte
 	</Zurueck>
 	<article>
@@ -110,7 +115,7 @@
 			mahlgradgrund={ohneMahlgrad(seite.bohne)}
 		/>
 		<p>{verhaeltnissatz(angaben.verhaeltnis)}</p>
-		{#if !angaben.istBeste}
+		{#if seite.wirdAngeboten && !angaben.istBeste}
 			<div class="knopf">
 				<Knopf klein gesperrt={zustand.status === 'laeuft'} onclick={() => void zurBesten()}>
 					Zur besten machen

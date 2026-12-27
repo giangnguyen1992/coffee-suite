@@ -29,7 +29,7 @@ const aufnahmen = readdirSync(ordner)
 
 test('jede echte Aufnahme kommt als Testfall der Waage zurück', async () => {
 	const { bohneId, packungId } = offeneBohne();
-	const { beste } = erstesRezept('G', bohneId, 'latte');
+	const { beste } = erstesRezept('G', bohneId, 'milchgetraenk');
 	const rezeptversionId = neueBeste(beste.id, { ...beste, dosis: 18, verhaeltnis: 2, abstand: 0 });
 	const zeitpunkt = new Date('2026-12-24T09:19:27.122Z');
 	const eintragen = (id: string, werte: Partial<Parameters<typeof shotEintragen>[0]>) =>

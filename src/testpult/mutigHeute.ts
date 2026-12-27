@@ -12,14 +12,14 @@ const STUNDE = 60 * 60 * 1000;
 
 export function mutigHeuteAnlegen(jetzt: Date): void {
 	const vor = (stunden: number) => new Date(jetzt.getTime() - stunden * STUNDE);
-	const { flatWhite, cappuccino, bestellt, trinken } = kirunaTrinken(jetzt);
-	const { bohneId } = flatWhite;
-	const vorschlagen = (kuerzel: string, getraenk: typeof flatWhite.getraenk, mutig: Vorschlag) => {
+	const { giangs, helenas: helenasErste, bestellt, trinken } = kirunaTrinken(jetzt);
+	const { bohneId } = giangs;
+	const vorschlagen = (kuerzel: string, getraenk: typeof giangs.getraenk, mutig: Vorschlag) => {
 		const { ergebnis } = tippAblegen({ kuerzel, bohneId, getraenk, ...mutig });
 		if (ergebnis !== 'gespeichert') throw new Error(`Es kam ${ergebnis}`);
 	};
 
-	vorschlagen(cappuccino.kuerzel, cappuccino.getraenk, {
+	vorschlagen(helenasErste.kuerzel, helenasErste.getraenk, {
 		temperatur: 92,
 		druckverlauf: { vorbruehen: null, stufen: [{ druck: 6, dauer: 60 }], abfall: null },
 		mahlgrad: 15,
@@ -28,7 +28,7 @@ export function mutigHeuteAnlegen(jetzt: Date): void {
 		entdecker: { erwarteteLaufzeit: 25 },
 		jetzt: vor(20)
 	});
-	const helenas = { kuerzel: cappuccino.kuerzel, bohneId, getraenk: cappuccino.getraenk };
+	const helenas = { kuerzel: helenasErste.kuerzel, bohneId, getraenk: helenasErste.getraenk };
 	const kennung = rezept(helenas, vor(20))?.entdecker?.kennung ?? '';
 	const angenommener = tippAnnehmen({ ...helenas, kennung, jetzt: vor(20) });
 	if (angenommener.ergebnis !== 'angenommen') throw new Error('Der Vorschlag war überholt');
@@ -45,7 +45,7 @@ export function mutigHeuteAnlegen(jetzt: Date): void {
 		entdecker: { erwarteteLaufzeit: 25 },
 		jetzt: vor(1)
 	});
-	vorschlagen('G', 'flat-white', {
+	vorschlagen('G', 'milchgetraenk', {
 		dosis: 17,
 		verhaeltnis: 3,
 		temperatur: 93,

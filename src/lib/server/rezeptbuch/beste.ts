@@ -1,5 +1,6 @@
 import { datenbank } from '../datenbank';
 import { rezeptversionLesen } from './rezeptversion';
+import { wirdAngeboten } from './weggefallen';
 import type { Wechselgrund } from './werte';
 
 export function besteWaehlen({
@@ -8,10 +9,12 @@ export function besteWaehlen({
 }: {
 	rezeptversionId: number;
 	jetzt: Date;
-}): 'gewechselt' | 'unveraendert' {
+}): 'gewechselt' | 'unveraendert' | 'ueberholt' {
 	return datenbank()
 		.transaction(() => {
-			if (rezeptversionLesen(rezeptversionId).istBeste) return 'unveraendert';
+			const gewaehlte = rezeptversionLesen(rezeptversionId);
+			if (!wirdAngeboten(gewaehlte)) return 'ueberholt';
+			if (gewaehlte.istBeste) return 'unveraendert';
 			besteWechseln(rezeptversionId, 'von-hand', jetzt);
 			return 'gewechselt';
 		})

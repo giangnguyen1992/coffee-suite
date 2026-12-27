@@ -1,5 +1,6 @@
 import { entziffern } from '#lib/gesehen.ts';
-import { REIHENFOLGE } from '#lib/getraenke.ts';
+import { heutigesGetraenk, istGespeichertesGetraenk } from '#lib/getraenke.ts';
+import type { GespeichertesGetraenk } from '#lib/server/rezeptbuch/index.ts';
 import type { Shotangaben } from '#lib/server/theke/index.ts';
 import type { Kurvenpunkt } from './kurve.ts';
 
@@ -14,6 +15,8 @@ export type WartenderShot = Werte &
 		Shotangaben,
 		'bestellungId' | 'rezeptversionId' | 'packungId' | 'mahlgrad' | 'dosis' | 'getraenk'
 	> & { shotId: string; kuerzel: string; tropfenUm: number; kurve: Kurvenpunkt[] };
+
+type GespeicherterShot = Omit<WartenderShot, 'getraenk'> & { getraenk: GespeichertesGetraenk };
 
 const ANFANG = 'bohnzo:wartender-shot:';
 const HOECHSTENS_MS = 14 * 24 * 60 * 60 * 1000;
@@ -63,25 +66,26 @@ function lesen(): WartenderShot[] {
 		const schluessel = Object.keys(localStorage).filter((name) => name.startsWith(ANFANG));
 		const gelesene = schluessel
 			.map((name) => entziffern(localStorage.getItem(name)))
-			.filter(istWartenderShot);
+			.filter(istGespeicherterShot);
 		const zuAlte = gelesene.filter(({ tropfenUm }) => Date.now() - tropfenUm > HOECHSTENS_MS);
 		for (const { shotId } of zuAlte) localStorage.removeItem(ANFANG + shotId);
 		return gelesene
 			.filter((shot) => !zuAlte.includes(shot))
+			.map((shot) => ({ ...shot, getraenk: heutigesGetraenk(shot.getraenk) }))
 			.sort((einer, anderer) => einer.tropfenUm - anderer.tropfenUm);
 	} catch {
 		return [];
 	}
 }
 
-function istWartenderShot(wert: unknown): wert is WartenderShot {
+function istGespeicherterShot(wert: unknown): wert is GespeicherterShot {
 	if (typeof wert !== 'object' || wert === null) return false;
 	const felder = new Map<string, unknown>(Object.entries(wert));
 	const kurve = felder.get('kurve');
 	return (
 		['shotId', 'kuerzel'].every((feld) => typeof felder.get(feld) === 'string') &&
 		ZAHLEN.every((feld) => Number.isFinite(felder.get(feld))) &&
-		REIHENFOLGE.some((getraenk) => getraenk === felder.get('getraenk')) &&
+		istGespeichertesGetraenk(felder.get('getraenk')) &&
 		['waage', 'hand'].some((von) => von === felder.get('werteVon')) &&
 		[undefined, true].some((marke) => marke === felder.get('verunglueckt')) &&
 		Array.isArray(kurve) &&

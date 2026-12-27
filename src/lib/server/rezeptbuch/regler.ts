@@ -6,6 +6,7 @@ import { istBeantwortbar } from './fristen';
 import { mengeBeurteilen, ertragVon } from './mengenregel';
 import type { Gespeicherte } from './rezeptversion';
 import { eintraegeLesen, GUELTIG, shotVerlangen, UEBERHOLT } from './shot';
+import { WEGGEFALLEN } from './weggefallen';
 import { getraenkSchema, jaNein, zeitpunktAusText } from './werte';
 
 const stufe = z.int().min(-2).max(2).nullable();
@@ -75,7 +76,7 @@ export function befragbareLesen(bedingung: string, jetzt: Date, ...werte: (strin
 			JOIN rezeptversion ON rezeptversion.id = shot.rezeptversion_id
 			JOIN rezept ON rezept.id = rezept_id
 			JOIN person ON person.id = person_id
-			WHERE ${bedingung} ORDER BY zeitpunkt, shot.rowid`
+			WHERE ${bedingung} AND NOT ${WEGGEFALLEN} ORDER BY zeitpunkt, shot.rowid`
 		)
 		.all(...werte);
 	return befragte

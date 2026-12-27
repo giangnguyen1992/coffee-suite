@@ -13,11 +13,11 @@ export function aufDerMaschine(bestellung: Bestellung): AufDerMaschine {
 	const liegende =
 		aufgespieltes?.rezeptversionId != null ? rezeptversion(aufgespieltes.rezeptversionId) : null;
 	const bohne = liegende && bohnenname(liegende.bohneId);
-	if (!aufgespieltes || !liegende || bohne === null) return { art: 'nichts-sicheres' };
+	if (!aufgespieltes?.titel || !liegende || bohne === null) return { art: 'nichts-sicheres' };
 	if (aufgespieltes.schreibenIstOffen && istLoginUngueltig(bestellung)) {
 		return { art: 'nichts-sicheres' };
 	}
-	const { name: profil } = aufgespieltes;
+	const { titel: profil } = aufgespieltes;
 	const { id: rezeptversionId, nummer, bohneId } = liegende;
 	return bohneId === bestellung.bohneId
 		? { art: 'rezept', profil, rezeptversionId, nummer }
