@@ -297,6 +297,10 @@
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 
+		.wer b {
+			font-size: min(2.9vw, 2.75rem);
+		}
+
 		dd {
 			font-size: clamp(4.5rem, min(11vw, 20dvh), 10rem);
 		}
