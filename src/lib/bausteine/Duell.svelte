@@ -5,7 +5,6 @@
 	import type { Duellantwort, Duellurteil } from '#lib/nachfrageweg.svelte.ts';
 	import type { Getrunkener, Nachfrage } from '#lib/server/nachfrage.ts';
 	import type { Getraenk } from '#lib/server/rezeptbuch/index.ts';
-	import { eckdaten } from '#lib/shot/wertetext.ts';
 	import { unterschied } from '#lib/tippsaetze.ts';
 	import Buehne from './Buehne.svelte';
 	import FigurBild from './Figur.svelte';
@@ -19,7 +18,7 @@
 		nachfrage: Extract<Nachfrage, { art: 'duell' }>;
 		figur: Figur;
 		gewaehlt: Duellurteil | null;
-		ansage: string;
+		ansage: string | undefined;
 		waehlen: (urteil: Duellantwort) => void;
 	};
 	type Seite = { urteil: 'besser' | 'schlechter'; name: string; getrunkener: Getrunkener };
@@ -114,12 +113,12 @@
 	{/snippet}
 	{#snippet band()}
 		<div class="band">
-			<p role="status">{ansage}</p>
 			<div class="ohne-urteil">
 				<Knopf leise klein onclick={() => tippen('weiss-nicht-mehr')}>Weiß nicht mehr</Knopf>
 				{#if urteilVonClaude && gewaehlt === 'weiss-nicht-mehr'}<VonClaude />{/if}
 				<Knopf leise klein onclick={() => tippen('verunglueckt')}>Verunglückt</Knopf>
 			</div>
+			<p role="status">{ansage}</p>
 		</div>
 	{/snippet}
 </Buehne>
@@ -145,7 +144,6 @@
 			<small>
 				{tagesname(getrunkener.zeitpunkt, nachfrage.jetzt)}, {uhrzeit(getrunkener.zeitpunkt)}
 			</small>
-			<small>{eckdaten(getrunkener, getrunkener.werte.temperatur)}</small>
 		</span>
 	</button>
 {/snippet}
@@ -295,9 +293,8 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		justify-content: space-between;
 		gap: 0.75rem 1.5rem;
-		padding-top: clamp(2rem, 1.5rem + 1.6vw, 3rem);
+		padding-top: clamp(2.5rem, 2rem + 1.6vw, 3.5rem);
 	}
 
 	.ohne-urteil {
@@ -308,10 +305,6 @@
 	}
 
 	@media (width >= 700px) {
-		.frage {
-			margin-top: -2.5rem;
-		}
-
 		.tassen {
 			grid-template-columns: 1fr minmax(11rem, 0.6fr) 1fr;
 			align-items: center;
@@ -324,6 +317,12 @@
 
 		.richter {
 			display: block;
+		}
+	}
+
+	@media (width >= 1100px) {
+		.frage {
+			margin-top: -2.5rem;
 		}
 	}
 

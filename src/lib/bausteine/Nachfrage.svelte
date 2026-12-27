@@ -62,7 +62,7 @@
 		nachfrage={offene}
 		{figur}
 		gewaehlt={weg.gewaehlt}
-		ansage={weg.istGescheitert ? KEINE_ANTWORT : 'Tipp auf die bessere Tasse'}
+		ansage={weg.istGescheitert ? KEINE_ANTWORT : undefined}
 		waehlen={weg.waehlen}
 	/>
 {:else if offene.art === 'hinweis'}
