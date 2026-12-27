@@ -2,10 +2,43 @@ import { readFileSync } from 'node:fs';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { SkillsClient } from '@modelcontextprotocol/client/ext/skills';
 import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
+import { speichern } from '#lib/server/bohnenkatalog/index.ts';
+import {
+	steckbriefSpeichern,
+	zeugnisSpeichern,
+	type Kaufurteil,
+	type Stelle
+} from '#lib/server/geschmack/index.ts';
 import { datenbank, datenbankStarten } from '#lib/server/datenbank/index.ts';
-import { figurWaehlen } from '#lib/server/rezeptbuch/index.ts';
+import {
+	figurWaehlen,
+	packungLeer,
+	packungOeffnen,
+	packungSpeichern,
+	reglerSetzen,
+	shot,
+	shotAendern,
+	type Roestgrad
+} from '#lib/server/rezeptbuch/index.ts';
+import {
+	eingemahlen,
+	mitDuellen,
+	mitTipps,
+	MUTIG,
+	neueBeste,
+	nichtEingemahlen,
+	offeneBohne,
+	rezeptAn,
+	spaeter,
+	STUNDE,
+	urteil,
+	verunglueckt
+} from '#lib/server/rezeptbuch/vorbereitung.ts';
 import { freischalten } from '#lib/server/zugang/index.ts';
 import { handle } from '../../hooks.server';
+import { kurveZuschneiden } from '#lib/shot/kurve.ts';
+import type { Messpunkt } from '#lib/waage/erkennung.ts';
+import aufnahme from '#lib/waage/kurven/shot-2026-12-24T09-19-27.json';
 import { fallback } from './+server';
 
 const PASSWORT = 'Bohnenkaffee';
@@ -21,61 +54,103 @@ beforeEach(async () => {
 afterEach(() => {
 	datenbank().close();
 	vi.unstubAllEnvs();
+	vi.useRealTimers();
 });
+
+const TOOLS = ['ueberblick', 'shotAnsehen', 'verlauf', 'bohnenSuchen', 'geschmack'] as const;
+const GRENZE = 90 * 24 * STUNDE;
+const AUFNAHME = {
+	beginn: 13_603,
+	nullpunkt: 0.2,
+	laufzeit: 11.8,
+	ertrag: 35.6,
+	punkte: aufnahme.punkte.map(([ms, gramm]): Messpunkt => [Number(ms), Number(gramm)])
+};
+const MIT_KURVE = {
+	laufzeit: AUFNAHME.laufzeit,
+	ertrag: AUFNAHME.ertrag,
+	kurve: kurveZuschneiden(AUFNAHME.punkte, AUFNAHME.beginn)
+};
+
+async function verbinden(mode: 'legacy' | 'auto' = 'auto') {
+	const client = new Client({ name: 'test', version: '1.0.0' }, { versionNegotiation: { mode } });
+	await client.connect(
+		new StreamableHTTPClientTransport(new URL('http://localhost/mcp'), {
+			fetch: (url, init) => schicken(new Request(url, init)),
+			requestInit: { headers: { authorization: `Bearer ${SCHLUESSEL}` } }
+		})
+	);
+	const fragen = async (name: string, eingabe?: Record<string, unknown>) => {
+		const { content, isError } = await client.callTool({ name, arguments: eingabe });
+		expect(content).toEqual([{ type: 'text', text: expect.any(String) }]);
+		const [block] = content;
+		const text = block?.type === 'text' ? block.text : '';
+		return isError ? { fehler: text } : JSON.parse(text);
+	};
+	return { client, fragen };
+}
+
+const beurteilen = (kuerzel: string, packungId: number, ueberschrift: string) => {
+	const stelle = { fruchtig: 0.3, kraeftig: 0.7 };
+	const antwort = { stelle, kaufurteil: 'immer-wieder', quelle: 'app' } as const;
+	zeugnisSpeichern({ kuerzel, packungId, ...antwort, jetzt: spaeter() });
+	steckbriefSpeichern({ kuerzel, ueberschrift, saetze: ['Kakao.'], jetzt: spaeter() });
+};
 
 test.for([
 	['2025-11-25', 'legacy'],
 	['2026-07-28', 'auto']
 ] as const)(
-	'ein Client mit Protokoll %s liest den Überblick und den Skill barista, der nur angemeldete Tools nennt',
+	'ein Client mit Protokoll %s fragt fünf Tools, ohne Person ist Giang gemeint, und der Skill barista nennt genau diese',
 	async ([version, mode]) => {
-		const client = new Client({ name: 'test', version: '1.0.0' }, { versionNegotiation: { mode } });
-		await client.connect(
-			new StreamableHTTPClientTransport(new URL('http://localhost/mcp'), {
-				fetch: (url, init) => schicken(new Request(url, init)),
-				requestInit: { headers: { authorization: `Bearer ${SCHLUESSEL}` } }
-			})
-		);
+		const { giang, helena, packungId } = eingemahlen();
+		helena.dosieren(18.5);
+		const [vonGiang, vonHelena] = [giang.trinken(), helena.trinken()];
+		packungLeer({ packungId, jetzt: spaeter() });
+		beurteilen('G', packungId, 'Giang mag Kakao.');
+		beurteilen('H', packungId, 'Helena mag Kakao.');
+		vi.setSystemTime(spaeter());
+		const { client, fragen } = await verbinden(mode);
 		expect(client.getNegotiatedProtocolVersion()).toBe(version);
 
 		const { tools } = await client.listTools();
-		expect(tools).toMatchObject([
-			{
-				name: 'ueberblick',
-				annotations: { readOnlyHint: true },
-				inputSchema: { properties: { person: { enum: ['Giang', 'Helena'] } } }
-			}
-		]);
-		expect(tools[0]?.inputSchema.required ?? []).toEqual([]);
-
-		const ueberblick = async (eingabe?: Record<string, unknown>) => {
-			const { content, isError } = await client.callTool({
-				name: 'ueberblick',
-				arguments: eingabe
+		expect(tools.map(({ name }) => name)).toEqual(TOOLS);
+		for (const { name, inputSchema, annotations } of tools) {
+			expect(annotations, name).toEqual({ readOnlyHint: true });
+			expect(inputSchema.properties, name).toMatchObject({
+				person: { enum: ['Giang', 'Helena'], default: 'Giang' }
 			});
-			expect(content).toEqual([{ type: 'text', text: expect.any(String) }]);
-			const [block] = content;
-			const text = block?.type === 'text' ? block.text : '';
-			return isError ? { fehler: text } : JSON.parse(text);
-		};
-		expect(await ueberblick()).toEqual({ person: 'Giang', figur: 'Bohne' });
-		expect(await ueberblick({})).toEqual({ person: 'Giang', figur: 'Bohne' });
-		expect(await ueberblick({ person: 'Helena' })).toEqual({ person: 'Helena', figur: null });
-		figurWaehlen('H', 'tropfen');
-		expect(await ueberblick({ person: 'Helena' })).toEqual({
-			person: 'Helena',
-			figur: 'Milchtropfen'
-		});
-		for (const falsch of [
-			{ person: 'Helen' },
-			{ person: null },
-			{ person: '' },
-			{ persn: 'Helena' }
-		]) {
-			expect(await ueberblick(falsch), JSON.stringify(falsch)).toEqual({
-				fehler: expect.not.stringMatching(/Bohne|Milchtropfen/)
-			});
+			expect(inputSchema.required ?? [], name).toEqual([]);
 		}
+
+		const erwartet = (person: string, id: string, dosis: number) => ({
+			ueberblick: { person, letzterShot: { id } },
+			shotAnsehen: { person, shot: { id } },
+			verlauf: { person, shots: expect.arrayContaining([expect.objectContaining({ id })]) },
+			bohnenSuchen: { person, bohnen: [{ rezepte: [{ dosis }] }] },
+			geschmack: { person, steckbrief: { ueberschrift: `${person} mag Kakao.` } }
+		});
+		for (const name of TOOLS) {
+			for (const eingabe of [undefined, {}, { person: 'Giang' }]) {
+				expect(await fragen(name, eingabe)).toMatchObject(erwartet('Giang', vonGiang, 18)[name]);
+			}
+			expect(await fragen(name, { person: 'Helena' })).toMatchObject(
+				erwartet('Helena', vonHelena, 18.5)[name]
+			);
+			for (const falsch of [
+				{ person: 'Helen' },
+				{ person: null },
+				{ person: '' },
+				{ persn: 'Helena' }
+			]) {
+				expect(await fragen(name, falsch), JSON.stringify(falsch)).toEqual({
+					fehler: expect.not.stringMatching(/Nordlicht|Kakao/)
+				});
+			}
+		}
+		expect(await fragen('shotAnsehen', { shotId: vonHelena })).toMatchObject(
+			erwartet('Helena', vonHelena, 18.5).shotAnsehen
+		);
 
 		const skills = new SkillsClient(client);
 		const { skills: liste } = await skills.list();
@@ -86,16 +161,465 @@ test.for([
 		expect(skill).toEqual(liste[0]);
 		const { bytes } = await skills.read(skill);
 		expect(Buffer.from(bytes)).toEqual(readFileSync('src/lib/server/mcp/skills/barista/SKILL.md'));
-
-		const genannt = toolNamen(new TextDecoder().decode(bytes));
-		const angemeldet = tools.map(({ name }) => name);
-		expect(genannt).toContain('ueberblick');
-		expect(genannt.filter((name) => !angemeldet.includes(name))).toEqual([]);
+		const genannte = new Set(toolNamen(new TextDecoder().decode(bytes)));
+		expect([...genannte].toSorted()).toEqual(TOOLS.toSorted());
 	}
 );
 
-test('/mcp antwortet nur mit dem MCP-Schlüssel, ein freigeschaltetes Gerät hilft nicht', async () => {
-	const anfragen = (methode: string, authorization?: string, mitCookie = false) =>
+test('ueberblick zeigt offene Bohnen mit bestem Rezept, Tipp und Vorschlag, offene Duelle und den letzten Shot', async () => {
+	const giang = mitTipps();
+	const { bohneId, helena, alte, erster } = giang;
+	giang.regeln(0, -1);
+	for (const laufzeit of [30, 60, 60]) helena.trinken(undefined, { laufzeit });
+	const zweite = offeneBohne('hell').bohneId;
+	rezeptAn('G', zweite, { getraenk: 'espresso' });
+	const { fragen } = await verbinden();
+	vi.setSystemTime(spaeter());
+
+	const vorher = await fragen('ueberblick');
+	expect(vorher).toMatchObject({ person: 'Giang', figur: 'Bohne', offeneDuelle: [] });
+	expect(vorher.offeneBohnen).toHaveLength(2);
+	expect(vorher.offeneBohnen.find(({ id }: { id: number }) => id === bohneId)).toEqual({
+		id: bohneId,
+		name: 'Nordlicht',
+		roestgrad: 'mittel',
+		roestdatum: null,
+		geoeffnetAm: '2026-12-24 09:12',
+		eingemahlen: true,
+		rezepte: [
+			{
+				getraenk: 'latte',
+				beste: expect.objectContaining({
+					id: alte,
+					dosis: 18,
+					ertrag: 32.4,
+					istBeste: true,
+					mahlgrad: 20,
+					ueblicheLaufzeit: { laufzeit: 30, ertrag: 32.4 }
+				}),
+				naechste: { grund: 'beste', rezeptversion: expect.objectContaining({ id: alte }) },
+				tipp: expect.objectContaining({ art: 'tipp', von: 'regeln', grund: 'sauer' }),
+				vorschlag: expect.objectContaining({ von: 20, auf: 22, begruendung: 'zu-langsam' }),
+				ersterMahlgrad: null
+			}
+		]
+	});
+	expect(vorher.offeneBohnen.find(({ id }: { id: number }) => id === zweite)).toMatchObject({
+		roestgrad: 'hell',
+		eingemahlen: false,
+		rezepte: [
+			{
+				getraenk: 'espresso',
+				beste: { mahlgrad: null },
+				vorschlag: null,
+				ersterMahlgrad: { mahlgrad: 20, bohneId, bohne: 'Nordlicht' }
+			}
+		]
+	});
+
+	const shotId = giang.trinken(giang.versuch(17));
+	vi.setSystemTime(spaeter());
+	const nachher = await fragen('ueberblick', { person: 'Giang' });
+	expect(nachher.offeneDuelle).toMatchObject([
+		{ shotId, bohneId, bohne: 'Nordlicht', getraenk: 'latte' }
+	]);
+	expect(nachher.letzterShot).toMatchObject({
+		id: shotId,
+		nummer: 4,
+		mahlgrad: 20,
+		laufzeit: 30,
+		duell: { urteil: null, zustand: 'offen', zaehlt: true, vergleichsShotId: erster }
+	});
+	expect(
+		nachher.offeneBohnen.find(({ id }: { id: number }) => id === bohneId).rezepte
+	).toMatchObject([{ tipp: { art: 'duell-offen', shotId } }]);
+
+	neueBeste(helena.besteId(), { ...MUTIG, abstand: 0.3 });
+	const [vonHelena] = (await fragen('ueberblick', { person: 'Helena' })).offeneBohnen.flatMap(
+		({ rezepte }: { rezepte: object[] }) => rezepte
+	);
+	expect(vonHelena).toMatchObject({ beste: { dosis: 16.5, mahlgrad: null }, vorschlag: null });
+});
+
+test('shotAnsehen zeigt den Shot und seinen Vergleichs-Shot mit Rezeptversion, Duell und Kurve alle 0,5 s', async () => {
+	const { giang } = nichtEingemahlen({ getraenk: 'espresso' });
+	const beste = giang.besteId();
+	const verglichener = giang.trinken(beste, MIT_KURVE);
+	reglerSetzen({ shotId: verglichener, staerke: -1, geschmack: 0, jetzt: spaeter() });
+	const neue = giang.versuch(17.5);
+	const shotId = giang.trinken(neue, { ...MIT_KURVE, mahlgrad: 19.5, sekundenDisplay: 20 });
+	const { fragen } = await verbinden();
+	vi.setSystemTime(spaeter());
+
+	const gelesenes = await fragen('shotAnsehen');
+	expect(gelesenes).toMatchObject({
+		person: 'Giang',
+		shot: {
+			id: shotId,
+			bohne: 'Nordlicht',
+			mahlgrad: 19.5,
+			dosis: 18,
+			ertrag: 35.6,
+			laufzeit: 11.8,
+			sekundenDisplay: 20,
+			staerke: null,
+			geschmack: null,
+			werteVon: 'hand',
+			quelle: 'claude',
+			vonClaude: true,
+			duell: { zustand: 'offen', zaehltGrund: 'vergleich-passt', vergleichsShotId: verglichener },
+			rezeptversion: { id: neue, dosis: 17.5, verhaeltnis: 2, ertrag: 35, herkunft: 'von-hand' },
+			kurveFehlt: null
+		},
+		vergleichsShot: {
+			id: verglichener,
+			staerke: { stufe: -1, worte: 'wässrig' },
+			geschmack: { stufe: 0, worte: 'passt so' },
+			rezeptversion: { id: beste, ertrag: 36, istBeste: true },
+			duell: null
+		}
+	});
+	expect(gelesenes.shot.rezeptversion).not.toHaveProperty('mahlgrad');
+	for (const { kurve } of [gelesenes.shot, gelesenes.vergleichsShot]) {
+		expect(kurve.map(([sekunde]: number[]) => sekunde)).toEqual(
+			Array.from({ length: 24 }, (_, stelle) => stelle / 2)
+		);
+		for (const [sekunde, gramm] of kurve) {
+			const um = AUFNAHME.beginn + sekunde * 1000;
+			const gewogen = AUFNAHME.punkte.findLast(([ms]) => ms <= um)?.[1] ?? NaN;
+			expect(Math.abs(gramm - (gewogen - AUFNAHME.nullpunkt)), `${sekunde} s`).toBeLessThan(0.7);
+			expect(gramm).toBe(Number(gramm.toFixed(1)));
+		}
+	}
+
+	const ohneKurve = giang.trinken(beste);
+	expect(await fragen('shotAnsehen', { shotId: ohneKurve })).toMatchObject({
+		shot: { id: ohneKurve, kurve: null, kurveFehlt: expect.stringContaining('Aufzeichnung') },
+		vergleichsShot: null
+	});
+	expect(await fragen('shotAnsehen', { shotId: 'gibt-es-nicht' })).toEqual({
+		fehler: 'Diesen Shot gibt es nicht.'
+	});
+	expect(await fragen('shotAnsehen', { person: 'Helena' })).toEqual({
+		person: 'Helena',
+		shot: null,
+		vergleichsShot: null
+	});
+});
+
+test('verlauf zeigt 90 Tage, mit seit auch Älteres, gefiltert nach Bohne und Getränk, jede Rezeptversion einmal', async () => {
+	const erstes = mitTipps({ getraenk: 'espresso' });
+	const { giang, erster, bohneId, helena } = eingemahlen();
+	helena.trinken();
+	const zweiter = giang.trinken();
+	const neue = giang.versuch(17);
+	const dritter = giang.trinken(neue);
+	urteil(dritter, 'besser');
+	const { fragen } = await verbinden();
+	const verlauf = (eingabe?: object) => fragen('verlauf', { ...eingabe });
+	const ids = ({ shots }: { shots: { id: string }[] }) => shots.map(({ id }) => id);
+	vi.setSystemTime(spaeter());
+
+	const alles = await verlauf();
+	expect(ids(alles)).toEqual([dritter, zweiter, erster, erstes.erster]);
+	expect(alles).toMatchObject({ person: 'Giang', aeltere: null, weitere: null });
+	expect(alles.shots[0]).toMatchObject({
+		bohneId,
+		getraenk: 'latte',
+		mahlgrad: 20,
+		laufzeit: 30,
+		duell: { urteil: 'besser', folge: 'neue-beste', zaehlt: true, vergleichsShotId: zweiter }
+	});
+	expect(alles.shots[1]).not.toHaveProperty('verunglueckt');
+	const gezeigte = alles.shots.map((shot: Record<string, unknown>) =>
+		alles.rezeptversionen.filter(({ id }: { id: number }) => id === shot.rezeptversionId)
+	);
+	expect(gezeigte).toMatchObject([
+		[{ bohneId, getraenk: 'latte', dosis: 17, istBeste: true }],
+		[{ bohneId, getraenk: 'latte', dosis: 18, istBeste: false }],
+		[{ bohneId, getraenk: 'latte', dosis: 18 }],
+		[{ bohneId: erstes.bohneId, getraenk: 'espresso' }]
+	]);
+	expect(alles.rezeptversionen).toHaveLength(3);
+	expect(ids(await verlauf({ bohneId }))).toEqual([dritter, zweiter, erster]);
+	expect(ids(await verlauf({ getraenk: 'espresso' }))).toEqual([erstes.erster]);
+	expect(ids(await verlauf({ bohneId, getraenk: 'espresso' }))).toEqual([]);
+	expect(await verlauf({ bohneId: 999 })).toEqual({ fehler: 'Diese Bohne gibt es nicht.' });
+	expect(await verlauf({ seit: '24.12.2026' })).toEqual({ fehler: expect.any(String) });
+
+	const letzter = shot(dritter)?.zeitpunkt.getTime() ?? NaN;
+	vi.setSystemTime(letzter + GRENZE);
+	expect(await verlauf()).toMatchObject({
+		shots: [{ id: dritter }],
+		aeltere: { anzahl: 3, juengster: '2026-12-24' }
+	});
+	expect((await fragen('ueberblick')).letzterShot).toMatchObject({ id: dritter });
+	expect((await fragen('shotAnsehen')).shot).toMatchObject({ id: dritter });
+	vi.setSystemTime(letzter + GRENZE + 1);
+	expect(await verlauf()).toMatchObject({ shots: [], aeltere: { anzahl: 4 } });
+	expect(await verlauf({ bohneId })).toMatchObject({ shots: [], aeltere: { anzahl: 3 } });
+	expect((await fragen('ueberblick')).letzterShot).toBeNull();
+	expect((await fragen('shotAnsehen')).shot).toBeNull();
+	expect((await fragen('shotAnsehen', { shotId: dritter })).shot).toMatchObject({ id: dritter });
+
+	expect(ids(await verlauf({ seit: '2026-12-24' }))).toHaveLength(4);
+	const mitternacht = new Date('2026-12-24T23:00:00Z');
+	const amTagDanach = giang.shot(30, { zeitpunkt: mitternacht, jetzt: mitternacht }).id;
+	expect(ids(await verlauf({ seit: '2026-12-25' }))).toEqual([amTagDanach]);
+});
+
+test('bohnenSuchen findet Bohnen über mehrere Wörter, mit Packungen, Rezepten, Link und Startwerten', async () => {
+	const gekauft = new Date('2026-12-01T10:00:00Z');
+	const eintragen = (angaben: Parameters<typeof speichern>[0]['angaben'], roestdatum?: string) => {
+		const eingabe = { angaben, roestdatum, quelle: 'app', jetzt: gekauft } as const;
+		const versuch = speichern(eingabe);
+		if (versuch.ergebnis !== 'gespeichert') throw new Error(`Es kam ${versuch.ergebnis}`);
+		return versuch;
+	};
+	const { bohneId, packungId = 0 } = eintragen(
+		{
+			name: 'Polarlicht',
+			roestgrad: 'hell',
+			roesterei: 'Fjordlabor',
+			herkunft: ['ET', 'KE'],
+			region: 'Sidamo',
+			varietaet: 'Heirloom',
+			aufbereitung: 'gewaschen',
+			geschmackswoerter: ['Jasmin']
+		},
+		'2026-11-25'
+	);
+	const andere = eintragen({ name: 'Kaimauer', roestgrad: 'dunkel', roesterei: 'Fjordlabor' });
+	packungOeffnen({ packungId, jetzt: gekauft });
+	const giang = mitDuellen('G', bohneId, { getraenk: 'espresso' });
+	giang.stellen(21);
+	const zweite = packungSpeichern({ bohneId, jetzt: gekauft });
+	const { fragen } = await verbinden();
+	const suchen = (eingabe?: object) => fragen('bohnenSuchen', { ...eingabe });
+	const ids = ({ bohnen }: { bohnen: { id: number }[] }) => bohnen.map(({ id }) => id);
+
+	const gefundenes = await suchen({ suche: '  FJORD äthiopien jasmin' });
+	expect(gefundenes).toMatchObject({ person: 'Giang', weitere: null });
+	expect(gefundenes.bohnen).toEqual([
+		{
+			id: bohneId,
+			name: 'Polarlicht',
+			roestgrad: 'hell',
+			roesterei: 'Fjordlabor',
+			herkunft: ['Äthiopien', 'Kenia'],
+			region: 'Sidamo',
+			varietaet: 'Heirloom',
+			aufbereitung: 'gewaschen',
+			geschmackswoerter: ['Jasmin'],
+			zustand: 'offen',
+			link: `http://localhost/bohnen/${bohneId}`,
+			packungen: [
+				{ id: zweite },
+				{ id: packungId, roestdatum: '2026-11-25', geoeffnetAm: '2026-12-01 11:00' }
+			],
+			rezepte: [
+				expect.objectContaining({
+					getraenk: 'espresso',
+					dosis: 18,
+					zurBesten: { grund: 'duell' },
+					mahlgrad: 21
+				})
+			]
+		}
+	]);
+	const alle = [bohneId, andere.bohneId];
+	expect(ids(await suchen()).toSorted((a, b) => a - b)).toEqual(alle);
+	for (const [eingabe, treffer] of [
+		[{ suche: 'fjordlabor' }, 2],
+		[{ suche: 'sidamo heirloom gewaschen kenia' }, 1],
+		[{ suche: 'fjordlabor sidamo kaimauer' }, 0],
+		[{ roestgrad: 'dunkel' }, 1],
+		[{ suche: 'polarlicht', roestgrad: 'dunkel' }, 0],
+		[{ bohneId: andere.bohneId }, 1]
+	] as const) {
+		expect(ids(await suchen(eingabe)), JSON.stringify(eingabe)).toHaveLength(treffer);
+	}
+	expect(await suchen({ bohneId: 999 })).toEqual({ fehler: 'Diese Bohne gibt es nicht.' });
+
+	packungLeer({ packungId, jetzt: gekauft });
+	const geleerte = (await suchen({ bohneId })).bohnen[0];
+	expect(geleerte.packungen[1]).toMatchObject({ leerAm: '2026-12-01 11:00' });
+	expect(geleerte.rezepte[0]).not.toHaveProperty('mahlgrad');
+	expect((await suchen({ bohneId: 1, person: 'Helena' })).bohnen[0].rezepte).toEqual([]);
+	expect((await suchen({ suche: 'gibt es nicht' })).startwerte).toMatchObject({
+		hell: {
+			milch: { dosis: 18, verhaeltnis: 2, temperatur: 94 },
+			espresso: { verhaeltnis: 2.5, temperatur: 94 }
+		},
+		mittel: { milch: { verhaeltnis: 1.8 }, espresso: { verhaeltnis: 2, temperatur: 92 } },
+		dunkel: { milch: { verhaeltnis: 1.5, temperatur: 90 }, espresso: { verhaeltnis: 2 } }
+	});
+});
+
+test('geschmack zeigt immer den Steckbrief, dazu Zeugniszeilen ähnlicher Bohnen, mit alle jede', async () => {
+	const trinken = (roestgrad: Roestgrad, shots: number) => {
+		const { bohneId, packungId } = offeneBohne(roestgrad);
+		const giang = mitDuellen('G', bohneId);
+		giang.stellen(20);
+		for (let i = 0; i < shots; i++) giang.trinken();
+		return { bohneId, packungId, giang };
+	};
+	const antworten = (packungId: number, antwort: { stelle?: Stelle; kaufurteil?: Kaufurteil }) =>
+		expect(
+			zeugnisSpeichern({ kuerzel: 'G', packungId, quelle: 'app', jetzt: spaeter(), ...antwort })
+		).toBe('gespeichert');
+	const beurteilt = (roestgrad: Roestgrad, antwort: Parameters<typeof antworten>[1]) => {
+		const { bohneId, packungId } = trinken(roestgrad, 1);
+		packungLeer({ packungId, jetzt: spaeter() });
+		antworten(packungId, antwort);
+		return bohneId;
+	};
+	const kaufurteil = 'gern-mal';
+	const gleicherRoestgrad = beurteilt('hell', { stelle: { fruchtig: 0.9, kraeftig: 0.1 } });
+	const weitWeg = beurteilt('mittel', { stelle: { fruchtig: 0.9, kraeftig: 0.2 }, kaufurteil });
+	const nurKaufurteil = beurteilt('mittel', { kaufurteil });
+
+	const nah = trinken('dunkel', 2);
+	verunglueckt(nah.giang.trinken());
+	const espresso = mitDuellen('G', nah.bohneId, { getraenk: 'espresso' });
+	espresso.trinken();
+	packungLeer({ packungId: nah.packungId, jetzt: spaeter() });
+	antworten(nah.packungId, { stelle: { fruchtig: 0.3, kraeftig: 0.8 }, kaufurteil });
+	const steckbrief = { ueberschrift: 'Kakao und Wumms.', saetze: ['Dunkel.', 'Kräftig.'] };
+	steckbriefSpeichern({ kuerzel: 'G', ...steckbrief, jetzt: spaeter() });
+	const nurStelle = { stelle: { fruchtig: 0.9, kraeftig: 0.1 } };
+	for (const antwort of [{ kaufurteil: 'nicht-nochmal' }, nurStelle] as const) {
+		const nachgekaufte = packungSpeichern({ bohneId: nah.bohneId, jetzt: spaeter() });
+		packungOeffnen({ packungId: nachgekaufte, jetzt: spaeter() });
+		nah.giang.trinken();
+		packungLeer({ packungId: nachgekaufte, jetzt: spaeter() });
+		antworten(nachgekaufte, antwort);
+	}
+
+	const offene = trinken('hell', 5);
+	antworten(offene.packungId, { stelle: { fruchtig: 0.2, kraeftig: 0.7 }, kaufurteil });
+	const { fragen } = await verbinden();
+	const geschmack = (eingabe?: object) => fragen('geschmack', { ...eingabe });
+	const ids = (gelesenes: { zeugnisse: { bohneId: number }[] }) =>
+		gelesenes.zeugnisse.map(({ bohneId }) => bohneId);
+	vi.setSystemTime(spaeter().getTime() + 2 * GRENZE);
+
+	const gelesenes = await geschmack();
+	expect(gelesenes).toMatchObject({
+		person: 'Giang',
+		steckbrief: { ...steckbrief, zahlDerBohnen: 2, neuereZeugnisse: 3 },
+		verglichenMit: [{ bohneId: offene.bohneId, bohne: 'Nordlicht' }],
+		weitere: null
+	});
+	expect(ids(gelesenes)).toEqual([nah.bohneId, offene.bohneId, gleicherRoestgrad]);
+	expect(gelesenes.zeugnisse[0]).toEqual({
+		bohneId: nah.bohneId,
+		bohne: 'Nordlicht',
+		roesterei: null,
+		roestgrad: 'dunkel',
+		herkunft: [],
+		aufbereitung: null,
+		geschmackswoerter: [],
+		stelle: { fruchtig: 0.3, kraeftig: 0.8, worte: 'eher schokoladig, kräftig' },
+		kaufurteil: 'nicht-nochmal',
+		shots: 5,
+		getraenk: 'latte',
+		rezeptversion: { dosis: 18, ertrag: 27, temperatur: 90 }
+	});
+	expect(gelesenes.zeugnisse[2]).toMatchObject({ kaufurteil: null, stelle: { fruchtig: 0.9 } });
+
+	const alle = [...ids(gelesenes).slice(0, 2), nurKaufurteil, weitWeg, gleicherRoestgrad];
+	const vollstaendige = await geschmack({ alle: true });
+	expect(ids(vollstaendige)).toEqual(alle);
+	expect(vollstaendige.zeugnisse[2]).toMatchObject({ stelle: null, kaufurteil, shots: 1 });
+	const verglichen = await geschmack({ bohneId: weitWeg });
+	expect(verglichen.steckbrief).toMatchObject(steckbrief);
+	expect(ids(verglichen)).toEqual([nurKaufurteil, weitWeg, gleicherRoestgrad]);
+	expect(await geschmack({ person: 'Helena' })).toMatchObject({ steckbrief: null, zeugnisse: [] });
+	expect(await geschmack({ bohneId: 999 })).toEqual({ fehler: 'Diese Bohne gibt es nicht.' });
+
+	packungLeer({ packungId: offene.packungId, jetzt: spaeter() });
+	const zuletzt = await geschmack();
+	expect(zuletzt.verglichenMit).toEqual(gelesenes.verglichenMit);
+});
+
+test('nur shotAnsehen enthält eine Kurve, und kein Aufruf schreibt', async () => {
+	const { giang, bohneId, packungId } = nichtEingemahlen();
+	const beste = giang.besteId();
+	for (let i = 0; i < 4; i++) giang.trinken(beste, MIT_KURVE);
+	giang.trinken(giang.versuch(17), MIT_KURVE);
+	beurteilen('G', packungId, 'Giang mag Kakao.');
+	vi.setSystemTime(spaeter());
+	const { client, fragen } = await verbinden();
+	datenbank().pragma('query_only = ON');
+	expect(() => figurWaehlen('H', 'tropfen')).toThrow('readonly');
+
+	for (const [name, eingabe] of [
+		['ueberblick', {}],
+		['verlauf', {}],
+		['verlauf', { seit: '2020-01-01', bohneId, getraenk: 'latte' }],
+		['bohnenSuchen', { suche: 'nordlicht' }],
+		['geschmack', { bohneId }],
+		['geschmack', { alle: true }]
+	] as const) {
+		const { content, isError } = await client.callTool({ name, arguments: eingabe });
+		expect(isError, name).toBeFalsy();
+		expect(JSON.stringify(content), name).not.toMatch(/kurve|\[\[/i);
+	}
+	expect(await fragen('shotAnsehen')).toMatchObject({
+		shot: { kurve: expect.arrayContaining([[11.5, expect.any(Number)]]) },
+		vergleichsShot: { kurve: expect.arrayContaining([[11.5, expect.any(Number)]]) }
+	});
+	datenbank().pragma('query_only = OFF');
+});
+
+test('nach „kein Shot“ fehlt der Shot in jeder Antwort und jeder Zahl, sein Duell steht ohne ihn da', async () => {
+	const { giang, bohneId, packungId } = eingemahlen();
+	for (let i = 0; i < 4; i++) giang.trinken();
+	const verglichener = giang.trinken();
+	const mitDuell = giang.trinken(giang.versuch(17));
+	urteil(mitDuell, 'gleich');
+	beurteilen('G', packungId, 'Giang mag Kakao.');
+	vi.setSystemTime(spaeter());
+	const { fragen } = await verbinden();
+	const alles = async () => ({
+		ueberblick: await fragen('ueberblick'),
+		shotAnsehen: await fragen('shotAnsehen'),
+		verlauf: await fragen('verlauf', { bohneId }),
+		danach: await fragen('verlauf', { seit: '2027-01-01' }),
+		bohnenSuchen: await fragen('bohnenSuchen'),
+		geschmack: await fragen('geschmack')
+	});
+	const zahlen = ({ verlauf, danach, geschmack }: Awaited<ReturnType<typeof alles>>) => [
+		verlauf.shots.length,
+		danach.aeltere.anzahl,
+		geschmack.zeugnisse[0].shots
+	];
+	const vorher = await alles();
+	expect(vorher.shotAnsehen.vergleichsShot).toMatchObject({ id: verglichener });
+	expect(zahlen(vorher)).toEqual([7, 7, 7]);
+
+	shotAendern({ id: verglichener, keinShot: true, jetzt: spaeter() });
+	const nachher = await alles();
+	expect(JSON.stringify(nachher)).not.toContain(verglichener);
+	expect(zahlen(nachher)).toEqual([6, 6, 6]);
+	const ohneIhn = { urteil: 'gleich', folge: 'beste-bleibt', zustand: 'aenderbar' };
+	expect(nachher.shotAnsehen).toMatchObject({
+		shot: { id: mitDuell, duell: { ...ohneIhn, vergleichsShotId: null } },
+		vergleichsShot: null
+	});
+	expect(nachher.verlauf.shots[0].duell).toMatchObject(ohneIhn);
+	expect(nachher.verlauf.shots[0].duell).not.toHaveProperty('vergleichsShotId');
+	expect(await fragen('shotAnsehen', { shotId: verglichener })).toEqual(
+		await fragen('shotAnsehen', { shotId: 'gibt-es-nicht' })
+	);
+
+	shotAendern({ id: mitDuell, keinShot: true, jetzt: spaeter() });
+	expect(JSON.stringify(await alles())).not.toContain(mitDuell);
+});
+
+test('/mcp antwortet bei jedem Tool nur mit dem MCP-Schlüssel, ein freigeschaltetes Gerät hilft nicht', async () => {
+	const anfragen = (methode: string, tool: string, authorization?: string, mitCookie = false) =>
 		schicken(
 			new Request('http://localhost/mcp', {
 				method: methode,
@@ -110,17 +634,17 @@ test('/mcp antwortet nur mit dem MCP-Schlüssel, ein freigeschaltetes Gerät hil
 								jsonrpc: '2.0',
 								id: 1,
 								method: 'tools/call',
-								params: { name: 'ueberblick', arguments: {} }
+								params: { name: tool, arguments: {} }
 							})
 						: undefined
 			}),
 			{ mitCookie }
 		);
 
-	for (const [methode, status] of [
-		['POST', 200],
-		['GET', 405],
-		['DELETE', 405]
+	for (const [methode, status, tool] of [
+		...TOOLS.map((tool) => ['POST', 200, tool] as const),
+		['GET', 405, ''],
+		['DELETE', 405, '']
 	] as const) {
 		for (const [authorization, mitCookie] of [
 			[undefined],
@@ -134,12 +658,12 @@ test('/mcp antwortet nur mit dem MCP-Schlüssel, ein freigeschaltetes Gerät hil
 			[`Bearer ${PASSWORT}`],
 			[`Bearer ${PASSWORT}`, true]
 		] as const) {
-			const antwort = await anfragen(methode, authorization, mitCookie);
+			const antwort = await anfragen(methode, tool, authorization, mitCookie);
 			expect(antwort.status, `${methode} ${authorization}`).toBe(401);
 			expect(await antwort.text(), `${methode} ${authorization}`).toBe('');
 		}
 		for (const schema of ['Bearer', 'bearer']) {
-			const antwort = await anfragen(methode, `${schema} ${SCHLUESSEL}`);
+			const antwort = await anfragen(methode, tool, `${schema} ${SCHLUESSEL}`);
 			expect(antwort.status, `${methode} ${schema}`).toBe(status);
 			const inhalt = await antwort.text();
 			if (methode === 'POST') expect(inhalt).toContain('Giang');

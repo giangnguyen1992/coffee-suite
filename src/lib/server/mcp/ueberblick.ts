@@ -1,31 +1,108 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { FIGUREN } from '#lib/figuren.ts';
-import { ueberblick } from '../rezeptbuch';
-import { gemeldet } from './gemeldet';
+import { istErlaubterWert } from '#lib/shotwerte.ts';
+import { suchen, type Gefundene } from '../bohnenkatalog';
+import {
+	getraenkSchema,
+	naechsteVersion,
+	packungenVon,
+	rezept,
+	ueberblick,
+	type Getraenk
+} from '../rezeptbuch';
+import { bohnenname } from '../verlaufsstand';
+import { lesend } from './lesend';
+import { personSchema, type Person } from './person';
+import { eingetragenerMahlgrad, rezeptMitMahlgrad } from './rezeptangaben';
+import { letzterShot, shotzeile } from './shotzeile';
+import { zeitpunktAlsText } from './zeit';
 
-const OHNE_GENANNTE_PERSON = 'Giang';
+type Packung = NonNullable<NonNullable<ReturnType<typeof rezept>>['packung']>;
 
 export function ueberblickAnbieten(server: McpServer): void {
-	const personen = ueberblick();
-
 	server.registerTool(
 		'ueberblick',
 		{
 			description:
-				'Liest, was Bohnzo über eine Person weiß. Bisher ist das nur ihre Figur. ' +
-				'Bohnen, Rezepte, Duelle und Shots kommen später dazu, erfinde dazu nichts. ' +
-				'Ohne genannte Person ist Giang gemeint.',
-			inputSchema: z.strictObject({
-				person: z.enum(personen.map(({ name }) => name)).default(OHNE_GENANNTE_PERSON)
-			}),
+				'Liest, was bei einer Person gerade ansteht: offene Bohnen mit ihren besten ' +
+				'Rezeptversionen, die nächste Rezeptversion samt Grund, Tipp, offener Vorschlag zum ' +
+				'Mahlgrad, offene Duelle und der letzte Shot aus den letzten 90 Tagen. Ohne Rezept ist ' +
+				'die Liste leer, denn eins entsteht erst beim Antippen in der App. ersterMahlgrad ' +
+				'schlägt die App vor, solange die Packung noch keinen Mahlgrad hat. Dosis und Ertrag ' +
+				'in g, Temperatur in °C, Druck in bar, Zeiten in s. ertrag an der Rezeptversion ist das ' +
+				'Ziel. laufzeit zählt ab dem ersten Tropfen, ein höherer Mahlgrad ist gröber. Was null ' +
+				'ist, fehlt. Ohne genannte Person ist Giang gemeint.',
+			inputSchema: z.strictObject({ person: personSchema() }),
 			annotations: { readOnlyHint: true }
 		},
-		gemeldet(({ person }) => {
-			const gemeint = personen.find(({ name }) => name === person);
-			if (!gemeint) throw new Error(`Die Person ${person} gibt es nicht`);
-			const figur = FIGUREN.find((eine) => eine.figur === gemeint.figur)?.name ?? null;
-			return { content: [{ type: 'text', text: JSON.stringify({ person, figur }) }] };
+		lesend(({ person }, jetzt) => {
+			const letzter = letzterShot(person, jetzt);
+			return {
+				person: person.name,
+				figur: FIGUREN.find(({ figur }) => figur === person.figur)?.name ?? null,
+				offeneBohnen: suchen()
+					.filter(({ zustand }) => zustand === 'offen')
+					.map((bohne) => offeneBohneLesen(bohne, person, jetzt)),
+				offeneDuelle: offeneDuelleLesen(person, jetzt),
+				letzterShot: letzter && shotzeile(letzter, jetzt)
+			};
 		})
 	);
+}
+
+function offeneDuelleLesen({ kuerzel }: Person, jetzt: Date) {
+	const offene = ueberblick(jetzt).find((person) => person.kuerzel === kuerzel)?.duelle ?? [];
+	return offene.map(({ shotId, bohneId, getraenk, zeitpunkt }) => ({
+		shotId,
+		bohneId,
+		bohne: bohnenname(bohneId),
+		getraenk,
+		zeitpunkt: zeitpunktAlsText(zeitpunkt)
+	}));
+}
+
+function offeneBohneLesen(bohne: Gefundene, { kuerzel }: Person, jetzt: Date) {
+	const { id, name, roestgrad, roestdatum, geoeffnetAm, offenePackungId } = bohne;
+	return {
+		id,
+		name,
+		roestgrad,
+		roestdatum,
+		geoeffnetAm: geoeffnetAm && zeitpunktAlsText(geoeffnetAm),
+		eingemahlen: packungenVon(id).some((eine) => eine.id === offenePackungId && eine.eingemahlen),
+		rezepte: getraenkSchema.options.flatMap(
+			(getraenk) => rezeptstandLesen({ kuerzel, bohneId: id, getraenk }, jetzt) ?? []
+		)
+	};
+}
+
+function rezeptstandLesen(
+	wahl: { kuerzel: string; bohneId: number; getraenk: Getraenk },
+	jetzt: Date
+) {
+	const gelesenes = rezept(wahl, jetzt);
+	const naechste = naechsteVersion(wahl, jetzt);
+	if (!gelesenes || !naechste) return null;
+	const { beste, tipp, packung } = gelesenes;
+	return {
+		getraenk: wahl.getraenk,
+		beste: rezeptMitMahlgrad(beste),
+		naechste: { grund: naechste.grund, rezeptversion: rezeptMitMahlgrad(naechste.rezeptversion) },
+		tipp,
+		vorschlag: eingetragenerMahlgrad(beste) === null ? null : vorschlagLesen(packung),
+		ersterMahlgrad: ersterMahlgradLesen(packung)
+	};
+}
+
+function vorschlagLesen(packung: Packung | null) {
+	const vorschlag = packung?.vorschlag;
+	return vorschlag && istErlaubterWert('mahlgrad', vorschlag.auf) ? vorschlag : null;
+}
+
+function ersterMahlgradLesen(packung: Packung | null) {
+	const erster = packung?.ersterMahlgrad;
+	if (!erster || !istErlaubterWert('mahlgrad', erster.mahlgrad)) return null;
+	const { mahlgrad, bohneId } = erster;
+	return { mahlgrad, bohneId, bohne: bohnenname(bohneId) };
 }
