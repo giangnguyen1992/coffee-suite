@@ -17,12 +17,16 @@ export const VOLLSTAENDIG = `(
 	schokoladig_fruchtig IS NOT NULL AND mild_kraeftig IS NOT NULL AND kaufurteil IS NOT NULL
 )`;
 
+const STELLE_VON_CLAUDE = "(quelle = 'claude' AND schokoladig_fruchtig IS NOT NULL)";
+const KAUFURTEIL_VON_CLAUDE = "(kaufurteil_quelle IS 'claude')";
+
 const gespeichertes = z
 	.object({
 		fruchtig: anteil.nullable(),
 		kraeftig: anteil.nullable(),
 		kaufurteil: kaufurteilSchema.nullable(),
 		quelle: quelleSchema,
+		kaufurteilQuelle: quelleSchema.nullable(),
 		spaeterGesagt: jaNein,
 		wirdGefragt: jaNein
 	})
@@ -77,12 +81,14 @@ export function zeugnisseVonClaude({
 		datenbank()
 			.prepare(
 				`SELECT kuerzel, packung_id AS packungId, bohne_id AS bohneId,
-					schokoladig_fruchtig AS fruchtig, mild_kraeftig AS kraeftig, kaufurteil,
+					iif(${STELLE_VON_CLAUDE}, schokoladig_fruchtig, NULL) AS fruchtig,
+					iif(${STELLE_VON_CLAUDE}, mild_kraeftig, NULL) AS kraeftig,
+					iif(${KAUFURTEIL_VON_CLAUDE}, kaufurteil, NULL) AS kaufurteil,
 					geaendert_am AS geaendertAm
 				FROM zeugnis
 				JOIN person ON person.id = person_id
 				JOIN packung ON packung.id = packung_id
-				WHERE quelle = 'claude' AND bohne_id = coalesce(?, bohne_id)
+				WHERE (${STELLE_VON_CLAUDE} OR ${KAUFURTEIL_VON_CLAUDE}) AND bohne_id = coalesce(?, bohne_id)
 				ORDER BY geaendert_am DESC LIMIT ?`
 			)
 			.all(bohneId ?? null, hoechstens)
@@ -93,7 +99,7 @@ export function zeugnisLesen({ kuerzel, packungId }: Zeugniswahl): Zeugnis | nul
 	const zeile = datenbank()
 		.prepare(
 			`SELECT schokoladig_fruchtig AS fruchtig, mild_kraeftig AS kraeftig, kaufurteil, quelle,
-				spaeter_gesagt AS spaeterGesagt, wird_gefragt AS wirdGefragt
+				kaufurteil_quelle AS kaufurteilQuelle, spaeter_gesagt AS spaeterGesagt, wird_gefragt AS wirdGefragt
 			FROM zeugnis JOIN person ON person.id = person_id
 			WHERE kuerzel = ? AND packung_id = ?`
 		)

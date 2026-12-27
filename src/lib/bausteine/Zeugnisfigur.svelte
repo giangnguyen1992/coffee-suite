@@ -204,13 +204,13 @@
 		position: absolute;
 		left: calc(var(--x) * 100cqw + var(--seite) * var(--schub) + var(--vom-rand));
 		bottom: calc(var(--y) * 100cqh);
-		z-index: 3;
 		margin-left: calc(var(--breite) / -2);
 
 		&:not(.gezogen)::before {
 			content: '';
 			position: absolute;
 			bottom: -0.25rem;
+			z-index: 3;
 			width: 55%;
 			height: 0.75rem;
 			border-radius: 50%;
@@ -219,6 +219,7 @@
 
 		& .bild {
 			position: relative;
+			z-index: 3;
 		}
 	}
 
@@ -228,7 +229,7 @@
 	}
 
 	.gezogen {
-		z-index: 4;
+		z-index: 5;
 		cursor: grabbing;
 	}
 

@@ -29,6 +29,9 @@ async function starten(migrationen?: Migration[], datei = pfad) {
 	return merken(await datenbankOeffnen(datei, migrationen));
 }
 
+const bisStand = (stand: number) =>
+	migrationenImRepo.filter(({ datei }) => parseInt(datei) <= stand);
+
 function tabellen(db: Database.Database) {
 	return db
 		.prepare(
@@ -203,7 +206,7 @@ function eintragenIn(db: Database.Database) {
 }
 
 test('Migration 2 behält alle Zeilen und Regeln, nur Kennungen kehren danach nie zurück', async () => {
-	const alt = await starten(migrationenImRepo.filter(({ datei }) => datei.startsWith('0001')));
+	const alt = await starten(bisStand(1));
 	const eintragen = eintragenIn(alt);
 	for (const tabelle of Object.keys(GUELTIGE_ZEILEN)) {
 		eintragen(tabelle, tabelle === 'fellow_profil' ? { rezeptversion_id: 1 } : {});
@@ -214,7 +217,7 @@ test('Migration 2 behält alle Zeilen und Regeln, nur Kennungen kehren danach ni
 	expect(Object.values(vorher.zeilen).every((zeilen) => zeilen.length > 0)).toBe(true);
 	alt.close();
 
-	const neu = await starten();
+	const neu = await starten(bisStand(2));
 	expect(alleZeilen(neu)).toEqual(vorher.zeilen);
 	const loeschregeln = vorher.regeln.fellow_profil?.fremdschluessel.map((einer) =>
 		einer.from === 'rezeptversion_id' ? { ...einer, on_delete: 'SET NULL' } : einer
@@ -233,6 +236,23 @@ test('Migration 2 behält alle Zeilen und Regeln, nur Kennungen kehren danach ni
 		)
 		.run();
 	expect(lastInsertRowid).toBe(8);
+});
+
+test('Migration 3 lässt jedes Zeugnis, wie es ist, und kennt die Herkunft alter Kaufurteile nicht', async () => {
+	const alt = await starten(bisStand(2));
+	const eintragen = eintragenIn(alt);
+	const stelle = { schokoladig_fruchtig: 0.3, mild_kraeftig: 0.7 };
+	for (const tabelle of ['bohne', 'packung']) eintragen(tabelle);
+	eintragen('packung', { id: 2, leer_am: AM });
+	eintragen('zeugnis', { ...stelle, kaufurteil: 'gern-mal', quelle: 'claude' });
+	eintragen('zeugnis', { person_id: 2, kaufurteil: 'immer-wieder', wird_gefragt: 0 });
+	eintragen('zeugnis', { packung_id: 2, ...stelle, spaeter_gesagt: 1 });
+	const zeugnisse = (db: Database.Database) => db.prepare('SELECT * FROM zeugnis').all();
+	const vorher = zeugnisse(alt).map((zeile) => ({ ...Object(zeile), kaufurteil_quelle: null }));
+	expect(vorher).toHaveLength(3);
+	alt.close();
+
+	expect(zeugnisse(await starten())).toEqual(vorher);
 });
 
 function alleZeilen(db: Database.Database) {

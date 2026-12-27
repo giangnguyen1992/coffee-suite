@@ -52,14 +52,15 @@ function antwortEintragen(
 	datenbank()
 		.prepare(
 			`INSERT INTO zeugnis (person_id, packung_id, schokoladig_fruchtig, mild_kraeftig, kaufurteil,
-				spaeter_gesagt, wird_gefragt, quelle, geaendert_am)
-			SELECT id, @packungId, @fruchtig, @kraeftig, @kaufurteil, 0, 1, @quelle, @am
+				spaeter_gesagt, wird_gefragt, quelle, kaufurteil_quelle, geaendert_am)
+			SELECT id, @packungId, @fruchtig, @kraeftig, @kaufurteil, 0, 1, @quelle, @kaufurteilQuelle, @am
 			FROM person WHERE kuerzel = @kuerzel
 			ON CONFLICT DO UPDATE SET
 				schokoladig_fruchtig = coalesce(excluded.schokoladig_fruchtig, schokoladig_fruchtig),
 				mild_kraeftig = coalesce(excluded.mild_kraeftig, mild_kraeftig),
 				kaufurteil = coalesce(excluded.kaufurteil, kaufurteil),
 				quelle = iif(excluded.schokoladig_fruchtig IS NULL, quelle, excluded.quelle),
+				kaufurteil_quelle = coalesce(excluded.kaufurteil_quelle, kaufurteil_quelle),
 				geaendert_am = excluded.geaendert_am`
 		)
 		.run({
@@ -68,6 +69,7 @@ function antwortEintragen(
 			kraeftig: stelle?.kraeftig ?? null,
 			kaufurteil: kaufurteil ?? null,
 			quelle,
+			kaufurteilQuelle: kaufurteil ? quelle : null,
 			am: jetzt.toISOString()
 		});
 }

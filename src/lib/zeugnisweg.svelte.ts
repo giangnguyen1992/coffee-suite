@@ -327,6 +327,7 @@ function mitAntwort(person: Zeugnisperson, { stelle, kaufurteil }: Antworten = {
 		...person,
 		stelle: stelle ?? person.stelle,
 		kaufurteil: kaufurteil ?? person.kaufurteil,
-		quelle: stelle ? 'app' : person.quelle
+		quelle: stelle ? 'app' : person.quelle,
+		kaufurteilQuelle: kaufurteil ? 'app' : person.kaufurteilQuelle
 	};
 }

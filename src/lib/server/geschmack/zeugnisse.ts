@@ -7,6 +7,7 @@ const NOCH_LEER = {
 	stelle: null,
 	kaufurteil: null,
 	quelle: 'app' as const,
+	kaufurteilQuelle: null,
 	spaeterGesagt: false,
 	wirdGefragt: true
 };

@@ -113,9 +113,13 @@
 		return antwort.stelle ? ortssatz(antwort.stelle, fruehere) : inWorten(antwort);
 	}
 
-	function namensschild({ name, quelle }: Zeugnisperson, antwort: Antwort): string {
-		const istVonClaude = antwort.stelle && quelle === 'claude';
-		return `${name}: ${inWorten(antwort)}${istVonClaude ? ', von Claude' : ''}`;
+	function istVonClaude({ quelle, kaufurteilQuelle }: Zeugnisperson, antwort: Antwort): boolean {
+		return (antwort.stelle ? quelle : kaufurteilQuelle) === 'claude';
+	}
+
+	function namensschild(person: Zeugnisperson, antwort: Antwort): string {
+		const herkunft = istVonClaude(person, antwort) ? ', von Claude' : '';
+		return `${person.name}: ${inWorten(antwort)}${herkunft}`;
 	}
 
 	function zielBei(fuesse: Punkt, zeiger: Punkt): Antwort | undefined {
@@ -267,7 +271,7 @@
 						antippen={(zeiger) => void hinstellen({ stelle: stelleBei(zeiger) })}
 					>
 						{#each aufDerKarte as person (person.kuerzel)}
-							{const { kuerzel, stelle, quelle } = $derived(person)}
+							{const { kuerzel, stelle } = $derived(person)}
 							<div class="ort" style={abstaende(kuerzel, stelle)}>
 								<Zeugnisfigur
 									{person}
@@ -276,7 +280,9 @@
 									name={namensschild(person, { stelle })}
 									{...griffe}
 								>
-									{#if quelle === 'claude'}<span class="schild">von Claude</span>{/if}
+									{#if istVonClaude(person, { stelle })}
+										<span class="schild">von Claude</span>
+									{/if}
 								</Zeugnisfigur>
 							</div>
 						{/each}
@@ -293,10 +299,11 @@
 						{#each weg.personen as person (person.kuerzel)}
 							{const { kaufurteil } = $derived(person)}
 							{#if kaufurteil}
+								{const seite = $derived(seiteAufDerStufe(person))}
 								<div
-									class="ort"
+									class={['ort', { geteilt: seite !== 0 }]}
 									style:--nummer={STUFEN.indexOf(kaufurteil) + 1}
-									style:--seite={seiteAufDerStufe(person)}
+									style:--seite={seite}
 								>
 									<Zeugnisfigur
 										{person}
@@ -304,7 +311,11 @@
 										stimmung={URTEILSSTIMMUNG[kaufurteil]}
 										name={namensschild(person, { kaufurteil })}
 										{...griffe}
-									/>
+									>
+										{#if istVonClaude(person, { kaufurteil })}
+											<span class="schild">von Claude</span>
+										{/if}
+									</Zeugnisfigur>
 								</div>
 							{/if}
 						{/each}
@@ -415,15 +426,47 @@
 
 	.schild {
 		position: absolute;
+		top: calc(100% - 0.75rem);
 		left: 50%;
-		bottom: calc(100% + 0.125rem);
 		padding: 0.3125rem 0.6875rem 0.375rem;
-		border-radius: 1.25rem 1.25rem 1.25rem 0.25rem;
+		border-radius: 1.25rem;
 		background: var(--auf-tafel);
 		color: var(--tafel);
 		font: 700 clamp(0.8125rem, 0.7rem + 0.45vw, 1.125rem) / 1 var(--text);
+		text-align: center;
 		white-space: nowrap;
-		translate: calc(var(--x) * -100%);
+		translate: -50%;
+	}
+
+	.karte .schild {
+		--abstand: max(
+			0px,
+			var(--dx) * 100cqw - var(--breite) * 2.3,
+			var(--dy) * 100cqh - var(--figurhoehe) * 0.8
+		);
+		top: calc(100% - 1rem);
+		z-index: 4;
+		box-sizing: border-box;
+		width: max-content;
+		max-width: calc(var(--breite) * 0.92 + var(--abstand) * 99);
+		padding-inline: min(0.6875rem, 0.25rem + var(--abstand));
+		white-space: normal;
+		translate: calc(
+			var(--x) * -100% + var(--seite) * max(0px, var(--breite) * 0.13 - var(--abstand))
+		);
+	}
+
+	.zeugnis:not(.nachsehen) .kaufurteile .schild {
+		top: auto;
+		bottom: calc(100% + 0.125rem);
+	}
+
+	.kaufurteile .geteilt .schild {
+		top: calc(100% - 1.25rem);
+		width: min-content;
+		padding-inline: 0.375rem;
+		border-radius: 0.75rem;
+		white-space: normal;
 	}
 
 	.akte {
