@@ -1,5 +1,12 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { beispielstandLaden, geraetFreischalten, neuePackungLaden, zurueckkehren } from './geraete';
+import {
+	adresseVon,
+	beispielstandLaden,
+	fehlerSammeln,
+	geraetFreischalten,
+	neuePackungLaden,
+	zurueckkehren
+} from './geraete';
 
 const SEITEN = [
 	{ name: 'Start', von: '/verlauf', titel: 'Bohnzo', abfrage: 'stand' },
@@ -90,19 +97,6 @@ test('wechselt jemand auf dem Weg zum Start den Tab, bleibt der Verlauf der gewÃ
 	await expect(page.getByRole('heading', { name: 'Wer hat Durst?' })).toBeVisible();
 	expect(fehler).toEqual([]);
 });
-
-function fehlerSammeln(page: Page): string[] {
-	const fehler: string[] = [];
-	page.on('pageerror', ({ message }) => fehler.push(message));
-	page.on('request', (anfrage) => {
-		if (adresseVon('browserfehler').test(anfrage.url())) fehler.push(anfrage.postData() ?? '');
-	});
-	return fehler;
-}
-
-function adresseVon(abfrage: string): RegExp {
-	return new RegExp(`/_app/remote/\\w+/${abfrage}\\b`);
-}
 
 async function antwortZurueckhalten(page: Page, abfrage: string) {
 	const gelesen = Promise.withResolvers<void>();

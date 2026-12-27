@@ -60,3 +60,19 @@ export async function temperaturAufDerFellow(
 export async function zurueckkehren(page: Page): Promise<void> {
 	await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
 }
+
+export function fehlerSammeln(page: Page): string[] {
+	const fehler: string[] = [];
+	page.on('pageerror', ({ message }) => fehler.push(message));
+	page.on('console', (meldung) => {
+		if (meldung.type() === 'error') fehler.push(meldung.text());
+	});
+	page.on('request', (anfrage) => {
+		if (adresseVon('browserfehler').test(anfrage.url())) fehler.push(anfrage.postData() ?? '');
+	});
+	return fehler;
+}
+
+export function adresseVon(abfrage: string): RegExp {
+	return new RegExp(`/_app/remote/\\w+/${abfrage}\\b`);
+}
