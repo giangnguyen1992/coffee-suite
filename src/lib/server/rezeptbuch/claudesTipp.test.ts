@@ -1,6 +1,13 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { datenbank, datenbankStarten } from '../datenbank';
-import { bestellen, naechsteVersion, rezeptversion, tippAblegen, ueberblick } from './index';
+import {
+	bestellen,
+	naechsteVersion,
+	rezeptversion,
+	rezeptversionen,
+	tippAblegen,
+	ueberblick
+} from './index';
 import { bestellt, mitTipps, nichtEingemahlen, rezeptAn, spaeter, urteil } from './vorbereitung';
 
 beforeEach(() => datenbankStarten(':memory:'));
@@ -196,4 +203,23 @@ test('ein angenommener Tipp bleibt dran, wenn Claude danach einen neuen ablegt',
 	abgelegt(giang, { temperatur: 91 });
 	expect(ueberblick(spaeter())[0]?.bestellungen).toContainEqual(angenommene);
 	expect(giang.tipp()).toMatchObject({ temperatur: 91 });
+});
+
+test('von einem nie probierten Tipp aus ändern Mahlgrad und Dosis nichts, von einem bestellten schon', () => {
+	const giang = mitTipps();
+	const { wahl, dosieren, eintragen } = giang;
+	const tipp = abgelegt(giang, { temperatur: 90 });
+	const vorher = rezeptversionen(wahl);
+	expect(eintragen(18, { rezeptversionId: tipp })).toEqual({ ergebnis: 'ueberholt' });
+	expect(dosieren(17, tipp)).toEqual({ ergebnis: 'ueberholt' });
+	expect(rezeptversionen(wahl)).toEqual(vorher);
+
+	bestellt('G', giang.bohneId, 'latte', { rezeptversionId: tipp, jetzt: spaeter() });
+	expect(eintragen(18, { rezeptversionId: tipp }).ergebnis).toBe('nur-dieses-rezept');
+	expect(dosieren(17, tipp).ergebnis).toBe('gespeichert');
+	expect(rezeptversionen(wahl)).toMatchObject([
+		{ dosis: 17, temperatur: 90, herkunft: 'von-hand' },
+		{ mahlgrad: 18, temperatur: 90, herkunft: 'von-hand' },
+		...vorher.map(({ id }) => ({ id }))
+	]);
 });

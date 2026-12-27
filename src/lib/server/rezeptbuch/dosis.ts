@@ -3,12 +3,14 @@ import { grenzenPruefen, type Grenzverstoss } from '#lib/maschinengrenzen.ts';
 import { datenbank } from '../datenbank';
 import { rezeptversionLesen } from './rezeptversion';
 import type { Angelegte } from './rezeptversionAnlegen';
+import { istNieProbierterTipp } from './tipp';
 import { vonHandAnlegen } from './vonHand';
 
 const dosisSchema = z.number();
 
 export type Dosisergebnis =
 	| Angelegte
+	| { ergebnis: 'ueberholt' }
 	| { ergebnis: 'ausserhalb-der-grenzen'; verstoesse: Grenzverstoss[] };
 
 export function dosisAendern(eingabe: {
@@ -20,6 +22,7 @@ export function dosisAendern(eingabe: {
 	const dosis = dosisSchema.parse(eingabe.dosis);
 	return datenbank()
 		.transaction((): Dosisergebnis => {
+			if (istNieProbierterTipp(rezeptversionId)) return { ergebnis: 'ueberholt' };
 			const bisherige = rezeptversionLesen(rezeptversionId);
 			const verstoesse = grenzenPruefen({ ...bisherige, dosis });
 			if (verstoesse.length > 0) return { ergebnis: 'ausserhalb-der-grenzen', verstoesse };

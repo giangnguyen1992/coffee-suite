@@ -132,6 +132,16 @@ export function tippAblegen({
 		.immediate();
 }
 
+export function istNieProbierterTipp(id: number): boolean {
+	return (
+		datenbank()
+			.prepare(
+				`SELECT 1 FROM rezeptversion WHERE id = @id AND herkunft = 'tipp-claude' AND ${NIE_PROBIERT}`
+			)
+			.get({ id }) !== undefined
+	);
+}
+
 function nieProbiertenLoeschen(id: number): void {
 	datenbank().prepare(`DELETE FROM rezeptversion WHERE id = @id AND ${NIE_PROBIERT}`).run({ id });
 }

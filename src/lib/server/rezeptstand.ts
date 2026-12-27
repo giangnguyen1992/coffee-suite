@@ -89,6 +89,7 @@ export function dosisAendern(
 	if (naechsteVon(wahl, jetzt)?.id !== rezeptversionId) return UEBERHOLT;
 	const besteDavor = rezeptbuch.rezept(wahl, jetzt)?.beste.id;
 	const geaenderte = rezeptbuch.dosisAendern({ rezeptversionId, dosis, jetzt });
+	if (geaenderte.ergebnis === 'ueberholt') return UEBERHOLT;
 	if (geaenderte.ergebnis === 'ausserhalb-der-grenzen') {
 		return { ergebnis: 'ausserhalb-der-grenzen' };
 	}

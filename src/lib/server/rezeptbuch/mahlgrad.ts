@@ -5,6 +5,7 @@ import { aenderungVerlangen, grundwertAendern, letzteAenderung, mitAbstand } fro
 import { einmahlen, geoeffnetePackung, packungLesen } from './packung';
 import { personVerlangen } from './person';
 import { rezeptversionLesen } from './rezeptversion';
+import { istNieProbierterTipp } from './tipp';
 import { ueblicheLaufzeitSetzen } from './ueblicheLaufzeit';
 import { vonHandAnlegen } from './vonHand';
 import { offenenBeenden, offenerVorschlag, vorschlagVerlangen } from './vorschlag';
@@ -39,7 +40,8 @@ export function mahlgradEintragen(eingabe: {
 			if (vorschlagId !== null) vorschlagVerlangen(vorschlagId);
 
 			const vorschlag = offenerVorschlag(packungId);
-			if (leerAm !== null || vorschlagId !== (vorschlag?.id ?? null)) {
+			const istVeraltet = leerAm !== null || vorschlagId !== (vorschlag?.id ?? null);
+			if (istVeraltet || istNieProbierterTipp(rezeptversionId)) {
 				return { ergebnis: 'ueberholt' };
 			}
 			const letzte = letzteAenderung(packungId);
