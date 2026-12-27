@@ -1,12 +1,19 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import type { Gefundene } from '#lib/server/bohnenkatalog/index.ts';
+	import type { Gefundene, Postkarte as Landpostkarte } from '#lib/server/bohnenkatalog/index.ts';
 	import Bohnenkarte from './Bohnenkarte.svelte';
 	import Knopf from './Knopf.svelte';
+	import Postkarte, { type Auftritt } from './Postkarte.svelte';
 
-	type Props = { name: string; bohnen: Gefundene[]; onclose: () => void };
+	type Props = {
+		name: string;
+		bohnen: Gefundene[];
+		postkarte: Landpostkarte | undefined;
+		auftritt: Auftritt;
+		onclose: () => void;
+	};
 
-	let { name, bohnen, onclose }: Props = $props();
+	let { name, bohnen, postkarte, auftritt, onclose }: Props = $props();
 
 	let dialog: HTMLDialogElement;
 	let ueberschrift: HTMLHeadingElement;
@@ -23,6 +30,7 @@
 </script>
 
 <dialog
+	class={{ 'mit-postkarte': postkarte }}
 	aria-labelledby="landbohnen-titel"
 	{onclose}
 	{@attach (element: HTMLDialogElement) => {
@@ -43,24 +51,31 @@
 		{#if bohnen.length > 1}<p>{bohnen.length} Bohnen</p>{/if}
 		<div class="schliessen"><Knopf klein onclick={() => dialog.close()}>Schließen</Knopf></div>
 	</header>
+	{#if bohnen.length === 0}<p class="leer">Von hier war noch keine Tüte da.</p>{/if}
 	<ul>
-		{#each bohnen as bohne (bohne.id)}
-			<li>
-				<Bohnenkarte
-					{bohne}
-					umgedreht={bohne.id === umgedrehte}
-					onumdrehen={(umgedreht) => {
-						umgedrehte = umgedreht ? bohne.id : undefined;
-					}}
-				>
-					{#snippet knoepfe()}
-						<Knopf klein leise href="/bohnen/{bohne.id}">Zur Karte</Knopf>
-					{/snippet}
-				</Bohnenkarte>
-			</li>
-		{/each}
+		{@render karten(bohnen.slice(0, 1))}
+		{#if postkarte}<li><Postkarte {postkarte} {auftritt} /></li>{/if}
+		{@render karten(bohnen.slice(1))}
 	</ul>
 </dialog>
+
+{#snippet karten(gezeigte: Gefundene[])}
+	{#each gezeigte as bohne (bohne.id)}
+		<li>
+			<Bohnenkarte
+				{bohne}
+				umgedreht={bohne.id === umgedrehte}
+				onumdrehen={(umgedreht) => {
+					umgedrehte = umgedreht ? bohne.id : undefined;
+				}}
+			>
+				{#snippet knoepfe()}
+					<Knopf klein leise href="/bohnen/{bohne.id}">Zur Karte</Knopf>
+				{/snippet}
+			</Bohnenkarte>
+		</li>
+	{/each}
+{/snippet}
 
 <style>
 	dialog {
@@ -112,6 +127,10 @@
 		outline: none;
 	}
 
+	.leer {
+		margin-bottom: 1.25rem;
+	}
+
 	ul {
 		display: flex;
 		flex-wrap: wrap;
@@ -130,6 +149,10 @@
 	}
 
 	@media (width < 700px) {
+		.mit-postkarte {
+			width: 100%;
+		}
+
 		li {
 			width: 100%;
 		}

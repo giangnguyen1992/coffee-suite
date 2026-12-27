@@ -6,6 +6,7 @@ import {
 	blickAuf,
 	entzerren,
 	istSchmal,
+	kartenzahl,
 	liegtIn,
 	rahmenFuer,
 	type Kasten,
@@ -42,7 +43,11 @@ type Reise =
 	| { art: 'erdteil'; erdteil: Ort['erdteil'] }
 	| { art: 'ort'; land: string };
 
-export function kartenflugErzeugen(orte: () => Ort[], anfang: string) {
+export function kartenflugErzeugen(
+	orte: () => Ort[],
+	anfang: string,
+	hatPostkarte: (land: string) => boolean
+) {
 	const groessen = new SvelteMap<string, { breite: number; hoehe: number }>();
 	let mass = $state.raw<Mass>();
 	let reise = $state.raw<Reise>({ art: 'welt', mitte: anfang });
@@ -69,7 +74,8 @@ export function kartenflugErzeugen(orte: () => Ort[], anfang: string) {
 			case 'ort': {
 				const ort = finden(reise.land);
 				if (!ort) return { art: 'welt', mitte: NIRGENDS };
-				return { art: 'ort', ort, istMischung: verwandte(ort).length > 0 };
+				const karten = kartenzahl(ort, hatPostkarte(ort.land));
+				return { art: 'ort', ort, karten, istMischung: verwandte(ort).length > 0 };
 			}
 			default:
 				return reise satisfies never;

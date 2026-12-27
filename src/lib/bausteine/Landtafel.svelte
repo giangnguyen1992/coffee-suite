@@ -1,21 +1,35 @@
 <script lang="ts">
 	import { on } from 'svelte/events';
 	import { herkunftsanker } from '#lib/herkunftsanker.ts';
-	import { tafelbreite } from '#lib/kartenblick.ts';
+	import { kartenzahl, tafelbreite } from '#lib/kartenblick.ts';
 	import { TREIBGUT } from '#lib/kartenflug.svelte.ts';
 	import { istGrossregion, landname } from '#lib/laender.ts';
-	import type { Ort } from '#lib/server/bohnenkatalog/index.ts';
+	import type {
+		Gefundene,
+		Ort,
+		Postkarte as Landpostkarte
+	} from '#lib/server/bohnenkatalog/index.ts';
 	import Bohnenkarte from './Bohnenkarte.svelte';
 	import Knopf from './Knopf.svelte';
+	import Postkarte, { type Auftritt } from './Postkarte.svelte';
 
 	type Props = {
 		ort: Ort;
+		postkarte: Landpostkarte | undefined;
+		auftritt: Auftritt;
 		titelId?: string;
 		onspringen: (herkunft: string) => void;
 		onschliessen: () => void;
 	};
 
-	let { ort, titelId = 'landtafel-titel', onspringen, onschliessen }: Props = $props();
+	let {
+		ort,
+		postkarte,
+		auftritt,
+		titelId = 'landtafel-titel',
+		onspringen,
+		onschliessen
+	}: Props = $props();
 
 	let ueberschrift: HTMLHeadingElement;
 	let umgedrehte = $state<{ land: string; bohneId: number }>();
@@ -51,7 +65,7 @@
 
 <aside
 	aria-labelledby={titelId}
-	style:--breite="{tafelbreite(ort.bohnen.length)}rem"
+	style:--breite="{tafelbreite(kartenzahl(ort, postkarte !== undefined))}rem"
 	{@attach herkunftslinksAbfangen}
 >
 	<header>
@@ -82,39 +96,51 @@
 	{:else if ort.bohnen.length === 0}
 		<p>Von hier war noch keine Tüte da.</p>
 	{/if}
-	{#if ort.bohnen.length > 0}
-		<ul>
-			{#each ort.bohnen as bohne (bohne.id)}
-				{const andere = $derived(bohne.herkunft.filter((herkunft) => herkunft !== land))}
-				<li>
-					<div class="karte">
-						<Bohnenkarte
-							{bohne}
-							umgedreht={umgedrehte?.land === land && umgedrehte.bohneId === bohne.id}
-							onumdrehen={(umgedreht) => {
-								umgedrehte = umgedreht ? { land, bohneId: bohne.id } : undefined;
-							}}
-						>
-							{#snippet knoepfe()}
-								<Knopf klein leise href="/bohnen/{bohne.id}">Zur Karte</Knopf>
-							{/snippet}
-						</Bohnenkarte>
-					</div>
-					{#if andere.length > 0}
-						<p class="auch">
-							Auch in
-							{#each andere as herkunft (herkunft)}
-								<button type="button" onclick={() => onspringen(herkunft)}>
-									{landname(herkunft)}
-								</button>
-							{/each}
-						</p>
-					{/if}
-				</li>
-			{/each}
-		</ul>
+	{#if ort.bohnen.length > 0 || postkarte}
+		{#key land}
+			<ul>
+				{@render karten(ort.bohnen.slice(0, 1))}
+				{#if postkarte}
+					<li>
+						<div class="karte"><Postkarte {postkarte} {auftritt} /></div>
+					</li>
+				{/if}
+				{@render karten(ort.bohnen.slice(1))}
+			</ul>
+		{/key}
 	{/if}
 </aside>
+
+{#snippet karten(gezeigte: Gefundene[])}
+	{#each gezeigte as bohne (bohne.id)}
+		{const andere = $derived(bohne.herkunft.filter((herkunft) => herkunft !== land))}
+		<li>
+			<div class="karte">
+				<Bohnenkarte
+					{bohne}
+					umgedreht={umgedrehte?.land === land && umgedrehte.bohneId === bohne.id}
+					onumdrehen={(umgedreht) => {
+						umgedrehte = umgedreht ? { land, bohneId: bohne.id } : undefined;
+					}}
+				>
+					{#snippet knoepfe()}
+						<Knopf klein leise href="/bohnen/{bohne.id}">Zur Karte</Knopf>
+					{/snippet}
+				</Bohnenkarte>
+			</div>
+			{#if andere.length > 0}
+				<p class="auch">
+					Auch in
+					{#each andere as herkunft (herkunft)}
+						<button type="button" onclick={() => onspringen(herkunft)}>
+							{landname(herkunft)}
+						</button>
+					{/each}
+				</p>
+			{/if}
+		</li>
+	{/each}
+{/snippet}
 
 <style>
 	aside {
@@ -176,9 +202,12 @@
 	}
 
 	ul {
-		display: flex;
+		display: grid;
 		flex: none;
-		gap: 1.25rem;
+		grid-template-rows: 1fr auto;
+		grid-auto-flow: column;
+		grid-auto-columns: 14.5rem;
+		gap: 0.75rem 1.25rem;
 		margin: -0.5rem calc(-1 * var(--luft)) calc(-1 * var(--luft));
 		padding: 0.5rem var(--luft) var(--luft);
 		overflow: auto hidden;
@@ -188,10 +217,8 @@
 
 	li {
 		display: grid;
-		flex: none;
-		grid-template-rows: 1fr auto;
-		gap: 0.75rem;
-		width: 14.5rem;
+		grid-row: span 2;
+		grid-template: subgrid / minmax(0, 1fr);
 	}
 
 	.karte {
@@ -234,8 +261,8 @@
 	}
 
 	@media (width >= 700px) {
-		li:only-child {
-			width: 100%;
+		ul:has(> li:only-child) {
+			grid-auto-columns: 100%;
 		}
 	}
 

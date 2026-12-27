@@ -30,7 +30,7 @@
 		& path {
 			fill: var(--sticker, var(--haupt));
 			stroke: #fff;
-			stroke-width: 10;
+			stroke-width: var(--stickerrand, 10);
 			paint-order: stroke;
 		}
 	}

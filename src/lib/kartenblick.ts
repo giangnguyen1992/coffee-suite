@@ -7,7 +7,7 @@ export type Mass = { breite: number; hoehe: number; kopf: number; rem: number };
 export type Ziel =
 	| { art: 'welt'; mitte: Punkt }
 	| { art: 'erdteil'; orte: Ort[] }
-	| { art: 'ort'; ort: Ort; istMischung: boolean };
+	| { art: 'ort'; ort: Ort; karten: number; istMischung: boolean };
 export type Tuete = {
 	breite: number;
 	hoehe: number;
@@ -28,6 +28,10 @@ const UEBERALL = { links: -Infinity, oben: -Infinity, rechts: Infinity, unten: I
 
 export const istSchmal = ({ breite }: Mass) => breite < SCHMAL;
 
+export function kartenzahl({ bohnen }: Ort, hatPostkarte: boolean): number {
+	return bohnen.length + (hatPostkarte ? 1 : 0);
+}
+
 export function tafelbreite(anzahl: number): number {
 	return anzahl > 2 ? 40 : anzahl > 1 ? 32.75 : 20;
 }
@@ -40,7 +44,7 @@ export function rahmenFuer(ziel: Ziel, mass: Mass): Kasten {
 		return { ...rahmen, unten: frei };
 	}
 	if (ziel.art !== 'ort') return rahmen;
-	const tafel = Math.min(tafelbreite(ziel.ort.bohnen.length) * rem, breite - 21 * rem);
+	const tafel = Math.min(tafelbreite(ziel.karten) * rem, breite - 21 * rem);
 	return { ...rahmen, rechts: breite - tafel - 1.5 * rem };
 }
 

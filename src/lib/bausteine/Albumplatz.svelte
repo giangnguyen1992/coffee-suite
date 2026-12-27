@@ -11,7 +11,7 @@
 		platz: Platz;
 		moment: Moment | undefined;
 		beobachten: Attachment<HTMLElement>;
-		onoeffnen: () => void;
+		onoeffnen: (() => void) | undefined;
 	};
 
 	let { platz, moment, beobachten, onoeffnen }: Props = $props();
@@ -51,13 +51,17 @@
 			</span>
 			<b>{name}</b>
 		</button>
+	{:else if onoeffnen}
+		<button type="button" class="fehlt" onclick={onoeffnen}>{@render leererPlatz()}</button>
 	{:else}
-		<div>
-			<span class="bild"><Umriss umriss={platz.umriss} art="leer" /></span>
-			<b>{name}<span class="versteckt">, fehlt noch</span></b>
-		</div>
+		<div class="fehlt">{@render leererPlatz()}</div>
 	{/if}
 </li>
+
+{#snippet leererPlatz()}
+	<span class="bild"><Umriss umriss={platz.umriss} art="leer" /></span>
+	<b>{name}<span class="versteckt">, fehlt noch</span></b>
+{/snippet}
 
 <style>
 	li {
@@ -121,7 +125,7 @@
 		overflow-wrap: anywhere;
 	}
 
-	div b {
+	.fehlt b {
 		color: color-mix(in oklab, var(--auf-tafel), var(--tafel) 25%);
 	}
 

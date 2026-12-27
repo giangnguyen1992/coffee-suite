@@ -6,6 +6,7 @@
 	import { ALLE, landmomenteErzeugen } from '#lib/albummomente.svelte.ts';
 	import Katalogkopf from '#lib/bausteine/Katalogkopf.svelte';
 	import Landtafel from '#lib/bausteine/Landtafel.svelte';
+	import type { Auftritt } from '#lib/bausteine/Postkarte.svelte';
 	import Weltkarte from '#lib/bausteine/Weltkarte.svelte';
 	import Zaehler from '#lib/bausteine/Zaehler.svelte';
 	import { weltkarte } from '#lib/bohnenkatalog.remote.ts';
@@ -63,7 +64,11 @@
 		);
 	});
 
-	const flug = kartenflugErzeugen(() => orte, anfang?.land ?? 'ET');
+	const flug = kartenflugErzeugen(
+		() => orte,
+		anfang?.land ?? 'ET',
+		(land) => data.postkarten[land] !== undefined
+	);
 	const offener = $derived(orte.find(({ land }) => land === flug.offen));
 	const momente = landmomenteErzeugen(
 		{ feier: 'weltkarte', dauer: MOMENTDAUER, abstand: MOMENTDAUER },
@@ -78,6 +83,12 @@
 				flug.istImBild(land)
 		})
 	);
+
+	const auftritt = $derived.by((): Auftritt => {
+		const wartetFeier = offener && momente.von(offener.land) === 'wartet';
+		if (wartetFeier || momente.laeuft) return 'liegt';
+		return flug.istUnterwegs ? 'wartet' : 'fliegt';
+	});
 
 	$effect(adresseFolgen);
 	$effect(verschwundenesSchliessen);
@@ -245,6 +256,8 @@
 		<div class="probe" inert>
 			<Landtafel
 				ort={probe}
+				postkarte={data.postkarten[probe.land]}
+				auftritt="liegt"
 				titelId="landtafel-probe"
 				onspringen={oeffnen}
 				onschliessen={() => void schliessen()}
@@ -255,6 +268,8 @@
 		<Landtafel
 			bind:this={tafel}
 			ort={offener}
+			postkarte={data.postkarten[offener.land]}
+			{auftritt}
 			onspringen={oeffnen}
 			onschliessen={() => void schliessen()}
 		/>

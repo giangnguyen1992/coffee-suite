@@ -12,6 +12,9 @@
 	import { ERDTEILE, landname } from '#lib/laender.ts';
 	import { beiRueckkehr } from '#lib/rueckkehr.svelte.ts';
 	import type { Platz } from '#lib/server/bohnenkatalog/index.ts';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
 
 	const anfrage = album();
 	const frisch = frischHalten(anfrage, await anfrage);
@@ -20,10 +23,12 @@
 	let kommtGeradeAn = true;
 
 	const istGesammelt = ({ bohnen }: Platz) => bohnen.length > 0;
+	const istZuOeffnen = (platz: Platz) =>
+		istGesammelt(platz) || data.postkarten[platz.land] !== undefined;
 
 	const plaetze = $derived(frisch.stand.plaetze);
 	const geoeffnet = $derived(
-		plaetze.find((platz) => platz.land === angetippt && istGesammelt(platz))
+		plaetze.find((platz) => platz.land === angetippt && istZuOeffnen(platz))
 	);
 	const tafeln = $derived(
 		[...ERDTEILE, null]
@@ -119,7 +124,7 @@
 						{platz}
 						moment={momente.von(platz.land)}
 						beobachten={momente.beobachten}
-						onoeffnen={() => (angetippt = platz.land)}
+						onoeffnen={istZuOeffnen(platz) ? () => (angetippt = platz.land) : undefined}
 					/>
 				{/each}
 			</ul>
@@ -127,8 +132,15 @@
 	{/each}
 
 	{#if geoeffnet}
-		{const { land, bohnen } = $derived(geoeffnet)}
-		<Landbohnen name={landname(land)} {bohnen} onclose={() => schliessen(land)} />
+		{const { land, umriss, bohnen } = $derived(geoeffnet)}
+		{const postkarte = $derived(data.postkarten[land])}
+		<Landbohnen
+			name={landname(land)}
+			{bohnen}
+			postkarte={postkarte && { ...postkarte, umriss: postkarte.umriss ?? umriss }}
+			auftritt={momente.von(land) === 'wartet' || momente.laeuft ? 'liegt' : 'fliegt'}
+			onclose={() => schliessen(land)}
+		/>
 	{/if}
 </div>
 
