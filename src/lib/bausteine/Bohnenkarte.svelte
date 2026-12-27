@@ -9,6 +9,7 @@
 	import type { Kaufzeile } from '#lib/server/zeugnisstand.ts';
 	import { verlaufsadresse } from '#lib/verlaufsadresse.ts';
 	import Bohnenbild from './Bohnenbild.svelte';
+	import Drehkarte from './Drehkarte.svelte';
 	import Figur from './Figur.svelte';
 	import KaufzeileLink from './Kaufzeile.svelte';
 	import Knopf from './Knopf.svelte';
@@ -37,7 +38,7 @@
 
 	const LISTE = new Intl.ListFormat('de');
 
-	let dreh: HTMLElement;
+	let drehkarte: Drehkarte;
 	let vorn: HTMLElement;
 	let hinten: HTMLElement;
 	let zurueck: HTMLElement;
@@ -94,8 +95,7 @@
 	function imDrehenUmdrehen(karte: HTMLElement) {
 		return on(karte, 'click', ({ target }) => {
 			const trifftKnopf = target instanceof Element && target.closest('a, button');
-			const drehtSich = [dreh, vorn, hinten].some((teil) => teil.getAnimations().length > 0);
-			if (drehtSich && !trifftKnopf) wenden();
+			if (drehkarte.drehtSich() && !trifftKnopf) wenden();
 		});
 	}
 
@@ -113,12 +113,7 @@
 </script>
 
 <article class={['karte', { umgedreht, gross }]} data-bohne={bohne.id} {@attach imDrehenUmdrehen}>
-	<div
-		class="dreh"
-		{@attach (element: HTMLElement) => {
-			dreh = element;
-		}}
-	>
+	<Drehkarte bind:this={drehkarte} halbeDrehungen={umgedreht ? 1 : 0}>
 		<button
 			type="button"
 			id="bohne-{bohne.id}"
@@ -215,7 +210,7 @@
 				{@render knoepfe?.()}
 			</div>
 		</div>
-	</div>
+	</Drehkarte>
 </article>
 
 <style>
@@ -231,18 +226,9 @@
 		font-size: 1.25rem;
 	}
 
-	.dreh {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		height: 100%;
-	}
-
 	.vorn,
 	.hinten {
-		grid-area: 1 / 1;
-		border-radius: 1.875rem;
 		background: var(--tafel);
-		box-shadow: 0 0.5rem 0 #0000002b;
 		color: var(--auf-tafel);
 	}
 
@@ -408,38 +394,5 @@
 		gap: 1rem 0.5rem;
 		margin-top: auto;
 		padding-top: 0.25rem;
-	}
-
-	@media (prefers-reduced-motion: no-preference) {
-		.dreh {
-			transform-style: preserve-3d;
-			transition: transform 0.6s cubic-bezier(0.5, -0.2, 0.3, 1.3);
-		}
-
-		.vorn,
-		.hinten {
-			backface-visibility: hidden;
-		}
-
-		.hinten,
-		.umgedreht .dreh {
-			transform: rotateY(180deg);
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.vorn,
-		.hinten {
-			transition: opacity 0.25s;
-		}
-
-		.hinten,
-		.umgedreht .vorn {
-			opacity: 0;
-		}
-
-		.umgedreht .hinten {
-			opacity: 1;
-		}
 	}
 </style>
