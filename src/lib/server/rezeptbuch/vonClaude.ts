@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
+import { zeitpunktAusText } from '../datenbank/spalten';
 import { duelleVonClaude } from './duell';
 import { angabenVon, gespeicherteLesen } from './rezeptversion';
 import { verlauf } from './verlauf';
-import { zeitpunktAusText } from './werte';
 
 type Auswahl = { bohneId?: number; hoechstens: number };
 

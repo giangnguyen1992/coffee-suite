@@ -36,11 +36,6 @@ export const wechselgrundSchema = z.enum(['start', 'duell', 'von-hand', 'neues-z
 export type Wechselgrund = z.infer<typeof wechselgrundSchema>;
 export const gespeicherterWechselgrundSchema = z.enum([...wechselgrundSchema.options, 'verfallen']);
 
-export const quelleSchema = z.enum(['app', 'claude']);
-export type Quelle = z.infer<typeof quelleSchema>;
-
-export const jaNein = z.literal([0, 1]).transform(Boolean);
-
 const dauer = z.number().positive();
 const druck = z.number().nonnegative();
 
@@ -60,15 +55,6 @@ export const druckverlaufAngabeSchema: z.ZodType<Druckverlauf> = z.strictObject(
 });
 
 export const roestdatumSchema = z.iso.date('Das ist kein gültiges Datum.');
-
-export const zeitpunktAusText = z.iso.datetime().transform((text) => new Date(text));
-
-export function jsonAusText<Schema extends z.ZodType>(schema: Schema) {
-	return z
-		.string()
-		.transform((text): unknown => JSON.parse(text))
-		.pipe(schema);
-}
 
 export function ohneRechenrest(zahl: number, stellen = 12): number {
 	return Number(zahl.toPrecision(stellen));

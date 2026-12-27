@@ -1,13 +1,12 @@
 import { z } from 'zod';
 import { landname } from '#lib/laender.ts';
 import { datenbank } from '../datenbank';
+import { quelleSchema, zeitpunktAusText } from '../datenbank/spalten';
 import {
 	getraenkSchema,
-	quelleSchema,
 	rezept,
 	roestdatumSchema,
 	WEGGEFALLEN,
-	zeitpunktAusText,
 	type Roestgrad
 } from '../rezeptbuch';
 import { vergleichbar } from './angaben';

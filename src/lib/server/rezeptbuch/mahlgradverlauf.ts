@@ -1,10 +1,10 @@
 import { z } from 'zod';
 import { kalendertagVon, tageZwischen } from '#lib/datum.ts';
 import { datenbank } from '../datenbank';
+import { zeitpunktAusText } from '../datenbank/spalten';
 import { mitAbstand, zuletztGeoeffnete } from './grundwert';
 import { packungLesen } from './packung';
 import { rezeptversionLesen } from './rezeptversion';
-import { zeitpunktAusText } from './werte';
 
 const grundwerte = z.array(z.object({ auf: z.number(), geaendertAm: zeitpunktAusText }));
 

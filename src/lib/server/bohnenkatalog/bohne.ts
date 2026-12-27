@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
-import { hatShots, jaNein, jsonAusText, quelleSchema, zeitpunktAusText } from '../rezeptbuch';
+import { jaNein, jsonAusText, quelleSchema, zeitpunktAusText } from '../datenbank/spalten';
+import { hatShots } from '../rezeptbuch';
 import { angabenSchema, pastellfarbeSchema } from './angaben';
 
 const { geschmackswoerter, herkunft } = angabenSchema.shape;

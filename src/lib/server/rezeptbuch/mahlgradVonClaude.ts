@@ -1,9 +1,10 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
+import { zeitpunktAusText } from '../datenbank/spalten';
 import { letzteAenderung } from './grundwert';
 import { offenePackung } from './packung';
 import { rezeptversionLesen } from './rezeptversion';
-import { herkunftSchema, zeitpunktAusText, type Herkunft } from './werte';
+import { herkunftSchema, type Herkunft } from './werte';
 
 const VON_CLAUDE: Herkunft[] = ['von-hand-claude', 'tipp-claude', 'entdecker-claude'];
 const verstellende = z.object({ herkunft: herkunftSchema, angelegtAm: zeitpunktAusText });

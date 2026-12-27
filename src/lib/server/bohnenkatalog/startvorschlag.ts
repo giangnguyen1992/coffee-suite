@@ -1,12 +1,12 @@
 import { z } from 'zod';
 import { grenzenPruefen, type Grenzverstoss } from '#lib/maschinengrenzen.ts';
 import { datenbank } from '../datenbank';
+import { jsonAusText } from '../datenbank/spalten';
 import {
 	artVon,
 	druckverlaufSchema,
 	gespeichertesGetraenkSchema,
 	istZuLang,
-	jsonAusText,
 	startwerte,
 	type Art,
 	type Druckverlauf

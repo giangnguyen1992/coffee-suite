@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
+import { jaNein, zeitpunktAusText } from '../datenbank/spalten';
 import { bleibtAussenVor } from './auffaellig';
 import { einmahlungLesen } from './einmahlung';
 import { istBeantwortbar } from './fristen';
@@ -7,7 +8,7 @@ import { mengeBeurteilen, ertragVon } from './mengenregel';
 import type { Gespeicherte } from './rezeptversion';
 import { eintraegeLesen, GUELTIG, shotVerlangen, UEBERHOLT } from './shot';
 import { WEGGEFALLEN } from './weggefallen';
-import { getraenkSchema, jaNein, zeitpunktAusText } from './werte';
+import { getraenkSchema } from './werte';
 
 const stufe = z.int().min(-2).max(2).nullable();
 const reglerSchema = z.object({ staerke: stufe, geschmack: stufe });

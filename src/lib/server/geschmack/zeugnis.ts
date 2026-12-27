@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
-import { jaNein, quelleSchema, zeitpunktAusText } from '../rezeptbuch';
+import { jaNein, quelleSchema, zeitpunktAusText } from '../datenbank/spalten';
 
 const anteil = z.number().min(0).max(1);
 

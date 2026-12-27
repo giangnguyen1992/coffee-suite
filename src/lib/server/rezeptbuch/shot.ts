@@ -1,13 +1,8 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
+import { jaNein, quelleSchema, zeitpunktAusText } from '../datenbank/spalten';
 import { WEGGEFALLEN } from './weggefallen';
-import {
-	gespeichertesGetraenkSchema,
-	jaNein,
-	quelleSchema,
-	RECHENREST,
-	zeitpunktAusText
-} from './werte';
+import { gespeichertesGetraenkSchema, RECHENREST } from './werte';
 
 export const GUELTIG = 'shot.verunglueckt = 0 AND shot.kein_shot = 0 AND shot.nur_verlauf = 0';
 

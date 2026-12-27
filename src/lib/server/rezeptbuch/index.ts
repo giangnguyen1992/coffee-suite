@@ -55,16 +55,11 @@ export {
 	druckverlaufSchema,
 	gespeichertesGetraenkSchema,
 	getraenkSchema,
-	jaNein,
-	jsonAusText,
-	quelleSchema,
 	roestdatumSchema,
 	roestgradSchema,
-	zeitpunktAusText,
 	type Druckverlauf,
 	type GespeichertesGetraenk,
 	type Getraenk,
-	type Quelle,
 	type Roestgrad
 } from './werte';
 export { HEUTIGES_GETRAENK, WEGGEFALLEN, wirdAngeboten } from './weggefallen';

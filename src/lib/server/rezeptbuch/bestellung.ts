@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
+import { zeitpunktAusText } from '../datenbank/spalten';
 import { ZUSTAENDE, zustandUm, type Zustand } from './fristen';
 import { naechsteVersion } from './naechsteVersion';
 import { bohneVerlangen, offenePackung } from './packung';
@@ -7,7 +8,7 @@ import { personVerlangen } from './person';
 import { rezeptAnlegen } from './rezept';
 import { istVomSelbenRezept, rezeptversionLesen, type Rezeptwahl } from './rezeptversion';
 import { wirdAngeboten } from './weggefallen';
-import { gespeichertesGetraenkSchema, getraenkSchema, zeitpunktAusText } from './werte';
+import { gespeichertesGetraenkSchema, getraenkSchema } from './werte';
 
 const gespeicherte = z.array(
 	z.object({

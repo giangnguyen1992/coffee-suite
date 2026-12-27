@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
+import { jaNein, zeitpunktAusText } from '../datenbank/spalten';
 import { OHNE_VERSUCHE } from './entdecker';
 import { RUHT_NICHT, VERFALLEN, WECHSEL_GILT } from './wechselregel';
-import { jaNein, zeitpunktAusText } from './werte';
 
 const ENTSCHIEDEN_AM = `iif(
 	beste_wechsel.grund = 'von-hand' AND beste_wechsel.shot_id IS NOT NULL,

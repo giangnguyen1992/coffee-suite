@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
+import { jaNein, zeitpunktAusText } from '../datenbank/spalten';
 import { OHNE_VERSUCHE } from './entdecker';
 import { GUELTIG, MIT_EINGESTELLTEM_MAHLGRAD, ohneMarke } from './shot';
 import { HAT_GEPASST, ueblicheLaufzeit } from './ueblicheLaufzeit';
-import { jaNein, zeitpunktAusText } from './werte';
 import { zeitBeurteilen } from './zeitregel';
 
 const gespeicherte = z.object({

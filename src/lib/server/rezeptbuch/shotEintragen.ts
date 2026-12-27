@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
+import { zeitpunktAusText } from '../datenbank/spalten';
 import { auffaelligLesen } from './auffaellig';
 import { bestellungLesen, zustandSetzen } from './bestellung';
 import { duellAnlegen, vergleichsstand } from './duell';
@@ -16,7 +17,6 @@ import { shotAuswerten } from './shotAuswerten';
 import { besteDurchShot } from './shotwirkung';
 import { wurdeSeitdemEntschieden } from './wechsel';
 import { wirdAngeboten } from './weggefallen';
-import { zeitpunktAusText } from './werte';
 
 type Eingabe = z.infer<typeof shotSchema>;
 

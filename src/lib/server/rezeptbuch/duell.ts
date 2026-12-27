@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
+import { jaNein, quelleSchema, zeitpunktAusText, type Quelle } from '../datenbank/spalten';
 import { bleibtAussenVor } from './auffaellig';
 import { besteWechseln } from './beste';
 import {
@@ -32,13 +33,7 @@ import { ueblicheLaufzeitSetzen } from './ueblicheLaufzeit';
 import { juengsterVergleichbarer } from './verlauf';
 import { ruhenderSieg, ruhendeVerfallenLassen } from './wechsel';
 import { wirdAngeboten } from './weggefallen';
-import {
-	gespeichertesGetraenkSchema,
-	jaNein,
-	quelleSchema,
-	zeitpunktAusText,
-	type Quelle
-} from './werte';
+import { gespeichertesGetraenkSchema } from './werte';
 
 export const duellurteilSchema = z.enum(DUELLURTEILE);
 

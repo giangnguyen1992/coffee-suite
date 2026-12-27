@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { SHOTWERTE } from '#lib/shotwerte.ts';
 import { datenbank } from '../datenbank';
+import { quelleSchema, type Quelle } from '../datenbank/spalten';
 import { aenderungVerlangen, grundwertAendern, letzteAenderung, mitAbstand } from './grundwert';
 import { einmahlen, geoeffnetePackung, packungLesen } from './packung';
 import { personVerlangen } from './person';
@@ -10,7 +11,6 @@ import { ueblicheLaufzeitSetzen } from './ueblicheLaufzeit';
 import { vonHandAnlegen } from './vonHand';
 import { offenenBeenden, offenerVorschlag, vorschlagVerlangen } from './vorschlag';
 import { wirdAngeboten } from './weggefallen';
-import { quelleSchema, type Quelle } from './werte';
 
 const { von, bis, schritt } = SHOTWERTE.mahlgrad;
 const mahlgradSchema = z.number().min(von).max(bis).multipleOf(schritt);

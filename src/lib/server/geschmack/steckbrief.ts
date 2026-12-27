@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
-import { zeitpunktAusText } from '../rezeptbuch';
+import { zeitpunktAusText } from '../datenbank/spalten';
 import { geschmackskarte } from './zeugnis';
 
 const EINE_ZEILE = /^[^\n\v\f\r\u0085\u2028\u2029]*$/;

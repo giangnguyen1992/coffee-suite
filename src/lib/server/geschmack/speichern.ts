@@ -1,5 +1,5 @@
 import { datenbank } from '../datenbank';
-import { quelleSchema, type Quelle } from '../rezeptbuch';
+import { quelleSchema, type Quelle } from '../datenbank/spalten';
 import { darfAntworten } from './berechtigung';
 import { frageBeenden } from './nachfragen';
 import {

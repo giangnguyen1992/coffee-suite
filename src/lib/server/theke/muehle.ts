@@ -1,12 +1,12 @@
 import { z } from 'zod';
 import { istErlaubterWert } from '#lib/shotwerte.ts';
 import { datenbank } from '../datenbank';
+import { zeitpunktAusText } from '../datenbank/spalten';
 import {
 	getraenkSchema,
 	HEUTIGES_GETRAENK,
 	rezeptversionen,
 	roestgradSchema,
-	zeitpunktAusText,
 	type Bestellung,
 	type rezeptversion
 } from '../rezeptbuch';

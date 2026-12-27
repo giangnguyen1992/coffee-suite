@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
+import { jsonAusText, zeitpunktAusText, type Quelle } from '../datenbank/spalten';
 import { auffaelligLesen, bleibtAussenVor } from './auffaellig';
 import {
 	eintraegeLesen,
@@ -11,7 +12,7 @@ import {
 	shotVerlangen,
 	type GespeicherterShot
 } from './shot';
-import { jsonAusText, zeitpunktAusText, type Getraenk, type Quelle } from './werte';
+import { type Getraenk } from './werte';
 import { HEUTIGES_GETRAENK } from './weggefallen';
 import type { Auffaellig } from './zeitregel';
 

@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
+import { zeitpunktAusText } from '../datenbank/spalten';
 import { einmahlungLesen } from './einmahlung';
 import { grundwertUebernehmen } from './grundwert';
-import { roestdatumSchema, zeitpunktAusText } from './werte';
+import { roestdatumSchema } from './werte';
 
 const packungen = z.object({
 	bohneId: z.number(),

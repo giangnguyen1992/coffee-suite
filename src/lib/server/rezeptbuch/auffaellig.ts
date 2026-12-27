@@ -1,10 +1,10 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
+import { jaNein, zeitpunktAusText } from '../datenbank/spalten';
 import { einmahlungLesen } from './einmahlung';
 import { OHNE_VERSUCHE } from './entdecker';
 import { GUELTIG, MIT_EINGESTELLTEM_MAHLGRAD } from './shot';
 import { ueblicheLaufzeit } from './ueblicheLaufzeit';
-import { jaNein, zeitpunktAusText } from './werte';
 import { auffaelligkeitBeurteilen, type Auffaellig } from './zeitregel';
 
 const beurteilbare = z.object({

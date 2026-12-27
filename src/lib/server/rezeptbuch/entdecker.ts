@@ -1,6 +1,7 @@
 import { datenbank } from '../datenbank';
+import { jaNein } from '../datenbank/spalten';
 import { WECHSEL_GILT } from './wechselregel';
-import { jaNein, type Herkunft } from './werte';
+import { type Herkunft } from './werte';
 
 const HERKUENFTE = ['entdecker-claude', 'entdecker'] as const satisfies Herkunft[];
 const AUS_DEM_ENTDECKER_MODUS = `rezeptversion.herkunft IN (${HERKUENFTE.map((eine) => `'${eine}'`).join(', ')})`;

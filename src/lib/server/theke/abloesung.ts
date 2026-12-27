@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
+import { zeitpunktAusText } from '../datenbank/spalten';
 import { zuletztAufgespielt } from '../maschine';
-import { getraenkSchema, HEUTIGES_GETRAENK, zeitpunktAusText } from '../rezeptbuch';
+import { getraenkSchema, HEUTIGES_GETRAENK } from '../rezeptbuch';
 import { istBestellungNieBestaetigt } from './uebertragung';
 
 const abloesende = z.array(

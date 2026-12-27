@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
+import { jaNein, quelleSchema, zeitpunktAusText, type Quelle } from '../datenbank/spalten';
 import { einmahlungLesen } from './einmahlung';
 import { offenenBeenden, offenerVorschlag } from './vorschlag';
-import { jaNein, ohneRechenrest, quelleSchema, zeitpunktAusText, type Quelle } from './werte';
+import { ohneRechenrest } from './werte';
 
 const GRUENDE = ['erster', 'neue-packung', 'einmahlen', 'vorschlag', 'zurueck'] as const;
 

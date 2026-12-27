@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
-import { zeitpunktAusText } from '../rezeptbuch';
+import { zeitpunktAusText } from '../datenbank/spalten';
 import type { VorbereitetesBild } from './bildVorbereiten';
 import { bohne } from './bohne';
 

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
-import { jaNein, zeitpunktAusText } from '../rezeptbuch';
+import { jaNein, zeitpunktAusText } from '../datenbank/spalten';
 import { hatGueltigeShots } from './berechtigung';
 import { VOLLSTAENDIG, type Zeugniswahl } from './zeugnis';
 

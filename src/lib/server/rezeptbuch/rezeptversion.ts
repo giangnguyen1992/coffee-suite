@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
+import { jaNein, jsonAusText, zeitpunktAusText } from '../datenbank/spalten';
 import { IST_VERSUCH } from './entdecker';
 import { letzteAenderung, mitAbstand, vorlageFinden } from './grundwert';
 import { ertragVon } from './mengenregel';
@@ -12,10 +13,7 @@ import {
 	druckverlaufSchema,
 	gespeichertesGetraenkSchema,
 	herkunftSchema,
-	jaNein,
-	jsonAusText,
 	wechselgrundSchema,
-	zeitpunktAusText,
 	type GespeichertesGetraenk,
 	type Getraenk
 } from './werte';
