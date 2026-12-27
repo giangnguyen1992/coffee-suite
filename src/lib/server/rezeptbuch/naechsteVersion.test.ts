@@ -41,6 +41,20 @@ test('dran ist die von Hand gewählte, und Claudes Tipp nie von selbst', () => {
 	expect(dran(giang)).toEqual({ id: erste, grund: 'gewaehlt' });
 });
 
+test('wartet das „nochmal“ einer anderen Version, bleibt es dran, und Claudes Tipp steht daneben', () => {
+	const giang = mitTipps();
+	const andere = giang.versuch(17);
+	urteil(giang.trinken(andere), 'weiss-nicht-mehr');
+	expect(dran(giang)).toEqual({ id: andere, grund: 'nochmal' });
+
+	expect(giang.vonClaude({ temperatur: 90 }).ergebnis).toBe('gespeichert');
+	expect(dran(giang)).toEqual({ id: andere, grund: 'nochmal' });
+	expect(giang.stand()).toMatchObject({
+		alsNaechstes: { rezeptversionId: andere, grund: 'nochmal' },
+		tipp: { von: 'claude', temperatur: 90 }
+	});
+});
+
 const WARTENDE: Record<string, { warten: (giang: MitTipps) => number; grund: string }> = {
 	'von Hand geändert': { warten: (giang) => giang.versuch(19), grund: 'von-hand' },
 	'angenommener Tipp': { warten: tippAnnehmen, grund: 'tipp' }

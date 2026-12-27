@@ -7,12 +7,11 @@ import {
 	besteRezeptversion,
 	einstellungen,
 	mitFertigenZahlen,
-	type Gespeicherte,
 	type Rezeptwahl
 } from './rezeptversion';
 import { GUELTIG } from './shot';
 import { artVon, startwerte } from './startwerte';
-import { stehenderTippVonClaude, tippFinden, type Claudetipp } from './tippfindung';
+import { stehenderTippVonClaude, tippFinden } from './tippfindung';
 import { juengsterVergleichbarer, mitKurve } from './verlauf';
 import { getraenkSchema, roestgradSchema, startherkunftSchema } from './werte';
 
@@ -55,7 +54,6 @@ export function rezeptstandLesen({ kuerzel, bohneId, getraenk }: Rezeptwahl, jet
 	const { id: rezeptId, herkunft, startRezeptversionId } = rezepte.parse(zeile);
 	const gespeicherte = besteRezeptversion(rezeptId);
 	const { packung, ...beste } = mitFertigenZahlen(gespeicherte);
-	const claudetipp = stehenderTippVonClaude(gespeicherte);
 	return {
 		rezeptId,
 		herkunft,
@@ -64,21 +62,9 @@ export function rezeptstandLesen({ kuerzel, bohneId, getraenk }: Rezeptwahl, jet
 		beste,
 		packung,
 		vergleich: juengsterVergleichbarer(beste.id),
-		claudetipp,
-		alsNaechstes: packung && naechstesFinden(gespeicherte, claudetipp, packung.id, jetzt)
+		claudetipp: stehenderTippVonClaude(gespeicherte),
+		alsNaechstes: packung && alsNaechstesTrinken(gespeicherte, packung.id, jetzt)
 	};
-}
-
-function naechstesFinden(
-	beste: Gespeicherte,
-	claudetipp: Claudetipp | null,
-	packungId: number,
-	jetzt: Date
-) {
-	const naechstes = alsNaechstesTrinken(beste, packungId, jetzt);
-	const wartetAufClaude =
-		claudetipp !== null && naechstes?.grund === 'nochmal' && naechstes.rezeptversionId !== beste.id;
-	return wartetAufClaude ? null : naechstes;
 }
 
 export function rezeptAnlegen({ kuerzel, bohneId, getraenk }: Rezeptwahl, jetzt: Date): number {

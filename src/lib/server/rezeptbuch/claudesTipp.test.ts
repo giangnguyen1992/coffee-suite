@@ -69,7 +69,10 @@ test('Claudes Tipp steht statt des Tipps nach Regeln da, bis er erledigt ist', (
 	const andere = giang.versuch(17);
 	const sieg = giang.trinken(andere);
 	urteil(sieg, 'weiss-nicht-mehr');
-	expect(giang.stand()).toMatchObject({ alsNaechstes: null, tipp: vonClaude(dritter) });
+	expect(giang.stand()).toMatchObject({
+		alsNaechstes: { rezeptversionId: andere, grund: 'nochmal' },
+		tipp: vonClaude(dritter)
+	});
 	urteil(sieg, 'besser');
 	expect(giang.tipp()).toEqual({ art: 'regler-fehlen', shotId: sieg });
 	urteil(sieg, 'schlechter');

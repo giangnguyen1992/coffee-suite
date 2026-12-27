@@ -271,10 +271,13 @@ test('nach einem missglückten Shot kommt dieselbe Rezeptversion nochmal dran', 
 		const claudes = abgelegt.rezeptversionId;
 		expect(giang.stand(), `${art}, Claudes Tipp wartet`).toMatchObject(nochmal(alte));
 		giang.trinken();
-		const claudesTipp = { alsNaechstes: null, tipp: { rezeptversionId: claudes } };
-		expect(giang.stand()).toMatchObject(claudesTipp);
+		const tipp = { rezeptversionId: claudes };
+		expect(giang.stand()).toMatchObject({ ...nochmal(neue), tipp });
 		trinken(giang, claudes);
-		expect(giang.stand(), `${art}, Claudes Tipp bleibt`).toMatchObject(claudesTipp);
+		expect(giang.stand(), `${art}, Claudes Tipp bleibt`).toMatchObject({
+			alsNaechstes: null,
+			tipp
+		});
 		urteil(giang.trinken(claudes), 'besser');
 		trinken(giang, claudes);
 		expect(giang.stand(), `${art}, Claudes ist die beste`).toMatchObject(nochmal(claudes));
