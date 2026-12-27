@@ -11,7 +11,7 @@ import { Abgelehnt, bohneVerlangen } from './lesend';
 import { personenname, personSchema } from './person';
 import { naechsteLesen } from './rezeptangaben';
 import { schreibend, SCHREIBEND } from './schreibend';
-import { reglerangaben, shotzeile } from './shotzeile';
+import { shotzeile } from './shotzeile';
 import { zeitpunktLesen } from './zeit';
 
 const stufe = z.int().min(-2).max(2).optional();
@@ -76,7 +76,7 @@ export function shotEintragenAnbieten(server: McpServer): void {
 				if (!eingetragener) throw new Error(`Der Shot ${shotId} fehlt nach dem Eintragen`);
 				return {
 					person: personenname(eingetragener.kuerzel),
-					shot: { ...shotzeile(eingetragener, jetzt), ...reglerangaben(eingetragener) },
+					shot: shotzeile(eingetragener, jetzt),
 					geaendert,
 					naechste: naechsteLesen(eingetragener, jetzt)
 				};

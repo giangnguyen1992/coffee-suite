@@ -31,6 +31,7 @@ export function shotzeile(shot: Eintrag, jetzt: Date) {
 		mahlgrad,
 		ertrag,
 		laufzeit,
+		...reglerangaben(shot),
 		verunglueckt,
 		auffaellig,
 		nurVerlauf,
@@ -47,7 +48,7 @@ function duellangaben(shotId: string, jetzt: Date) {
 	return { urteil, folge, zustand, zaehlt, zaehltGrund, zaehltDoch, vergleichsShotId };
 }
 
-export function reglerangaben({ staerke, geschmack, getraenk }: Eintrag) {
+function reglerangaben({ staerke, geschmack, getraenk }: Eintrag) {
 	return {
 		staerke: reglerLesen('staerke', staerke, getraenk),
 		geschmack: reglerLesen('geschmack', geschmack, getraenk)

@@ -34,7 +34,8 @@ export function ueberblickAnbieten(server: McpServer): void {
 				'die Liste leer, denn eins entsteht erst beim Antippen in der App. ersterMahlgrad ' +
 				'schlägt die App vor, solange die Packung noch keinen Mahlgrad hat. Dosis und Ertrag ' +
 				'in g, Temperatur in °C, Druck in bar, Zeiten in s. ertrag an der Rezeptversion ist das ' +
-				'Ziel. laufzeit zählt ab dem ersten Tropfen, ein höherer Mahlgrad ist gröber. Tipp ' +
+				'Ziel. laufzeit zählt ab dem ersten Tropfen, ein höherer Mahlgrad ist gröber. ' +
+				'staerke und geschmack am letzten Shot gehen von -2 bis 2, 0 passt. Tipp ' +
 				'und Vorschlag von Claude tragen ihre Begründung. Was null ist, fehlt. Ohne genannte ' +
 				'Person ist Giang gemeint.',
 			inputSchema: z.strictObject({ person: personSchema() }),

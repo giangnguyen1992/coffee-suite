@@ -69,7 +69,7 @@ Dann trägst du dazu nichts ein, auch kein Urteil.
 | bitter, herb | 2 °C kühler. Ist er auch zu kräftig, zuerst mehr Ertrag. Zum dritten Mal in Folge, oder kühler hat schon nichts gebracht: Frag zuerst, wann Maschine und Siebträger zuletzt gereinigt wurden. |
 | sauer und bitter zugleich | Rezept lassen, Puck sauber vorbereiten. Passiert es wieder, etwas gröber |
 
-- Ob ein Geschmack zum zweiten oder dritten Mal kommt, siehst du nur mit `shotAnsehen` an den Shots davor. `verlauf` nennt weder Stärke noch Geschmack.
+- Ob ein Geschmack zum zweiten oder dritten Mal kommt, siehst du mit `verlauf` an den Shots davor. Fehlt dort der Geschmack, hat ihn niemand eingetragen.
 - Temperatur wirkt schwächer als Ertrag. Unter 2 °C schmeckt man kaum etwas.
 - Giangs eigene Shots gehen vor. Hat ein Schritt bei dieser Bohne schon einmal nichts gebracht, nimm einen anderen.
 - Dosis bis höchstens 19 g, mehr passt nicht ins Sieb.

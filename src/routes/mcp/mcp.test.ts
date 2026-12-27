@@ -194,6 +194,11 @@ test('ueberblick zeigt offene Bohnen mit bestem Rezept, Tipp und Vorschlag, offe
 
 	const vorher = await fragen('ueberblick');
 	expect(vorher).toMatchObject({ person: 'Giang', figur: 'Bohne', offeneDuelle: [] });
+	expect(vorher.letzterShot).toMatchObject({
+		id: erster,
+		staerke: { stufe: 0, worte: 'passt so' },
+		geschmack: { stufe: -1, worte: 'spitz, säuerlich' }
+	});
 	expect(vorher.offeneBestellungen).toContainEqual({
 		bohneId,
 		bohne: 'Nordlicht',
@@ -251,6 +256,8 @@ test('ueberblick zeigt offene Bohnen mit bestem Rezept, Tipp und Vorschlag, offe
 		nummer: 4,
 		mahlgrad: 20,
 		laufzeit: 30,
+		staerke: null,
+		geschmack: null,
 		duell: { urteil: null, zustand: 'offen', zaehlt: true, vergleichsShotId: erster }
 	});
 	expect(
@@ -332,12 +339,14 @@ test('shotAnsehen zeigt den Shot und seinen Vergleichs-Shot mit Rezeptversion, D
 
 test('verlauf zeigt 90 Tage, mit seit auch Älteres, gefiltert nach Bohne und Getränk, jede Rezeptversion einmal', async () => {
 	const erstes = mitTipps({ getraenk: 'espresso' });
+	erstes.regeln(null, 1);
 	const { giang, erster, bohneId, helena } = eingemahlen();
 	helena.trinken();
 	const zweiter = giang.trinken();
 	const neue = giang.versuch(17);
 	const dritter = giang.trinken(neue);
 	urteil(dritter, 'besser');
+	reglerSetzen({ shotId: dritter, staerke: 1, geschmack: 0, jetzt: spaeter() });
 	const { fragen } = await verbinden();
 	const verlauf = (eingabe?: object) => fragen('verlauf', { ...eingabe });
 	const ids = ({ shots }: { shots: { id: string }[] }) => shots.map(({ id }) => id);
@@ -351,9 +360,13 @@ test('verlauf zeigt 90 Tage, mit seit auch Älteres, gefiltert nach Bohne und Ge
 		getraenk: 'latte',
 		mahlgrad: 20,
 		laufzeit: 30,
+		staerke: { stufe: 1, worte: 'erschlägt die Milch' },
+		geschmack: { stufe: 0, worte: 'passt so' },
 		duell: { urteil: 'besser', folge: 'neue-beste', zaehlt: true, vergleichsShotId: zweiter }
 	});
 	expect(alles.shots[1]).not.toHaveProperty('verunglueckt');
+	expect(alles.shots[3]).toMatchObject({ geschmack: { stufe: 1, worte: 'bitter' } });
+	expect(alles.shots[3]).not.toHaveProperty('staerke');
 	const gezeigte = alles.shots.map((shot: Record<string, unknown>) =>
 		alles.rezeptversionen.filter(({ id }: { id: number }) => id === shot.rezeptversionId)
 	);
@@ -834,7 +847,10 @@ test('die Beschreibungen der Tools nennen die Regeln für den Barista', async ()
 			/ab 0,59 eher fruchtig/,
 			VON_HELENA
 		],
-		verlauf: [/Stärke und Geschmack stehen hier nie, auch wenn .* eingetragen .* shotAnsehen/],
+		ueberblick: [/staerke und geschmack am letzten Shot gehen von -2 bis 2, 0 passt\./],
+		verlauf: [
+			/staerke und geschmack gehen von -2 bis 2, 0 passt\. Fehlen sie .* niemand eingetragen/
+		],
 		steckbriefSchreiben: [
 			/Nur, wenn jemand darum bittet/,
 			/mit geschmack und alle: true/,

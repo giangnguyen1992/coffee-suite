@@ -5,7 +5,7 @@ import { duell, gezeigterVergleich, shot, type Shot } from '../rezeptbuch';
 import { lesend, Unbekannt } from './lesend';
 import { personenname, personSchema } from './person';
 import { rezeptangaben, versionVerlangen } from './rezeptangaben';
-import { letzterShot, reglerangaben, shotzeile } from './shotzeile';
+import { letzterShot, shotzeile } from './shotzeile';
 
 const SCHRITT_MS = 500;
 const HOECHSTENS_MS = 240_000;
@@ -55,7 +55,6 @@ function shotLesen(gelesener: Shot, jetzt: Date) {
 		...shotzeile(gelesener, jetzt),
 		dosis,
 		sekundenDisplay,
-		...reglerangaben(gelesener),
 		werteVon,
 		quelle,
 		rezeptversion: rezeptangaben(version),

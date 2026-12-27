@@ -21,8 +21,9 @@ export function verlaufAnbieten(server: McpServer): void {
 				'auf. Jeder Shot nennt über rezeptversionId seine Rezeptversion, sie steht einmal in ' +
 				'rezeptversionen. nummer zählt je Rezept, ist also nicht eindeutig. Am Shot und an ' +
 				'seinem duell fehlt, was leer oder falsch ist: ohne verunglueckt ist er nicht ' +
-				'verunglückt, ohne urteil fehlt das Urteil. Stärke und Geschmack stehen hier nie, auch wenn ' +
-				'sie eingetragen sind, shotAnsehen nennt sie. Dosis und Ertrag in g, Temperatur in °C, ' +
+				'verunglückt, ohne urteil fehlt das Urteil. staerke und geschmack gehen von -2 ' +
+				'bis 2, 0 passt. Fehlen sie am Shot, hat sie niemand eingetragen. ' +
+				'Dosis und Ertrag in g, Temperatur in °C, ' +
 				'Druck in bar, Zeiten in s. ertrag an der Rezeptversion ist das Ziel. laufzeit zählt ab ' +
 				'dem ersten Tropfen, ein höherer Mahlgrad ist gröber. Ohne genannte Person ist Giang ' +
 				'gemeint.',
