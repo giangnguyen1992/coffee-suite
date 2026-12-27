@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { datenbank, datenbankStarten } from '../datenbank';
-import { tippAblegen } from './index';
-import { mitTipps, nichtEingemahlen, spaeter, urteil } from './vorbereitung';
+import { bestellen, naechsteVersion, rezeptversion, tippAblegen, ueberblick } from './index';
+import { bestellt, mitTipps, nichtEingemahlen, rezeptAn, spaeter, urteil } from './vorbereitung';
 
 beforeEach(() => datenbankStarten(':memory:'));
 afterEach(() => datenbank().close());
@@ -110,4 +110,90 @@ test('Claudes Tipp steht statt des Tipps nach Regeln da, bis er erledigt ist', (
 	expect(() => ablegen({ temperatur: 91, begruendung: ' ' })).toThrow();
 	expect(() => ablegen({ temperatur: 91, getraenk: 'espresso' })).toThrow('espresso');
 	expect(wartender.stand().tipp).toMatchObject({ temperatur: 90 });
+});
+
+test.each([{ mahlgrad: 18.5 }, { mahlgrad: 18.5, temperatur: 90 }])(
+	'ein Tipp mit %o nennt die Zahl für die Mühle, und die anderen Rezepte der Bohne bleiben stehen',
+	(werte) => {
+		const giang = mitTipps();
+		const espresso = rezeptAn('G', giang.bohneId, { getraenk: 'espresso', abstand: 1 });
+		const andere = () => [giang.helena.mahlgrad(), espresso.mahlgrad()];
+		const vorher = andere();
+		const id = abgelegt(giang, werte);
+		expect(giang.tipp()).toMatchObject({ ...werte, rezeptversionId: id });
+		expect(giang.mahlgrad()).toBe(20);
+
+		expect(giang.probieren()).toEqual({ ergebnis: 'angenommen', rezeptversionId: id });
+		expect(andere()).toEqual(vorher);
+		urteil(giang.trinken(id, { mahlgrad: 18.5 }), 'besser');
+		expect(giang.stand().beste).toMatchObject({ ...werte, id });
+		expect(andere()).toEqual(vorher);
+	}
+);
+
+const PROBIERT: Record<string, (giang: MitTipps, id: number) => void> = {
+	bestellt: ({ wahl }, rezeptversionId) => {
+		const bestellung = bestellen({ ...wahl, rezeptversionId, jetzt: spaeter() });
+		expect(bestellung.ergebnis).toBe('bestellt');
+	},
+	getrunken: (giang, id) => void giang.trinken(id),
+	'als Fellow-Profil auf der Maschine': (_, id) => {
+		datenbank()
+			.prepare(
+				`INSERT INTO fellow_profil (person_id, getraenk, fellow_id, rezeptversion_id, angetippt_am)
+				SELECT id, 'latte', 'erfunden', ?, ? FROM person WHERE kuerzel = 'G'`
+			)
+			.run(id, spaeter().toISOString());
+	}
+};
+
+test('ein neuer Tipp ersetzt den alten, und nur ein nie probierter wird gelöscht', () => {
+	const giang = mitTipps();
+	const alter = abgelegt(giang, { temperatur: 90 });
+	const neuer = abgelegt(giang, { temperatur: 91 });
+	expect(rezeptversion(alter)).toBeNull();
+	expect(giang.tipp()).toMatchObject({ rezeptversionId: neuer, temperatur: 91 });
+	urteil(giang.trinken(giang.versuch(17)), 'besser');
+	expect(giang.tipp()).not.toMatchObject({ von: 'claude' });
+
+	for (const [art, probieren] of Object.entries(PROBIERT)) {
+		const andere = mitTipps();
+		const probierter = abgelegt(andere, { temperatur: 90 });
+		probieren(andere, probierter);
+		const danach = abgelegt(andere, { temperatur: 91 });
+		expect(rezeptversion(probierter)?.temperatur, art).toBe(90);
+		expect(andere.tipp(), art).toMatchObject({ rezeptversionId: danach });
+	}
+
+	const { giang: wartender, bohneId } = nichtEingemahlen();
+	const wahl = { kuerzel: 'G', bohneId, getraenk: 'latte' } as const;
+	tippAblegen({ ...wahl, temperatur: 90, begruendung: 'Kühler', jetzt: spaeter() });
+	expect(wartender.stand().tipp).toBeNull();
+	wartender.trinken(undefined, { laufzeit: 12 });
+	expect(wartender.stand()).toMatchObject({
+		packung: { eingemahlen: true },
+		tipp: { von: 'claude', temperatur: 90 }
+	});
+});
+
+test('ein angenommener Tipp bleibt dran, wenn Claude danach einen neuen ablegt', () => {
+	const giang = mitTipps();
+	giang.regeln(-1, null);
+	const nachRegeln = giang.probieren();
+	const vonClaude = abgelegt(giang, { temperatur: 90 });
+	const naechste = naechsteVersion(giang.wahl, spaeter());
+	expect(nachRegeln).toEqual({
+		ergebnis: 'angenommen',
+		rezeptversionId: naechste?.rezeptversion.id
+	});
+	expect(naechste?.grund).toBe('tipp');
+
+	const angenommene = bestellt('G', giang.bohneId, 'latte', {
+		rezeptversionId: vonClaude,
+		jetzt: spaeter()
+	});
+	expect(angenommene).toMatchObject({ zustand: 'aktiv', rezeptversionId: vonClaude });
+	abgelegt(giang, { temperatur: 91 });
+	expect(ueberblick(spaeter())[0]?.bestellungen).toContainEqual(angenommene);
+	expect(giang.tipp()).toMatchObject({ temperatur: 91 });
 });

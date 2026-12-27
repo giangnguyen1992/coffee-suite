@@ -5,7 +5,7 @@ import { DUELLURTEILE, ENTSCHIEDENE_FOLGEN } from './duellregel';
 import { ertragVon, mengeBeurteilen } from './mengenregel';
 import type { mengenhinweisLesen } from './mengenhinweis';
 import { befragbareLesen, reglerDerBesten } from './regler';
-import { gespeicherteLesen, type Gespeicherte } from './rezeptversion';
+import { angabenVon, gespeicherteLesen, type Gespeicherte } from './rezeptversion';
 import { GUELTIG } from './shot';
 import { artVon } from './startwerte';
 import { tippNachRegeln, type EntschiedenesDuell, type Regelergebnis } from './tippregel';
@@ -94,7 +94,8 @@ export function tippFinden({
 }
 
 function alsClaudetipp(version: Gespeicherte, beste: Gespeicherte) {
-	const { id, dosis, verhaeltnis, temperatur, druckverlauf, begruendung } = version;
+	const { id, dosis, verhaeltnis, ertrag, temperatur, druckverlauf, mahlgrad, begruendung } =
+		angabenVon(version);
 	return {
 		art: 'tipp' as const,
 		von: 'claude' as const,
@@ -103,9 +104,10 @@ function alsClaudetipp(version: Gespeicherte, beste: Gespeicherte) {
 		begruendung,
 		dosis,
 		verhaeltnis,
-		ertrag: ertragVon(version),
+		ertrag,
 		temperatur,
-		druckverlauf
+		druckverlauf,
+		mahlgrad
 	};
 }
 

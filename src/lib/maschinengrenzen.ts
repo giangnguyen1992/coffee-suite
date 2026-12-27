@@ -6,6 +6,7 @@ export interface Grenzverstoss {
 	von: number;
 	bis: number;
 	ganzzahlig?: true;
+	schritt?: number;
 }
 
 export function grenzenPruefen({

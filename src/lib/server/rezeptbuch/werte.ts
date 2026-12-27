@@ -42,6 +42,14 @@ export const druckverlaufSchema = z.strictObject({
 });
 export type Druckverlauf = z.infer<typeof druckverlaufSchema>;
 
+export const druckverlaufAngabeSchema: z.ZodType<Druckverlauf> = z.strictObject({
+	vorbruehen: z
+		.strictObject({ dauer: z.number(), druck: z.number(), durchfluss: z.number() })
+		.nullable(),
+	stufen: z.array(z.strictObject({ druck: z.number(), dauer: z.number() })),
+	abfall: z.strictObject({ dauer: z.number(), druck: z.number() }).nullable()
+});
+
 export const roestdatumSchema = z.iso.date('Das ist kein gültiges Datum.');
 
 export const zeitpunktAusText = z.iso.datetime().transform((text) => new Date(text));

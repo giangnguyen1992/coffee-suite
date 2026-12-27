@@ -1,21 +1,40 @@
 import { z } from 'zod';
 import { grenzenPruefen, type Grenzverstoss } from '#lib/maschinengrenzen.ts';
+import { istErlaubterWert, SHOTWERTE } from '#lib/shotwerte.ts';
 import { datenbank } from '../datenbank';
+import { begruendungSchema, istZuLang } from './begruendung';
 import { fristbeginn } from './fristen';
+import { mitAbstand } from './grundwert';
+import { eingestelltePackung } from './mitruecken';
 import { befragbareLesen } from './regler';
 import { rezept } from './rezept';
 import { rezeptversionLesen, type Rezeptwahl } from './rezeptversion';
 import { rezeptversionAnlegen, rezeptversionEinfuegen } from './rezeptversionAnlegen';
+import { stehenderTippVonClaude } from './tippfindung';
 import { istGleich } from './tippregel';
-import { druckverlaufSchema, type Druckverlauf } from './werte';
+import { druckverlaufAngabeSchema, type Druckverlauf } from './werte';
 
 const claudesWerte = z.strictObject({
 	dosis: z.number().optional(),
 	verhaeltnis: z.number().optional(),
 	temperatur: z.number().optional(),
-	druckverlauf: druckverlaufSchema.optional(),
-	begruendung: z.string().trim().min(1)
+	druckverlauf: druckverlaufAngabeSchema.optional(),
+	mahlgrad: z.number().optional(),
+	begruendung: begruendungSchema
 });
+
+const VERWEISE = [
+	['shot', 'rezeptversion_id'],
+	['bestellung', 'rezeptversion_id'],
+	['beste_wechsel', 'rezeptversion_id'],
+	['fellow_profil', 'rezeptversion_id'],
+	['rezeptversion', 'vorgaenger_id'],
+	['rezept', 'start_rezeptversion_id']
+] as const;
+
+const NIE_PROBIERT = VERWEISE.map(
+	([tabelle, spalte]) => `@id NOT IN (SELECT ${spalte} FROM ${tabelle} WHERE ${spalte} IS NOT NULL)`
+).join(' AND ');
 
 type Antwort = Rezeptwahl & { kennung: string; jetzt: Date };
 
@@ -26,7 +45,7 @@ export type Annahmeergebnis =
 export type Ablageergebnis =
 	| { ergebnis: 'gespeichert'; rezeptversionId: number }
 	| { ergebnis: 'ausserhalb-der-grenzen'; verstoesse: Grenzverstoss[] }
-	| { ergebnis: 'wie-die-beste' };
+	| { ergebnis: 'wie-die-beste' | 'kein-mahlgrad' | 'begruendung-zu-lang' };
 
 export function tippAnnehmen({ kennung, jetzt, ...wahl }: Antwort): Annahmeergebnis {
 	return datenbank()
@@ -76,26 +95,34 @@ export function tippAblegen({
 	verhaeltnis?: number;
 	temperatur?: number;
 	druckverlauf?: Druckverlauf;
+	mahlgrad?: number;
 	begruendung: string;
 	jetzt: Date;
 }): Ablageergebnis {
-	const genannte = claudesWerte.parse(eingabe);
+	const { mahlgrad, ...genannte } = claudesWerte.parse(eingabe);
+	if (istZuLang(genannte.begruendung)) return { ergebnis: 'begruendung-zu-lang' };
 	return datenbank()
 		.transaction((): Ablageergebnis => {
 			const { id } = rezeptVerlangen({ kuerzel, bohneId, getraenk }, jetzt).beste;
 			const beste = rezeptversionLesen(id);
 			const neue = {
-				...beste,
 				dosis: genannte.dosis ?? beste.dosis,
 				verhaeltnis: genannte.verhaeltnis ?? beste.verhaeltnis,
 				temperatur: genannte.temperatur ?? beste.temperatur,
 				druckverlauf: genannte.druckverlauf ?? beste.druckverlauf
 			};
-			if (istGleich(neue, beste)) return { ergebnis: 'wie-die-beste' };
-			const verstoesse = grenzenPruefen(neue);
+			const verstoesse = [...grenzenPruefen(neue), ...mahlgradPruefen(mahlgrad)];
 			if (verstoesse.length > 0) return { ergebnis: 'ausserhalb-der-grenzen', verstoesse };
+			const mahlgradAbstand =
+				mahlgrad === undefined ? beste.mahlgradAbstand : abstandFinden(bohneId, mahlgrad);
+			if (mahlgradAbstand === null) return { ergebnis: 'kein-mahlgrad' };
+			if (istGleich({ ...neue, mahlgradAbstand }, beste)) return { ergebnis: 'wie-die-beste' };
+			const alter = stehenderTippVonClaude(beste);
+			if (alter) nieProbiertenLoeschen(alter.rezeptversionId);
 			const rezeptversionId = rezeptversionEinfuegen({
-				...genannte,
+				...neue,
+				mahlgradAbstand,
+				begruendung: genannte.begruendung,
 				vorgaengerId: id,
 				herkunft: 'tipp-claude',
 				jetzt
@@ -103,6 +130,20 @@ export function tippAblegen({
 			return { ergebnis: 'gespeichert', rezeptversionId };
 		})
 		.immediate();
+}
+
+function nieProbiertenLoeschen(id: number): void {
+	datenbank().prepare(`DELETE FROM rezeptversion WHERE id = @id AND ${NIE_PROBIERT}`).run({ id });
+}
+
+function mahlgradPruefen(mahlgrad: number | undefined): Grenzverstoss[] {
+	if (mahlgrad === undefined || istErlaubterWert('mahlgrad', mahlgrad)) return [];
+	return [{ feld: 'mahlgrad', wert: mahlgrad, ...SHOTWERTE.mahlgrad }];
+}
+
+function abstandFinden(bohneId: number, mahlgrad: number): number | null {
+	const packung = eingestelltePackung(bohneId);
+	return packung && mitAbstand(mahlgrad, -packung.grundwert);
 }
 
 export function reglerfragen(jetzt: Date) {
