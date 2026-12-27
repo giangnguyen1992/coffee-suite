@@ -34,6 +34,7 @@
 		'M70 250q5-5 10 0t10 0 10 0M130 320q5-5 10 0t10 0 10 0M430 175q5-5 10 0t10 0 10 0M400 280q5-5 10 0t10 0 10 0M470 380q5-5 10 0t10 0 10 0M660 330q5-5 10 0t10 0 10 0M700 300q5-5 10 0t10 0 10 0M900 200q5-5 10 0t10 0 10 0M930 340q5-5 10 0t10 0 10 0M60 120q5-5 10 0t10 0 10 0M210 380q5-5 10 0t10 0 10 0';
 
 	const uid = $props.id();
+	let perTastatur = $state(false);
 	let gemeldete = $state<string>();
 	let zuletztGemeldete: string | undefined;
 
@@ -119,6 +120,13 @@
 	}
 </script>
 
+<svelte:window
+	onpointerdowncapture={() => (perTastatur = false)}
+	onkeydowncapture={({ metaKey, ctrlKey }) => {
+		if (!metaKey && !ctrlKey) perTastatur = true;
+	}}
+/>
+
 {#snippet flaeche(ort: Ort)}
 	{#if ort.flaeche}
 		<path d={ort.flaeche} />
@@ -134,7 +142,8 @@
 			gemessen: flug.blick,
 			gleitet: flug.gleitet,
 			fliegt: flug.gleitet && flug.istUnterwegs,
-			buehne: momente.laeuft
+			buehne: momente.laeuft,
+			tastatur: perTastatur
 		}
 	]}
 	aria-label="Weltkarte"
@@ -254,6 +263,7 @@
 		touch-action: pinch-zoom;
 		-webkit-user-select: none;
 		user-select: none;
+		-webkit-tap-highlight-color: transparent;
 
 		&::before {
 			content: '';
@@ -268,6 +278,11 @@
 		&:focus-visible {
 			outline: 0.3125rem solid var(--tinte);
 			outline-offset: -0.5rem;
+		}
+
+		&:not(.tastatur),
+		&:not(.tastatur) :global(button) {
+			outline: none;
 		}
 	}
 
@@ -358,9 +373,9 @@
 		stroke-width: calc(2.4px / var(--k));
 		stroke-dasharray: 0.1px calc(6px / var(--k));
 		stroke-linecap: round;
+		outline: none;
 
-		&:focus-visible {
-			outline: none;
+		.tastatur &:focus-visible {
 			stroke: var(--tinte);
 			stroke-width: calc(6px / var(--k));
 			stroke-dasharray: none;
