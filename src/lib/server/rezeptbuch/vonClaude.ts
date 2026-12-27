@@ -44,7 +44,7 @@ function rezeptversionenLesen({ bohneId, hoechstens }: Auswahl) {
 		`rezeptversion.id IN (
 			SELECT eine.id
 			FROM rezeptversion AS eine JOIN rezept AS ihres ON ihres.id = eine.rezept_id
-			WHERE eine.herkunft IN ('tipp-claude', 'von-hand-claude', 'startvorschlag')
+			WHERE eine.herkunft IN ('tipp-claude', 'entdecker-claude', 'von-hand-claude', 'startvorschlag')
 				AND ihres.bohne_id = coalesce(?, ihres.bohne_id)
 			ORDER BY eine.angelegt_am DESC, eine.id DESC LIMIT ?
 		)`,

@@ -27,6 +27,8 @@ const HERKUENFTE: Record<Exclude<Versionsangaben['herkunft'], Startquelle['art']
 	'von-hand-claude': 'von Claude eingetragen',
 	tipp: 'Tipp',
 	'tipp-claude': 'Tipp von Claude',
+	entdecker: 'Mutig, etwas verändert',
+	'entdecker-claude': 'Mutig, von Claude',
 	'neues-ziel': 'neues Ziel nach dem Duell'
 };
 

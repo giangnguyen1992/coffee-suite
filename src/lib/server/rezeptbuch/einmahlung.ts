@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
+import { OHNE_VERSUCHE } from './entdecker';
 import { GUELTIG, MIT_EINGESTELLTEM_MAHLGRAD, ohneMarke } from './shot';
 import { HAT_GEPASST, ueblicheLaufzeit } from './ueblicheLaufzeit';
 import { jaNein, zeitpunktAusText } from './werte';
@@ -51,6 +52,7 @@ function nachfolgerFinden(packungId: number, markierterId: string): Einmahlung |
 			JOIN shot AS markierter ON markierter.id = @markierterId
 			WHERE shot.packung_id = @packungId
 				AND shot.laufzeit IS NOT NULL AND shot.ertrag IS NOT NULL AND ${GUELTIG}
+				AND ${OHNE_VERSUCHE}
 				AND (${HAT_GEPASST} OR (${MIT_EINGESTELLTEM_MAHLGRAD}
 					AND (shot.zeitpunkt, shot.rowid) > (markierter.zeitpunkt, markierter.rowid)))
 			ORDER BY shot.zeitpunkt, shot.rowid`

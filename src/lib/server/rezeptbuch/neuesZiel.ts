@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { grenzenPruefen, type Grenzverstoss } from '#lib/maschinengrenzen.ts';
 import { datenbank } from '../datenbank';
 import { besteWechseln } from './beste';
-import { duellVerlangen } from './duell';
+import { duellVerlangen, laufzeitVomSieger } from './duell';
 import { rezeptversionLesen } from './rezeptversion';
 import { rezeptversionAnlegen } from './rezeptversionAnlegen';
 import { shot } from './verlauf';
@@ -46,9 +46,10 @@ export function neuesZielUebernehmen({
 				herkunft: 'neues-ziel',
 				jetzt
 			});
-			ruhendeVerfallenLassen(rezeptversionId);
+			if (!getrunkene.istVersuch) ruhendeVerfallenLassen(rezeptversionId);
 			const duellId = folgeSpeichern(shotId);
 			besteWechseln(ziel.rezeptversionId, 'neues-ziel', jetzt, { shotId, duellId });
+			if (getrunkene.istVersuch) laufzeitVomSieger(shotId, jetzt);
 			return { ergebnis: 'gespeichert', rezeptversionId: ziel.rezeptversionId };
 		})
 		.immediate();

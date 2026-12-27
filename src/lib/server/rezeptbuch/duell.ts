@@ -16,12 +16,14 @@ import {
 	type Folge,
 	type Vergleichsstand
 } from './duellregel';
+import { OHNE_VERSUCHE } from './entdecker';
 import { fristbeginn } from './fristen';
 import { grundwertBeimEinmahlen, mitAbstand } from './grundwert';
 import { offenePackung, packungLesen } from './packung';
 import { besteRezeptversion, rezeptversionLesen, type Rezeptwahl } from './rezeptversion';
-import { gibtShot, GUELTIG, juengsteLesen, OHNE_GRENZE, UEBERHOLT } from './shot';
+import { gibtShot, GUELTIG, juengsteLesen, OHNE_GRENZE, shotVerlangen, UEBERHOLT } from './shot';
 import { istMitgerueckt } from './shotAuswerten';
+import { ueblicheLaufzeitSetzen } from './ueblicheLaufzeit';
 import { juengsterVergleichbarer } from './verlauf';
 import { ruhenderSieg, ruhendeVerfallenLassen } from './wechsel';
 import { getraenkSchema, jaNein, quelleSchema, zeitpunktAusText, type Quelle } from './werte';
@@ -53,6 +55,8 @@ export type Duell = Omit<z.infer<typeof gespeicherte>[number], 'shotGueltig' | '
 	zustand: Duellzustand;
 };
 
+export type Wartegrund = Exclude<Vergleichsstand['grund'], 'vergleich-alt' | 'vergleich-passt'>;
+
 export interface Urteilsergebnis {
 	ergebnis: 'gespeichert' | 'unveraendert' | 'geschlossen';
 	duell: Duell;
@@ -77,17 +81,27 @@ export function urteilen(eingabe: {
 			if (bisheriges.urteil === urteil) return { ergebnis: 'unveraendert', duell: bisheriges };
 
 			const folge = folgeVon(zaehlt, urteil);
-			if (istEntschieden(folge) && !istEntschieden(bisheriges.folge)) {
+			const { istVersuch } = rezeptversionLesen(rezeptversionId);
+			if (istEntschieden(folge) && !istEntschieden(bisheriges.folge) && !istVersuch) {
 				ruhendeVerfallenLassen(rezeptversionId);
 			}
 			const duellId = urteilSpeichern({ shotId, urteil, folge, quelle, jetzt });
 			datenbank().prepare('DELETE FROM beste_wechsel WHERE duell_id = ?').run(duellId);
+			datenbank()
+				.prepare("DELETE FROM uebliche_laufzeit WHERE shot_id = ? AND grund = 'entdecker'")
+				.run(shotId);
 			if (folge === 'neue-beste') {
 				besteWechseln(rezeptversionId, 'duell', jetzt, { shotId, duellId });
+				if (istVersuch) laufzeitVomSieger(shotId, jetzt);
 			}
 			return { ergebnis: 'gespeichert', duell: duellVerlangen(shotId, jetzt) };
 		})
 		.immediate();
+}
+
+export function laufzeitVomSieger(shotId: string, jetzt: Date): void {
+	const { ertrag, laufzeit } = shotVerlangen(shotId);
+	if (ertrag !== null && laufzeit !== null) ueblicheLaufzeitSetzen(shotId, 'entdecker', jetzt);
 }
 
 export function duell(shotId: string, jetzt: Date): Duell | null {
@@ -158,11 +172,12 @@ export function alsNaechstesTrinken(
 }
 
 function nochmalTrinken(beste: { id: number; rezeptId: number }, jetzt: Date): number | null {
-	if (offeneLesen('rezept.id = ?', jetzt, beste.rezeptId).length > 0) return null;
+	const normale = `rezept.id = ? AND ${OHNE_VERSUCHE}`;
+	if (offeneLesen(normale, jetzt, beste.rezeptId).length > 0) return null;
 
 	const [letzter] = juengsteLesen(
 		1,
-		'rezept.id = ? AND shot.kein_shot = 0 AND shot.nur_verlauf = 0',
+		`${normale} AND shot.kein_shot = 0 AND shot.nur_verlauf = 0`,
 		beste.rezeptId
 	);
 	if (
@@ -172,7 +187,7 @@ function nochmalTrinken(beste: { id: number; rezeptId: number }, jetzt: Date): n
 		return beste.id;
 	}
 
-	const [juengstes] = juengsteMitMarken(1, 'rezept.id = ?', jetzt, beste.rezeptId);
+	const [juengstes] = juengsteMitMarken(1, normale, jetzt, beste.rezeptId);
 	if (juengstes && juengstes.rezeptversionId !== beste.id) {
 		const { shotGueltig, zustand, folge, rezeptversionId } = juengstes;
 		const ohneUrteil = zustand === 'auffaellig' || zustand === 'verfallen' || folge === 'nochmal';
@@ -182,7 +197,8 @@ function nochmalTrinken(beste: { id: number; rezeptId: number }, jetzt: Date): n
 }
 
 export function juengstesDuell(rezeptId: number, jetzt: Date): Duell | null {
-	return juengsteMitMarken(1, `rezept.id = ? AND ${GUELTIG}`, jetzt, rezeptId)[0] ?? null;
+	const normale = `rezept.id = ? AND ${GUELTIG} AND ${OHNE_VERSUCHE}`;
+	return juengsteMitMarken(1, normale, jetzt, rezeptId)[0] ?? null;
 }
 
 export function offenesDuell(rezeptId: number, seit: Date | null, jetzt: Date): Duell | null {
@@ -201,6 +217,15 @@ export function kannDuellGeben(rezeptId: number, jetzt: Date): boolean {
 	const beste = besteRezeptversion(rezeptId);
 	const packungId = offenePackung(beste.bohneId);
 	return packungId === null || vergleichsstand(beste, packungId, jetzt).duell !== null;
+}
+
+export function warumNochNichtProbieren(
+	beste: { id: number; mahlgradAbstand: number },
+	packungId: number,
+	jetzt: Date
+): Wartegrund | null {
+	const { grund } = vergleichsstand(beste, packungId, jetzt);
+	return grund === 'vergleich-alt' || grund === 'vergleich-passt' ? null : grund;
 }
 
 export function vergleichsstand(

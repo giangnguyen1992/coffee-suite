@@ -1,11 +1,12 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
+import { IST_VERSUCH } from './entdecker';
 import { letzteAenderung, mitAbstand, vorlageFinden } from './grundwert';
 import { ertragVon } from './mengenregel';
 import { offenePackung, packungLesen } from './packung';
 import { ueblicheLaufzeit } from './ueblicheLaufzeit';
 import { offenerVorschlag, type Vorschlag } from './vorschlag';
-import { WECHSEL_GILT } from './wechsel';
+import { WECHSEL_GILT } from './wechselregel';
 import {
 	druckverlaufSchema,
 	getraenkSchema,
@@ -52,6 +53,7 @@ const gespeicherte = z.array(
 		begruendung: z.string().nullable(),
 		erwarteteLaufzeit: z.number().nullable(),
 		angelegtAm: zeitpunktAusText,
+		istVersuch: jaNein,
 		istBeste: jaNein,
 		zurBesten: jsonAusText(
 			z.object({ grund: wechselgrundSchema, gewechseltAm: zeitpunktAusText })
@@ -82,11 +84,11 @@ export function angabenVon(gelesene: Gespeicherte) {
 	return angaben;
 }
 
-export function juengsteOhneClaudesTipps(rezeptId: number): Gespeicherte {
+export function juengsteOhneVorschlaege(rezeptId: number): Gespeicherte {
 	const [juengste] = gespeicherteLesen(
 		`rezept_id = ? AND nummer = (
-			SELECT max(nummer) FROM rezeptversion AS eine
-			WHERE eine.rezept_id = rezept.id AND eine.herkunft <> 'tipp-claude'
+			SELECT max(nummer) FROM rezeptversion
+			WHERE rezept_id = rezept.id AND herkunft <> 'tipp-claude' AND NOT ${IST_VERSUCH}
 		)`,
 		rezeptId
 	);
@@ -148,6 +150,7 @@ export function gespeicherteLesen(
 					nummer, vorgaenger_id AS vorgaengerId, dosis, verhaeltnis, temperatur, druckverlauf,
 					mahlgrad_abstand AS mahlgradAbstand, rezeptversion.herkunft, begruendung,
 					erwartete_laufzeit AS erwarteteLaufzeit, rezeptversion.angelegt_am AS angelegtAm,
+					${IST_VERSUCH} AS istVersuch,
 					rezeptversion.id = (
 						SELECT rezeptversion_id
 						FROM beste_wechsel JOIN rezeptversion AS gewechselte ON gewechselte.id = rezeptversion_id

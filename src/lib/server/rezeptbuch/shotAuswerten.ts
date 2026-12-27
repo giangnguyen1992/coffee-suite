@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
 import { einmahlungLesen, type Einmahlung } from './einmahlung';
+import { OHNE_VERSUCHE } from './entdecker';
 import { grundwertBeimEinmahlen, letzteAenderung, mitAbstand, type Aenderung } from './grundwert';
 import { einmahlen, packungLesen } from './packung';
 import { GUELTIG } from './shot';
@@ -150,7 +151,7 @@ function vergleichbareLesen(
 				${HAT_GEPASST} AS hatGepasst
 			FROM shot JOIN rezeptversion ON rezeptversion.id = rezeptversion_id
 			WHERE packung_id = @packungId AND ertrag IS NOT NULL AND laufzeit IS NOT NULL
-				AND ((${GUELTIG}) OR (shot.id = @bisShotId AND shot.nur_verlauf = 0))
+				AND ${OHNE_VERSUCHE} AND ((${GUELTIG}) OR (shot.id = @bisShotId AND shot.nur_verlauf = 0))
 				AND (@bisShotId IS NULL
 					OR shot.rowid <= (SELECT rowid FROM shot WHERE id = @bisShotId))
 			ORDER BY zeitpunkt DESC, shot.rowid DESC`

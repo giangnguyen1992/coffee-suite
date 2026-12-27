@@ -7,14 +7,17 @@ import { mahlgradEintragen } from './mahlgrad';
 import type { Betroffenes } from './mitruecken';
 import { naechsteVersion } from './naechsteVersion';
 import { offenePackung } from './packung';
+import { rezept } from './rezept';
 import {
 	gespeicherteLesen,
 	istVomSelbenRezept,
+	rezeptversion,
 	rezeptversionen,
 	rezeptversionLesen,
 	type Rezeptwahl
 } from './rezeptversion';
 import { istNieProbierterTipp } from './tipp';
+import type { Entdecker } from './tippfindung';
 import { offenerVorschlag } from './vorschlag';
 
 type Eingetragener = {
@@ -47,6 +50,10 @@ export function mahlgradAufAnsage({
 				? aktive.rezeptversionId
 				: naechsteVersion(wahl, jetzt)?.rezeptversion.id;
 		if (ausgangsId === undefined) return { ergebnis: 'kein-rezept' };
+
+		if (gehoertZumVersuch(mahlgrad, ausgangsId, rezept(wahl, jetzt)?.entdecker ?? null)) {
+			return { ergebnis: 'wartender-tipp' };
+		}
 
 		const grundwertDavor = letzteAenderung(packungId)?.auf ?? null;
 		const versionenDavor = rezeptversionen(wahl).map(({ id }) => id);
@@ -92,6 +99,17 @@ export function mahlgradAufAnsage({
 		}
 		return { ergebnis: 'gespeichert', rezeptversionId, betroffene: [eigenes] };
 	});
+}
+
+function gehoertZumVersuch(
+	mahlgrad: number,
+	ausgangsId: number,
+	entdecker: Entdecker | null
+): boolean {
+	const istProbierbar = entdecker?.wartet === null && entdecker.rezeptversionId !== ausgangsId;
+	if (!istProbierbar || entdecker.mahlgrad !== mahlgrad) return false;
+	const ausgang = rezeptversion(ausgangsId);
+	return mahlgrad !== ausgang?.mahlgrad && mahlgrad !== ausgang?.packung?.vorschlag?.auf;
 }
 
 function andereRezepte(

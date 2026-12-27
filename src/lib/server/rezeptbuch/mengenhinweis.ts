@@ -1,4 +1,5 @@
 import { duell } from './duell';
+import { OHNE_VERSUCHE } from './entdecker';
 import { mengeBeurteilen, mengengrundFinden } from './mengenregel';
 import { rezeptversion } from './rezeptversion';
 import { GUELTIG, juengsteLesen } from './shot';
@@ -7,7 +8,7 @@ import { offenerVorschlag } from './vorschlag';
 import { zeitBeurteilen } from './zeitregel';
 
 export function mengenhinweisLesen(rezeptId: number, packungId: number, jetzt: Date) {
-	const [shot] = juengsteLesen(1, `rezept.id = ? AND ${GUELTIG}`, rezeptId);
+	const [shot] = juengsteLesen(1, `rezept.id = ? AND ${GUELTIG} AND ${OHNE_VERSUCHE}`, rezeptId);
 	if (!shot || shot.packungId !== packungId) return null;
 	const { id: shotId, rezeptversionId, ertrag, laufzeit } = shot;
 	const getrunkene = rezeptversion(rezeptversionId);

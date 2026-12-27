@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
 import { besteWechseln } from './beste';
-import { alsNaechstesTrinken } from './duell';
+import { alsNaechstesTrinken, warumNochNichtProbieren } from './duell';
+import { OHNE_VERSUCHE } from './entdecker';
 import { mengenhinweisLesen } from './mengenhinweis';
 import {
 	besteRezeptversion,
@@ -11,7 +12,7 @@ import {
 } from './rezeptversion';
 import { GUELTIG } from './shot';
 import { artVon, startwerte } from './startwerte';
-import { stehenderTippVonClaude, tippFinden } from './tippfindung';
+import { claudetippAus, entdeckerAus, tippFinden, wartenderVorschlag } from './tippfindung';
 import { juengsterVergleichbarer, mitKurve } from './verlauf';
 import { getraenkSchema, roestgradSchema, startherkunftSchema } from './werte';
 
@@ -26,8 +27,11 @@ const OHNE_QUELLE = { startRezeptversionId: null, mahlgradAbstand: 0 };
 export function rezept(wahl: Rezeptwahl, jetzt = new Date()) {
 	const stand = rezeptstandLesen(wahl, jetzt);
 	if (!stand) return null;
-	const { rezeptId, gespeicherte, claudetipp, vergleich, packung, alsNaechstes } = stand;
+	const { rezeptId, gespeicherte, vergleich, packung, alsNaechstes } = stand;
 	const { herkunft, startRezeptversionId, beste } = stand;
+	const wartender = wartenderVorschlag(gespeicherte);
+	const claudetipp = claudetippAus(wartender, gespeicherte);
+	const wartet = packung && warumNochNichtProbieren(gespeicherte, packung.id, jetzt);
 	const mengenhinweis = packung && mengenhinweisLesen(rezeptId, packung.id, jetzt);
 	return {
 		herkunft,
@@ -38,7 +42,10 @@ export function rezept(wahl: Rezeptwahl, jetzt = new Date()) {
 		alsNaechstes,
 		mengenhinweis,
 		tipp:
-			packung && tippFinden({ beste: gespeicherte, claudetipp, alsNaechstes, mengenhinweis, jetzt })
+			packung &&
+			tippFinden({ beste: gespeicherte, claudetipp, alsNaechstes, mengenhinweis, jetzt }),
+		entdecker: packung && entdeckerAus(wartender, gespeicherte, wartet),
+		versuchWartetAuf: packung ? wartet : 'keine-offene-packung'
 	};
 }
 
@@ -62,7 +69,6 @@ export function rezeptstandLesen({ kuerzel, bohneId, getraenk }: Rezeptwahl, jet
 		beste,
 		packung,
 		vergleich: juengsterVergleichbarer(beste.id),
-		claudetipp: stehenderTippVonClaude(gespeicherte),
 		alsNaechstes: packung && alsNaechstesTrinken(gespeicherte, packung.id, jetzt)
 	};
 }
@@ -106,6 +112,7 @@ function kopieFinden(wahl: Rezeptwahl) {
 			JOIN person ON person.id = person_id
 			JOIN rezeptversion ON rezept_id = rezept.id
 			LEFT JOIN shot ON shot.rezeptversion_id = rezeptversion.id AND ${GUELTIG}
+				AND ${OHNE_VERSUCHE}
 			WHERE bohne_id = @bohneId AND iif(
 				kuerzel = @kuerzel,
 				getraenk <> 'espresso' AND @getraenk <> 'espresso',

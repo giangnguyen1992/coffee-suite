@@ -183,7 +183,7 @@ function kurzfassen({
 
 export function istVormerkbar(tipp: Angebot, wahl: Rezeptwahl, jetzt: Date): boolean {
 	if (tipp.von === 'claude') return false;
-	const gleiche = rezeptversionen(wahl).find((eine) => sindGleich(eine, tipp));
+	const gleiche = rezeptversionen(wahl).find((eine) => !eine.istVersuch && sindGleich(eine, tipp));
 	return !gleiche || gleiche.id === naechsteVersion(wahl, jetzt)?.rezeptversion.id;
 }
 

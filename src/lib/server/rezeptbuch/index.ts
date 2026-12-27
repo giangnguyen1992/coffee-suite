@@ -44,6 +44,7 @@ export { rezept } from './rezept';
 export { rezeptversion, rezeptversionen } from './rezeptversion';
 export { bleibtAussenVor } from './auffaellig';
 export { eintraegeLesen, GUELTIG, shotSchema } from './shot';
+export { nochmalAngebot, nochmalAnnehmen, type Nochmal, type Nochmalergebnis } from './nochmal';
 export { nachfrageart } from './nachfrageart';
 export type { Nachtrag } from './nachtrag';
 export { shotAufAnsage, type Shotansageergebnis } from './shotAufAnsage';
@@ -73,7 +74,7 @@ export {
 	type Ablageergebnis,
 	type Annahmeergebnis
 } from './tipp';
-export type { Tipp } from './tippfindung';
+export type { Entdecker, Tipp } from './tippfindung';
 export { korrekturSchema, type Korrektur } from './korrektur';
 export { shotAendern, type Shotaenderung } from './marken';
 export { artVon, startwerte, type Art } from './startwerte';

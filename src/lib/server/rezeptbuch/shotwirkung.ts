@@ -1,5 +1,6 @@
 import { besteWechseln } from './beste';
 import type { Einmahlung } from './einmahlung';
+import { OHNE_VERSUCHE } from './entdecker';
 import { besteRezeptversion, rezeptversionLesen, type Gespeicherte } from './rezeptversion';
 import { gibtShot, GUELTIG, shotVerlangen, type GespeicherterShot } from './shot';
 import { shotAuswerten } from './shotAuswerten';
@@ -12,13 +13,14 @@ const IST_SPAETER = `(zeitpunkt, shot.rowid) > (
 )`;
 
 const AUS_DEM_REZEPT = `rezeptversion_id IN (SELECT id FROM rezeptversion WHERE rezept_id = ?)
-	AND ${GUELTIG} AND shot.id <> ?`;
+	AND ${GUELTIG} AND ${OHNE_VERSUCHE} AND shot.id <> ?`;
 
 export function besteDurchShot(
 	{ id: shotId, am }: { id: string; am: Date },
 	getrunkene: Gespeicherte,
 	{ istErster, kannDuellGeben }: { istErster: boolean; kannDuellGeben: boolean }
 ): void {
+	if (getrunkene.istVersuch) return;
 	if (istErster) besteWechseln(getrunkene.id, 'start', am, { shotId });
 	else if (!kannDuellGeben && istVonHand(getrunkene)) {
 		besteWechseln(getrunkene.id, 'von-hand', am, { shotId });
@@ -73,7 +75,7 @@ function wurdeAusgewertet(id: string): boolean {
 function hatSpaeterenGemessenen({ id, packungId }: GespeicherterShot): boolean {
 	return gibtShot(
 		`packung_id = ? AND ertrag IS NOT NULL AND laufzeit IS NOT NULL AND ${GUELTIG}
-			AND ${IST_SPAETER}`,
+			AND ${OHNE_VERSUCHE} AND ${IST_SPAETER}`,
 		packungId,
 		id
 	);

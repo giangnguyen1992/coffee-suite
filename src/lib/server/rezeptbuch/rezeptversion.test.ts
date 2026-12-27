@@ -44,6 +44,7 @@ test('jede Rezeptversion lässt sich lesen, mit Zahlen, die für sie selbst fert
 		ertrag: 34,
 		mahlgrad: 22,
 		ueblicheLaufzeit: null,
+		istVersuch: false,
 		istBeste: false,
 		zurBesten: { grund: 'duell', gewechseltAm: JETZT }
 	};

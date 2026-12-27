@@ -1,13 +1,8 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
-import { ohneMarke } from './shot';
-import { gespeicherterWechselgrundSchema, jaNein, zeitpunktAusText } from './werte';
-
-const VERFALLEN = gespeicherterWechselgrundSchema.enum.verfallen;
-
-const RUHT_NICHT = `(beste_wechsel.grund = 'start' OR ${ohneMarke('beste_wechsel.shot_id')})`;
-
-export const WECHSEL_GILT = `(beste_wechsel.grund <> '${VERFALLEN}' AND ${RUHT_NICHT})`;
+import { OHNE_VERSUCHE } from './entdecker';
+import { RUHT_NICHT, VERFALLEN, WECHSEL_GILT } from './wechselregel';
+import { jaNein, zeitpunktAusText } from './werte';
 
 const ENTSCHIEDEN_AM = `iif(
 	beste_wechsel.grund = 'von-hand' AND beste_wechsel.shot_id IS NOT NULL,
@@ -26,6 +21,7 @@ export function ruhenderSieg(beste: { id: number; rezeptId: number }): number | 
 				JOIN rezeptversion ON rezeptversion.id = beste_wechsel.rezeptversion_id
 				LEFT JOIN shot ON shot.id = beste_wechsel.shot_id
 				WHERE rezept_id = ? AND beste_wechsel.grund <> '${VERFALLEN}'
+					AND (shot.id IS NULL OR ${OHNE_VERSUCHE})
 				ORDER BY gewechselt_am DESC, beste_wechsel.id DESC LIMIT 1`
 			)
 			.get(beste.rezeptId)

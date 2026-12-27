@@ -2,7 +2,7 @@ import { offenesDuell } from './duell';
 import { rezeptstandLesen } from './rezept';
 import {
 	angabenVon,
-	juengsteOhneClaudesTipps,
+	juengsteOhneVorschlaege,
 	rezeptversionLesen,
 	type Rezeptversion,
 	type Rezeptwahl
@@ -37,7 +37,7 @@ function dranLesen(
 	{ rezeptId, beste, alsNaechstes, vergleich }: Rezeptstand,
 	gewaehltAm: Date | null
 ): Dran {
-	const juengste = juengsteOhneClaudesTipps(rezeptId);
+	const juengste = juengsteOhneVorschlaege(rezeptId);
 	const neue =
 		juengste.istBeste || (gewaehltAm && gewaehltAm >= juengste.angelegtAm) ? null : juengste;
 	if (neue && istVonHand(neue) && !istUeberholt(neue, beste)) {

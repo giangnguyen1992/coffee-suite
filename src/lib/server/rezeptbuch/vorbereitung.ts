@@ -307,6 +307,10 @@ export function mitTipps({
 	};
 	const probieren = (kennung = angebot().kennung) =>
 		tippAnnehmen({ ...wahl, kennung, jetzt: spaeter() });
+	const vonClaude = (
+		geaenderte: Partial<Parameters<typeof tippAblegen>[0]>,
+		begruendung = 'Mehr Süße'
+	) => tippAblegen({ ...wahl, begruendung, jetzt: spaeter(), ...geaenderte });
 	return {
 		...giang,
 		bohneId,
@@ -320,10 +324,17 @@ export function mitTipps({
 		probieren,
 		tipp: () => giang.stand().tipp,
 		ablehnen: (kennung = angebot().kennung) => tippAblehnen({ ...wahl, kennung, jetzt: spaeter() }),
-		vonClaude: (
-			geaenderte: Partial<Parameters<typeof tippAblegen>[0]>,
-			begruendung = 'Mehr Süße'
-		) => tippAblegen({ ...wahl, begruendung, jetzt: spaeter(), ...geaenderte }),
+		vonClaude,
+		mutig: (geaenderte: Parameters<typeof vonClaude>[0], erwarteteLaufzeit = 25) => {
+			const ergebnis = vonClaude({ ...geaenderte, entdecker: { erwarteteLaufzeit } });
+			if (ergebnis.ergebnis !== 'gespeichert') throw new Error(`Es kam ${ergebnis.ergebnis}`);
+			return ergebnis.rezeptversionId;
+		},
+		entdecker: () => {
+			const { entdecker } = giang.stand();
+			if (!entdecker) throw new Error('Es wartet kein Vorschlag im Entdecker-Modus');
+			return entdecker;
+		},
 		duellieren: (
 			antwort: Parameters<typeof urteil>[1],
 			regler: [number | null, number | null] = [null, null]

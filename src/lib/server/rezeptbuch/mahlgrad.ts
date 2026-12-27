@@ -48,7 +48,8 @@ export function mahlgradEintragen(eingabe: {
 			if (letzte && mitAbstand(letzte.auf, mahlgradAbstand) === mahlgrad) {
 				return { ergebnis: 'unveraendert' };
 			}
-			if (letzte && !vorschlag && eingemahlenAm !== null) {
+			const giltNurHier = eingestellte.istVersuch || (!vorschlag && eingemahlenAm !== null);
+			if (letzte && giltNurHier) {
 				const eigene = vonHandAnlegen(
 					eingestellte,
 					{

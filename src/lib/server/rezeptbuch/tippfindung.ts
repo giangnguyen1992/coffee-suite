@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
-import { juengstesDuell, type alsNaechstesTrinken } from './duell';
+import { juengstesDuell, type alsNaechstesTrinken, type Wartegrund } from './duell';
 import { DUELLURTEILE, ENTSCHIEDENE_FOLGEN } from './duellregel';
+import { gewannAlsVersuch, OHNE_VERSUCHE } from './entdecker';
 import { ertragVon, mengeBeurteilen } from './mengenregel';
 import type { mengenhinweisLesen } from './mengenhinweis';
 import { befragbareLesen, reglerDerBesten } from './regler';
@@ -9,7 +10,7 @@ import { angabenVon, gespeicherteLesen, type Gespeicherte } from './rezeptversio
 import { GUELTIG } from './shot';
 import { artVon } from './startwerte';
 import { tippNachRegeln, type EntschiedenesDuell, type Regelergebnis } from './tippregel';
-import { WECHSEL_GILT } from './wechsel';
+import { WECHSEL_GILT } from './wechselregel';
 
 const FOLGEN = ENTSCHIEDENE_FOLGEN.map((folge) => `'${folge}'`).join(', ');
 const ENTSCHIEDEN = `${GUELTIG} AND folge IN (${FOLGEN})`;
@@ -25,7 +26,15 @@ const entschiedene = z.array(
 	})
 );
 
-export type Claudetipp = ReturnType<typeof alsClaudetipp>;
+const siege = z.object({
+	wechselId: z.number(),
+	neueId: z.number().nullable(),
+	verglicheneId: z.number().nullable()
+});
+
+type Wartender = NonNullable<ReturnType<typeof wartenderVorschlag>>;
+export type Claudetipp = NonNullable<ReturnType<typeof claudetippAus>>;
+export type Entdecker = NonNullable<ReturnType<typeof entdeckerAus>>;
 
 export type Tipp =
 	| Exclude<Regelergebnis, { art: 'regler-fehlen' }>
@@ -33,12 +42,14 @@ export type Tipp =
 	| { art: 'duell-offen'; shotId: string }
 	| { art: 'regler-fehlen'; shotId: string | null };
 
-export function stehenderTippVonClaude(beste: Gespeicherte): Claudetipp | null {
+export function wartenderVorschlag(beste: Pick<Gespeicherte, 'rezeptId'>) {
 	const [juengster] = gespeicherteLesen(
-		"rezept_id = ? AND rezeptversion.herkunft = 'tipp-claude'",
+		"rezept_id = ? AND rezeptversion.herkunft IN ('tipp-claude', 'entdecker-claude', 'entdecker')",
 		beste.rezeptId
 	);
 	if (!juengster || juengster.istBeste) return null;
+	const { herkunft, istVersuch } = juengster;
+	if (herkunft !== 'tipp-claude' && !istVersuch) return null;
 	const erledigt = datenbank()
 		.prepare(
 			`SELECT 1 FROM rezeptversion AS tipp WHERE id = ? AND (
@@ -56,7 +67,7 @@ export function stehenderTippVonClaude(beste: Gespeicherte): Claudetipp | null {
 			)`
 		)
 		.get(juengster.id);
-	return erledigt ? null : alsClaudetipp(juengster, beste);
+	return erledigt ? null : { ...angabenVon(juengster), herkunft };
 }
 
 export function tippFinden({
@@ -93,14 +104,32 @@ export function tippFinden({
 	return { art: 'regler-fehlen', shotId: zaehlt ? befragbarer.shotId : null };
 }
 
-function alsClaudetipp(version: Gespeicherte, beste: Gespeicherte) {
-	const { id, dosis, verhaeltnis, ertrag, temperatur, druckverlauf, mahlgrad, begruendung } =
-		angabenVon(version);
+export function claudetippAus(wartender: Wartender | null, beste: Gespeicherte) {
+	if (wartender?.herkunft !== 'tipp-claude') return null;
+	const kennung = `claude-${beste.id}-${wartender.id}`;
+	return { art: 'tipp' as const, von: 'claude' as const, kennung, ...werteVon(wartender) };
+}
+
+export function entdeckerAus(
+	wartender: Wartender | null,
+	beste: Gespeicherte,
+	wartet: Wartegrund | null
+) {
+	if (!wartender?.istVersuch) return null;
+	const { id, herkunft, erwarteteLaufzeit } = wartender;
 	return {
-		art: 'tipp' as const,
-		von: 'claude' as const,
-		kennung: `claude-${beste.id}-${id}`,
-		rezeptversionId: id,
+		kennung: `entdecker-${beste.id}-${id}`,
+		...werteVon(wartender),
+		erwarteteLaufzeit,
+		vonClaude: herkunft === 'entdecker-claude',
+		wartet
+	};
+}
+
+function werteVon({ id: rezeptversionId, begruendung, ...version }: Wartender) {
+	const { dosis, verhaeltnis, ertrag, temperatur, druckverlauf, mahlgrad } = version;
+	return {
+		rezeptversionId,
 		begruendung,
 		dosis,
 		verhaeltnis,
@@ -112,25 +141,22 @@ function alsClaudetipp(version: Gespeicherte, beste: Gespeicherte) {
 }
 
 function siegLesen(besteId: number, versionen: Gespeicherte[]) {
-	const verglicheneId = z
-		.number()
-		.nullish()
-		.parse(
-			datenbank()
-				.prepare(
-					`SELECT verglichener.rezeptversion_id
+	const { wechselId, neueId, verglicheneId } = siege.parse(
+		datenbank()
+			.prepare(
+				`SELECT beste_wechsel.id AS wechselId, neuer.rezeptversion_id AS neueId,
+					verglichener.rezeptversion_id AS verglicheneId
 				FROM beste_wechsel
 				LEFT JOIN duell ON duell.id = duell_id
+				LEFT JOIN shot AS neuer ON neuer.id = duell.shot_id
 				LEFT JOIN shot AS verglichener ON verglichener.id = vergleichs_shot_id
 				WHERE beste_wechsel.rezeptversion_id = ? AND ${WECHSEL_GILT}
 				ORDER BY gewechselt_am DESC, beste_wechsel.id DESC LIMIT 1`
-				)
-				.pluck()
-				.get(besteId)
-		);
-	return typeof verglicheneId === 'number'
-		? { verglichene: versionAus(versionen, verglicheneId) }
-		: null;
+			)
+			.get(besteId)
+	);
+	if (neueId === null || verglicheneId === null || gewannAlsVersuch(neueId, wechselId)) return null;
+	return { verglichene: versionAus(versionen, verglicheneId) };
 }
 
 function entschiedeneLesen(rezeptId: number, versionen: Gespeicherte[]): EntschiedenesDuell[] {
@@ -142,7 +168,7 @@ function entschiedeneLesen(rezeptId: number, versionen: Gespeicherte[]): Entschi
 			JOIN shot ON shot.id = shot_id
 			JOIN shot AS verglichener ON verglichener.id = vergleichs_shot_id
 			JOIN rezeptversion ON rezeptversion.id = shot.rezeptversion_id
-			WHERE rezept_id = ? AND ${ENTSCHIEDEN}
+			WHERE rezept_id = ? AND ${ENTSCHIEDEN} AND ${OHNE_VERSUCHE}
 			ORDER BY shot.zeitpunkt DESC, shot.rowid DESC`
 		)
 		.all(rezeptId);

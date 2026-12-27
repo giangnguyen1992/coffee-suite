@@ -5,6 +5,7 @@ import { bestellungLesen, zustandSetzen } from './bestellung';
 import { duellAnlegen, vergleichsstand } from './duell';
 import { laufzeitBeruecksichtigen, mengeBeruecksichtigen } from './duellregel';
 import { einmahlungLesen } from './einmahlung';
+import { OHNE_VERSUCHE } from './entdecker';
 import { zuAlt } from './fristen';
 import { shotAendern } from './marken';
 import { ertragVon, mengeBeurteilen } from './mengenregel';
@@ -99,7 +100,7 @@ function juengsterGueltiger(rezeptId: number): Date | null {
 			.prepare(
 				`SELECT max(zeitpunkt)
 				FROM shot JOIN rezeptversion ON rezeptversion.id = shot.rezeptversion_id
-				WHERE rezept_id = ? AND ${GUELTIG}`
+				WHERE rezept_id = ? AND ${GUELTIG} AND ${OHNE_VERSUCHE}`
 			)
 			.pluck()
 			.get(rezeptId)

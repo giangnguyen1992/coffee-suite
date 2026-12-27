@@ -8,9 +8,13 @@ import { shotwertePruefen } from './korrektur';
 import { eingestelltePackung } from './mitruecken';
 import { befragbareLesen } from './regler';
 import { rezept } from './rezept';
-import { rezeptversionLesen, type Rezeptwahl } from './rezeptversion';
-import { rezeptversionAnlegen, rezeptversionEinfuegen } from './rezeptversionAnlegen';
-import { stehenderTippVonClaude } from './tippfindung';
+import { rezeptversionLesen, type Gespeicherte, type Rezeptwahl } from './rezeptversion';
+import {
+	rezeptversionAnlegen,
+	rezeptversionEinfuegen,
+	type Angelegte
+} from './rezeptversionAnlegen';
+import { wartenderVorschlag } from './tippfindung';
 import { istGleich } from './tippregel';
 import { druckverlaufAngabeSchema, type Druckverlauf } from './werte';
 
@@ -20,7 +24,8 @@ const claudesWerte = z.strictObject({
 	temperatur: z.number().optional(),
 	druckverlauf: druckverlaufAngabeSchema.optional(),
 	mahlgrad: z.number().optional(),
-	begruendung: begruendungSchema
+	begruendung: begruendungSchema,
+	entdecker: z.strictObject({ erwarteteLaufzeit: z.number() }).optional()
 });
 
 const VERWEISE = [
@@ -50,7 +55,10 @@ export type Ablageergebnis =
 export function tippAnnehmen({ kennung, jetzt, ...wahl }: Antwort): Annahmeergebnis {
 	return datenbank()
 		.transaction((): Annahmeergebnis => {
-			const { beste, tipp } = angebotLesen(wahl, jetzt);
+			const { beste, tipp, entdecker } = angebotLesen(wahl, jetzt);
+			if (entdecker?.kennung === kennung && entdecker.wartet === null) {
+				return { ergebnis: 'angenommen', rezeptversionId: entdecker.rezeptversionId };
+			}
 			if (tipp?.kennung !== kennung) return { ergebnis: 'ueberholt' };
 			if (tipp.von === 'claude') {
 				return { ergebnis: 'angenommen', rezeptversionId: tipp.rezeptversionId };
@@ -97,9 +105,10 @@ export function tippAblegen({
 	druckverlauf?: Druckverlauf;
 	mahlgrad?: number;
 	begruendung: string;
+	entdecker?: { erwarteteLaufzeit: number };
 	jetzt: Date;
 }): Ablageergebnis {
-	const { mahlgrad, ...genannte } = claudesWerte.parse(eingabe);
+	const { mahlgrad, entdecker, ...genannte } = claudesWerte.parse(eingabe);
 	if (istZuLang(genannte.begruendung)) return { ergebnis: 'begruendung-zu-lang' };
 	return datenbank()
 		.transaction((): Ablageergebnis => {
@@ -111,20 +120,26 @@ export function tippAblegen({
 				temperatur: genannte.temperatur ?? beste.temperatur,
 				druckverlauf: genannte.druckverlauf ?? beste.druckverlauf
 			};
-			const verstoesse = [...grenzenPruefen(neue), ...shotwertePruefen({ mahlgrad })];
+			const verstoesse = [
+				...grenzenPruefen(neue),
+				...shotwertePruefen({ mahlgrad }),
+				...shotwertePruefen({ laufzeit: entdecker?.erwarteteLaufzeit }).map((verstoss) => ({
+					...verstoss,
+					feld: 'erwarteteLaufzeit'
+				}))
+			];
 			if (verstoesse.length > 0) return { ergebnis: 'ausserhalb-der-grenzen', verstoesse };
 			const mahlgradAbstand =
 				mahlgrad === undefined ? beste.mahlgradAbstand : abstandFinden(bohneId, mahlgrad);
 			if (mahlgradAbstand === null) return { ergebnis: 'kein-mahlgrad' };
 			if (istGleich({ ...neue, mahlgradAbstand }, beste)) return { ergebnis: 'wie-die-beste' };
-			const alter = stehenderTippVonClaude(beste);
-			if (alter) nieProbiertenLoeschen(alter.rezeptversionId);
-			const rezeptversionId = rezeptversionEinfuegen({
+			const rezeptversionId = wartendenErsetzen(beste, {
 				...neue,
 				mahlgradAbstand,
 				begruendung: genannte.begruendung,
+				erwarteteLaufzeit: entdecker?.erwarteteLaufzeit,
 				vorgaengerId: id,
-				herkunft: 'tipp-claude',
+				herkunft: entdecker ? 'entdecker-claude' : 'tipp-claude',
 				jetzt
 			});
 			return { ergebnis: 'gespeichert', rezeptversionId };
@@ -132,18 +147,42 @@ export function tippAblegen({
 		.immediate();
 }
 
+export function versuchAbleiten(
+	{ id: vorgaengerId, rezeptId, begruendung, erwarteteLaufzeit }: Gespeicherte,
+	{ dosis, mahlgradAbstand }: { dosis?: number; mahlgradAbstand: number },
+	jetzt: Date
+): Angelegte {
+	const geaenderte = { dosis, mahlgradAbstand, begruendung, erwarteteLaufzeit };
+	const abgeleiteter = { ...geaenderte, vorgaengerId, herkunft: 'entdecker', jetzt } as const;
+	return {
+		ergebnis: 'gespeichert',
+		rezeptversionId: wartendenErsetzen({ rezeptId }, abgeleiteter)
+	};
+}
+
 export function istNieProbierterTipp(id: number): boolean {
 	return (
 		datenbank()
 			.prepare(
-				`SELECT 1 FROM rezeptversion WHERE id = @id AND herkunft = 'tipp-claude' AND ${NIE_PROBIERT}`
+				`SELECT 1 FROM rezeptversion
+				WHERE id = @id AND herkunft IN ('tipp-claude', 'entdecker-claude', 'entdecker')
+					AND ${NIE_PROBIERT}`
 			)
 			.get({ id }) !== undefined
 	);
 }
 
-function nieProbiertenLoeschen(id: number): void {
-	datenbank().prepare(`DELETE FROM rezeptversion WHERE id = @id AND ${NIE_PROBIERT}`).run({ id });
+function wartendenErsetzen(
+	rezept: Pick<Gespeicherte, 'rezeptId'>,
+	neuer: Parameters<typeof rezeptversionEinfuegen>[0]
+): number {
+	const alter = wartenderVorschlag(rezept);
+	if (alter) {
+		datenbank()
+			.prepare(`DELETE FROM rezeptversion WHERE id = @id AND ${NIE_PROBIERT}`)
+			.run({ id: alter.id });
+	}
+	return rezeptversionEinfuegen(neuer);
 }
 
 function abstandFinden(bohneId: number, mahlgrad: number): number | null {
@@ -161,9 +200,9 @@ export function reglerfragen(jetzt: Date) {
 }
 
 function angebotLesen(wahl: Rezeptwahl, jetzt: Date) {
-	const { beste, tipp } = rezeptVerlangen(wahl, jetzt);
-	if (tipp?.art === 'steht') return { beste, tipp: tipp.weiter };
-	return { beste, tipp: tipp?.art === 'tipp' ? tipp : null };
+	const { beste, tipp, entdecker } = rezeptVerlangen(wahl, jetzt);
+	if (tipp?.art === 'steht') return { beste, entdecker, tipp: tipp.weiter };
+	return { beste, entdecker, tipp: tipp?.art === 'tipp' ? tipp : null };
 }
 
 function rezeptVerlangen(wahl: Rezeptwahl, jetzt: Date) {

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
+import { keinVersuch } from './entdecker';
 import { RECHENREST, type Druckverlauf, type Herkunft } from './werte';
 
 interface Neue {
@@ -10,7 +11,8 @@ interface Neue {
 	druckverlauf?: Druckverlauf;
 	mahlgradAbstand?: number;
 	herkunft: Herkunft;
-	begruendung?: string;
+	begruendung?: string | null;
+	erwarteteLaufzeit?: number | null;
 	jetzt: Date;
 }
 
@@ -29,12 +31,13 @@ export function rezeptversionEinfuegen(neue: Neue): number {
 	const { lastInsertRowid } = datenbank()
 		.prepare(
 			`INSERT INTO rezeptversion (rezept_id, nummer, vorgaenger_id, dosis, verhaeltnis, temperatur,
-				druckverlauf, mahlgrad_abstand, herkunft, begruendung, angelegt_am)
+				druckverlauf, mahlgrad_abstand, herkunft, begruendung, erwartete_laufzeit, angelegt_am)
 			SELECT rezept_id,
 				(SELECT max(nummer) + 1 FROM rezeptversion WHERE rezept_id = vorgaenger.rezept_id),
 				id, coalesce(@dosis, dosis), coalesce(@verhaeltnis, verhaeltnis),
 				coalesce(@temperatur, temperatur), coalesce(@druckverlauf, druckverlauf),
-				coalesce(@mahlgradAbstand, mahlgrad_abstand), @herkunft, @begruendung, @am
+				coalesce(@mahlgradAbstand, mahlgrad_abstand), @herkunft, @begruendung,
+				@erwarteteLaufzeit, @am
 			FROM rezeptversion AS vorgaenger WHERE id = @vorgaengerId`
 		)
 		.run(alsZeile(neue));
@@ -51,6 +54,7 @@ function alsZeile({ vorgaengerId, herkunft, druckverlauf, jetzt, ...neue }: Neue
 		druckverlauf: druckverlauf ? JSON.stringify(druckverlauf) : null,
 		mahlgradAbstand: neue.mahlgradAbstand ?? null,
 		begruendung: neue.begruendung ?? null,
+		erwarteteLaufzeit: neue.erwarteteLaufzeit ?? null,
 		am: jetzt.toISOString()
 	};
 }
@@ -67,6 +71,7 @@ function gleicheFinden(gesuchte: Neue): number | null {
 				AND gleiche.temperatur = coalesce(@temperatur, vorgaenger.temperatur)
 				AND gleiche.druckverlauf = coalesce(@druckverlauf, vorgaenger.druckverlauf)
 				AND gleiche.mahlgrad_abstand = coalesce(@mahlgradAbstand, vorgaenger.mahlgrad_abstand)
+				AND ${keinVersuch('gleiche.id')}
 				AND (gleiche.id = vorgaenger.id OR gleiche.abgelehnt_am IS NULL)
 			ORDER BY gleiche.id = @vorgaengerId DESC, gleiche.nummer DESC LIMIT 1`
 		)

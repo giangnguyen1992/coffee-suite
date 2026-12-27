@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
+import { OHNE_VERSUCHE } from './entdecker';
 import { GUELTIG } from './shot';
 import type { Messung } from './zeitregel';
 
@@ -17,7 +18,7 @@ export function ueblicheLaufzeit(rezeptversionId: number, vorShotId?: string): M
 			JOIN shot ON shot.id = shot_id
 			JOIN rezeptversion AS gemessen ON gemessen.id = shot.rezeptversion_id
 			JOIN rezeptversion AS gesucht ON gesucht.id = @rezeptversionId
-			WHERE ${GUELTIG}
+			WHERE ${GUELTIG} AND ${OHNE_VERSUCHE}
 				AND gemessen.rezept_id = gesucht.rezept_id
 				AND gemessen.mahlgrad_abstand = gesucht.mahlgrad_abstand
 				AND gemessen.dosis = gesucht.dosis
@@ -32,7 +33,7 @@ export function ueblicheLaufzeit(rezeptversionId: number, vorShotId?: string): M
 
 export function ueblicheLaufzeitSetzen(
 	shotId: string,
-	grund: 'einmahlen' | 'verstellen' | 'passt-so' | 'erster',
+	grund: 'einmahlen' | 'verstellen' | 'passt-so' | 'erster' | 'entdecker',
 	jetzt: Date
 ): void {
 	datenbank()

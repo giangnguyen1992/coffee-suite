@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { datenbank } from '../datenbank';
 import { einmahlungLesen } from './einmahlung';
+import { OHNE_VERSUCHE } from './entdecker';
 import { GUELTIG, MIT_EINGESTELLTEM_MAHLGRAD } from './shot';
 import { ueblicheLaufzeit } from './ueblicheLaufzeit';
 import { jaNein, zeitpunktAusText } from './werte';
@@ -25,7 +26,7 @@ export function auffaelligLesen(shotId: string): Auffaellig | null {
 			JOIN rezeptversion ON rezeptversion.id = shot.rezeptversion_id
 			LEFT JOIN duell ON duell.shot_id = shot.id
 			WHERE shot.id = ? AND laufzeit IS NOT NULL AND ertrag IS NOT NULL
-				AND ${GUELTIG} AND ${MIT_EINGESTELLTEM_MAHLGRAD}
+				AND ${GUELTIG} AND ${OHNE_VERSUCHE} AND ${MIT_EINGESTELLTEM_MAHLGRAD}
 				AND NOT EXISTS (SELECT 1 FROM uebliche_laufzeit WHERE shot_id = shot.id)
 				AND (duell.id IS NULL OR zaehlt_doch
 					OR zaehlt_grund IN ('auffaellig', 'neue-packung', 'mitgerueckt'))`

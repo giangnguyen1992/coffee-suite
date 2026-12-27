@@ -3,8 +3,9 @@ import { datenbank } from '../datenbank';
 import { letzteAenderung } from './grundwert';
 import { offenePackung } from './packung';
 import { rezeptversionLesen } from './rezeptversion';
-import { herkunftSchema, zeitpunktAusText } from './werte';
+import { herkunftSchema, zeitpunktAusText, type Herkunft } from './werte';
 
+const VON_CLAUDE: Herkunft[] = ['von-hand-claude', 'tipp-claude', 'entdecker-claude'];
 const verstellende = z.object({ herkunft: herkunftSchema, angelegtAm: zeitpunktAusText });
 
 export function mahlgradVonClaude(rezeptversionId: number): boolean {
@@ -13,7 +14,7 @@ export function mahlgradVonClaude(rezeptversionId: number): boolean {
 	if (!letzte) return false;
 	const eigene = zuletztVerstellende(rezeptversionId);
 	return eigene && eigene.angelegtAm > letzte.geaendertAm
-		? eigene.herkunft === 'von-hand-claude' || eigene.herkunft === 'tipp-claude'
+		? VON_CLAUDE.includes(eigene.herkunft)
 		: letzte.quelle === 'claude';
 }
 

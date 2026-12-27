@@ -19,6 +19,8 @@ export const herkunftSchema = z.enum([
 	'von-hand-claude',
 	'tipp',
 	'tipp-claude',
+	'entdecker',
+	'entdecker-claude',
 	'neues-ziel'
 ]);
 export type Herkunft = z.infer<typeof herkunftSchema>;
