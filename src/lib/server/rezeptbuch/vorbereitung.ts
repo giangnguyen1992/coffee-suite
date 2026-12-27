@@ -229,7 +229,7 @@ export function rezeptAn(
 			shotEintragen(shot);
 			return shot;
 		},
-		annehmen: (gesehen: { aenderungId?: number; vorschlagId?: number | null } = {}) =>
+		annehmen: (gesehen: { aenderungId?: number; vorschlagId?: number | null; jetzt?: Date } = {}) =>
 			mitrueckenBeantworten({ ...amBildschirm(), antwort: 'annehmen', ...gesehen }),
 		passtSo: (gesehen: { aenderungId?: number; vorschlagId?: number | null } = {}) =>
 			mitrueckenBeantworten({ ...amBildschirm(), antwort: 'passt-so', ...gesehen }),

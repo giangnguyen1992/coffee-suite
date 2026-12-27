@@ -1,7 +1,6 @@
-import { freiIn, ueberblick, type Bestellung, type Person } from '../rezeptbuch';
+import { freiIn, mahlgradWaehrend, ueberblick, type Bestellung, type Person } from '../rezeptbuch';
 import { bohnenname } from './bohnen';
 import { laeuftFuer } from './laufenderShot';
-import { mahlgradWaehrend } from './mahlgradWaehrend';
 import { istNieBestaetigt } from './uebertragung';
 
 export type Nachzutragende = ReturnType<typeof nachzutragendeVon>[number];

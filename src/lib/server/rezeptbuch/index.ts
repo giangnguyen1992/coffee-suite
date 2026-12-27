@@ -6,6 +6,7 @@ import { reglerfragen } from './tipp';
 export { bestellen, bestellungBeenden, type Bestellergebnis, type Bestellung } from './bestellung';
 export { BEGRUENDUNG_HOECHSTENS } from './begruendung';
 export { besteWaehlen } from './beste';
+export { besteAufAnsage, type Bestenansageergebnis } from './besteAufAnsage';
 export {
 	duell,
 	duelle,
@@ -23,7 +24,9 @@ export {
 	mitrueckenBeantworten,
 	type Mahlgradergebnis
 } from './mahlgrad';
+export { mahlgradAufAnsage, type Mahlgradansageergebnis } from './mahlgradAufAnsage';
 export { mitrueckenVorschlagen, type Mitrueckergebnis } from './mitruecken';
+export { mahlgradWaehrend } from './mahlgradWaehrend';
 export { mahlgradverlauf, type Mahlgradverlauf, type Packungsverlauf } from './mahlgradverlauf';
 export { naechsteVersion } from './naechsteVersion';
 export { packungenVon, packungLeer, packungOeffnen, packungSpeichern } from './packung';
@@ -33,6 +36,8 @@ export { rezept } from './rezept';
 export { rezeptversion, rezeptversionen } from './rezeptversion';
 export { bleibtAussenVor } from './auffaellig';
 export { eintraegeLesen, GUELTIG, shotSchema } from './shot';
+export { nachfrageart, type Nachfrageart } from './nachfrageart';
+export { shotAufAnsage, type Shotansage, type Shotansageergebnis } from './shotAufAnsage';
 export { shothinweis, shothinweise, type Shothinweis } from './shothinweis';
 export { shotEintragen, type Shotergebnis } from './shotEintragen';
 export {

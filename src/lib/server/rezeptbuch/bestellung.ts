@@ -5,7 +5,7 @@ import { naechsteVersion } from './naechsteVersion';
 import { bohneVerlangen, offenePackung } from './packung';
 import { personVerlangen } from './person';
 import { rezeptAnlegen } from './rezept';
-import { rezeptversionLesen, type Rezeptwahl } from './rezeptversion';
+import { istVomSelbenRezept, rezeptversionLesen, type Rezeptwahl } from './rezeptversion';
 import { getraenkSchema, zeitpunktAusText } from './werte';
 
 const bestellungen = z.array(
@@ -113,19 +113,13 @@ function bestellungenLesen(bedingung: string, jetzt: Date, ...werte: number[]): 
 }
 
 function rezeptversionVerlangen(id: number, wahl: Rezeptwahl): void {
-	const { kuerzel, bohneId, getraenk } = rezeptversionLesen(id);
-	if (kuerzel !== wahl.kuerzel || bohneId !== wahl.bohneId || getraenk !== wahl.getraenk) {
+	if (!istVomSelbenRezept(rezeptversionLesen(id), wahl)) {
 		throw new Error(`Die Rezeptversion ${id} gehört zu einem anderen Rezept`);
 	}
 }
 
 function istDieselbe(aktive: Bestellung, neue: Rezeptwahl & { packungId: number }): boolean {
-	return (
-		aktive.kuerzel === neue.kuerzel &&
-		aktive.bohneId === neue.bohneId &&
-		aktive.getraenk === neue.getraenk &&
-		aktive.packungId === neue.packungId
-	);
+	return istVomSelbenRezept(aktive, neue) && aktive.packungId === neue.packungId;
 }
 
 function versionWechseln(id: number, rezeptversionId: number): number {

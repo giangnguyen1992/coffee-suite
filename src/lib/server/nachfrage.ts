@@ -3,14 +3,13 @@ import { offeneZeugnisse, type OffenesZeugnis } from './geschmack';
 import {
 	duell,
 	kannEtwasAendern,
+	nachfrageart,
 	naechsteVersion,
-	nimmtReglerAn,
 	rezept,
 	rezeptversion,
 	rezeptversionen,
 	shot,
 	shotAendern,
-	shothinweis,
 	shothinweise,
 	tippAnnehmen,
 	type Annahmeergebnis,
@@ -124,10 +123,9 @@ export function nachfrage({ kuerzel, shotId }: { kuerzel: string; shotId: string
 		wartendeId: naechste?.grund === 'von-hand' ? naechsteId : null,
 		jetzt
 	};
-	const hinweis = shothinweis(neuer, jetzt);
-	if (hinweis) return { ...getrunkene, art: 'hinweis' as const, hinweis };
-	const seinDuell = duell(shotId, jetzt);
-	if (!(seinDuell ? istBeantwortbar(seinDuell) : nimmtReglerAn(shotId, jetzt))) return null;
+	const gefragtes = nachfrageart(shotId, jetzt);
+	if (!gefragtes) return null;
+	if (gefragtes.art === 'hinweis') return { ...getrunkene, ...gefragtes };
 
 	const offene = {
 		...getrunkene,
@@ -135,8 +133,8 @@ export function nachfrage({ kuerzel, shotId }: { kuerzel: string; shotId: string
 		beste: { rezeptversionId: seinRezept.beste.id, ...werteVon(seinRezept.beste) },
 		karte: karteLesen(neuer, seinRezept, naechsteId, jetzt)
 	};
-	if (!seinDuell) return { ...offene, art: 'regler' as const };
-	return { ...offene, art: 'duell' as const, duell: duellLesen(seinDuell, neuer) };
+	if (gefragtes.art === 'regler') return { ...offene, art: gefragtes.art };
+	return { ...offene, art: gefragtes.art, duell: duellLesen(gefragtes.duell, neuer) };
 }
 
 function nachfragenAn(
@@ -178,11 +176,6 @@ function kurzfassen({
 	zeitpunkt
 }: Pick<Duell, 'shotId' | 'getraenk' | 'zeitpunkt'>) {
 	return { shotId, getraenk, zeitpunkt };
-}
-
-function istBeantwortbar(gesuchtes: Duell): boolean {
-	const { zustand } = gesuchtes;
-	return (zustand === 'offen' || zustand === 'aenderbar') && kannEtwasAendern(gesuchtes);
 }
 
 export function istVormerkbar(tipp: Angebot, wahl: Rezeptwahl, jetzt: Date): boolean {

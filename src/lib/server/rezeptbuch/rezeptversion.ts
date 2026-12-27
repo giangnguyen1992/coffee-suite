@@ -23,6 +23,14 @@ export interface Rezeptwahl {
 	getraenk: Getraenk;
 }
 
+export function istVomSelbenRezept(eines: Rezeptwahl, anderes: Rezeptwahl): boolean {
+	return (
+		eines.kuerzel === anderes.kuerzel &&
+		eines.bohneId === anderes.bohneId &&
+		eines.getraenk === anderes.getraenk
+	);
+}
+
 export const einstellungen = z.object({
 	dosis: z.number(),
 	verhaeltnis: z.number(),
@@ -96,6 +104,25 @@ export function besteRezeptversion(rezeptId: number): Gespeicherte {
 	const [beste] = gespeicherteLesen('rezept_id = ? AND istBeste', rezeptId);
 	if (!beste) throw new Error(`Das Rezept ${rezeptId} hat keine beste Rezeptversion`);
 	return beste;
+}
+
+export function damalsBesteRezeptversion(
+	{ kuerzel, bohneId, getraenk }: Rezeptwahl,
+	zeitpunkt: Date
+): Gespeicherte | null {
+	const [damalige] = gespeicherteLesen(
+		`rezeptversion.id = (
+			SELECT rezeptversion_id
+			FROM beste_wechsel JOIN rezeptversion AS gewechselte ON gewechselte.id = rezeptversion_id
+			WHERE gewechselte.rezept_id = rezept.id AND gewechselt_am <= ? AND ${WECHSEL_GILT}
+			ORDER BY gewechselt_am DESC, beste_wechsel.id DESC LIMIT 1
+		) AND kuerzel = ? AND bohne_id = ? AND getraenk = ?`,
+		zeitpunkt.toISOString(),
+		kuerzel,
+		bohneId,
+		getraenk
+	);
+	return damalige ?? null;
 }
 
 export function mitFertigenZahlen(gelesene: Gespeicherte) {

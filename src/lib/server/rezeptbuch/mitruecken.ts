@@ -12,7 +12,7 @@ import type { Getraenk } from './werte';
 
 const strichSchema = z.number();
 
-interface Betroffenes {
+export interface Betroffenes {
 	kuerzel: string;
 	getraenk: Getraenk;
 	von: number;

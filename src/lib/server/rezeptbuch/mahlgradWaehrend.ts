@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { istErlaubterWert } from '#lib/shotwerte.ts';
 import { datenbank } from '../datenbank';
-import { freiIn, type Bestellung } from '../rezeptbuch';
+import type { Bestellung } from './bestellung';
+import { freiIn } from './fristen';
 
 export function mahlgradWaehrend({ id, angetipptAm }: Bestellung, jetzt: Date): number | null {
 	const ende = new Date(jetzt.getTime() + Math.min(0, freiIn(angetipptAm, jetzt)));

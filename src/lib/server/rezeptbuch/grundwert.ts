@@ -36,13 +36,18 @@ export function letzteAenderung(packungId: number): Aenderung | null {
 	return aenderungLesen('packung_id = ?', packungId);
 }
 
+export function grundwertAm(packungId: number, zeitpunkt: Date): number | null {
+	const damalige = 'packung_id = ? AND geaendert_am <= ?';
+	return aenderungLesen(damalige, packungId, zeitpunkt.toISOString())?.auf ?? null;
+}
+
 export function aenderungVerlangen(id: number): Aenderung {
 	const aenderung = aenderungLesen('mahlgrad_aenderung.id = ?', id);
 	if (!aenderung) throw new Error(`Die Änderung ${id} am Mahlgrad gibt es nicht`);
 	return aenderung;
 }
 
-function aenderungLesen(bedingung: string, id: number): Aenderung | null {
+function aenderungLesen(bedingung: string, ...werte: (string | number)[]): Aenderung | null {
 	const zeile = datenbank()
 		.prepare(
 			`SELECT mahlgrad_aenderung.id, packung_id AS packungId, von, auf, grund, kuerzel, quelle,
@@ -50,7 +55,7 @@ function aenderungLesen(bedingung: string, id: number): Aenderung | null {
 			FROM mahlgrad_aenderung LEFT JOIN person ON person.id = person_id
 			WHERE ${bedingung} ORDER BY geaendert_am DESC, mahlgrad_aenderung.id DESC LIMIT 1`
 		)
-		.get(id);
+		.get(...werte);
 	return zeile ? aenderungen.parse(zeile) : null;
 }
 

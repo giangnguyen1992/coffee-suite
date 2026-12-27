@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { istErlaubterWert, type Shotwert } from '#lib/shotwerte.ts';
+import type { Grenzverstoss } from '#lib/maschinengrenzen.ts';
+import { istErlaubterWert, SHOTWERTE, type Shotwert } from '#lib/shotwerte.ts';
 import { datenbank } from '../datenbank';
 import { offenePackung } from './packung';
 import { shotVerlangen, type GespeicherterShot } from './shot';
@@ -20,6 +21,16 @@ export const korrekturSchema = z.object({
 });
 
 export type Korrektur = z.infer<typeof korrekturSchema>;
+
+export const KORRIGIERBARE = korrekturSchema.keyof().options;
+
+export function shotwertePruefen(werte: Korrektur): Grenzverstoss[] {
+	return KORRIGIERBARE.flatMap((feld) => {
+		const wert = werte[feld];
+		if (wert === undefined || istErlaubterWert(feld, wert)) return [];
+		return [{ feld, wert, ...SHOTWERTE[feld] }];
+	});
+}
 
 export function werteBerichtigen(shotId: string, korrektur: Korrektur): void {
 	const bisheriger = shotVerlangen(shotId);

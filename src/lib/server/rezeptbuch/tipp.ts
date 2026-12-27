@@ -1,10 +1,10 @@
 import { z } from 'zod';
 import { grenzenPruefen, type Grenzverstoss } from '#lib/maschinengrenzen.ts';
-import { istErlaubterWert, SHOTWERTE } from '#lib/shotwerte.ts';
 import { datenbank } from '../datenbank';
 import { begruendungSchema, istZuLang } from './begruendung';
 import { fristbeginn } from './fristen';
 import { mitAbstand } from './grundwert';
+import { shotwertePruefen } from './korrektur';
 import { eingestelltePackung } from './mitruecken';
 import { befragbareLesen } from './regler';
 import { rezept } from './rezept';
@@ -111,7 +111,7 @@ export function tippAblegen({
 				temperatur: genannte.temperatur ?? beste.temperatur,
 				druckverlauf: genannte.druckverlauf ?? beste.druckverlauf
 			};
-			const verstoesse = [...grenzenPruefen(neue), ...mahlgradPruefen(mahlgrad)];
+			const verstoesse = [...grenzenPruefen(neue), ...shotwertePruefen({ mahlgrad })];
 			if (verstoesse.length > 0) return { ergebnis: 'ausserhalb-der-grenzen', verstoesse };
 			const mahlgradAbstand =
 				mahlgrad === undefined ? beste.mahlgradAbstand : abstandFinden(bohneId, mahlgrad);
@@ -144,11 +144,6 @@ export function istNieProbierterTipp(id: number): boolean {
 
 function nieProbiertenLoeschen(id: number): void {
 	datenbank().prepare(`DELETE FROM rezeptversion WHERE id = @id AND ${NIE_PROBIERT}`).run({ id });
-}
-
-function mahlgradPruefen(mahlgrad: number | undefined): Grenzverstoss[] {
-	if (mahlgrad === undefined || istErlaubterWert('mahlgrad', mahlgrad)) return [];
-	return [{ feld: 'mahlgrad', wert: mahlgrad, ...SHOTWERTE.mahlgrad }];
 }
 
 function abstandFinden(bohneId: number, mahlgrad: number): number | null {

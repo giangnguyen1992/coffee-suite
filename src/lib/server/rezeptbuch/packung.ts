@@ -67,6 +67,21 @@ export function offenePackung(bohneId: number): number | null {
 		.parse(id ?? null);
 }
 
+export function damalsOffenePackung(bohneId: number, von: Date, bis: Date): number | null {
+	const id = datenbank()
+		.prepare(
+			`SELECT id FROM packung
+			WHERE bohne_id = ? AND geoeffnet_am <= ? AND (leer_am IS NULL OR leer_am > ?)
+			ORDER BY geoeffnet_am DESC, id DESC LIMIT 1`
+		)
+		.pluck()
+		.get(bohneId, bis.toISOString(), von.toISOString());
+	return z
+		.number()
+		.nullable()
+		.parse(id ?? null);
+}
+
 function offenePackungen() {
 	return offenePackungenSchema.parse(
 		datenbank()
