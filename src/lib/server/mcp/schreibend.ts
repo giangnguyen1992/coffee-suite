@@ -1,4 +1,5 @@
 import type { Grenzverstoss } from '#lib/maschinengrenzen.ts';
+import type { Bohnenansageergebnis, Gefundene, Startvorschlagergebnis } from '../bohnenkatalog';
 import {
 	BEGRUENDUNG_HOECHSTENS,
 	type Ablageergebnis,
@@ -14,7 +15,9 @@ type Absage = Exclude<
 	| Mitrueckergebnis
 	| Shotansageergebnis
 	| Mahlgradansageergebnis
-	| Bestenansageergebnis,
+	| Bestenansageergebnis
+	| Bohnenansageergebnis
+	| Startvorschlagergebnis,
 	{ ergebnis: 'gespeichert' }
 >;
 
@@ -104,9 +107,47 @@ function absagesatz(absage: Absage): string {
 			return 'Diese Rezeptversion gibt es nicht.';
 		case 'nie-getrunken':
 			return 'Zu dieser Rezeptversion gibt es noch keinen gültigen Shot. In der App geht „Probieren“ oder „Zur besten machen“.';
+		case 'hat-schon-rezept': {
+			const art = absage.art === 'milch' ? 'ein Milchgetränk' : 'Espresso';
+			return `Nicht gespeichert. Für ${art} gibt es zu dieser Bohne schon ein Rezept, ein erster Vorschlag bliebe ohne Wirkung. Nimm rezeptVorschlagen.`;
+		}
+		case 'name-fehlt':
+			return 'Der Name fehlt. Eine neue Bohne braucht in angaben name und roestgrad, eine vorhandene nennst du mit bohneId.';
+		case 'roestgrad-fehlt':
+			return 'Der Röstgrad fehlt. Frag nach, ob die Bohne hell, mittel oder dunkel geröstet ist, und rate nicht aus Farbe oder Geschmackswörtern.';
+		case 'gibt-es-schon': {
+			const { bohnen, beimBerichtigen } = absage;
+			const dieselbe = beimBerichtigen
+				? 'Ist es dieselbe, steht sie doppelt im Katalog, und welche Karte bleibt, entscheidet man in der App.'
+				: 'Ist es dieselbe, nenn ihre bohneId mit neuePackung: true.';
+			return `Nicht gespeichert, die gibt es vielleicht schon: ${bohnen.map(bohnenzeile).join('; ')}. ${dieselbe} Hat jemand gesagt, dass es eine andere ist, nimm trotzdem: true.`;
+		}
+		case 'gerade-gespeichert': {
+			const { bohneId, packungId } = absage;
+			const was = `Bohne ${bohneId}${packungId === null ? '' : ` mit Packung ${packungId}`}`;
+			return `Aus diesem Aufruf ist nichts gespeichert: ${was} steht seit höchstens zwei Minuten schon im Katalog. Weitere Angaben schickst du noch einmal, mit bohneId und ohne neuePackung. Eine zweite gleiche Tüte trägst du in ein paar Minuten mit neuePackung: true ein, oder jemand macht es in der App.`;
+		}
+		case 'unbekannte-bohne':
+			return 'Diese Bohne gibt es nicht. bohnenSuchen nennt die richtigen Kennungen.';
+		case 'fremde-packung':
+			return 'Diese Packung gehört nicht zu dieser Bohne. bohnenSuchen nennt die richtigen.';
+		case 'packung-ohne-bohne':
+			return 'Nenn zu packungId auch die bohneId.';
+		case 'neue-und-alte-packung':
+			return 'Nenn entweder neuePackung oder packungId, nicht beides.';
+		case 'roestdatum-ohne-packung':
+			return 'Zu welcher Packung gehört das Röstdatum? Nenn packungId, oder neuePackung: true für eine neue.';
+		case 'packung-ohne-roestdatum':
+			return 'An einer Packung lässt sich nur das Röstdatum berichtigen. Nenn roestdatum, mit null nimmst du es weg.';
+		case 'nichts-zu-aendern':
+			return 'Nenn, was sich ändern soll: angaben, neuePackung oder packungId mit roestdatum.';
 		default:
 			return absage satisfies never;
 	}
+}
+
+function bohnenzeile({ id, name, roesterei, roestgrad }: Gefundene): string {
+	return `bohneId ${id}, ${name}, ${roesterei ?? 'ohne Rösterei'}, ${roestgrad}`;
 }
 
 function grenzsatz({ feld, wert, von, bis, ganzzahlig, schritt }: Grenzverstoss): string {

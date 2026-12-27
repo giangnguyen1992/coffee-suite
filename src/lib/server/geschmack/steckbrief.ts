@@ -4,12 +4,22 @@ import { zeitpunktAusText } from '../rezeptbuch';
 import { geschmackskarte } from './zeugnis';
 
 const EINE_ZEILE = /^[^\n\v\f\r\u0085\u2028\u2029]*$/;
+const WEITERER_SATZ = /[.!?…][\p{Pi}\p{Pf}\p{Pe}"']*\s+\S/u;
 const zeile = (hoechstens: number) =>
-	z.string().trim().min(1).max(hoechstens).regex(EINE_ZEILE, 'Kein Zeilenumbruch.');
+	z
+		.string()
+		.trim()
+		.min(1, 'Hier fehlt der Text.')
+		.max(hoechstens, `Höchstens ${hoechstens} Zeichen.`)
+		.regex(EINE_ZEILE, 'Kein Zeilenumbruch.');
+const satz = zeile(300).refine(
+	(text) => !WEITERER_SATZ.test(text),
+	'Jeder Eintrag ist genau ein Satz. Teil ihn auf, und schreib Abkürzungen wie „z. B.“ aus.'
+);
 
 export const steckbriefSchema = z.object({
 	ueberschrift: zeile(80),
-	saetze: z.array(zeile(300)).min(1).max(10)
+	saetze: z.array(satz).min(1, 'Nenn mindestens einen Satz.').max(10, 'Höchstens zehn Sätze.')
 });
 
 const gespeicherter = z.object({

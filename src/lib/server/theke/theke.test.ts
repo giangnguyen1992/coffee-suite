@@ -92,9 +92,10 @@ async function aufDerMaschine() {
 	return (await maschine.profile()).find(({ id }) => id === activeProfileId);
 }
 
-test('kein Tool von Claude erreicht die Fellow oder bringt einen wartenden Tipp dran, und nur die eintragenden ändern, was drankommt', async () => {
+test('kein Tool von Claude erreicht die Fellow, öffnet oder leert eine Packung oder bringt einen wartenden Tipp dran, und nur die eintragenden ändern, was drankommt', async () => {
 	const giang = mitTipps({ getraenk: 'flat-white' });
-	const { bohneId } = giang;
+	const { bohneId, packungId } = giang;
+	for (let i = 0; i < 3; i++) giang.trinken();
 	const andere = giang.versuch(17);
 	const shotId = giang.trinken(andere);
 	urteil(shotId, 'weiss-nicht-mehr');
@@ -109,11 +110,18 @@ test('kein Tool von Claude erreicht die Fellow oder bringt einen wartenden Tipp 
 		),
 		bestellungen: datenbank().prepare('SELECT * FROM bestellung').all(),
 		fellowProfile: datenbank().prepare('SELECT * FROM fellow_profil').all(),
+		geoeffnete: datenbank()
+			.prepare(
+				`SELECT id, geoeffnet_am, leer_am FROM packung
+				WHERE coalesce(geoeffnet_am, leer_am) IS NOT NULL`
+			)
+			.all(),
 		anfragen: fellow.anfragen.length
 	});
 	const vorher = lesen();
 	expect(vorher.naechste[0]).toMatchObject({ grund: 'nochmal', rezeptversion: { id: andere } });
 	expect(vorher.fellowProfile).toHaveLength(1);
+	expect(vorher.geoeffnete).toHaveLength(1);
 
 	const begruendung = 'Er war noch herb.';
 	const eingaben: Record<string, Record<string, unknown>> = {
@@ -132,7 +140,15 @@ test('kein Tool von Claude erreicht die Fellow oder bringt einen wartenden Tipp 
 		mitrueckenVorschlagen: { bohneId, striche: -1, begruendung },
 		shotEintragen: { shotId, urteil: 'besser', staerke: 1 },
 		mahlgradEintragen: { bohneId, getraenk: 'flat-white', mahlgrad: 19 },
-		besteVersionWaehlen: { rezeptversionId: giang.alte }
+		besteVersionWaehlen: { rezeptversionId: giang.alte },
+		bohneSpeichern: { bohneId, neuePackung: true, angaben: { roestgrad: 'hell' } },
+		startrezeptVorschlagen: { bohneId, espresso: { begruendung } },
+		zeugnisEintragen: {
+			packungId,
+			stelle: { fruchtig: 0.3, kraeftig: 0.7 },
+			kaufurteil: 'gern-mal'
+		},
+		steckbriefSchreiben: { ueberschrift: 'Kakao', saetze: ['Giang mag Kakao.'] }
 	};
 	const eintragende = ['shotEintragen', 'mahlgradEintragen', 'besteVersionWaehlen'];
 	const { tools } = await client.listTools();
@@ -140,11 +156,12 @@ test('kein Tool von Claude erreicht die Fellow oder bringt einen wartenden Tipp 
 	for (const { name } of tools) {
 		const eingabe = eingaben[name];
 		if (!eingabe) throw new Error(`Für ${name} fehlt hier eine Beispieleingabe`);
+		const { naechste, bestellungen } = lesen();
 		expect(await fragen(name, eingabe), name).not.toHaveProperty('fehler');
-		const { anfragen, fellowProfile, ...bohnzos } = lesen();
+		const { anfragen, fellowProfile, geoeffnete, ...bohnzos } = lesen();
 		expect(anfragen, name).toBe(vorher.anfragen);
 		expect(fellowProfile, name).toEqual(vorher.fellowProfile);
-		const { naechste, bestellungen } = vorher;
+		expect(geoeffnete, name).toEqual(vorher.geoeffnete);
 		if (!eintragende.includes(name)) expect(bohnzos, name).toEqual({ naechste, bestellungen });
 		const dran = bohnzos.naechste.map((eine) => eine?.rezeptversion.herkunft);
 		expect(dran, name).not.toContain('tipp-claude');

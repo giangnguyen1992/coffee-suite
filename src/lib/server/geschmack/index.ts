@@ -15,7 +15,8 @@ export {
 	stelleSchema,
 	zeugnisseVonClaude,
 	type Kaufurteil,
-	type Stelle
+	type Stelle,
+	type Zeugniswahl
 } from './zeugnis';
 export { getrunkenes, meistgetrunkenes, zeugniszeilen, type Zeugniszeile } from './zeugniszeilen';
 export { zeugnisseVon } from './zeugnisse';

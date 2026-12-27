@@ -101,6 +101,12 @@ export function landname(herkunft: string): string {
 	return namen.get(herkunft) ?? herkunft;
 }
 
+export function herkunftskennung(nameOderKennung: string): string | undefined {
+	const gesuchte = nameOderKennung.trim();
+	if (namen.has(gesuchte)) return gesuchte;
+	return [...namen].find(([, name]) => name === gesuchte)?.[0];
+}
+
 export function istGrossregion(herkunft: string): boolean {
 	return GROSSREGIONEN.some(({ grossregion }) => grossregion === herkunft);
 }

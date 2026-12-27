@@ -1,10 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { SkillsClient } from '@modelcontextprotocol/client/ext/skills';
 import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
-import { speichern } from '#lib/server/bohnenkatalog/index.ts';
+import { bohne, speichern, startvorschlaegeVon } from '#lib/server/bohnenkatalog/index.ts';
 import {
+	steckbriefLesen,
 	steckbriefSpeichern,
 	zeugnisSpeichern,
+	zeugnisseVon,
 	type Kaufurteil,
 	type Stelle
 } from '#lib/server/geschmack/index.ts';
@@ -16,15 +18,20 @@ import {
 	figurWaehlen,
 	getraenkSchema,
 	packungLeer,
+	packungenVon,
 	packungOeffnen,
 	packungSpeichern,
 	reglerSetzen,
+	rezeptversionen,
 	shot,
 	shotAendern,
+	startwerte,
 	type Roestgrad
 } from '#lib/server/rezeptbuch/index.ts';
 import {
 	eingemahlen,
+	erstesRezept,
+	MINUTE,
 	mitDuellen,
 	mitTipps,
 	MUTIG,
@@ -33,6 +40,7 @@ import {
 	offeneBohne,
 	rezeptAn,
 	spaeter,
+	startvorschlagAnlegen,
 	STUNDE,
 	urteil,
 	verunglueckt
@@ -66,7 +74,11 @@ const SCHREIBENDE = [
 	'mitrueckenVorschlagen',
 	'shotEintragen',
 	'mahlgradEintragen',
-	'besteVersionWaehlen'
+	'besteVersionWaehlen',
+	'bohneSpeichern',
+	'startrezeptVorschlagen',
+	'zeugnisEintragen',
+	'steckbriefSchreiben'
 ] as const;
 const GRENZE = 90 * 24 * STUNDE;
 const AUFNAHME = {
@@ -96,7 +108,7 @@ test.for([
 	['2025-11-25', 'legacy'],
 	['2026-07-28', 'auto']
 ] as const)(
-	'ein Client mit Protokoll %s fragt die lesenden Tools, ohne Person ist Giang gemeint, und der Skill barista nennt genau alle Tools',
+	'ein Client mit Protokoll %s fragt die lesenden Tools, ohne Person ist Giang gemeint, und beide Skills nennen zusammen genau alle Tools',
 	async ([version, mode]) => {
 		const { giang, helena, packungId } = eingemahlen();
 		helena.dosieren(18.5);
@@ -152,14 +164,20 @@ test.for([
 
 		const skills = new SkillsClient(client);
 		const { skills: liste } = await skills.list();
-		expect(liste).toMatchObject([
-			{ uri: 'skill://barista/SKILL.md', frontmatter: { name: 'barista' } }
-		]);
-		const { skill } = await skills.get('skill://barista/SKILL.md');
-		expect(skill).toEqual(liste[0]);
-		const { bytes } = await skills.read(skill);
-		expect(Buffer.from(bytes)).toEqual(readFileSync('src/lib/server/mcp/skills/barista/SKILL.md'));
-		const genannte = new Set(toolNamen(new TextDecoder().decode(bytes)));
+		expect(liste.map(({ frontmatter }) => frontmatter.name)).toEqual(['barista', 'bohne-anlegen']);
+		const genannte = new Set<string>();
+		for (const eintrag of liste) {
+			const pfad = `${eintrag.frontmatter.name}/SKILL.md`;
+			expect(eintrag.uri).toBe(`skill://${pfad}`);
+			const { skill } = await skills.get(eintrag.uri);
+			expect(skill).toEqual(eintrag);
+			const { bytes } = await skills.read(skill);
+			expect(Buffer.from(bytes)).toEqual(readFileSync(`src/lib/server/mcp/skills/${pfad}`));
+			for (const name of toolNamen(new TextDecoder().decode(bytes))) {
+				expect([...TOOLS, ...SCHREIBENDE], pfad).toContain(name);
+				genannte.add(name);
+			}
+		}
 		expect([...genannte].toSorted()).toEqual([...TOOLS, ...SCHREIBENDE].toSorted());
 	}
 );
@@ -717,11 +735,419 @@ test('die Beschreibungen der schreibenden Tools nennen die Regeln für den Baris
 			VON_HELENA
 		],
 		mahlgradEintragen: [/Nur, wenn jemand sagt, dass er ihn eingestellt hat/, VON_HELENA],
-		besteVersionWaehlen: [/Nur auf Ansage/, NACH_EINEM_JA, VON_HELENA]
+		besteVersionWaehlen: [/Nur auf Ansage/, NACH_EINEM_JA, VON_HELENA],
+		bohneSpeichern: [
+			/erst mit bohnenSuchen/,
+			/Rate nie/,
+			/die Tüte vor dem Shop/,
+			/Großregion .* nur, wenn weder Tüte noch Shop das Land nennen/,
+			/Öffnen, leer melden und löschen geht nur in der App/
+		],
+		startrezeptVorschlagen: [
+			/Nur bei einer neuen Bohne/,
+			/erst nach einem Ja im Chat/,
+			/höchstens rund 19 g/,
+			/Einen Mahlgrad gibt es hier nicht/
+		],
+		zeugnisEintragen: [
+			/nur ein, was jemand gesagt hat/,
+			/nie etwas aus Shots ab/,
+			/vor dem Speichern in Worten, wo die Bohne landet/,
+			/warte auf ein Ja/,
+			/Stelle unklar, lass sie weg/,
+			/ab 0,59 eher fruchtig/,
+			VON_HELENA
+		],
+		steckbriefSchreiben: [
+			/Nur, wenn jemand darum bittet/,
+			/mit geschmack und alle: true/,
+			/nie aus dem alten Steckbrief/,
+			/was noch unsicher ist/
+		]
 	})) {
 		for (const regel of regeln) {
 			expect(tools.find(({ name }) => name === tool)?.description, tool).toMatch(regel);
 		}
+	}
+});
+
+const inBase64 = () => datenbank().serialize().toString('base64');
+
+function gespeicherteBohne(
+	angaben: Parameters<typeof speichern>[0]['angaben'],
+	quelle: 'app' | 'claude' = 'app'
+) {
+	const versuch = speichern({ angaben, quelle, jetzt: spaeter() });
+	if (versuch.ergebnis !== 'gespeichert') throw new Error(`Es kam ${versuch.ergebnis}`);
+	return { bohneId: versuch.bohneId, packungId: versuch.packungId ?? 0 };
+}
+
+test('bohneSpeichern legt eine Bohne mit allen Angaben und einer Packung im Schrank an, und bohnenSuchen findet sie', async () => {
+	const { fragen } = await verbinden();
+	const angaben = {
+		name: 'Polarlicht',
+		roestgrad: 'hell',
+		roesterei: 'Fjordlabor',
+		region: 'Sidamo',
+		varietaet: 'Heirloom',
+		anbauhoehe: '1.900 m',
+		aufbereitung: 'gewaschen',
+		arabicaAnteil: 100,
+		entkoffeiniert: true,
+		shoplink: 'https://fjordlabor.example/polarlicht'
+	};
+	const alles = { ...angaben, herkunft: ['Afrika', 'Äthiopien'], geschmackswoerter: ['Tee, Zimt'] };
+	const antwort = await fragen('bohneSpeichern', { angaben: alles, roestdatum: '2026-12-20' });
+	const { id } = antwort.bohne;
+	const link = `http://localhost/bohnen/${id}`;
+	const gelesene = { id, ...angaben, herkunft: ['Äthiopien'], geschmackswoerter: ['Tee', 'Zimt'] };
+	const packung = { id: expect.any(Number), roestdatum: '2026-12-20' };
+	expect(antwort).toEqual({ bohne: gelesene, packung, link });
+	expect(bohne(id)).toMatchObject({ quelle: 'claude', herkunft: ['ET'] });
+
+	const ausAfrika = { name: 'Kaimauer', roestgrad: 'dunkel', herkunft: ['Afrika'] };
+	expect(await fragen('bohneSpeichern', { angaben: ausAfrika })).toMatchObject({
+		bohne: { ...ausAfrika, roesterei: null },
+		packung: { roestdatum: null }
+	});
+	expect((await fragen('bohnenSuchen', { suche: 'polarlicht äthiopien' })).bohnen).toEqual([
+		{ ...gelesene, zustand: 'im-schrank', link, packungen: [packung], rezepte: [] }
+	]);
+	expect((await fragen('bohnenSuchen', { suche: 'kaimauer afrika' })).bohnen).toHaveLength(1);
+});
+
+test('ohne Röstgrad oder mit einem unbekannten speichert bohneSpeichern keine Bohne', async () => {
+	const { fragen } = await verbinden();
+	const vorher = inBase64();
+	const angaben = { name: 'Polarlicht', geschmackswoerter: ['Kakao'] };
+	expect(await fragen('bohneSpeichern', { angaben })).toEqual({
+		fehler: expect.stringMatching(/Frag nach.*hell, mittel oder dunkel.*rate nicht aus Farbe/)
+	});
+	for (const roestgrad of ['blond', '', null]) {
+		const unbekannt = { angaben: { ...angaben, roestgrad }, trotzdem: true };
+		expect(await fragen('bohneSpeichern', unbekannt)).toEqual({
+			fehler: expect.stringContaining('Röstgrad')
+		});
+	}
+	expect(inBase64() === vorher).toBe(true);
+});
+
+test('bohneSpeichern berichtigt nur, was genannt ist, und null oder eine leere Liste leert ein Feld', async () => {
+	const { bohneId, packungId } = gespeicherteBohne({
+		name: 'Polarlicht',
+		roestgrad: 'hell',
+		roesterei: 'Fjordlabor',
+		herkunft: ['ET'],
+		region: 'Sidamo',
+		varietaet: 'Heirloom',
+		anbauhoehe: '1.900 m',
+		aufbereitung: 'gewaschen',
+		arabicaAnteil: 90,
+		entkoffeiniert: true,
+		geschmackswoerter: ['Tee', 'Zimt'],
+		shoplink: 'https://fjordlabor.example/polarlicht',
+		pastellfarbe: 'minze'
+	});
+	startvorschlagAnlegen(bohneId, 'espresso', MUTIG, 'Mehr Süße');
+	packungOeffnen({ packungId, jetzt: spaeter() });
+	const wahl = { kuerzel: 'G', bohneId, getraenk: 'latte' } as const;
+	mitDuellen('G', bohneId).stellen(20);
+	const { fragen } = await verbinden();
+	vi.setSystemTime(spaeter());
+	const stand = () => ({
+		rezepte: rezeptversionen(wahl),
+		vorschlaege: startvorschlaegeVon(bohneId),
+		packungen: packungenVon(bohneId)
+	});
+	const [angaben, weiteres] = [bohne(bohneId), stand()];
+	const berichtigen = (genannte: object) =>
+		fragen('bohneSpeichern', { bohneId, angaben: genannte });
+
+	const antwort = await berichtigen({ region: 'Guji' });
+	expect(antwort).toMatchObject({
+		bohne: { region: 'Guji', varietaet: 'Heirloom' },
+		packung: null
+	});
+	expect(bohne(bohneId)).toEqual({ ...angaben, region: 'Guji' });
+	await berichtigen({ roestgrad: 'mittel', roesterei: null, arabicaAnteil: null, herkunft: [] });
+	await berichtigen({ geschmackswoerter: null, entkoffeiniert: false });
+	expect(bohne(bohneId)).toEqual({
+		...angaben,
+		region: 'Guji',
+		roestgrad: 'mittel',
+		roesterei: null,
+		arabicaAnteil: null,
+		herkunft: [],
+		geschmackswoerter: [],
+		entkoffeiniert: false
+	});
+	expect(stand()).toEqual(weiteres);
+});
+
+test('eine neue Packung bleibt zu, und derselbe Aufruf legt zwei Minuten lang nichts zweimal an', async () => {
+	const { bohneId, packungId } = eingemahlen();
+	const { fragen } = await verbinden();
+	const beginn = spaeter().getTime();
+	vi.setSystemTime(beginn);
+	const packungen = () => packungenVon(bohneId).toReversed();
+	const [offene] = packungen();
+	expect(offene).toMatchObject({ geoeffnetAm: expect.any(Date), eingemahlen: true });
+	const nachgekauft = { bohneId, neuePackung: true, roestdatum: '2026-12-20' };
+	const neue = (await fragen('bohneSpeichern', nachgekauft)).packung;
+	expect(neue).toEqual({ id: expect.any(Number), roestdatum: '2026-12-20' });
+	expect(packungen()).toEqual([
+		offene,
+		expect.objectContaining({ id: neue.id, geoeffnetAm: null, leerAm: null })
+	]);
+
+	for (const roestdatum of ['2026-12-18', null]) {
+		await fragen('bohneSpeichern', { bohneId, packungId, roestdatum });
+		expect(packungen()[0]).toEqual({ ...offene, roestdatum });
+	}
+
+	const angaben = { name: 'Polarlicht', roestgrad: 'hell', roesterei: 'Fjordlabor' };
+	const angelegte = (await fragen('bohneSpeichern', { angaben })).bohne.id;
+	const nichtNochmal = async (eingabe: object, kennung: number) => {
+		const vorher = inBase64();
+		for (const trotzdem of [undefined, true]) {
+			expect(await fragen('bohneSpeichern', { ...eingabe, trotzdem })).toEqual({
+				fehler: expect.stringMatching(
+					new RegExp(
+						`nichts gespeichert: Bohne ${kennung}\\b.*schon im Katalog.*bohneId und ohne neuePackung.*App`
+					)
+				)
+			});
+		}
+		expect(inBase64() === vorher).toBe(true);
+	};
+	await nichtNochmal({ ...nachgekauft, angaben: { region: 'Guji' } }, bohneId);
+	await nichtNochmal({ angaben: { ...angaben, region: 'Guji', name: ' polarlicht ' } }, angelegte);
+	const andere = [{ packungId, istLeer: true }];
+	packungOeffnen({ packungId: neue.id, andere, jetzt: new Date(beginn) });
+	vi.setSystemTime(beginn + 2 * MINUTE);
+	await nichtNochmal(nachgekauft, bohneId);
+	vi.setSystemTime(beginn + 2 * MINUTE + 1);
+	expect(await fragen('bohneSpeichern', nachgekauft)).toMatchObject({ packung: { id: 4 } });
+});
+
+test('bohneSpeichern erkennt Doppelte wie das Formular und nennt je nach Fall den Weg weiter', async () => {
+	const fjord = { name: 'Kiruna', roestgrad: 'hell', roesterei: 'Fjordlabor' } as const;
+	const { bohneId: kiruna } = gespeicherteBohne(fjord);
+	const { bohneId: andere } = gespeicherteBohne({ ...fjord, name: 'Polarlicht' });
+	const { fragen } = await verbinden();
+	vi.setSystemTime(spaeter().getTime() + STUNDE);
+	const vorher = inBase64();
+	const gefunden = new RegExp(`bohneId ${kiruna}, Kiruna, Fjordlabor, hell`);
+
+	for (const angaben of [
+		{ ...fjord, name: 'KIRUNA' },
+		{ ...fjord, roesterei: undefined }
+	]) {
+		const { fehler } = await fragen('bohneSpeichern', { angaben });
+		expect(fehler).toMatch(gefunden);
+		expect(fehler).toMatch(/neuePackung: true.*jemand gesagt.*trotzdem: true/);
+	}
+	const umbenennen = { bohneId: andere, angaben: { name: 'Kiruna' } };
+	const { fehler } = await fragen('bohneSpeichern', umbenennen);
+	expect(fehler).toMatch(gefunden);
+	expect(fehler).toMatch(/doppelt im Katalog.*in der App.*trotzdem: true/);
+	expect(fehler).not.toContain('neuePackung');
+	expect(inBase64() === vorher).toBe(true);
+
+	expect(await fragen('bohneSpeichern', { ...umbenennen, trotzdem: true })).toMatchObject({
+		bohne: { id: andere, name: 'Kiruna' }
+	});
+	const nochEine = await fragen('bohneSpeichern', { angaben: fjord, trotzdem: true });
+	expect([kiruna, andere]).not.toContain(nochEine.bohne.id);
+	const ohneDoppelte = { ...fjord, roestgrad: 'dunkel' };
+	expect(await fragen('bohneSpeichern', { angaben: ohneDoppelte })).not.toHaveProperty('fehler');
+});
+
+test('aus startrezeptVorschlagen wird beim ersten Antippen genau dieses Rezept, ein bestehendes ändert es nie', async () => {
+	const { bohneId } = offeneBohne('hell');
+	const { fragen } = await verbinden();
+	const vorschlagen = (eingabe: object) =>
+		fragen('startrezeptVorschlagen', { bohneId, ...eingabe });
+	const { abstand: _, ...mutig } = { ...MUTIG, temperatur: 93 };
+	const milch = { ...mutig, begruendung: 'Die Rösterei empfiehlt es' };
+	const volle = 'x'.repeat(BEGRUENDUNG_HOECHSTENS);
+	await vorschlagen({ milch: { begruendung: 'Der alte' } });
+	const antwort = await vorschlagen({ milch, espresso: { dosis: 17, begruendung: volle } });
+	const espresso = { ...startwerte('hell', 'espresso'), dosis: 17, begruendung: volle };
+	expect(antwort).toMatchObject({
+		bohne: { id: bohneId, name: 'Nordlicht' },
+		vorschlaege: [
+			{ art: 'milch', ...milch, ertrag: 38 },
+			{ art: 'espresso', ...espresso, ertrag: 42.5 }
+		],
+		link: `http://localhost/bohnen/${bohneId}`,
+		wartet: expect.stringContaining('Antippen')
+	});
+	const [gefundene] = (await fragen('bohnenSuchen', { bohneId })).bohnen;
+	expect(gefundene.startvorschlaege).toEqual([
+		{ art: 'milch', ...milch },
+		{ art: 'espresso', ...espresso }
+	]);
+
+	for (const [eingabe, teile] of [
+		[{ milch: { ...milch, temperatur: 95 } }, ['milch.temperatur', '50 bis 94']],
+		[{ milch, espresso: { ...espresso, dosis: 31 } }, ['espresso.dosis', '6 bis 30']],
+		[{ milch: { ...milch, mahlgrad: 20 } }, ['mahlgrad']],
+		[{ milch: { ...milch, begruendung: `${volle}x` } }, ['300 Zeichen']]
+	] as const) {
+		const { fehler } = await vorschlagen(eingabe);
+		for (const teil of teile) expect(fehler).toContain(teil);
+	}
+	for (const [getraenk, erwartet] of [
+		['flat-white', milch],
+		['espresso', espresso]
+	] as const) {
+		expect(erstesRezept('G', bohneId, getraenk)).toMatchObject({
+			herkunft: 'startvorschlag',
+			beste: { ...erwartet, nummer: 1 }
+		});
+	}
+	const alleVersionen = () =>
+		getraenkSchema.options.flatMap((getraenk) =>
+			rezeptversionen({ kuerzel: 'G', bohneId, getraenk })
+		);
+	const vorher = alleVersionen();
+	for (const eingabe of [{ milch }, { espresso }, { milch, espresso }]) {
+		expect((await vorschlagen(eingabe)).fehler).toMatch(/schon ein Rezept.*rezeptVorschlagen/);
+	}
+	expect(alleVersionen()).toEqual(vorher);
+});
+
+test('zeugnisEintragen speichert Stelle, Kaufurteil oder beides, und jede Antwort behält ihre eigene Herkunft', async () => {
+	const { giang, helena, packungId, bohneId } = eingemahlen();
+	const { fragen } = await verbinden();
+	vi.setSystemTime(spaeter());
+	const stelle = { fruchtig: 0.2, kraeftig: 0.7 };
+	const eintragen = (antwort: object) => fragen('zeugnisEintragen', { packungId, ...antwort });
+	const vorher = inBase64();
+	expect((await eintragen({ stelle })).fehler).toMatch(/Giang.*zu wenige gültige Shots.*fünf/);
+	expect(await eintragen({ stelle, packungId: 999 })).toEqual({
+		fehler: expect.stringMatching(/Diese Packung gibt es nicht. bohnenSuchen nennt/)
+	});
+	expect((await eintragen({})).fehler).toContain('mindestens eins');
+	expect(inBase64() === vorher).toBe(true);
+	for (let i = 0; i < 4; i++) giang.trinken();
+	helena.trinken();
+
+	const gemeinsames = {
+		person: 'Giang',
+		bohne: { id: bohneId, name: 'Nordlicht' },
+		link: `http://localhost/zeugnis/${packungId}?person=G`
+	};
+	expect(await eintragen({ kaufurteil: 'gern-mal' })).toEqual({
+		...gemeinsames,
+		stelle: null,
+		kaufurteil: 'gern-mal',
+		fehlt: ['stelle']
+	});
+	const herkunft = (kuerzel: string) => {
+		const zeugnis = zeugnisseVon(packungId)?.personen.find((eines) => eines.kuerzel === kuerzel);
+		return [zeugnis?.stelle && zeugnis.quelle, zeugnis?.kaufurteil && zeugnis.kaufurteilQuelle];
+	};
+	const inDerApp = (kuerzel: string, antwort: { stelle?: Stelle; kaufurteil?: Kaufurteil }) =>
+		zeugnisSpeichern({ kuerzel, packungId, ...antwort, quelle: 'app', jetzt: spaeter() });
+	expect(herkunft('G')).toEqual([null, 'claude']);
+	inDerApp('G', { stelle });
+	expect(herkunft('G')).toEqual(['app', 'claude']);
+
+	packungLeer({ packungId, jetzt: spaeter() });
+	expect(await eintragen({ person: 'Helena', stelle })).toMatchObject({
+		person: 'Helena',
+		stelle: { ...stelle, worte: 'schokoladig, eher kräftig' },
+		kaufurteil: null,
+		fehlt: ['kaufurteil']
+	});
+	inDerApp('H', { kaufurteil: 'immer-wieder' });
+	inDerApp('H', {});
+	expect(herkunft('H')).toEqual(['claude', 'app']);
+	expect(await eintragen({ stelle, kaufurteil: 'nicht-nochmal' })).toMatchObject({ fehlt: [] });
+	expect(herkunft('G')).toEqual(['claude', 'claude']);
+	inDerApp('G', { kaufurteil: 'gern-mal' });
+	expect(herkunft('G')).toEqual(['claude', 'app']);
+});
+
+test('steckbriefSchreiben ersetzt den alten Steckbrief und lehnt mehr als zehn Sätze ab, auch versteckte', async () => {
+	const { packungId } = eingemahlen();
+	packungLeer({ packungId, jetzt: spaeter() });
+	const { fragen } = await verbinden();
+	const schreiben = (saetze: string[], ueberschrift = 'Kakao und Wumms') =>
+		fragen('steckbriefSchreiben', { ueberschrift, saetze });
+	expect((await schreiben(['Giang mag Kakao.'])).fehler).toMatch(/erst ein vollständiges Zeugnis/);
+	beurteilen('G', packungId, 'Der alte');
+
+	const zehn = Array.from({ length: 10 }, (_, i) => `Giang mag „Kakao (${i}).“`);
+	expect(await schreiben(zehn)).toEqual({
+		person: 'Giang',
+		zahlDerBohnen: 1,
+		link: 'http://localhost/geschmack?person=G'
+	});
+	const neuer = { ueberschrift: 'Kakao und Wumms', saetze: zehn, zahlDerBohnen: 1 };
+	expect(steckbriefLesen('G')).toMatchObject(neuer);
+	expect((await schreiben([...zehn, 'Einer zu viel.'])).fehler).toContain('Höchstens zehn Sätze');
+	for (const zwei of [
+		'Giang mag Kakao. 18 g passen gut.',
+		'Giang mag Kakao! Und Nuss',
+		'Giang mag „Kakao.“ Und Nuss.',
+		'(Giang mag Kakao …) Und Nuss.',
+		'Giang mag Nuss, z. B. Haselnuss.'
+	]) {
+		expect((await schreiben([...zehn.slice(1), zwei])).fehler, zwei).toMatch(
+			/genau ein Satz.*Abkürzungen/
+		);
+	}
+	expect(steckbriefLesen('G')).toMatchObject(neuer);
+});
+
+test('lehnt eins der vier Tools für Bohnen und Zeugnisse ab, ist nichts gespeichert, auch nicht der gültige Teil', async () => {
+	const { giang, bohneId, packungId } = eingemahlen();
+	for (let i = 0; i < 4; i++) giang.trinken();
+	const doppelte = { name: 'Kiruna', roestgrad: 'hell' } as const;
+	const fremde = gespeicherteBohne(doppelte).packungId;
+	const { fragen } = await verbinden();
+	vi.setSystemTime(spaeter().getTime() + STUNDE);
+	const vorher = inBase64();
+	const angaben = { region: 'Guji' };
+	const packung = { bohneId, angaben, packungId };
+	const milch = { begruendung: 'Kühler', temperatur: 90 };
+	const kaufurteil = 'gern-mal';
+
+	for (const [tool, eingabe, grund] of [
+		['bohneSpeichern', {}, 'Name fehlt'],
+		['bohneSpeichern', { angaben: { ...doppelte, sorte: 'Arabica' } }, 'sorte'],
+		['bohneSpeichern', { bohneId }, 'was sich ändern soll'],
+		['bohneSpeichern', { bohneId, angaben: {}, trotzdem: true }, 'was sich ändern soll'],
+		['bohneSpeichern', { bohneId: 999, angaben }, 'bohnenSuchen nennt'],
+		['bohneSpeichern', { bohneId, angaben: { ...angaben, herkunft: ['Narnia'] } }, '„Narnia“'],
+		[
+			'bohneSpeichern',
+			{ bohneId, angaben: { ...angaben, entkoffeiniert: null } },
+			'entkoffeiniert'
+		],
+		['bohneSpeichern', { bohneId, angaben: { geschmackswoerter: ['Tee', ' '] } }, 'leer'],
+		['bohneSpeichern', { bohneId, angaben: { pastellfarbe: 'minze' } }, 'pastellfarbe'],
+		['bohneSpeichern', { bohneId, neuePackung: true, angaben: doppelte }, 'doppelt'],
+		['bohneSpeichern', { ...packung, neuePackung: true, roestdatum: '2026-12-20' }, 'nicht beides'],
+		['bohneSpeichern', { ...packung, packungId: fremde, roestdatum: null }, 'gehört nicht'],
+		['bohneSpeichern', { bohneId, angaben, roestdatum: null }, 'Zu welcher Packung'],
+		['bohneSpeichern', packung, 'Nenn roestdatum'],
+		['bohneSpeichern', { packungId, roestdatum: '2026-12-20' }, 'auch die bohneId'],
+		['bohneSpeichern', { ...packung, roestdatum: '2026-02-30' }, 'Datum'],
+		['startrezeptVorschlagen', { bohneId }, 'milch oder espresso'],
+		['startrezeptVorschlagen', { bohneId: 999, milch }, 'bohnenSuchen nennt'],
+		['startrezeptVorschlagen', { bohneId, milch, espresso: milch }, 'Milchgetränk'],
+		['zeugnisEintragen', { packungId, kaufurteil, stelle: { fruchtig: 0.2 } }, 'kraeftig'],
+		['zeugnisEintragen', { packungId, kaufurteil, stelle: { fruchtig: 2, kraeftig: 0 } }, 'stelle'],
+		['zeugnisEintragen', { packungId, kaufurteil, person: 'Helena' }, 'zu wenige'],
+		['steckbriefSchreiben', { ueberschrift: 'Kakao', saetze: ['Kakao.'] }, 'Zeugnis']
+	] as const) {
+		const { fehler } = await fragen(tool, eingabe);
+		expect(fehler, JSON.stringify(eingabe)).toContain(grund);
+		expect(inBase64() === vorher, JSON.stringify(eingabe)).toBe(true);
 	}
 });
 
@@ -836,14 +1262,23 @@ test('nach „kein Shot“ fehlt der Shot in jeder Antwort und jeder Zahl, sein 
 });
 
 test('/mcp antwortet bei jedem Tool nur mit dem MCP-Schlüssel, ein freigeschaltetes Gerät hilft nicht', async () => {
-	const { bohneId, alte, erster } = mitTipps();
+	const { bohneId, packungId, alte, erster, trinken } = mitTipps();
+	for (let i = 0; i < 4; i++) trinken();
 	const gespeichertes = () => datenbank().serialize().toString('base64');
 	const eingaben: Record<string, object> = {
 		rezeptVorschlagen: { bohneId, getraenk: 'latte', temperatur: 90, begruendung: 'Kühler' },
 		mitrueckenVorschlagen: { bohneId, striche: -1, begruendung: 'Gealtert' },
 		shotEintragen: { shotId: erster, sekundenDisplay: 36 },
 		mahlgradEintragen: { bohneId, getraenk: 'latte', mahlgrad: 18 },
-		besteVersionWaehlen: { rezeptversionId: alte }
+		besteVersionWaehlen: { rezeptversionId: alte },
+		bohneSpeichern: { bohneId, angaben: { region: 'Guji' } },
+		startrezeptVorschlagen: { bohneId, espresso: { begruendung: 'Startwerte' } },
+		zeugnisEintragen: {
+			packungId,
+			stelle: { fruchtig: 0.3, kraeftig: 0.7 },
+			kaufurteil: 'gern-mal'
+		},
+		steckbriefSchreiben: { ueberschrift: 'Kakao', saetze: ['Giang mag Kakao.'] }
 	};
 	const anfragen = (methode: string, tool: string, authorization?: string, mitCookie = false) =>
 		schicken(
@@ -894,7 +1329,7 @@ test('/mcp antwortet bei jedem Tool nur mit dem MCP-Schlüssel, ein freigeschalt
 			const antwort = await anfragen(methode, tool, `${schema} ${SCHLUESSEL}`);
 			expect(antwort.status, `${methode} ${schema}`).toBe(status);
 			const inhalt = await antwort.text();
-			if (methode === 'POST') expect(inhalt).toContain('Giang');
+			if (methode === 'POST') expect(inhalt).toMatch(/Giang|Nordlicht/);
 		}
 	}
 });

@@ -1,7 +1,6 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
-import { landname } from '#lib/laender.ts';
-import { angabenSchema, suchen, type Gefundene } from '../bohnenkatalog';
+import { startvorschlaegeVon, suchen, type Gefundene } from '../bohnenkatalog';
 import {
 	getraenkSchema,
 	packungenVon,
@@ -10,13 +9,12 @@ import {
 	startwerte,
 	type Roestgrad
 } from '../rezeptbuch';
+import { bohnenangaben, bohnenlink } from './bohnenangaben';
 import { bohneVerlangen, lesend } from './lesend';
 import { personSchema, type Person } from './person';
 import { rezeptMitMahlgrad } from './rezeptangaben';
 import { abSchema, ohneLeeres, seiteFuellen } from './seite';
 import { zeitpunktAlsText } from './zeit';
-
-const gezeigteAngaben = angabenSchema.omit({ pastellfarbe: true });
 
 export function bohnenSuchenAnbieten(server: McpServer, adresse: string): void {
 	server.registerTool(
@@ -30,10 +28,11 @@ export function bohnenSuchenAnbieten(server: McpServer, adresse: string): void {
 				'Steht bei weitere etwas, ruf das Tool mit denselben Angaben und diesem ab noch einmal ' +
 				'auf. An Bohne, Packung und Rezept fehlt, was leer oder falsch ist: ohne leerAm ist die ' +
 				'Packung nicht leer, ohne geoeffnetAm noch zu. mahlgrad steht nur bei einer offenen ' +
-				'Packung. zurBesten.grund sagt, warum die Rezeptversion die beste ist. Dosis und Ertrag ' +
-				'in g, Temperatur in °C, Druck in bar, Zeiten in s. ertrag am Rezept ist das Ziel. ' +
-				'laufzeit zählt ab dem ersten Tropfen, ein höherer Mahlgrad ist gröber. Ohne genannte ' +
-				'Person ist Giang gemeint.',
+				'Packung. startvorschlaege sind erste Rezepte von Claude: Sie gelten, wenn jemand zum ' +
+				'ersten Mal ein Getränk dieser Art antippt. zurBesten.grund sagt, warum die ' +
+				'Rezeptversion die beste ist. Dosis und Ertrag in g, Temperatur in °C, Druck in bar, ' +
+				'Zeiten in s. ertrag am Rezept ist das Ziel. laufzeit zählt ab dem ersten Tropfen, ein ' +
+				'höherer Mahlgrad ist gröber. Ohne genannte Person ist Giang gemeint.',
 			inputSchema: z.strictObject({
 				person: personSchema(),
 				suche: z.string().optional(),
@@ -68,13 +67,13 @@ export function bohnenSuchenAnbieten(server: McpServer, adresse: string): void {
 
 function bohneLesen(bohne: Gefundene, { kuerzel }: Person, adresse: string) {
 	const { id: bohneId, zustand } = bohne;
-	const angaben = gezeigteAngaben.parse(bohne);
+	const startvorschlaege = startvorschlaegeVon(bohneId);
 	return {
 		id: bohneId,
-		...angaben,
-		herkunft: angaben.herkunft.map(landname),
+		...bohnenangaben(bohne),
 		zustand,
-		link: new URL(`/bohnen/${bohneId}`, adresse).href,
+		link: bohnenlink(bohneId, adresse),
+		startvorschlaege: startvorschlaege.length > 0 ? startvorschlaege : null,
 		packungen: packungenVon(bohneId).map(({ geoeffnetAm, leerAm, ...packung }) =>
 			ohneLeeres({
 				...packung,

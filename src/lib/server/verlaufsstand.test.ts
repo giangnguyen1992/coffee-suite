@@ -1,7 +1,9 @@
-import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
+import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
 import { speichern } from './bohnenkatalog';
 import { datenbank, datenbankStarten } from './datenbank';
 import { zeugnisSpeichern } from './geschmack';
+import { mcpBeantworten } from './mcp';
+import { mcpVerbinden } from './mcp/vorbereitung';
 import {
 	mahlgradAufAnsage,
 	mitrueckenVorschlagen,
@@ -20,7 +22,10 @@ import {
 import { verlaufsstand } from './verlaufsstand';
 
 beforeEach(() => datenbankStarten(':memory:'));
-afterEach(() => datenbank().close());
+afterEach(() => {
+	vi.useRealTimers();
+	datenbank().close();
+});
 
 test('„Von Claude“ zeigt alles, was Claude eingetragen oder vorgeschlagen hat, die neuesten zuerst, und nichts aus der App', () => {
 	const { giang, bohneId, packungId } = nichtEingemahlen();
@@ -79,4 +84,42 @@ test('„Von Claude“ zeigt alles, was Claude eingetragen oder vorgeschlagen ha
 	const ohneIhn = lesen();
 	expect(ohneIhn.herausgenommene).toMatchObject([{ id }]);
 	expect(ohneIhn.eintraege).toHaveLength(eintraege.length - 1);
+});
+
+test('„Von Claude“ enthält Bohne, Rezept und Kaufurteil aus den Tools, aber keine Antwort aus der App', async () => {
+	const { giang, bohneId, packungId } = nichtEingemahlen();
+	giang.passtSo();
+	for (let i = 0; i < 5; i++) giang.trinken(undefined, { quelle: 'app' });
+	const { fragen } = await mcpVerbinden(mcpBeantworten);
+	const lesen = () => verlaufsstand({ von: 'claude', hoechstens: 50 }, spaeter()).eintraege;
+	vi.setSystemTime(spaeter());
+	const angaben = { name: 'Polarlicht', roestgrad: 'hell' };
+	const { bohne, packung } = await fragen('bohneSpeichern', { angaben });
+	const milch = { begruendung: 'Hell verträgt Hitze' };
+	await fragen('startrezeptVorschlagen', { bohneId: bohne.id, milch });
+	packungOeffnen({ packungId: packung.id, jetzt: spaeter() });
+	bestellt('G', bohne.id, 'latte', { jetzt: new Date(spaeter().getTime() + 60 * 60 * 1000) });
+	vi.setSystemTime(spaeter().getTime() + 2 * 60 * 60 * 1000);
+	await fragen('zeugnisEintragen', { packungId, kaufurteil: 'gern-mal' });
+	const zeugnis = { art: 'zeugnis', kuerzel: 'G', bohneId, stelle: null, kaufurteil: 'gern-mal' };
+	const uebrige = [
+		{ art: 'rezeptversion', nummer: 1, herkunft: 'startvorschlag', ...milch },
+		{ art: 'bohne', bohne: 'Polarlicht', bohneId: bohne.id }
+	];
+	expect(lesen()).toMatchObject([zeugnis, ...uebrige]);
+
+	const inDerApp = (
+		antwort: Pick<Parameters<typeof zeugnisSpeichern>[0], 'stelle' | 'kaufurteil'>
+	) =>
+		zeugnisSpeichern({
+			kuerzel: 'G',
+			packungId,
+			...antwort,
+			quelle: 'app',
+			jetzt: new Date(Date.now() + 60 * 1000)
+		});
+	inDerApp({ stelle: { fruchtig: 0.3, kraeftig: 0.7 } });
+	expect(lesen()).toMatchObject([zeugnis, ...uebrige]);
+	inDerApp({ kaufurteil: 'immer-wieder' });
+	expect(lesen()).toMatchObject(uebrige);
 });
