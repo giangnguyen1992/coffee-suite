@@ -170,8 +170,7 @@
 		if (offeneBohnen.length === 0) return 'Mach erst eine Packung auf';
 		if (meldung && !nurBeimShot) return meldung;
 		if (!theke.istFrisch) return KEINE_ANTWORT;
-		const andere = dran && dran.kuerzel !== gewaehlt?.kuerzel ? `${dran.name} ist dran. ` : '';
-		return `${andere}Tipp dein Getränk an`;
+		return dran && dran.kuerzel !== gewaehlt?.kuerzel ? `${dran.name} ist dran` : undefined;
 	});
 
 	$effect(bildschirmWechseln);

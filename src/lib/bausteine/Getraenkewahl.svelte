@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { GETRAENKE, REIHENFOLGE } from '#lib/getraenke.ts';
+	import { istGleichnamig } from '#lib/gleichnamig.ts';
 	import type { Getraenk } from '#lib/server/rezeptbuch/index.ts';
 	import type { OffeneBohne, Stand } from '#lib/server/theke/index.ts';
 	import Gefaess from './Gefaess.svelte';
@@ -47,7 +48,7 @@
 				}}
 			>
 				<b>{name}</b>
-				{#if roesterei}<span>{roesterei}</span>{/if}
+				{#if roesterei && istGleichnamig({ id, name }, bohnen)}<span>{roesterei}</span>{/if}
 			</button>
 		{/each}
 	</div>
@@ -63,10 +64,7 @@
 		>
 			<span class="bild">
 				<Gefaess {getraenk} />
-				<span class="name">
-					{GETRAENKE[getraenk]}
-					{#if getraenk === letztes}<small>wie letztes Mal</small>{/if}
-				</span>
+				{GETRAENKE[getraenk]}
 			</span>
 		</button>
 	{/each}
@@ -157,15 +155,6 @@
 
 	:first-child > .bild > :global(svg) {
 		height: clamp(5.5rem, 4.4rem + 4.4vw, 8.75rem);
-	}
-
-	.name {
-		display: grid;
-		gap: 0.375rem;
-	}
-
-	small {
-		font: 600 max(1rem, 0.5em) / 1.1 var(--text);
 	}
 
 	[aria-disabled='true'] {
