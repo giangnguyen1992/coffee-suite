@@ -4,6 +4,7 @@ import { personenLesen } from './person';
 import { reglerfragen } from './tipp';
 
 export { bestellen, bestellungBeenden, type Bestellergebnis, type Bestellung } from './bestellung';
+export { BEGRUENDUNG_HOECHSTENS } from './begruendung';
 export { besteWaehlen } from './beste';
 export {
 	duell,
@@ -22,6 +23,7 @@ export {
 	mitrueckenBeantworten,
 	type Mahlgradergebnis
 } from './mahlgrad';
+export { mitrueckenVorschlagen, type Mitrueckergebnis } from './mitruecken';
 export { mahlgradverlauf, type Mahlgradverlauf, type Packungsverlauf } from './mahlgradverlauf';
 export { naechsteVersion } from './naechsteVersion';
 export { packungenVon, packungLeer, packungOeffnen, packungSpeichern } from './packung';
@@ -34,6 +36,7 @@ export { eintraegeLesen, GUELTIG, shotSchema } from './shot';
 export { shothinweis, shothinweise, type Shothinweis } from './shothinweis';
 export { shotEintragen, type Shotergebnis } from './shotEintragen';
 export {
+	druckverlaufAngabeSchema,
 	druckverlaufSchema,
 	getraenkSchema,
 	jaNein,

@@ -5,7 +5,12 @@ import { grundwertBeimEinmahlen, letzteAenderung, mitAbstand, type Aenderung } f
 import { einmahlen, packungLesen } from './packung';
 import { GUELTIG } from './shot';
 import { HAT_GEPASST, ueblicheLaufzeit, ueblicheLaufzeitSetzen } from './ueblicheLaufzeit';
-import { offenenBeenden, vorschlagen, type Vorschlag } from './vorschlag';
+import {
+	offenenBeenden,
+	raetClaudeSchonDazu,
+	vorschlagSpeichern,
+	type Vorschlag
+} from './vorschlag';
 import { jaNein, zeitpunktAusText } from './werte';
 import { zeitBeurteilen, type Urteil } from './zeitregel';
 
@@ -38,6 +43,7 @@ export function shotAuswerten(
 		ueblicheLaufzeitSetzen(shotId, 'erster', jetzt);
 		return;
 	}
+	if (zeit !== 'passt' && raetClaudeSchonDazu(packungId, zeit)) return;
 	offenenBeenden(packungId, 'erledigt');
 
 	if (zeit === 'passt') {
@@ -48,7 +54,7 @@ export function shotAuswerten(
 			ueblicheLaufzeitSetzen(shotId, 'verstellen', jetzt);
 		}
 	} else if (vorschlag) {
-		vorschlagen({ packungId, shotId, ...vorschlag, jetzt });
+		vorschlagSpeichern({ packungId, shotId, herkunft: 'app', ...vorschlag, jetzt });
 	}
 }
 

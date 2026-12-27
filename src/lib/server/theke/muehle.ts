@@ -77,7 +77,11 @@ function ersterVorschlag({ ersterMahlgrad }: Packung) {
 
 function vorschlagLesen(vorschlag: Packung['vorschlag']) {
 	if (!vorschlag || !istErlaubterWert('mahlgrad', vorschlag.auf)) return null;
-	const { auf: mahlgrad, begruendung, shotId } = vorschlag;
+	const { auf: mahlgrad } = vorschlag;
+	if (vorschlag.herkunft === 'claude') {
+		return { mahlgrad, herkunft: vorschlag.herkunft, begruendung: vorschlag.begruendung };
+	}
+	const { herkunft, begruendung, shotId } = vorschlag;
 	const zeile = datenbank()
 		.prepare(
 			`SELECT person.name AS person, getraenk
@@ -88,7 +92,7 @@ function vorschlagLesen(vorschlag: Packung['vorschlag']) {
 			WHERE shot.id = ?`
 		)
 		.get(shotId);
-	return { mahlgrad, begruendung, ...ausloeser.parse(zeile) };
+	return { mahlgrad, herkunft, begruendung, ...ausloeser.parse(zeile) };
 }
 
 function umstellenVon(eingetragener: number): number | null {

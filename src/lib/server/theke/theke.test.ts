@@ -800,7 +800,12 @@ describe('Mühle', () => {
 		eintragen(24);
 		await dranSein('G', bohneId);
 		giang.trinken(8);
-		const ausGiangsShot = { begruendung: 'zu-schnell', person: 'Giang', getraenk: 'flat-white' };
+		const ausGiangsShot = {
+			herkunft: 'app',
+			begruendung: 'zu-schnell',
+			person: 'Giang',
+			getraenk: 'flat-white'
+		};
 		expect(muehle().vorschlag).toEqual({ ...ausGiangsShot, mahlgrad: 19 });
 		await dranSein('H', bohneId);
 		expect(muehle().vorschlag).toEqual({ ...ausGiangsShot, mahlgrad: 23 });

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { datenbank, datenbankStarten } from '../datenbank';
-import { packungOeffnen, packungSpeichern } from './index';
+import { mitrueckenVorschlagen, packungOeffnen, packungSpeichern } from './index';
 import {
 	besteWechseln,
 	leeren,
@@ -287,4 +287,56 @@ test('verunglückte, verspätete, alte, fremde und doppelte Shots ändern nichts
 
 	helena.shot(20);
 	expect(giang.striche()).toBe(-1);
+});
+
+function vonClaudeVorgeschlagen(striche: number) {
+	const packung = eingemahlenePackung();
+	const { bohneId } = packung;
+	packung.giang.shot(45);
+	packung.giang.shot(45);
+	expect(packung.giang.packung().vorschlag).toMatchObject({ herkunft: 'app', auf: 22 });
+	const begruendung = 'Die Bohne ist gealtert';
+	const abgelegt = mitrueckenVorschlagen({ bohneId, striche, begruendung, jetzt: spaeter() });
+	const mahlgrade = () => [packung.giang.mahlgrad(), packung.helena.mahlgrad()];
+	return { ...packung, abgelegt, begruendung, mahlgrade };
+}
+
+test('Claudes Vorschlag zum Mitrücken ersetzt den der App und gilt erst, wenn ihn jemand annimmt', () => {
+	const { giang, abgelegt, begruendung, mahlgrade } = vonClaudeVorgeschlagen(-1.5);
+	expect(abgelegt).toEqual({
+		ergebnis: 'gespeichert',
+		betroffene: [
+			{ kuerzel: 'G', getraenk: 'latte', von: 20, auf: 18.5 },
+			{ kuerzel: 'H', getraenk: 'latte', von: 16, auf: 14.5 }
+		]
+	});
+	expect(giang.packung().vorschlag).toMatchObject({
+		herkunft: 'claude',
+		begruendung,
+		shotId: null,
+		von: 20,
+		auf: 18.5
+	});
+	expect(mahlgrade()).toEqual([20, 16]);
+	expect(giang.annehmen()).toBe('beantwortet');
+	expect(mahlgrade()).toEqual([18.5, 14.5]);
+	expect(giang.packung().vorschlag).toBeNull();
+
+	const abgelehnter = vonClaudeVorgeschlagen(-1);
+	expect(abgelehnter.giang.passtSo()).toBe('beantwortet');
+	expect(abgelehnter.giang.packung().vorschlag).toBeNull();
+	expect(abgelehnter.mahlgrade()).toEqual([20, 16]);
+
+	for (const [striche, laufzeit, danach] of [
+		[-1, 20, 'claude'],
+		[1, 45, 'claude'],
+		[-1, 30, undefined],
+		[-1, 45, 'app'],
+		[1, 20, undefined]
+	] as const) {
+		const { giang: trinkender } = vonClaudeVorgeschlagen(striche);
+		trinkender.shot(laufzeit);
+		const { vorschlag } = trinkender.packung();
+		expect(vorschlag?.herkunft, `${striche} Striche, ${laufzeit} s`).toBe(danach);
+	}
 });

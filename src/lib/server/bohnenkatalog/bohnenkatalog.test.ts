@@ -651,7 +651,7 @@ function gefuellteBohne(name: string, fellowKuerzel: string) {
 	eintragen(`INSERT INTO bohne_bild VALUES (?, x'00', 'image/webp', ?)`, bohneId, am);
 	eintragen(
 		`INSERT INTO mahlgrad_vorschlag (packung_id, striche, herkunft, begruendung, zustand, angelegt_am)
-		VALUES (?, 1, 'app', 'zu-schnell', 'offen', ?)`,
+		VALUES (?, 1, 'claude', 'zu-schnell', 'offen', ?)`,
 		packungId,
 		am
 	);

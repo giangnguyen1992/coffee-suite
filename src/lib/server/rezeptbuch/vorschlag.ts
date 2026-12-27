@@ -2,15 +2,28 @@ import { z } from 'zod';
 import { datenbank } from '../datenbank';
 import { ohneMarke } from './shot';
 
-const vorschlaege = z.object({
-	id: z.number(),
-	striche: z.number(),
-	herkunft: z.enum(['app']),
-	begruendung: z.enum(['zu-schnell', 'zu-langsam']),
-	shotId: z.string().nullable()
-});
+const angaben = z.object({ id: z.number(), striche: z.number() });
+
+const vorschlaege = z.discriminatedUnion('herkunft', [
+	angaben.extend({
+		herkunft: z.literal('app'),
+		begruendung: z.enum(['zu-schnell', 'zu-langsam']),
+		shotId: z.string()
+	}),
+	angaben.extend({
+		herkunft: z.literal('claude'),
+		begruendung: z.string(),
+		shotId: z.null()
+	})
+]);
 
 export type Vorschlag = z.infer<typeof vorschlaege>;
+export type Appvorschlag = Extract<Vorschlag, { herkunft: 'app' }>;
+
+type Neuer = { packungId: number; striche: number; jetzt: Date } & (
+	| Pick<Appvorschlag, 'herkunft' | 'begruendung' | 'shotId'>
+	| { herkunft: 'claude'; begruendung: string }
+);
 
 export function offenerVorschlag(packungId: number): Vorschlag | null {
 	return vorschlagLesen(packungId, ohneMarke('mahlgrad_vorschlag.shot_id'));
@@ -46,18 +59,18 @@ export function offenenBeenden(
 		.run(zustand, packungId);
 }
 
-export function vorschlagen(neuer: {
-	packungId: number;
-	shotId: string;
-	striche: number;
-	begruendung: Vorschlag['begruendung'];
-	jetzt: Date;
-}): void {
+export function raetClaudeSchonDazu(packungId: number, zeit: Appvorschlag['begruendung']): boolean {
+	const offener = offenerVorschlag(packungId);
+	if (offener?.herkunft !== 'claude') return false;
+	return zeit === 'zu-schnell' ? offener.striche < 0 : offener.striche > 0;
+}
+
+export function vorschlagSpeichern({ jetzt, ...neuer }: Neuer): void {
 	datenbank()
 		.prepare(
 			`INSERT INTO mahlgrad_vorschlag (packung_id, striche, herkunft, begruendung, shot_id, zustand,
 				angelegt_am)
-			VALUES (@packungId, @striche, 'app', @begruendung, @shotId, 'offen', @am)`
+			VALUES (@packungId, @striche, @herkunft, @begruendung, @shotId, 'offen', @am)`
 		)
-		.run({ ...neuer, am: neuer.jetzt.toISOString() });
+		.run({ shotId: null, ...neuer, am: jetzt.toISOString() });
 }
