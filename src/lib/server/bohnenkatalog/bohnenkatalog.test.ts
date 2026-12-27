@@ -1,4 +1,8 @@
+import { geoContains } from 'd3-geo';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import sharp from 'sharp';
+import { feature } from 'topojson-client';
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { z } from 'zod';
 import { datenbank, datenbankStarten } from '../datenbank';
@@ -524,6 +528,35 @@ test.each([
 	expect(anbauregionenErkennen(region, ANBAUREGIONEN[land])).toEqual(genannte);
 });
 
+test('Kirschen hängen an den Anbauregionen, die eine Bohne nennt, und ohne Angabe an allen', () => {
+	const anbauregionenIn = (gesuchtes: string) =>
+		weltkarte().orte.find(({ land }) => land === gesuchtes)?.anbauregionen ?? [];
+	const kirschenIn = (land: string) =>
+		anbauregionenIn(land).flatMap(({ name, traegtKirschen }) => (traegtKirschen ? [name] : []));
+	const kaufen = (herkunft: string[], region?: string) =>
+		neueBohne({ ...NORDLICHT, name: `${herkunft.join()} ${region}`, herkunft, region });
+	expect(kirschenIn('KE')).toEqual([]);
+
+	kaufen(['KE'], 'Meru');
+	kaufen(['KE'], 'Kiambu');
+	expect(kirschenIn('KE')).toEqual(['Kiambu', 'Meru']);
+	kaufen(['KE']);
+	expect(kirschenIn('KE')).toEqual(expect.arrayContaining(['Kiambu', 'Meru', 'Nyeri', 'Embu']));
+
+	kaufen(['BR', 'ET'], 'Chapada Diamantina und Guji');
+	expect(kirschenIn('BR')).toEqual(['Chapada Diamantina']);
+	expect(kirschenIn('ET')).toEqual(['Guji']);
+	kaufen(['BR']);
+	expect(anbauregionenIn('BR')[0]).toEqual({
+		name: 'Chapada Diamantina',
+		stelle: { x: expect.any(Number), y: expect.any(Number) },
+		istGenannt: true,
+		traegtKirschen: true
+	});
+	expect(kirschenIn('BR')).toHaveLength(anbauregionenIn('BR').length);
+	expect(kirschenIn('CO')).toEqual([]);
+});
+
 test('eine Großregion ist kein Platz im Album, sondern ein Floß auf der Weltkarte', () => {
 	const kaufen = (name: string, herkunft: string[]) =>
 		neueBohne({ ...NORDLICHT, name, herkunft }, { jetzt: spaeter() });
@@ -594,6 +627,54 @@ test('Landeskunde haben die festen Kaffeeländer, neun weitere und die Großregi
 		expect(JSON.stringify(gezeigte)).not.toMatch(/quelle|https?:/);
 	}
 });
+
+test('jede Anbauregion hat einen belegten Punkt in ihrem Land und eine Lage auf der Weltkarte oder nennt andere, bei denen sie liegt', () => {
+	const kaufen = (herkunft: string[]) => neueBohne({ ...NORDLICHT, name: 'Alle Länder', herkunft });
+	kaufen(Object.keys(postkartenImAlbum));
+	const orte = weltkarte().orte.filter(({ land }) => land in landeskunde);
+	expect(orte).toHaveLength(35);
+
+	const umrisse = umrisseLesen();
+	const name = z.string();
+	const auch = z.array(z.string().trim().min(1)).min(1).optional();
+	const quelle = z.url({ protocol: /^https$/ });
+	const mitPunkt = z.strictObject({
+		name,
+		punkt: z.tuple([z.number(), z.number()]),
+		quelle,
+		auch
+	});
+	const beiAnderen = z.strictObject({ name, bei: z.array(z.string()).min(1), auch });
+	const auffaellige = orte.flatMap(({ land, anbauregionen }) => {
+		const { eintraege } = landeskunde[land]?.anbauregionen ?? { eintraege: [] };
+		const punkte = eintraege.flatMap((eintrag) => mitPunkt.safeParse(eintrag).data ?? []);
+		const namen = punkte.map((eintrag) => eintrag.name);
+		const falsche = eintraege.filter((eintrag) => {
+			const { bei = [] } = beiAnderen.safeParse(eintrag).data ?? {};
+			const istBelegt = namen.includes(eintrag.name) || bei.length > 0;
+			return !istBelegt || !bei.every((andere) => namen.includes(andere));
+		});
+		const draussen = punkte.filter(
+			({ punkt }) => !umrisse.get(land)?.some((umriss) => geoContains(umriss, punkt))
+		);
+		const ohneLage = namen.filter((einer) => !anbauregionen.some((ort) => ort.name === einer));
+		return [...falsche, ...draussen, ...ohneLage].map((eintrag) => ({ land, eintrag }));
+	});
+	expect(auffaellige).toEqual([{ land: 'EC', eintrag: { name: 'Galápagos' } }]);
+	for (const { anbauregionen } of orte) {
+		expect(JSON.stringify(anbauregionen)).not.toMatch(/quelle|https?:|punkt/);
+	}
+});
+
+function umrisseLesen() {
+	const atlas = createRequire(import.meta.url).resolve('world-atlas/countries-50m.json');
+	const welt: Parameters<typeof feature>[0] = JSON.parse(readFileSync(atlas, 'utf8'));
+	const laender = welt.objects.countries && feature(welt, welt.objects.countries);
+	if (laender?.type !== 'FeatureCollection') throw new Error('Natural Earth ist anders aufgebaut');
+	return Map.groupBy(laender.features, ({ id }) =>
+		id === undefined ? undefined : new Intl.Locale(`und-${id}`).region
+	);
+}
 
 async function bereit(datei: Uint8Array) {
 	const versuch = await bildVorbereiten(datei);

@@ -13,13 +13,28 @@
 		},
 		"anbauregionen": {
 			"eintraege": [
-				{ "name": "Haraz" },
-				{ "name": "Bani Matar" },
-				{ "name": "Sanaa" },
-				{ "name": "Raymah" },
-				{ "name": "Bura’a" },
-				{ "name": "Ibb" },
-				{ "name": "Dhamar" }
+				{
+					"name": "Haraz",
+					"punkt": [43.75, 15.17],
+					"quelle": "https://en.wikipedia.org/wiki/Jabal_Haraz",
+					"auch": ["Haraaz", "Harazi"]
+				},
+				{ "name": "Bani Matar", "bei": ["Haraz"], "auch": ["Bani Mattar", "Matari", "Mattari"] },
+				{ "name": "Sanaa", "bei": ["Haraz"], "auch": ["Sana’a", "Sanani", "Sanaani"] },
+				{
+					"name": "Raymah",
+					"punkt": [43.62, 14.69],
+					"quelle": "https://en.wikipedia.org/wiki/Al_Jabin_district",
+					"auch": ["Rayma"]
+				},
+				{ "name": "Bura’a", "bei": ["Raymah"], "auch": ["Burra"] },
+				{ "name": "Ibb", "punkt": [44.17, 13.97], "quelle": "https://en.wikipedia.org/wiki/Ibb" },
+				{
+					"name": "Dhamar",
+					"punkt": [43.95, 14.47],
+					"quelle": "https://en.wikipedia.org/wiki/Utmah_district",
+					"auch": ["Dhamari"]
+				}
 			],
 			"quellen": [
 				"https://yemenicoffeeguide.com/what-is-yemeni-coffee/",
@@ -70,13 +85,46 @@
 		},
 		"anbauregionen": {
 			"eintraege": [
-				{ "name": "Chikmagalur" },
-				{ "name": "Coorg" },
-				{ "name": "Bababudangiri" },
-				{ "name": "Wayanad" },
-				{ "name": "Nilgiri" },
-				{ "name": "Araku" },
-				{ "name": "Hassan" }
+				{
+					"name": "Chikmagalur",
+					"punkt": [75.79, 13.33],
+					"quelle": "https://en.wikipedia.org/wiki/Chikmagalur",
+					"auch": ["Chikkamagaluru", "Chickmagalur"]
+				},
+				{
+					"name": "Coorg",
+					"punkt": [75.74, 12.42],
+					"quelle": "https://en.wikipedia.org/wiki/Kodagu_district",
+					"auch": ["Kodagu"]
+				},
+				{
+					"name": "Bababudangiri",
+					"bei": ["Chikmagalur"],
+					"auch": ["Baba Budangiri", "Baba Budan Giri", "Baba Budan Hills"]
+				},
+				{
+					"name": "Wayanad",
+					"punkt": [76.08, 11.61],
+					"quelle": "https://en.wikipedia.org/wiki/Kalpetta",
+					"auch": ["Wynad", "Wynaad"]
+				},
+				{
+					"name": "Nilgiri",
+					"punkt": [76.8, 11.35],
+					"quelle": "https://en.wikipedia.org/wiki/Coonoor",
+					"auch": ["Nilgiris"]
+				},
+				{
+					"name": "Araku",
+					"punkt": [82.87, 18.33],
+					"quelle": "https://en.wikipedia.org/wiki/Araku_Valley",
+					"auch": ["Araku Valley"]
+				},
+				{
+					"name": "Hassan",
+					"punkt": [75.73, 12.89],
+					"quelle": "https://en.wikipedia.org/wiki/Sakleshpur"
+				}
 			],
 			"quellen": [
 				"https://keithlyons.org/coffee-origins/india",
@@ -125,13 +173,42 @@
 		},
 		"anbauregionen": {
 			"eintraege": [
-				{ "name": "Yunnan" },
-				{ "name": "Pu’er" },
-				{ "name": "Baoshan" },
-				{ "name": "Dehong" },
-				{ "name": "Lincang" },
-				{ "name": "Menglian" },
-				{ "name": "Hainan" }
+				{
+					"name": "Yunnan",
+					"bei": ["Pu’er", "Baoshan", "Dehong", "Lincang", "Menglian"],
+					"auch": ["Yünnan"]
+				},
+				{
+					"name": "Pu’er",
+					"punkt": [100.98, 22.79],
+					"quelle": "https://en.wikipedia.org/wiki/Pu'er_City",
+					"auch": ["Simao"]
+				},
+				{
+					"name": "Baoshan",
+					"punkt": [99.16, 25.11],
+					"quelle": "https://en.wikipedia.org/wiki/Baoshan,_Yunnan"
+				},
+				{
+					"name": "Dehong",
+					"punkt": [98.59, 24.43],
+					"quelle": "https://en.wikipedia.org/wiki/Mangshi"
+				},
+				{
+					"name": "Lincang",
+					"punkt": [100.09, 23.88],
+					"quelle": "https://en.wikipedia.org/wiki/Lincang"
+				},
+				{
+					"name": "Menglian",
+					"punkt": [99.58, 22.33],
+					"quelle": "https://en.wikipedia.org/wiki/Menglian_Dai,_Lahu_and_Va_Autonomous_County"
+				},
+				{
+					"name": "Hainan",
+					"punkt": [110.4, 18.8],
+					"quelle": "https://en.wikipedia.org/wiki/Wanning"
+				}
 			],
 			"quellen": [
 				"https://perfectdailygrind.com/2021/03/exploring-the-chinese-coffee-supply-chain/",
@@ -183,14 +260,48 @@
 		},
 		"anbauregionen": {
 			"eintraege": [
-				{ "name": "Dak Lak" },
-				{ "name": "Lam Dong" },
-				{ "name": "Buon Ma Thuot" },
-				{ "name": "Gia Lai" },
-				{ "name": "Kon Tum" },
-				{ "name": "Cau Dat" },
-				{ "name": "Son La" },
-				{ "name": "Dong Nai" }
+				{ "name": "Dak Lak", "bei": ["Buon Ma Thuot"], "auch": ["Đắk Lắk", "Daklak", "Dac Lac"] },
+				{
+					"name": "Lam Dong",
+					"punkt": [108.12, 11.5],
+					"quelle": "https://en.wikipedia.org/wiki/Di_Linh_district",
+					"auch": ["Lâm Đồng"]
+				},
+				{
+					"name": "Buon Ma Thuot",
+					"punkt": [108.05, 12.68],
+					"quelle": "https://vi.wikipedia.org/wiki/Bu%C3%B4n_Ma_Thu%E1%BB%99t_(th%C3%A0nh_ph%E1%BB%91)",
+					"auch": ["Buôn Ma Thuột", "Ban Me Thuot"]
+				},
+				{
+					"name": "Gia Lai",
+					"punkt": [108.02, 13.97],
+					"quelle": "https://vi.wikipedia.org/wiki/Pleiku_(th%C3%A0nh_ph%E1%BB%91)"
+				},
+				{
+					"name": "Kon Tum",
+					"punkt": [108.01, 14.36],
+					"quelle": "https://en.wikipedia.org/wiki/Kon_Tum",
+					"auch": ["Kontum"]
+				},
+				{
+					"name": "Cau Dat",
+					"punkt": [108.52, 11.94],
+					"quelle": "https://vi.wikipedia.org/wiki/Xu%C3%A2n_Tr%C6%B0%E1%BB%9Dng_%E2%80%93_%C4%90%C3%A0_L%E1%BA%A1t",
+					"auch": ["Cầu Đất", "Da Lat", "Dalat"]
+				},
+				{
+					"name": "Son La",
+					"punkt": [103.91, 21.34],
+					"quelle": "https://vi.wikipedia.org/wiki/S%C6%A1n_La_(th%C3%A0nh_ph%E1%BB%91)",
+					"auch": ["Sơn La"]
+				},
+				{
+					"name": "Dong Nai",
+					"punkt": [107.24, 10.94],
+					"quelle": "https://vi.wikipedia.org/wiki/Long_Kh%C3%A1nh_(th%C3%A0nh_ph%E1%BB%91)",
+					"auch": ["Đồng Nai"]
+				}
 			],
 			"quellen": [
 				"https://daytripsvietnam.com/guides/vietnam-coffee-origin-atlas-2026/",
@@ -236,17 +347,53 @@
 		},
 		"anbauregionen": {
 			"eintraege": [
-				{ "name": "Sumatra" },
-				{ "name": "Java" },
-				{ "name": "Sulawesi" },
-				{ "name": "Gayo" },
-				{ "name": "Lintong" },
-				{ "name": "Toraja" },
-				{ "name": "Kalosi" },
-				{ "name": "Ijen" },
-				{ "name": "Bali" },
-				{ "name": "Kintamani" },
-				{ "name": "Flores" }
+				{ "name": "Sumatra", "bei": ["Gayo", "Lintong"], "auch": ["Sumatera"] },
+				{
+					"name": "Java",
+					"punkt": [107.92, -6.86],
+					"quelle": "https://en.wikipedia.org/wiki/Sumedang_Regency",
+					"auch": ["Jawa"]
+				},
+				{ "name": "Sulawesi", "bei": ["Toraja", "Kalosi"], "auch": ["Celebes"] },
+				{
+					"name": "Gayo",
+					"punkt": [96.85, 4.63],
+					"quelle": "https://en.wikipedia.org/wiki/Takengon"
+				},
+				{
+					"name": "Lintong",
+					"punkt": [98.86, 2.26],
+					"quelle": "https://www.wikidata.org/wiki/Q12494970"
+				},
+				{
+					"name": "Toraja",
+					"punkt": [119.9, -2.97],
+					"quelle": "https://en.wikipedia.org/wiki/Rantepao",
+					"auch": ["Tana Toraja"]
+				},
+				{
+					"name": "Kalosi",
+					"punkt": [119.77, -3.56],
+					"quelle": "https://en.wikipedia.org/wiki/Enrekang_Regency",
+					"auch": ["Kalossi"]
+				},
+				{
+					"name": "Ijen",
+					"punkt": [114.26, -8.06],
+					"quelle": "https://en.wikipedia.org/wiki/Ijen",
+					"auch": ["Idjen"]
+				},
+				{ "name": "Bali", "bei": ["Kintamani"] },
+				{
+					"name": "Kintamani",
+					"punkt": [115.33, -8.26],
+					"quelle": "https://en.wikipedia.org/wiki/Kintamani,_Bali"
+				},
+				{
+					"name": "Flores",
+					"punkt": [120.96, -8.81],
+					"quelle": "https://en.wikipedia.org/wiki/Bajawa"
+				}
 			],
 			"quellen": ["https://en.wikipedia.org/wiki/Coffee_production_in_Indonesia"]
 		},
@@ -299,13 +446,29 @@
 		},
 		"anbauregionen": {
 			"eintraege": [
-				{ "name": "Western Highlands" },
-				{ "name": "Eastern Highlands" },
-				{ "name": "Jiwaka" },
-				{ "name": "Simbu" },
-				{ "name": "Wahgi Valley" },
-				{ "name": "Morobe" },
-				{ "name": "East Sepik" }
+				{
+					"name": "Western Highlands",
+					"punkt": [144.24, -5.86],
+					"quelle": "https://en.wikipedia.org/wiki/Mount_Hagen"
+				},
+				{
+					"name": "Eastern Highlands",
+					"punkt": [145.38, -6.08],
+					"quelle": "https://en.wikipedia.org/wiki/Goroka"
+				},
+				{ "name": "Jiwaka", "punkt": [144.63, -5.8], "quelle": "https://www.geonames.org/2099887" },
+				{ "name": "Simbu", "bei": ["Jiwaka"], "auch": ["Chimbu"] },
+				{ "name": "Wahgi Valley", "bei": ["Jiwaka"], "auch": ["Waghi Valley"] },
+				{
+					"name": "Morobe",
+					"punkt": [146.72, -7.34],
+					"quelle": "https://en.wikipedia.org/wiki/Wau,_Papua_New_Guinea"
+				},
+				{
+					"name": "East Sepik",
+					"punkt": [143.05, -3.63],
+					"quelle": "https://en.wikipedia.org/wiki/Maprik_District"
+				}
 			],
 			"quellen": [
 				"https://podiumcoffeeclub.com/blogs/blog/papua-new-guinea-coffee",
@@ -353,13 +516,38 @@
 		},
 		"anbauregionen": {
 			"eintraege": [
-				{ "name": "Sultan Kudarat" },
-				{ "name": "Bukidnon" },
-				{ "name": "Mount Apo" },
-				{ "name": "Benguet" },
-				{ "name": "Sagada" },
-				{ "name": "Batangas" },
-				{ "name": "Cavite" }
+				{
+					"name": "Sultan Kudarat",
+					"punkt": [124.07, 6.63],
+					"quelle": "https://en.wikipedia.org/wiki/Lebak,_Sultan_Kudarat"
+				},
+				{
+					"name": "Bukidnon",
+					"punkt": [125.02, 8],
+					"quelle": "https://en.wikipedia.org/wiki/Lantapan"
+				},
+				{
+					"name": "Mount Apo",
+					"punkt": [125.27, 6.99],
+					"quelle": "https://en.wikipedia.org/wiki/Mount_Apo",
+					"auch": ["Mt. Apo", "Mt Apo"]
+				},
+				{
+					"name": "Benguet",
+					"punkt": [120.77, 16.63],
+					"quelle": "https://en.wikipedia.org/wiki/Atok,_Benguet"
+				},
+				{
+					"name": "Sagada",
+					"punkt": [120.9, 17.08],
+					"quelle": "https://en.wikipedia.org/wiki/Sagada"
+				},
+				{
+					"name": "Batangas",
+					"punkt": [121.16, 13.94],
+					"quelle": "https://en.wikipedia.org/wiki/Lipa,_Batangas"
+				},
+				{ "name": "Cavite", "bei": ["Batangas"] }
 			],
 			"quellen": [
 				"https://cascara.cafe/guide/coffee-origin-philippines",
@@ -406,15 +594,48 @@
 		},
 		"anbauregionen": {
 			"eintraege": [
-				{ "name": "Chiang Rai" },
-				{ "name": "Chiang Mai" },
-				{ "name": "Doi Chaang" },
-				{ "name": "Doi Tung" },
-				{ "name": "Nan" },
-				{ "name": "Mae Hong Son" },
-				{ "name": "Chumphon" },
-				{ "name": "Surat Thani" },
-				{ "name": "Ranong" }
+				{ "name": "Chiang Rai", "bei": ["Doi Chaang", "Doi Tung"] },
+				{
+					"name": "Chiang Mai",
+					"punkt": [99.14, 18.87],
+					"quelle": "https://en.wikipedia.org/wiki/Doi_Saket_district"
+				},
+				{
+					"name": "Doi Chaang",
+					"punkt": [99.57, 19.82],
+					"quelle": "https://www.wikidata.org/wiki/Q31644905",
+					"auch": ["Doi Chang"]
+				},
+				{
+					"name": "Doi Tung",
+					"punkt": [99.83, 20.35],
+					"quelle": "https://en.wikipedia.org/wiki/Doi_Tung"
+				},
+				{
+					"name": "Nan",
+					"punkt": [101.16, 19.15],
+					"quelle": "https://en.wikipedia.org/wiki/Bo_Kluea_district"
+				},
+				{
+					"name": "Mae Hong Son",
+					"punkt": [97.97, 19.3],
+					"quelle": "https://en.wikipedia.org/wiki/Mae_Hong_Son"
+				},
+				{
+					"name": "Chumphon",
+					"punkt": [99.17, 10.67],
+					"quelle": "https://en.wikipedia.org/wiki/Tha_Sae_district"
+				},
+				{
+					"name": "Surat Thani",
+					"punkt": [98.81, 8.86],
+					"quelle": "https://en.wikipedia.org/wiki/Phanom_district"
+				},
+				{
+					"name": "Ranong",
+					"punkt": [98.79, 10.43],
+					"quelle": "https://en.wikipedia.org/wiki/Kra_Buri_district"
+				}
 			],
 			"quellen": [
 				"https://simplecoffeeco.com/learn/thai-coffee-guide",

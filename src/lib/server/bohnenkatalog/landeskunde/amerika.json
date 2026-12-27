@@ -15,13 +15,42 @@
 		},
 		"anbauregionen": {
 			"eintraege": [
-				{ "name": "Chiapas" },
-				{ "name": "Veracruz" },
-				{ "name": "Oaxaca" },
-				{ "name": "Puebla" },
-				{ "name": "Soconusco" },
-				{ "name": "Coatepec" },
-				{ "name": "Nayarit" }
+				{
+					"name": "Chiapas",
+					"punkt": [-92.68, 15.77],
+					"quelle": "https://es.wikipedia.org/wiki/Municipio_de_%C3%81ngel_Albino_Corzo"
+				},
+				{
+					"name": "Veracruz",
+					"punkt": [-96.93, 18.89],
+					"quelle": "https://es.wikipedia.org/wiki/C%C3%B3rdoba_(Veracruz)"
+				},
+				{
+					"name": "Oaxaca",
+					"punkt": [-96.42, 15.92],
+					"quelle": "https://en.wikipedia.org/wiki/Pluma_Hidalgo",
+					"auch": ["Pluma Hidalgo"]
+				},
+				{
+					"name": "Puebla",
+					"punkt": [-97.88, 20.33],
+					"quelle": "https://es.wikipedia.org/wiki/Municipio_de_Xicotepec"
+				},
+				{
+					"name": "Soconusco",
+					"punkt": [-92.27, 14.9],
+					"quelle": "https://en.wikipedia.org/wiki/Tapachula"
+				},
+				{
+					"name": "Coatepec",
+					"punkt": [-96.96, 19.45],
+					"quelle": "https://en.wikipedia.org/wiki/Coatepec,_Veracruz"
+				},
+				{
+					"name": "Nayarit",
+					"punkt": [-104.9, 21.45],
+					"quelle": "https://en.wikipedia.org/wiki/Xalisco"
+				}
 			],
 			"quellen": [
 				"https://www.coffeereview.com/coffee-reference/coffee-categories/geographic-origins/coffees-from-the-americas/mexico/",
@@ -73,14 +102,40 @@
 		},
 		"anbauregionen": {
 			"eintraege": [
-				{ "name": "Antigua" },
-				{ "name": "Huehuetenango" },
-				{ "name": "Atitlán" },
-				{ "name": "Cobán" },
-				{ "name": "Acatenango" },
-				{ "name": "Fraijanes" },
-				{ "name": "San Marcos" },
-				{ "name": "Nuevo Oriente" }
+				{
+					"name": "Antigua",
+					"punkt": [-90.73, 14.56],
+					"quelle": "https://en.wikipedia.org/wiki/Antigua_Guatemala"
+				},
+				{
+					"name": "Huehuetenango",
+					"punkt": [-91.48, 15.31],
+					"quelle": "https://en.wikipedia.org/wiki/Huehuetenango",
+					"auch": ["Huehue"]
+				},
+				{
+					"name": "Atitlán",
+					"punkt": [-91.13, 14.63],
+					"quelle": "https://es.wikipedia.org/wiki/San_Lucas_Tolim%C3%A1n"
+				},
+				{
+					"name": "Cobán",
+					"punkt": [-90.37, 15.48],
+					"quelle": "https://en.wikipedia.org/wiki/Cob%C3%A1n"
+				},
+				{ "name": "Acatenango", "bei": ["Antigua"] },
+				{ "name": "Fraijanes", "bei": ["Antigua"] },
+				{
+					"name": "San Marcos",
+					"punkt": [-91.93, 14.87],
+					"quelle": "https://en.wikipedia.org/wiki/El_Tumbador"
+				},
+				{
+					"name": "Nuevo Oriente",
+					"punkt": [-89.35, 14.57],
+					"quelle": "https://en.wikipedia.org/wiki/Esquipulas",
+					"auch": ["New Oriente"]
+				}
 			],
 			"quellen": [
 				"https://en.wikipedia.org/wiki/Coffee_production_in_Guatemala",
@@ -128,13 +183,37 @@
 		},
 		"anbauregionen": {
 			"eintraege": [
-				{ "name": "Copán" },
-				{ "name": "Montecillos" },
-				{ "name": "Marcala" },
-				{ "name": "Opalaca" },
-				{ "name": "Comayagua" },
-				{ "name": "El Paraíso" },
-				{ "name": "Agalta" }
+				{
+					"name": "Copán",
+					"punkt": [-88.78, 14.77],
+					"quelle": "https://es.wikipedia.org/wiki/Santa_Rosa_de_Cop%C3%A1n"
+				},
+				{ "name": "Montecillos", "bei": ["Marcala"] },
+				{
+					"name": "Marcala",
+					"punkt": [-88.03, 14.15],
+					"quelle": "https://es.wikipedia.org/wiki/Marcala"
+				},
+				{
+					"name": "Opalaca",
+					"punkt": [-88.42, 14.4],
+					"quelle": "https://en.wikipedia.org/wiki/San_Juan,_Intibuc%C3%A1"
+				},
+				{
+					"name": "Comayagua",
+					"punkt": [-87.64, 14.45],
+					"quelle": "https://es.wikipedia.org/wiki/Comayagua"
+				},
+				{
+					"name": "El Paraíso",
+					"punkt": [-86.57, 14.03],
+					"quelle": "https://es.wikipedia.org/wiki/Danl%C3%AD"
+				},
+				{
+					"name": "Agalta",
+					"punkt": [-85.9, 14.8],
+					"quelle": "https://en.wikipedia.org/wiki/Catacamas"
+				}
 			],
 			"quellen": ["https://regionscoffeesupply.com/learn/honduran-coffee-guide/"]
 		},
@@ -186,12 +265,36 @@
 		},
 		"anbauregionen": {
 			"eintraege": [
-				{ "name": "Apaneca-Ilamatepec" },
-				{ "name": "El Bálsamo-Quezaltepec" },
-				{ "name": "Alotepec-Metapán" },
-				{ "name": "Tecapa-Chinameca" },
-				{ "name": "Chichontepec" },
-				{ "name": "Cacahuatique" }
+				{
+					"name": "Apaneca-Ilamatepec",
+					"punkt": [-89.73, 13.83],
+					"quelle": "https://en.wikipedia.org/wiki/Juay%C3%BAa",
+					"auch": ["Apaneca", "Ilamatepec"]
+				},
+				{
+					"name": "El Bálsamo-Quezaltepec",
+					"punkt": [-89.24, 13.67],
+					"quelle": "https://en.wikipedia.org/wiki/Santa_Tecla,_El_Salvador",
+					"auch": ["El Bálsamo", "Quezaltepec"]
+				},
+				{
+					"name": "Alotepec-Metapán",
+					"punkt": [-89.45, 14.33],
+					"quelle": "https://es.wikipedia.org/wiki/Metap%C3%A1n",
+					"auch": ["Alotepec", "Metapán", "Alotepeque"]
+				},
+				{
+					"name": "Tecapa-Chinameca",
+					"punkt": [-88.53, 13.5],
+					"quelle": "https://en.wikipedia.org/wiki/Berl%C3%ADn,_El_Salvador",
+					"auch": ["Tecapa", "Chinameca"]
+				},
+				{ "name": "Chichontepec", "bei": ["Tecapa-Chinameca"] },
+				{
+					"name": "Cacahuatique",
+					"punkt": [-88.27, 13.77],
+					"quelle": "https://es.wikipedia.org/wiki/Ciudad_Barrios"
+				}
 			],
 			"quellen": [
 				"https://jayarr.coffee/blog/el-salvador-coffee-guide-pacamara/",
@@ -243,11 +346,23 @@
 		},
 		"anbauregionen": {
 			"eintraege": [
-				{ "name": "Jinotega" },
-				{ "name": "Matagalpa" },
-				{ "name": "Nueva Segovia" },
-				{ "name": "Madriz" },
-				{ "name": "Estelí" }
+				{
+					"name": "Jinotega",
+					"punkt": [-86, 13.09],
+					"quelle": "https://en.wikipedia.org/wiki/Jinotega"
+				},
+				{ "name": "Matagalpa", "bei": ["Jinotega"] },
+				{
+					"name": "Nueva Segovia",
+					"punkt": [-86.5, 13.72],
+					"quelle": "https://en.wikipedia.org/wiki/Dipilto"
+				},
+				{
+					"name": "Madriz",
+					"punkt": [-86.16, 13.54],
+					"quelle": "https://es.wikipedia.org/wiki/San_Juan_de_R%C3%ADo_Coco"
+				},
+				{ "name": "Estelí", "bei": ["Jinotega"] }
 			],
 			"quellen": ["https://www.expertcafe.be/en/guides/nicaragua-coffee-regions-profiles/"]
 		},
@@ -292,14 +407,35 @@
 		},
 		"anbauregionen": {
 			"eintraege": [
-				{ "name": "Tarrazú" },
-				{ "name": "Central Valley" },
-				{ "name": "West Valley" },
-				{ "name": "Tres Ríos" },
-				{ "name": "Brunca" },
-				{ "name": "Orosi" },
-				{ "name": "Turrialba" },
-				{ "name": "Guanacaste" }
+				{
+					"name": "Tarrazú",
+					"punkt": [-84.01, 9.67],
+					"quelle": "https://en.wikipedia.org/wiki/San_Marcos,_Costa_Rica"
+				},
+				{
+					"name": "Central Valley",
+					"punkt": [-84.12, 10.08],
+					"quelle": "https://es.wikipedia.org/wiki/Cant%C3%B3n_de_Barva",
+					"auch": ["Valle Central"]
+				},
+				{ "name": "West Valley", "bei": ["Central Valley"], "auch": ["Valle Occidental"] },
+				{ "name": "Tres Ríos", "bei": ["Tarrazú"] },
+				{
+					"name": "Brunca",
+					"punkt": [-83.73, 9.34],
+					"quelle": "https://en.wikipedia.org/wiki/San_Isidro_de_El_General"
+				},
+				{ "name": "Orosi", "bei": ["Tarrazú"] },
+				{
+					"name": "Turrialba",
+					"punkt": [-83.68, 9.9],
+					"quelle": "https://es.wikipedia.org/wiki/Cant%C3%B3n_de_Turrialba"
+				},
+				{
+					"name": "Guanacaste",
+					"punkt": [-85.42, 10.06],
+					"quelle": "https://es.wikipedia.org/wiki/Cant%C3%B3n_de_Hojancha"
+				}
 			],
 			"quellen": [
 				"https://volcanacoffee.com/origins/costa-rica",
@@ -357,9 +493,17 @@
 		},
 		"anbauregionen": {
 			"eintraege": [
-				{ "name": "Boquete" },
-				{ "name": "Volcán-Candela" },
-				{ "name": "Renacimiento" }
+				{
+					"name": "Boquete",
+					"punkt": [-82.44, 8.78],
+					"quelle": "https://en.wikipedia.org/wiki/Boquete,_Chiriqu%C3%AD"
+				},
+				{ "name": "Volcán-Candela", "bei": ["Boquete"], "auch": ["Volcán"] },
+				{
+					"name": "Renacimiento",
+					"punkt": [-82.86, 8.82],
+					"quelle": "https://en.wikipedia.org/wiki/R%C3%ADo_Sereno"
+				}
 			],
 			"quellen": [
 				"https://scap-panama.com/about-scap/about-panama/",
@@ -407,11 +551,16 @@
 		},
 		"anbauregionen": {
 			"eintraege": [
-				{ "name": "Blue Mountains" },
-				{ "name": "Saint Andrew" },
-				{ "name": "Portland" },
-				{ "name": "Saint Thomas" },
-				{ "name": "Saint Mary" }
+				{
+					"name": "Blue Mountains",
+					"punkt": [-76.67, 18.1],
+					"quelle": "https://en.wikipedia.org/wiki/Blue_Mountains_(Jamaica)",
+					"auch": ["Blue Mountain"]
+				},
+				{ "name": "Saint Andrew", "bei": ["Blue Mountains"], "auch": ["St. Andrew"] },
+				{ "name": "Portland", "bei": ["Blue Mountains"] },
+				{ "name": "Saint Thomas", "bei": ["Blue Mountains"], "auch": ["St. Thomas"] },
+				{ "name": "Saint Mary", "bei": ["Blue Mountains"], "auch": ["St. Mary"] }
 			],
 			"quellen": [
 				"https://en.wikipedia.org/wiki/Jamaican_Blue_Mountain_Coffee",
@@ -461,17 +610,58 @@
 		},
 		"anbauregionen": {
 			"eintraege": [
-				{ "name": "Huila" },
-				{ "name": "Antioquia" },
-				{ "name": "Tolima" },
-				{ "name": "Cauca" },
-				{ "name": "Caldas" },
-				{ "name": "Risaralda" },
-				{ "name": "Valle del Cauca" },
-				{ "name": "Santander" },
-				{ "name": "Nariño" },
-				{ "name": "Cundinamarca" },
-				{ "name": "Quindío" }
+				{
+					"name": "Huila",
+					"punkt": [-76.04, 1.9],
+					"quelle": "https://en.wikipedia.org/wiki/Pitalito"
+				},
+				{
+					"name": "Antioquia",
+					"punkt": [-75.92, 5.58],
+					"quelle": "https://en.wikipedia.org/wiki/Andes,_Antioquia"
+				},
+				{
+					"name": "Tolima",
+					"punkt": [-75.64, 3.2],
+					"quelle": "https://es.wikipedia.org/wiki/Planadas"
+				},
+				{
+					"name": "Cauca",
+					"punkt": [-76.68, 2.35],
+					"quelle": "https://es.wikipedia.org/wiki/Timb%C3%ADo"
+				},
+				{
+					"name": "Caldas",
+					"punkt": [-75.6, 4.98],
+					"quelle": "https://en.wikipedia.org/wiki/Chinchin%C3%A1,_Caldas"
+				},
+				{ "name": "Risaralda", "bei": ["Caldas"] },
+				{
+					"name": "Valle del Cauca",
+					"punkt": [-75.94, 4.27],
+					"quelle": "https://en.wikipedia.org/wiki/Sevilla,_Valle_del_Cauca",
+					"auch": ["Valle de Cauca"]
+				},
+				{
+					"name": "Santander",
+					"punkt": [-73.2, 6.53],
+					"quelle": "https://en.wikipedia.org/wiki/Socorro,_Santander"
+				},
+				{
+					"name": "Nariño",
+					"punkt": [-77.47, 1.21],
+					"quelle": "https://es.wikipedia.org/wiki/Consac%C3%A1"
+				},
+				{
+					"name": "Cundinamarca",
+					"punkt": [-74.52, 4.44],
+					"quelle": "https://es.wikipedia.org/wiki/Viot%C3%A1"
+				},
+				{
+					"name": "Quindío",
+					"punkt": [-75.63, 4.62],
+					"quelle": "https://en.wikipedia.org/wiki/Circasia,_Quind%C3%ADo"
+				}
 			],
 			"quellen": [
 				"https://ineffablecoffee.com/en/blogs/origin-monographics/cafe-colombiano",
@@ -524,12 +714,36 @@
 		},
 		"anbauregionen": {
 			"eintraege": [
-				{ "name": "Manabí" },
-				{ "name": "Loja" },
-				{ "name": "Zamora Chinchipe" },
-				{ "name": "Pichincha" },
-				{ "name": "El Oro" },
-				{ "name": "Carchi" },
+				{
+					"name": "Manabí",
+					"punkt": [-80.58, -1.35],
+					"quelle": "https://es.wikipedia.org/wiki/Jipijapa"
+				},
+				{
+					"name": "Loja",
+					"punkt": [-80.02, -4.02],
+					"quelle": "https://es.wikipedia.org/wiki/Cant%C3%B3n_Puyango"
+				},
+				{
+					"name": "Zamora Chinchipe",
+					"punkt": [-79.13, -4.65],
+					"quelle": "https://es.wikipedia.org/wiki/Palanda"
+				},
+				{
+					"name": "Pichincha",
+					"punkt": [-78.68, 0.06],
+					"quelle": "https://de.wikipedia.org/wiki/Nanegalito"
+				},
+				{
+					"name": "El Oro",
+					"punkt": [-79.6, -3.68],
+					"quelle": "https://en.wikipedia.org/wiki/Zaruma"
+				},
+				{
+					"name": "Carchi",
+					"punkt": [-78.05, 0.55],
+					"quelle": "https://es.wikipedia.org/wiki/Cant%C3%B3n_Mira"
+				},
 				{ "name": "Galápagos" }
 			],
 			"quellen": [
@@ -582,14 +796,47 @@
 		},
 		"anbauregionen": {
 			"eintraege": [
-				{ "name": "Cajamarca" },
-				{ "name": "Amazonas" },
-				{ "name": "San Martín" },
-				{ "name": "Junín" },
-				{ "name": "Chanchamayo" },
-				{ "name": "Pasco" },
-				{ "name": "Cusco" },
-				{ "name": "Puno" }
+				{
+					"name": "Cajamarca",
+					"punkt": [-78.81, -5.71],
+					"quelle": "https://en.wikipedia.org/wiki/Ja%C3%A9n,_Peru"
+				},
+				{
+					"name": "Amazonas",
+					"punkt": [-77.54, -6.32],
+					"quelle": "https://en.wikipedia.org/wiki/Rodr%C3%ADguez_de_Mendoza_province"
+				},
+				{
+					"name": "San Martín",
+					"punkt": [-76.97, -6.03],
+					"quelle": "https://en.wikipedia.org/wiki/Moyobamba"
+				},
+				{
+					"name": "Junín",
+					"punkt": [-74.64, -11.25],
+					"quelle": "https://es.wikipedia.org/wiki/Satipo"
+				},
+				{
+					"name": "Chanchamayo",
+					"punkt": [-75.34, -11.06],
+					"quelle": "https://es.wikipedia.org/wiki/La_Merced_(Chanchamayo)"
+				},
+				{
+					"name": "Pasco",
+					"punkt": [-75.4, -10.58],
+					"quelle": "https://es.wikipedia.org/wiki/Oxapampa"
+				},
+				{
+					"name": "Cusco",
+					"punkt": [-72.69, -12.87],
+					"quelle": "https://en.wikipedia.org/wiki/Quillabamba",
+					"auch": ["Cuzco"]
+				},
+				{
+					"name": "Puno",
+					"punkt": [-69.43, -14.23],
+					"quelle": "https://en.wikipedia.org/wiki/Sandia,_Peru"
+				}
 			],
 			"quellen": [
 				"https://squarebean.co.uk/blogs/news/coffee-regions-of-peru",
@@ -635,12 +882,37 @@
 		},
 		"anbauregionen": {
 			"eintraege": [
-				{ "name": "Yungas" },
-				{ "name": "Caranavi" },
-				{ "name": "Larecaja" },
-				{ "name": "Franz Tamayo" },
-				{ "name": "Samaipata" },
-				{ "name": "Ichilo" }
+				{
+					"name": "Yungas",
+					"punkt": [-67.6, -16.31],
+					"quelle": "https://es.wikipedia.org/wiki/Coripata",
+					"auch": ["Los Yungas"]
+				},
+				{
+					"name": "Caranavi",
+					"punkt": [-67.57, -15.83],
+					"quelle": "https://es.wikipedia.org/wiki/Caranavi"
+				},
+				{
+					"name": "Larecaja",
+					"punkt": [-67.82, -15.47],
+					"quelle": "https://en.wikipedia.org/wiki/Teoponte"
+				},
+				{
+					"name": "Franz Tamayo",
+					"punkt": [-68.42, -14.72],
+					"quelle": "https://es.wikipedia.org/wiki/Apolo_(Bolivia)"
+				},
+				{
+					"name": "Samaipata",
+					"punkt": [-63.88, -18.18],
+					"quelle": "https://es.wikipedia.org/wiki/Samaipata"
+				},
+				{
+					"name": "Ichilo",
+					"punkt": [-63.66, -17.46],
+					"quelle": "https://en.wikipedia.org/wiki/Buena_Vista,_Bolivia"
+				}
 			],
 			"quellen": [
 				"https://library.sweetmarias.com/coffee-producing-countries/south-america/bolivia-coffee-overview/",
@@ -690,16 +962,57 @@
 		},
 		"anbauregionen": {
 			"eintraege": [
-				{ "name": "Sul de Minas" },
-				{ "name": "Cerrado Mineiro" },
-				{ "name": "Mogiana" },
-				{ "name": "Matas de Minas" },
-				{ "name": "Chapada de Minas" },
-				{ "name": "Caparaó" },
-				{ "name": "Espírito Santo" },
-				{ "name": "Chapada Diamantina" },
-				{ "name": "Planalto da Bahia" },
-				{ "name": "Norte Pioneiro" }
+				{
+					"name": "Sul de Minas",
+					"punkt": [-45.51, -21.37],
+					"quelle": "https://en.wikipedia.org/wiki/Tr%C3%AAs_Pontas",
+					"auch": ["South of Minas", "Süd-Minas"]
+				},
+				{
+					"name": "Cerrado Mineiro",
+					"punkt": [-46.98, -18.93],
+					"quelle": "https://en.wikipedia.org/wiki/Patroc%C3%ADnio",
+					"auch": ["Cerrado"]
+				},
+				{
+					"name": "Mogiana",
+					"punkt": [-47.4, -20.54],
+					"quelle": "https://en.wikipedia.org/wiki/Franca",
+					"auch": ["Alta Mogiana"]
+				},
+				{
+					"name": "Matas de Minas",
+					"punkt": [-42.03, -20.26],
+					"quelle": "https://en.wikipedia.org/wiki/Manhua%C3%A7u",
+					"auch": ["Zona da Mata"]
+				},
+				{
+					"name": "Chapada de Minas",
+					"punkt": [-42.52, -17.69],
+					"quelle": "https://en.wikipedia.org/wiki/Capelinha"
+				},
+				{ "name": "Caparaó", "bei": ["Matas de Minas"] },
+				{
+					"name": "Espírito Santo",
+					"punkt": [-41.14, -20.34],
+					"quelle": "https://pt.wikipedia.org/wiki/Venda_Nova_do_Imigrante"
+				},
+				{
+					"name": "Chapada Diamantina",
+					"punkt": [-41.77, -13.15],
+					"quelle": "https://pt.wikipedia.org/wiki/Piat%C3%A3"
+				},
+				{
+					"name": "Planalto da Bahia",
+					"punkt": [-40.84, -14.87],
+					"quelle": "https://en.wikipedia.org/wiki/Vit%C3%B3ria_da_Conquista"
+				},
+				{
+					"name": "Norte Pioneiro",
+					"punkt": [-49.72, -23.43],
+					"quelle": "https://pt.wikipedia.org/wiki/Carl%C3%B3polis",
+					"auch": ["Norte Pioneiro do Paraná"]
+				}
 			],
 			"quellen": [
 				"https://www.brazucacoffee.com/blogs/journal/exploring-brazil-s-specialty-coffee-regions-where-quality-and-flavor-flourish"
@@ -762,10 +1075,26 @@
 		},
 		"anbauregionen": {
 			"eintraege": [
-				{ "name": "Sierra Maestra" },
-				{ "name": "Escambray" },
-				{ "name": "Sierra del Rosario" },
-				{ "name": "Pinar del Río" }
+				{
+					"name": "Sierra Maestra",
+					"punkt": [-76.75, 20],
+					"quelle": "https://en.wikipedia.org/wiki/Sierra_Maestra"
+				},
+				{
+					"name": "Escambray",
+					"punkt": [-80, 21.88],
+					"quelle": "https://en.wikipedia.org/wiki/Topes_de_Collantes"
+				},
+				{
+					"name": "Sierra del Rosario",
+					"punkt": [-83.3, 22.73],
+					"quelle": "https://es.wikipedia.org/wiki/Sierra_del_Rosario"
+				},
+				{
+					"name": "Pinar del Río",
+					"punkt": [-83.72, 22.62],
+					"quelle": "https://en.wikipedia.org/wiki/Vi%C3%B1ales"
+				}
 			],
 			"quellen": [
 				"https://keithlyons.org/coffee-origins/cuba",
@@ -812,14 +1141,27 @@
 		},
 		"anbauregionen": {
 			"eintraege": [
-				{ "name": "Valdesia" },
-				{ "name": "Barahona" },
-				{ "name": "Cibao" },
-				{ "name": "Ocoa" },
-				{ "name": "Baní" },
-				{ "name": "Jarabacoa" },
-				{ "name": "Juncalito" },
-				{ "name": "Azua" }
+				{ "name": "Valdesia", "bei": ["Ocoa"] },
+				{
+					"name": "Barahona",
+					"punkt": [-71.28, 18.08],
+					"quelle": "https://en.wikipedia.org/wiki/Polo,_Dominican_Republic"
+				},
+				{ "name": "Cibao", "bei": ["Jarabacoa"] },
+				{
+					"name": "Ocoa",
+					"punkt": [-70.5, 18.55],
+					"quelle": "https://en.wikipedia.org/wiki/San_Jos%C3%A9_de_Ocoa",
+					"auch": ["San José de Ocoa"]
+				},
+				{ "name": "Baní", "bei": ["Ocoa"] },
+				{
+					"name": "Jarabacoa",
+					"punkt": [-70.63, 19.12],
+					"quelle": "https://en.wikipedia.org/wiki/Jarabacoa"
+				},
+				{ "name": "Juncalito", "bei": ["Jarabacoa"] },
+				{ "name": "Azua", "bei": ["Ocoa"] }
 			],
 			"quellen": [
 				"https://homecoffeeexpert.com/dominican-coffee/",
@@ -870,14 +1212,34 @@
 		},
 		"anbauregionen": {
 			"eintraege": [
-				{ "name": "Thiotte" },
-				{ "name": "Grand’Anse" },
-				{ "name": "Beaumont" },
-				{ "name": "Baptiste" },
-				{ "name": "Savanette" },
-				{ "name": "Dondon" },
-				{ "name": "Plaisance" },
-				{ "name": "Jacmel" }
+				{
+					"name": "Thiotte",
+					"punkt": [-71.85, 18.25],
+					"quelle": "https://en.wikipedia.org/wiki/Thiotte"
+				},
+				{ "name": "Grand’Anse", "bei": ["Beaumont"], "auch": ["Grande Anse", "Grand-Anse"] },
+				{
+					"name": "Beaumont",
+					"punkt": [-73.97, 18.48],
+					"quelle": "https://en.wikipedia.org/wiki/Beaumont,_Haiti"
+				},
+				{ "name": "Baptiste", "bei": ["Savanette"], "auch": ["Baptist"] },
+				{
+					"name": "Savanette",
+					"punkt": [-71.82, 18.75],
+					"quelle": "https://en.wikipedia.org/wiki/Savanette"
+				},
+				{
+					"name": "Dondon",
+					"punkt": [-72.23, 19.53],
+					"quelle": "https://en.wikipedia.org/wiki/Dondon"
+				},
+				{ "name": "Plaisance", "bei": ["Dondon"] },
+				{
+					"name": "Jacmel",
+					"punkt": [-72.54, 18.24],
+					"quelle": "https://en.wikipedia.org/wiki/Jacmel"
+				}
 			],
 			"quellen": [
 				"https://cgspace.cgiar.org/server/api/core/bitstreams/94bab151-ac33-44d2-a038-edf4e904b3ae/content"
@@ -927,14 +1289,42 @@
 		},
 		"anbauregionen": {
 			"eintraege": [
-				{ "name": "Táchira" },
-				{ "name": "Mérida" },
-				{ "name": "Trujillo" },
-				{ "name": "Lara" },
-				{ "name": "Portuguesa" },
-				{ "name": "Monagas" },
-				{ "name": "Sucre" },
-				{ "name": "Barinas" }
+				{
+					"name": "Táchira",
+					"punkt": [-72.35, 7.7],
+					"quelle": "https://en.wikipedia.org/wiki/Rubio,_Venezuela"
+				},
+				{
+					"name": "Mérida",
+					"punkt": [-71.64, 8.4],
+					"quelle": "https://es.wikipedia.org/wiki/Santa_Cruz_de_Mora"
+				},
+				{
+					"name": "Trujillo",
+					"punkt": [-70.25, 9.25],
+					"quelle": "https://es.wikipedia.org/wiki/Bocon%C3%B3"
+				},
+				{
+					"name": "Lara",
+					"punkt": [-69.79, 9.78],
+					"quelle": "https://es.wikipedia.org/wiki/Sanare"
+				},
+				{ "name": "Portuguesa", "bei": ["Trujillo"] },
+				{
+					"name": "Monagas",
+					"punkt": [-63.51, 10.17],
+					"quelle": "https://en.wikipedia.org/wiki/Caripe"
+				},
+				{
+					"name": "Sucre",
+					"punkt": [-63.92, 10.25],
+					"quelle": "https://es.wikipedia.org/wiki/Cumanacoa"
+				},
+				{
+					"name": "Barinas",
+					"punkt": [-70.52, 8.82],
+					"quelle": "https://es.wikipedia.org/wiki/Altamira_de_C%C3%A1ceres"
+				}
 			],
 			"quellen": ["https://vzlamade.com/en/blog/venezuelan-coffee-regions-and-varieties"]
 		},
@@ -981,14 +1371,46 @@
 		},
 		"anbauregionen": {
 			"eintraege": [
-				{ "name": "Kona" },
-				{ "name": "Kauai" },
-				{ "name": "Kau" },
-				{ "name": "Maui" },
-				{ "name": "Oahu" },
-				{ "name": "Molokai" },
-				{ "name": "Puna" },
-				{ "name": "Hamakua" }
+				{
+					"name": "Kona",
+					"punkt": [-155.92, 19.62],
+					"quelle": "https://en.wikipedia.org/wiki/Kona_District,_Hawaii"
+				},
+				{
+					"name": "Kauai",
+					"punkt": [-159.53, 21.92],
+					"quelle": "https://en.wikipedia.org/wiki/Kal%C4%81heo,_Hawaii"
+				},
+				{
+					"name": "Kau",
+					"punkt": [-155.48, 19.2],
+					"quelle": "https://en.wikipedia.org/wiki/P%C4%81hala,_Hawaii"
+				},
+				{
+					"name": "Maui",
+					"punkt": [-156.68, 20.93],
+					"quelle": "https://en.wikipedia.org/wiki/K%C4%81%CA%BBanapali,_Hawaii"
+				},
+				{
+					"name": "Oahu",
+					"punkt": [-158.13, 21.58],
+					"quelle": "https://en.wikipedia.org/wiki/Waialua,_Hawaii"
+				},
+				{
+					"name": "Molokai",
+					"punkt": [-157.05, 21.16],
+					"quelle": "https://en.wikipedia.org/wiki/Kualapu%CA%BBu,_Hawaii"
+				},
+				{
+					"name": "Puna",
+					"punkt": [-155.01, 19.49],
+					"quelle": "https://en.wikipedia.org/wiki/Puna,_Hawaii"
+				},
+				{
+					"name": "Hamakua",
+					"punkt": [-155.46, 20.08],
+					"quelle": "https://www.wikidata.org/wiki/Q2070615"
+				}
 			],
 			"quellen": ["https://hawaiigrown.coffee/hawaii-coffee/hawaii-coffee-growing-regions/"]
 		},

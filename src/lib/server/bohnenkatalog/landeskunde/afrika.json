@@ -16,15 +16,58 @@
 		},
 		"anbauregionen": {
 			"eintraege": [
-				{ "name": "Sidamo" },
-				{ "name": "Yirgacheffe" },
-				{ "name": "Guji" },
-				{ "name": "Harrar" },
-				{ "name": "Limu" },
-				{ "name": "Jimma" },
-				{ "name": "Kaffa" },
-				{ "name": "Wellega" },
-				{ "name": "Bench Maji" }
+				{
+					"name": "Sidamo",
+					"punkt": [38.42, 6.6],
+					"quelle": "https://en.wikipedia.org/wiki/Aleta_Wendo",
+					"auch": ["Sidama"]
+				},
+				{
+					"name": "Yirgacheffe",
+					"punkt": [38.2, 6.17],
+					"quelle": "https://en.wikipedia.org/wiki/Irgachefe",
+					"auch": ["Yirga Cheffe", "Yirgachefe", "Irgachefe"]
+				},
+				{
+					"name": "Guji",
+					"punkt": [38.92, 5.75],
+					"quelle": "https://en.wikipedia.org/wiki/Shakiso"
+				},
+				{
+					"name": "Harrar",
+					"punkt": [42.13, 9.31],
+					"quelle": "https://en.wikipedia.org/wiki/Harar",
+					"auch": ["Harar"]
+				},
+				{
+					"name": "Limu",
+					"punkt": [37.17, 8.17],
+					"quelle": "https://en.wikipedia.org/wiki/Limmu_Kosa",
+					"auch": ["Limmu"]
+				},
+				{
+					"name": "Jimma",
+					"punkt": [36.83, 7.67],
+					"quelle": "https://en.wikipedia.org/wiki/Jimma",
+					"auch": ["Djimmah", "Djimma", "Jima"]
+				},
+				{
+					"name": "Kaffa",
+					"punkt": [36.23, 7.27],
+					"quelle": "https://en.wikipedia.org/wiki/Bonga",
+					"auch": ["Kafa", "Keffa"]
+				},
+				{
+					"name": "Wellega",
+					"punkt": [36.55, 9.08],
+					"quelle": "https://en.wikipedia.org/wiki/Nekemte",
+					"auch": ["Wollega", "Welega", "Lekempti", "Nekemte"]
+				},
+				{
+					"name": "Bench Maji",
+					"punkt": [35.58, 7],
+					"quelle": "https://en.wikipedia.org/wiki/Mizan_Aman"
+				}
 			],
 			"quellen": [
 				"https://www.ethiocoffee.co/insights/guide-ethiopian-coffee-origins",
@@ -80,13 +123,37 @@
 		},
 		"anbauregionen": {
 			"eintraege": [
-				{ "name": "Nyeri" },
-				{ "name": "Kirinyaga" },
-				{ "name": "Murang’a" },
-				{ "name": "Kiambu" },
-				{ "name": "Embu" },
-				{ "name": "Meru" },
-				{ "name": "Kisii" }
+				{
+					"name": "Nyeri",
+					"punkt": [36.95, -0.42],
+					"quelle": "https://en.wikipedia.org/wiki/Nyeri"
+				},
+				{ "name": "Kirinyaga", "bei": ["Nyeri"] },
+				{
+					"name": "Murang’a",
+					"punkt": [37.15, -0.72],
+					"quelle": "https://en.wikipedia.org/wiki/Murang'a"
+				},
+				{
+					"name": "Kiambu",
+					"punkt": [36.82, -1.17],
+					"quelle": "https://en.wikipedia.org/wiki/Kiambu"
+				},
+				{
+					"name": "Embu",
+					"punkt": [37.46, -0.54],
+					"quelle": "https://en.wikipedia.org/wiki/Embu,_Kenya"
+				},
+				{
+					"name": "Meru",
+					"punkt": [37.63, 0.05],
+					"quelle": "https://en.wikipedia.org/wiki/Meru_County"
+				},
+				{
+					"name": "Kisii",
+					"punkt": [34.77, -0.68],
+					"quelle": "https://en.wikipedia.org/wiki/Kisii,_Kenya"
+				}
 			],
 			"quellen": [
 				"https://1zpresso.coffee/a-guide-to-kenyan-coffee/",
@@ -133,11 +200,33 @@
 		},
 		"anbauregionen": {
 			"eintraege": [
-				{ "name": "Bugisu" },
-				{ "name": "Rwenzori" },
-				{ "name": "West Nile" },
-				{ "name": "Kigezi" },
-				{ "name": "Masaka" }
+				{
+					"name": "Bugisu",
+					"punkt": [34.25, 1.23],
+					"quelle": "https://en.wikipedia.org/wiki/Sironko_District",
+					"auch": ["Bugishu", "Mount Elgon", "Mt. Elgon", "Elgon"]
+				},
+				{
+					"name": "Rwenzori",
+					"punkt": [30.08, 0.18],
+					"quelle": "https://en.wikipedia.org/wiki/Kasese_District",
+					"auch": ["Ruwenzori"]
+				},
+				{
+					"name": "West Nile",
+					"punkt": [30.99, 2.42],
+					"quelle": "https://en.wikipedia.org/wiki/Paidha"
+				},
+				{
+					"name": "Kigezi",
+					"punkt": [29.78, -0.95],
+					"quelle": "https://en.wikipedia.org/wiki/Kanungu_District"
+				},
+				{
+					"name": "Masaka",
+					"punkt": [31.74, -0.34],
+					"quelle": "https://en.wikipedia.org/wiki/Masaka"
+				}
 			],
 			"quellen": ["https://jbercoffeeltd.com/origins/uganda/"]
 		},
@@ -177,17 +266,45 @@
 		},
 		"anbauregionen": {
 			"eintraege": [
-				{ "name": "Nyamasheke" },
-				{ "name": "Huye" },
-				{ "name": "Nyamagabe" },
-				{ "name": "Karongi" },
-				{ "name": "Rutsiro" },
-				{ "name": "Gakenke" },
-				{ "name": "Musanze" },
-				{ "name": "Nyagatare" },
-				{ "name": "Ngoma" },
-				{ "name": "Kirehe" },
-				{ "name": "Kayonza" }
+				{
+					"name": "Nyamasheke",
+					"punkt": [29.15, -2.37],
+					"quelle": "https://en.wikipedia.org/wiki/Nyamasheke_District"
+				},
+				{
+					"name": "Huye",
+					"punkt": [29.7, -2.52],
+					"quelle": "https://en.wikipedia.org/wiki/Huye_District"
+				},
+				{ "name": "Nyamagabe", "bei": ["Huye"] },
+				{ "name": "Karongi", "bei": ["Rutsiro"] },
+				{
+					"name": "Rutsiro",
+					"punkt": [29.32, -1.92],
+					"quelle": "https://en.wikipedia.org/wiki/Rutsiro_District"
+				},
+				{
+					"name": "Gakenke",
+					"punkt": [29.78, -1.7],
+					"quelle": "https://en.wikipedia.org/wiki/Gakenke_District"
+				},
+				{ "name": "Musanze", "bei": ["Gakenke"] },
+				{
+					"name": "Nyagatare",
+					"punkt": [30.33, -1.3],
+					"quelle": "https://en.wikipedia.org/wiki/Nyagatare_District"
+				},
+				{
+					"name": "Ngoma",
+					"punkt": [30.47, -2.18],
+					"quelle": "https://en.wikipedia.org/wiki/Ngoma_District"
+				},
+				{ "name": "Kirehe", "bei": ["Ngoma"] },
+				{
+					"name": "Kayonza",
+					"punkt": [30.65, -1.85],
+					"quelle": "https://en.wikipedia.org/wiki/Kayonza_District"
+				}
 			],
 			"quellen": [
 				"https://festcoffeemission.com/en/rwanda",
@@ -241,18 +358,42 @@
 		},
 		"anbauregionen": {
 			"eintraege": [
-				{ "name": "Kayanza" },
-				{ "name": "Ngozi" },
-				{ "name": "Muyinga" },
-				{ "name": "Gitega" },
-				{ "name": "Muramvya" },
-				{ "name": "Kirundo" },
-				{ "name": "Karuzi" },
-				{ "name": "Cibitoke" },
-				{ "name": "Bubanza" },
-				{ "name": "Bujumbura Rural" },
-				{ "name": "Bururi" },
-				{ "name": "Makamba" }
+				{
+					"name": "Kayanza",
+					"punkt": [29.62, -2.92],
+					"quelle": "https://en.wikipedia.org/wiki/Kayanza"
+				},
+				{ "name": "Ngozi", "bei": ["Kayanza"] },
+				{
+					"name": "Muyinga",
+					"punkt": [30.33, -2.85],
+					"quelle": "https://en.wikipedia.org/wiki/Muyinga"
+				},
+				{
+					"name": "Gitega",
+					"punkt": [29.93, -3.43],
+					"quelle": "https://en.wikipedia.org/wiki/Gitega"
+				},
+				{ "name": "Muramvya", "bei": ["Kayanza"] },
+				{ "name": "Kirundo", "bei": ["Muyinga"] },
+				{ "name": "Karuzi", "bei": ["Muyinga"] },
+				{
+					"name": "Cibitoke",
+					"punkt": [29.12, -2.89],
+					"quelle": "https://en.wikipedia.org/wiki/Cibitoke"
+				},
+				{ "name": "Bubanza", "bei": ["Cibitoke"] },
+				{
+					"name": "Bujumbura Rural",
+					"punkt": [29.47, -3.36],
+					"quelle": "https://fr.wikipedia.org/wiki/Commune_d'Isale"
+				},
+				{
+					"name": "Bururi",
+					"punkt": [29.62, -3.95],
+					"quelle": "https://en.wikipedia.org/wiki/Bururi"
+				},
+				{ "name": "Makamba", "bei": ["Bururi"] }
 			],
 			"quellen": [
 				"https://en.wikipedia.org/wiki/Soci%C3%A9t%C3%A9_de_Gestion_des_Stations_de_Lavage",
@@ -305,15 +446,47 @@
 		},
 		"anbauregionen": {
 			"eintraege": [
-				{ "name": "Kilimanjaro" },
-				{ "name": "Arusha" },
-				{ "name": "Mbeya" },
-				{ "name": "Mbinga" },
-				{ "name": "Ruvuma" },
-				{ "name": "Songwe" },
-				{ "name": "Kigoma" },
-				{ "name": "Tarime" },
-				{ "name": "Kagera" }
+				{
+					"name": "Kilimanjaro",
+					"punkt": [37.34, -3.33],
+					"quelle": "https://en.wikipedia.org/wiki/Moshi,_Tanzania"
+				},
+				{
+					"name": "Arusha",
+					"punkt": [36.68, -3.37],
+					"quelle": "https://en.wikipedia.org/wiki/Arusha"
+				},
+				{
+					"name": "Mbeya",
+					"punkt": [33.65, -9.25],
+					"quelle": "https://en.wikipedia.org/wiki/Tukuyu"
+				},
+				{
+					"name": "Mbinga",
+					"punkt": [34.83, -10.83],
+					"quelle": "https://en.wikipedia.org/wiki/Mbinga_District"
+				},
+				{ "name": "Ruvuma", "bei": ["Mbinga"] },
+				{
+					"name": "Songwe",
+					"punkt": [32.93, -9.12],
+					"quelle": "https://en.wikipedia.org/wiki/Vwawa"
+				},
+				{
+					"name": "Kigoma",
+					"punkt": [29.73, -4.61],
+					"quelle": "https://en.wikipedia.org/wiki/Kalinzi"
+				},
+				{
+					"name": "Tarime",
+					"punkt": [34.38, -1.33],
+					"quelle": "https://en.wikipedia.org/wiki/Tarime_District"
+				},
+				{
+					"name": "Kagera",
+					"punkt": [30.99, -1.5],
+					"quelle": "https://en.wikipedia.org/wiki/Karagwe_District"
+				}
 			],
 			"quellen": [
 				"https://unpacking.coffee/origins/tanzania",
@@ -366,10 +539,28 @@
 		},
 		"anbauregionen": {
 			"eintraege": [
-				{ "name": "Nord-Kivu" },
-				{ "name": "Süd-Kivu" },
-				{ "name": "Ituri" },
-				{ "name": "Équateur" }
+				{
+					"name": "Nord-Kivu",
+					"punkt": [29.28, 0.15],
+					"quelle": "https://en.wikipedia.org/wiki/Butembo",
+					"auch": ["North Kivu"]
+				},
+				{
+					"name": "Süd-Kivu",
+					"punkt": [28.46, -2.1],
+					"quelle": "https://en.wikipedia.org/wiki/Kalehe_Territory",
+					"auch": ["South Kivu", "Sud-Kivu"]
+				},
+				{
+					"name": "Ituri",
+					"punkt": [30.99, 2.3],
+					"quelle": "https://en.wikipedia.org/wiki/Mahagi_(territory)"
+				},
+				{
+					"name": "Équateur",
+					"punkt": [19.8, 1.22],
+					"quelle": "https://fr.wikipedia.org/wiki/Basankusu"
+				}
 			],
 			"quellen": ["https://keithlyons.org/coffee-origins/democratic-republic-of-congo"]
 		},
@@ -416,15 +607,49 @@
 		},
 		"anbauregionen": {
 			"eintraege": [
-				{ "name": "Misuku Hills" },
-				{ "name": "Phoka Hills" },
-				{ "name": "Viphya" },
-				{ "name": "Nkhata Bay Highlands" },
-				{ "name": "Mzimba" },
-				{ "name": "Ntchisi" },
-				{ "name": "Thyolo" },
-				{ "name": "Mulanje" },
-				{ "name": "Zomba" }
+				{
+					"name": "Misuku Hills",
+					"punkt": [33.55, -9.67],
+					"quelle": "https://en.wikipedia.org/wiki/Misuku_Hills",
+					"auch": ["Misuku"]
+				},
+				{
+					"name": "Phoka Hills",
+					"punkt": [33.87, -11.02],
+					"quelle": "https://en.wikipedia.org/wiki/Rumphi",
+					"auch": ["Phoka"]
+				},
+				{ "name": "Viphya", "bei": ["Nkhata Bay Highlands"], "auch": ["Viphya Plateau"] },
+				{
+					"name": "Nkhata Bay Highlands",
+					"punkt": [34.02, -11.46],
+					"quelle": "https://en.wikipedia.org/wiki/Mzuzu"
+				},
+				{
+					"name": "Mzimba",
+					"punkt": [33.6, -11.9],
+					"quelle": "https://en.wikipedia.org/wiki/Mzimba"
+				},
+				{
+					"name": "Ntchisi",
+					"punkt": [34, -13.37],
+					"quelle": "https://en.wikipedia.org/wiki/Ntchisi"
+				},
+				{
+					"name": "Thyolo",
+					"punkt": [35.13, -16.07],
+					"quelle": "https://en.wikipedia.org/wiki/Thyolo"
+				},
+				{
+					"name": "Mulanje",
+					"punkt": [35.51, -16.03],
+					"quelle": "https://en.wikipedia.org/wiki/Mulanje"
+				},
+				{
+					"name": "Zomba",
+					"punkt": [35.32, -15.39],
+					"quelle": "https://en.wikipedia.org/wiki/Zomba,_Malawi"
+				}
 			],
 			"quellen": [
 				"https://jayarr.coffee/blog/malawi-coffee-africas-hidden-gem/",
@@ -464,13 +689,37 @@
 		},
 		"anbauregionen": {
 			"eintraege": [
-				{ "name": "Kasama" },
-				{ "name": "Mbala" },
-				{ "name": "Isoka" },
-				{ "name": "Nakonde" },
-				{ "name": "Muchinga" },
-				{ "name": "Serenje" },
-				{ "name": "Lusaka" }
+				{
+					"name": "Kasama",
+					"punkt": [31.25, -10.17],
+					"quelle": "https://en.wikipedia.org/wiki/Kasama_District"
+				},
+				{
+					"name": "Mbala",
+					"punkt": [31.38, -8.83],
+					"quelle": "https://en.wikipedia.org/wiki/Mbala,_Zambia"
+				},
+				{
+					"name": "Isoka",
+					"punkt": [32.63, -10.13],
+					"quelle": "https://en.wikipedia.org/wiki/Isoka"
+				},
+				{
+					"name": "Nakonde",
+					"punkt": [32.75, -9.33],
+					"quelle": "https://en.wikipedia.org/wiki/Nakonde"
+				},
+				{ "name": "Muchinga", "bei": ["Isoka", "Nakonde"] },
+				{
+					"name": "Serenje",
+					"punkt": [30.24, -13.26],
+					"quelle": "https://en.wikipedia.org/wiki/Serenje"
+				},
+				{
+					"name": "Lusaka",
+					"punkt": [28.28, -15.42],
+					"quelle": "https://en.wikipedia.org/wiki/Lusaka"
+				}
 			],
 			"quellen": [
 				"https://algrano.com/origins/zambia",
