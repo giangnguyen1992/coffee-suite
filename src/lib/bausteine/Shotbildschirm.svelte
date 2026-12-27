@@ -140,11 +140,6 @@
 						s
 					</small>
 				</p>
-				<p>
-					<b>{genau.format(bildschirm.status === 'laeuft' ? gezeigt.fluss : 0)}</b><small>
-						g/s
-					</small>
-				</p>
 			</div>
 			{#if !werte}
 				<div class="spruch" role="status">
