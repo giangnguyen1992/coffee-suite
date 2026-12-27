@@ -2,7 +2,7 @@
 	import { druckBei, PLAN_VOR_TROPFEN, type Druckplan } from '#lib/shot/druckplan.ts';
 	import {
 		endeVon,
-		FLUSS_MS,
+		ohneAnlaufzacke,
 		wertBei,
 		type Messreihe,
 		type Messwert
@@ -82,14 +82,6 @@
 			.filter(Boolean)
 			.join(', ');
 	});
-
-	function ohneAnlaufzacke([erster, ...weitere]: Messreihe): Messreihe {
-		const berichtigen = (messwert: Messwert) =>
-			messwert.ms < FLUSS_MS
-				? { ...messwert, fluss: (messwert.gramm * 1000) / FLUSS_MS }
-				: messwert;
-		return [erster, ...weitere.map(berichtigen)];
-	}
 
 	function x(sekunden: number): number {
 		return ((sekunden + PLAN_VOR_TROPFEN) / (bis + PLAN_VOR_TROPFEN)) * breite;

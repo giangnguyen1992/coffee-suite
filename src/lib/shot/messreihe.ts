@@ -8,7 +8,7 @@ export type Messreihe = readonly [Messwert, ...Messwert[]];
 const SPRUNG_GRAMM = 3;
 const HOECHSTENS_JE_SEKUNDE = 8;
 const ANGESTOSSEN_GRAMM = 1;
-export const FLUSS_MS = 600;
+const FLUSS_MS = 600;
 
 export function messreihe(
 	punkte: readonly Messpunkt[],
@@ -61,6 +61,12 @@ export function vergleichsreihe(
 		punkte.filter(([ms]) => ms <= ende),
 		shot
 	);
+}
+
+export function ohneAnlaufzacke([erster, ...weitere]: Messreihe): Messreihe {
+	const berichtigen = (messwert: Messwert) =>
+		messwert.ms < FLUSS_MS ? { ...messwert, fluss: (messwert.gramm * 1000) / FLUSS_MS } : messwert;
+	return [erster, ...weitere.map(berichtigen)];
 }
 
 export function endeVon(reihe: Messreihe): Messwert {

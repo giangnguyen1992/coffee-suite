@@ -35,14 +35,12 @@ import {
 } from '../rezeptbuch';
 import {
 	album,
-	anbauregionenErkennen,
 	bild,
 	bildSpeichern,
 	bildVorbereiten,
 	bohne,
 	karte,
 	kartenstand,
-	landeskunde,
 	loeschen,
 	postkarten,
 	postkartenImAlbum,
@@ -51,6 +49,9 @@ import {
 	vorraetige,
 	weltkarte
 } from './index';
+import afrika from './landeskunde/afrika.json';
+import amerika from './landeskunde/amerika.json';
+import asienUndPazifik from './landeskunde/asien-und-pazifik.json';
 import { startvorschlagAnlegen } from './vorbereitung';
 
 beforeEach(() => datenbankStarten(':memory:'));
@@ -492,43 +493,32 @@ test('auf der Weltkarte hat jede Herkunft einen Ort, und Bohnen ohne Herkunft si
 	]);
 });
 
-const wurzel = (name: string, ...auch: string[]) => ({ name, punkt: [0, 0], auch });
-const ANBAUREGIONEN = {
-	Brasilien: [wurzel('Sul de Minas'), wurzel('Cerrado Mineiro', 'Cerrado')],
-	Äthiopien: [wurzel('Sidamo', 'Sidama'), wurzel('Harrar', 'Harar'), wurzel('Guji')],
-	Kolumbien: [wurzel('Cauca'), wurzel('Valle del Cauca'), wurzel('Nariño')],
-	Kenia: [wurzel('Nyeri'), wurzel('Murang’a')],
-	Indonesien: [
-		{ name: 'Sumatra', bei: ['Gayo', 'Lintong'] },
-		wurzel('Java'),
-		wurzel('Gayo'),
-		wurzel('Lintong')
-	],
-	Ecuador: [wurzel('Loja'), { name: 'Galápagos' }]
-};
-
 test.each([
-	['Sidamo', 'Äthiopien', ['Sidamo']],
-	['Sidama', 'Äthiopien', ['Sidamo']],
-	['  sidamo ', 'Äthiopien', ['Sidamo']],
-	['Harar', 'Äthiopien', ['Harrar']],
-	['Guji, Harar & Sidama', 'Äthiopien', ['Sidamo', 'Harrar', 'Guji']],
-	['Cerrado und Sidamo', 'Brasilien', ['Cerrado Mineiro']],
-	['Cerrado und Sidamo', 'Äthiopien', ['Sidamo']],
-	['Sul-de-Minas', 'Brasilien', ['Sul de Minas']],
-	['Narino', 'Kolumbien', ['Nariño']],
-	['Valle del Cauca', 'Kolumbien', ['Valle del Cauca']],
-	['Valle del Cauca und Cauca', 'Kolumbien', ['Cauca', 'Valle del Cauca']],
-	['Muranga', 'Kenia', ['Murang’a']],
-	["Murang'a", 'Kenia', ['Murang’a']],
-	['Sumatra', 'Indonesien', ['Gayo', 'Lintong']],
-	['Javanicum', 'Indonesien', []],
-	['Nyeri und Nirgendwo', 'Kenia', ['Nyeri']],
-	['Nirgendwo', 'Kenia', []],
-	['Galápagos', 'Ecuador', []],
-	['', 'Kenia', []]
+	['Sidamo', 'ET', ['Sidamo']],
+	['Sidama', 'ET', ['Sidamo']],
+	['  sidamo ', 'ET', ['Sidamo']],
+	['Harar', 'ET', ['Harrar']],
+	['Guji, Harar & Sidama', 'ET', ['Sidamo', 'Guji', 'Harrar']],
+	['Cerrado und Sidamo', 'BR', ['Cerrado Mineiro']],
+	['Cerrado und Sidamo', 'ET', ['Sidamo']],
+	['Sul-de-Minas', 'BR', ['Sul de Minas']],
+	['Narino', 'CO', ['Nariño']],
+	['Valle del Cauca', 'CO', ['Valle del Cauca']],
+	['Valle del Cauca und Cauca', 'CO', ['Cauca', 'Valle del Cauca']],
+	['Muranga', 'KE', ['Murang’a']],
+	["Murang'a", 'KE', ['Murang’a']],
+	['Sumatra', 'ID', ['Gayo', 'Lintong']],
+	['Javanicum', 'ID', []],
+	['Nyeri und Nirgendwo', 'KE', ['Nyeri']],
+	['Nirgendwo', 'KE', []],
+	['Galápagos', 'EC', []],
+	['', 'KE', []]
 ] as const)('„%s“ nennt in %s die Anbauregionen %j', (region, land, genannte) => {
-	expect(anbauregionenErkennen(region, ANBAUREGIONEN[land])).toEqual(genannte);
+	anlegen({ ...NORDLICHT, herkunft: [land], region });
+	const { anbauregionen = [] } = weltkarte().orte.find((ort) => ort.land === land) ?? {};
+	expect(anbauregionen.filter(({ istGenannt }) => istGenannt).map(({ name }) => name)).toEqual(
+		genannte
+	);
 });
 
 test('Kirschen hängen an den Anbauregionen, die eine Bohne nennt, und ohne Angabe an allen', () => {
@@ -594,66 +584,86 @@ test('eine Großregion ist kein Platz im Album, sondern ein Floß auf der Weltka
 	});
 });
 
-test('Landeskunde haben die festen Kaffeeländer, neun weitere und die Großregionen, jeder Text passt auf seine Karte, und jede Angabe ist belegt', () => {
-	const grossregionen = ['mittelamerika', 'suedamerika', 'afrika', 'asien-pazifik'];
+const GROSSREGIONEN = ['mittelamerika', 'suedamerika', 'afrika', 'asien-pazifik'];
+
+test('Postkarten haben die festen Kaffeeländer, neun weitere und die Großregionen, und jeder Text passt darauf', () => {
 	const weitere = ['CU', 'DO', 'HT', 'VE', 'US', 'MW', 'ZM', 'PH', 'TH'];
-	const ohneAnteile = [...grossregionen, 'CU', 'EC'];
+	const ohneAnteile = [...GROSSREGIONEN, 'CU', 'EC'];
 	const laender = [...album().map(({ land }) => land), ...weitere];
 	expect(laender).toHaveLength(35);
-	expect(Object.keys(landeskunde).sort()).toEqual([...laender, ...grossregionen].sort());
-	expect(Object.keys(postkarten).sort()).toEqual(Object.keys(landeskunde).sort());
+	expect(Object.keys(postkarten).sort()).toEqual([...laender, ...GROSSREGIONEN].sort());
 	expect(Object.keys(postkartenImAlbum).sort()).toEqual(laender.sort());
 
 	const text = (hoechstens: number) => z.string().trim().min(1).max(hoechstens);
-	const quellen = z.array(z.url({ protocol: /^https$/ })).min(1);
-	const belegt = (hoechstens: number) => z.strictObject({ text: text(hoechstens), quellen });
 	const prozent = z.int().min(0).max(100);
-	const arten = z
-		.strictObject({ arabica: prozent, robusta: prozent, andere: prozent.optional(), quellen })
-		.refine(({ arabica, robusta, andere = 0 }) => arabica + robusta + andere === 100);
 	const stufe = z.int().min(0).max(3);
-	const netz = z.strictObject({
-		schokoladig: stufe,
-		suesse: stufe,
-		fruchtig: stufe,
-		saeure: stufe,
-		herb: stufe,
-		koerper: stufe
+	const gueltige = z.strictObject({
+		name: text(30),
+		umriss: z.string().startsWith('M').nullable(),
+		spruch: text(60),
+		arten: z
+			.strictObject({ arabica: prozent, robusta: prozent, andere: prozent.optional() })
+			.refine(({ arabica, robusta, andere = 0 }) => arabica + robusta + andere === 100)
+			.optional(),
+		geschmack: z.strictObject({
+			text: text(180),
+			netz: z.strictObject({
+				schokoladig: stufe,
+				suesse: stufe,
+				fruchtig: stufe,
+				saeure: stufe,
+				herb: stufe,
+				koerper: stufe
+			}),
+			nurGrob: z.literal(true).optional()
+		}),
+		fundstuecke: z
+			.array(
+				z.strictObject({ ueberschrift: z.string().regex(/^\S+( \S+){1,4}$/), text: text(320) })
+			)
+			.min(3)
+			.max(5)
+			.refine((alle) => new Set(alle.map((eines) => eines.ueberschrift)).size === alle.length)
 	});
-	const ueberschrift = z.string().regex(/^\S+( \S+){1,4}$/);
-	const fundstueck = belegt(320).extend({ ueberschrift });
-	const eintrag = (eintraege: z.ZodType) =>
-		z.strictObject({
-			spruch: belegt(60),
-			arten: arten.optional(),
-			geschmack: belegt(180).extend({ netz, nurGrob: z.literal(true).optional() }),
-			anbauregionen: z.strictObject({ eintraege, quellen: z.array(z.string()) }),
-			fundstuecke: z
-				.array(fundstueck)
-				.min(3)
-				.max(5)
-				.refine((alle) => new Set(alle.map((eines) => eines.ueberschrift)).size === alle.length)
-		});
-	const anbauregion = z.looseObject({ name: text(30) });
-	const land = eintrag(z.array(anbauregion).min(1).max(12)).refine(
-		({ anbauregionen }) => quellen.safeParse(anbauregionen.quellen).success
-	);
-	const grossregion = eintrag(z.array(anbauregion).max(0));
-	const ungueltige = Object.entries(landeskunde).filter(
-		([kennung, angaben]) =>
-			!(grossregionen.includes(kennung) ? grossregion : land).safeParse(angaben).success
-	);
-	expect(ungueltige).toEqual([]);
-	const ohne = Object.keys(landeskunde).filter((kennung) => !landeskunde[kennung]?.arten);
+	for (const gezeigte of [postkarten, postkartenImAlbum]) {
+		const ungueltige = Object.entries(gezeigte).filter(
+			([, postkarte]) => !gueltige.safeParse(postkarte).success
+		);
+		expect(ungueltige).toEqual([]);
+		expect(JSON.stringify(gezeigte)).not.toMatch(/quelle|https?:/);
+	}
+	const ohne = Object.keys(postkarten).filter((kennung) => !postkarten[kennung]?.arten);
 	expect(ohne.sort()).toEqual(ohneAnteile.sort());
 	expect(postkarten.PH).toMatchObject({
 		arten: { arabica: 22, robusta: 72, andere: 6 },
 		geschmack: { netz: { schokoladig: 3, koerper: 2 } }
 	});
+});
 
-	for (const gezeigte of [postkarten, postkartenImAlbum]) {
-		expect(JSON.stringify(gezeigte)).not.toMatch(/quelle|https?:/);
-	}
+const landeskunde: Record<string, { anbauregionen: { eintraege: { name: string }[] } }> = {
+	...amerika,
+	...afrika,
+	...asienUndPazifik
+};
+
+test('jede Angabe der Landeskunde ist belegt', () => {
+	const quellen = z.array(z.url({ protocol: /^https$/ })).min(1);
+	const belegt = z.looseObject({ quellen });
+	const angaben = z.looseObject({
+		spruch: belegt,
+		arten: belegt.optional(),
+		geschmack: belegt,
+		fundstuecke: z.array(belegt)
+	});
+	const land = angaben.extend({ anbauregionen: belegt });
+	const grossregion = angaben.extend({
+		anbauregionen: z.looseObject({ eintraege: z.array(z.never()) })
+	});
+	const unbelegte = Object.entries(landeskunde).filter(
+		([kennung, eintrag]) =>
+			!(GROSSREGIONEN.includes(kennung) ? grossregion : land).safeParse(eintrag).success
+	);
+	expect(unbelegte).toEqual([]);
 });
 
 test('jede Anbauregion hat einen belegten Punkt in ihrem Land und eine Lage auf der Weltkarte oder nennt andere, bei denen sie liegt', () => {
@@ -689,7 +699,12 @@ test('jede Anbauregion hat einen belegten Punkt in ihrem Land und eine Lage auf 
 		return [...falsche, ...draussen, ...ohneLage].map((eintrag) => ({ land, eintrag }));
 	});
 	expect(auffaellige).toEqual([{ land: 'EC', eintrag: { name: 'Galápagos' } }]);
-	for (const { anbauregionen } of orte) {
+	for (const { land, anbauregionen } of orte) {
+		expect(anbauregionen.length, land).toBeGreaterThan(0);
+		expect(anbauregionen.length, land).toBeLessThanOrEqual(12);
+		expect(Math.max(...anbauregionen.map((eine) => eine.name.length)), land).toBeLessThanOrEqual(
+			30
+		);
 		expect(JSON.stringify(anbauregionen)).not.toMatch(/quelle|https?:|punkt/);
 	}
 });
