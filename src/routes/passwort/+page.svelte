@@ -54,8 +54,7 @@
 		})}
 	>
 		<h1>Wie heißt das Passwort?</h1>
-		<p>Einmal pro Gerät, danach bleibt es offen.</p>
-		<label for="passwort">Haushaltspasswort</label>
+		<label class="versteckt" for="passwort">Haushaltspasswort</label>
 		<div id="meldung" role="alert">
 			{#key form}
 				{#if form}<p class="meldung">{meldung(form)}</p>{/if}
@@ -89,12 +88,8 @@
 		margin-inline: auto;
 	}
 
-	label {
-		margin-top: 0.75rem;
-	}
-
 	.meldung {
-		margin-bottom: 0.375rem;
+		margin-block: 0.25rem 0.375rem;
 		padding: 0.5rem 1rem;
 		border-radius: 1rem;
 		background: var(--haupt);
@@ -120,8 +115,6 @@
 		}
 
 		h1,
-		p,
-		label,
 		#meldung {
 			grid-column: 1 / -1;
 		}
