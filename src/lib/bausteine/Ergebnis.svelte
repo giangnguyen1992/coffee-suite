@@ -81,9 +81,7 @@
 		</div>
 	</div>
 	<section>
-		<p>
-			Magst du sagen, wie {nachfrage.art === 'duell' ? 'der Neue' : BEUGUNG[nachfrage.getraenk].es} war?
-		</p>
+		<p>Wie war {nachfrage.art === 'duell' ? 'der Neue' : BEUGUNG[nachfrage.getraenk].es}?</p>
 		<div class="regler">
 			{#each reihe as regler (regler)}
 				<Reglerfeld
