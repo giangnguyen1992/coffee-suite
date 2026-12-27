@@ -33,8 +33,10 @@ export const BEISPIELSTAENDE = [
 			'offen. Zu Giangs Flat White wartet ein Tipp von Claude: 92 °C und die Mühle auf 15. ' +
 			'Für die ganze Bohne schlägt Claude einen halben Strich feiner vor. Helenas Cappuccino hat ' +
 			'Claude auf Ansage eingetragen: Mühle auf 17, ein Shot, besser. Polarlicht ist getrunken, ' +
-			'Bohne, erster Mahlgrad, Shot und Giangs Zeugnis kommen von Claude.',
-		spaeter: 'Ein Startvorschlag, der wartet.'
+			'Bohne, erster Mahlgrad, Shots und Zeugnisse kommen von Claude. Von Helena hat er dort nur ' +
+			'das Kaufurteil, nach der Stelle fragt ihre Figur. Kaimauer liegt im Schrank, auch von ' +
+			'Claude, und je ein Startvorschlag für Milch und Espresso wartet aufs erste Antippen.',
+		spaeter: 'Nichts, der Stand ist vollständig.'
 	},
 	{
 		stand: 'volles-regal',

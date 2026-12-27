@@ -1,4 +1,4 @@
-import { speichern } from '#lib/server/bohnenkatalog/index.ts';
+import { speichern, startvorschlagSpeichern } from '#lib/server/bohnenkatalog/index.ts';
 import { zeugnisSpeichern } from '#lib/server/geschmack/index.ts';
 import {
 	bestellen,
@@ -18,6 +18,7 @@ const ETWAS_ZU_SCHNELL = { laufzeit: 9 };
 export function claudeWarDaAnlegen(jetzt: Date): void {
 	const vor = (stunden: number) => new Date(jetzt.getTime() - stunden * STUNDE);
 	polarlichtTrinken(vor);
+	kaimauerEintragen(vor);
 	const { flatWhite, cappuccino, bestellt, trinken } = kirunaTrinken(jetzt);
 	const { kuerzel, bohneId, getraenk } = flatWhite;
 	trinken(bestellt(kuerzel, getraenk, 20), 20, ETWAS_ZU_SCHNELL);
@@ -69,6 +70,9 @@ function polarlichtTrinken(vor: (stunden: number) => Date): void {
 	gespeichert(mahlgradAufAnsage({ ...wahl, mahlgrad: 18, jetzt: vor(20 * TAG - 1.1) }));
 	const gemessen = { ertrag: 32.4, sekundenDisplay: 27 };
 	gespeichert(shotAufAnsage({ nachtrag: wahl, ...gemessen, jetzt: vor(20 * TAG - 1.2) }));
+	const vonHelena = { ...wahl, kuerzel: 'H' };
+	bestellen({ ...vonHelena, jetzt: vor(12 * TAG) });
+	gespeichert(shotAufAnsage({ nachtrag: vonHelena, ...gemessen, jetzt: vor(12 * TAG - 0.2) }));
 	packungLeer({ packungId, jetzt: vor(9 * TAG) });
 	zeugnisSpeichern({
 		kuerzel: 'G',
@@ -78,6 +82,40 @@ function polarlichtTrinken(vor: (stunden: number) => Date): void {
 		quelle: 'claude',
 		jetzt: vor(9 * TAG - 1)
 	});
+	zeugnisSpeichern({
+		kuerzel: 'H',
+		packungId,
+		kaufurteil: 'immer-wieder',
+		quelle: 'claude',
+		jetzt: vor(9 * TAG - 2)
+	});
+}
+
+function kaimauerEintragen(vor: (stunden: number) => Date): void {
+	const { bohneId } = gespeichert(
+		speichern({
+			angaben: {
+				name: 'Kaimauer',
+				roesterei: 'Kutterkaffee',
+				roestgrad: 'hell',
+				herkunft: ['KE'],
+				geschmackswoerter: ['Johannisbeere', 'Honig']
+			},
+			quelle: 'claude',
+			jetzt: vor(6)
+		})
+	);
+	gespeichert(
+		startvorschlagSpeichern({
+			bohneId,
+			milch: {
+				verhaeltnis: 1.9,
+				begruendung: 'Etwas kürzer als üblich, damit die Beere durch die Milch kommt.'
+			},
+			espresso: { temperatur: 93, begruendung: 'So empfiehlt es Kutterkaffee für diese Bohne.' },
+			jetzt: vor(5.9)
+		})
+	);
 }
 
 function helenasCappuccinoEintragen(
