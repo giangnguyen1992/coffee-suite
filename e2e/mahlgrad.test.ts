@@ -7,7 +7,8 @@ test('in Handygröße trägt Helena einen Mahlgrad nur für ihr Rezept ein, und 
 	const page = await geraetFreischalten(browser);
 	await page.setViewportSize({ width: 390, height: 844 });
 	await beispielstandLaden(page, 'Alltag');
-	await page.goto('/?person=H', { waitUntil: 'networkidle' });
+	await page.goto('/', { waitUntil: 'networkidle' });
+	await page.getByRole('link', { name: 'Helena' }).click();
 	await page.getByRole('button', { name: 'Cappuccino' }).click();
 	const aktiv = page.getByRole('heading', { name: 'H Cappuccino ist aktiv' });
 	await expect(aktiv).toBeVisible({ timeout: 15_000 });

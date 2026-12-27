@@ -25,7 +25,8 @@ export function frischHalten<Stand extends { gelesenUm: number }>(
 	$effect(beobachten);
 
 	function beobachten() {
-		if (beobachtet) uebernehmen();
+		if (!beobachtet || !anfragen().current) return;
+		queueMicrotask(uebernehmen);
 	}
 
 	function uebernehmen() {
