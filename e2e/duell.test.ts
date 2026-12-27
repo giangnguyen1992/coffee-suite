@@ -27,7 +27,7 @@ test('Giang gewinnt vor dem Kaffee ein Duell, probiert den Tipp, und der wird de
 	await page.getByRole('link', { name: 'Zum Start' }).click();
 	await expect(page.getByText('Shot gespeichert: 35,6 g')).toBeVisible({ timeout: 80_000 });
 
-	await page.getByRole('link', { name: /Wie war der\? heute.*Milchgetränk/i }).click();
+	await page.locator('a[href^="/?person=G&shot="]').click();
 	await duellGewinnen(page);
 	await expect(page.getByText('Milchgetränk mit 34 g')).toBeVisible();
 });
