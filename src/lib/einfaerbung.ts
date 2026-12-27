@@ -19,7 +19,7 @@ export type Einfaerbung = (typeof EINFAERBUNGEN)[number]['einfaerbung'];
 export const KAUFURTEILSFARBEN: Record<Kaufurteil, string> = {
 	'immer-wieder': 'var(--haupt)',
 	'gern-mal': 'light-dark(#ff9d7e, #c65f49)',
-	'nicht-nochmal': 'light-dark(#fff6ea, #10144f)'
+	'nicht-nochmal': 'var(--tafel)'
 };
 const FARBEN: Record<Einfaerbung, Record<string, string>> = {
 	kaufurteil: KAUFURTEILSFARBEN,

@@ -38,7 +38,7 @@
 
 <style>
 	.ruhe {
-		--glieder: color-mix(in oklab, var(--tafel), var(--kurve-alt) 55%);
+		--glieder: color-mix(in oklab, var(--band), var(--kurve-alt) 55%);
 		position: fixed;
 		inset: 0;
 		z-index: 2;
@@ -59,7 +59,7 @@
 		position: absolute;
 		inset: 0;
 		z-index: -1;
-		background: var(--tafel);
+		background: var(--band);
 	}
 
 	.uhr {
