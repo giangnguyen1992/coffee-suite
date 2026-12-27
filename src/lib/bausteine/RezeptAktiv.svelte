@@ -2,13 +2,11 @@
 	import type { Thekenstand } from '#lib/getraenkweg.svelte.ts';
 	import type { Person } from '#lib/server/rezeptbuch/index.ts';
 	import type { Dran } from '#lib/server/theke/index.ts';
-	import { startsatz } from '#lib/rezeptsaetze.ts';
 	import { rezepteadresse } from '#lib/rezepteadresse.ts';
 	import { mutigworte, wartesatz } from '#lib/mutigsaetze.ts';
 	import { claudesTippAufDieMaschine } from '#lib/rezeptweg.svelte.ts';
 	import { tippworte, unterschied } from '#lib/tippsaetze.ts';
 	import { waageHolen } from '#lib/waage/waage.svelte.ts';
-	import GanzAnderes from './GanzAnderes.svelte';
 	import Heldenbuehne from './Heldenbuehne.svelte';
 	import Knopf from './Knopf.svelte';
 	import Muehle from './Muehle.svelte';
@@ -28,6 +26,7 @@
 	let { figur, dran, theke, shotLaeuft, wieBisher }: Props = $props();
 
 	let ueberschrift: HTMLHeadingElement;
+	let muehlenteil = $state<Muehle>();
 	let probieren = $state.raw<{ status: 'ruht'; meldung?: string } | { status: 'laeuft' }>({
 		status: 'ruht'
 	});
@@ -121,7 +120,24 @@
 				Mahlgrad{#if muehle?.ersterVorschlag}, Vorschlag{/if}
 			</dt>
 			{#if dran.mahlgrad.art === 'eingetragen'}
-				<dd class="zahl">{zahlen.format(dran.mahlgrad.wert)}</dd>
+				{const mahlgrad = $derived(zahlen.format(dran.mahlgrad.wert))}
+				<dd class="zahl">
+					{#if muehle}
+						<button
+							type="button"
+							aria-label="Mahlgrad {mahlgrad} ändern"
+							aria-disabled={muehlenteil?.istGesperrt()}
+							onclick={() => muehlenteil?.fragen()}
+						>
+							{mahlgrad}
+							<svg viewBox="0 0 24 24" aria-hidden="true">
+								<path d="M4.5 19.5l1-4.5L16 4.5l3.5 3.5L9 18.5z" />
+							</svg>
+						</button>
+					{:else}
+						{mahlgrad}
+					{/if}
+				</dd>
 				{#if dran.mahlgradVonClaude}<dd><VonClaude /></dd>{/if}
 			{:else if muehle?.ersterVorschlag}
 				<dd class="zahl vorgeschlagen">{zahlen.format(muehle.ersterVorschlag.mahlgrad)}</dd>
@@ -135,7 +151,14 @@
 			<dd class="zahl">{zahlen.format(dran.dosis)}<small>&nbsp;g</small></dd>
 		</div>
 	</dl>
-	<Muehle {dran} {muehle} {theke} {shotLaeuft} fokusRetten={() => ueberschrift.focus()} />
+	<Muehle
+		bind:this={muehlenteil}
+		{dran}
+		{muehle}
+		{theke}
+		{shotLaeuft}
+		fokusRetten={() => ueberschrift.focus()}
+	/>
 	{#if claudesTipp}
 		{const { tipp, liegende } = $derived(claudesTipp)}
 		<div class="tipp">
@@ -143,6 +166,7 @@
 				{#snippet knoepfe()}
 					<Knopf
 						klein
+						sanft
 						gesperrt={probieren.status === 'laeuft'}
 						onclick={() => void tippProbieren(tipp.kennung)}
 					>
@@ -160,6 +184,7 @@
 				{#snippet knoepfe()}
 					<Knopf
 						klein
+						sanft
 						gesperrt={probieren.status === 'laeuft' || wartet !== null}
 						onclick={() => void tippProbieren(kennung)}
 					>
@@ -173,23 +198,12 @@
 	<div role="status">
 		{#if meldung}<p class="meldung">{meldung}</p>{/if}
 	</div>
-	<p>
-		{zahlen.format(dran.ertrag)} g in die Tasse bei {zahlen.format(dran.temperatur)} °C. Das macht die
-		Maschine von allein.
-	</p>
-	<p class="klein">
-		mit {dran.bohne}{#if dran.startquelle}<br />{startsatz(dran.startquelle)}{/if}
-	</p>
-	{#if mutiges?.art === 'frage'}
-		<div class="frage">
-			<GanzAnderes getraenk={dran.getraenk} bohne={dran.bohne} person={dran.name} />
-		</div>
-	{/if}
+	<p class="bohne">mit {dran.bohne}</p>
 	{#snippet band()}
 		{#if istVerbunden}
 			<Waagenanzeige {dran} {shotLaeuft} {ohneMahlgrad} />
 		{:else if shotLaeuft || ohneMahlgrad}
-			<p role="status">{shotLaeuft ? 'Shot läuft' : ohneMahlgrad}</p>
+			<p class="nur-text" role="status">{shotLaeuft ? 'Shot läuft' : ohneMahlgrad}</p>
 		{:else}
 			<Shotband {dran} />
 		{/if}
@@ -229,10 +243,6 @@
 
 	.tipp {
 		margin-bottom: 0.75rem;
-	}
-
-	.frage {
-		margin-top: 0.75rem;
 	}
 
 	.meldung {
@@ -282,9 +292,40 @@
 		max-width: 11em;
 	}
 
-	.klein {
-		margin-top: 0.5rem;
-		font-size: max(1rem, 0.75em);
+	button {
+		display: flex;
+		align-items: start;
+		gap: 0.25rem;
+		padding: 0;
+		border: 0;
+		border-radius: 1.5rem;
+		background: none;
+		color: inherit;
+		font: inherit;
+		letter-spacing: inherit;
+		cursor: pointer;
+		touch-action: manipulation;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	button[aria-disabled='true'] {
+		opacity: 0.5;
+		cursor: default;
+	}
+
+	svg {
+		width: 1.375rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2.4;
+		stroke-linejoin: round;
+	}
+
+	.nur-text {
+		padding-top: clamp(2.25rem, 1.5rem + 3.2vw, 5rem);
+	}
+
+	.bohne {
 		overflow-wrap: anywhere;
 	}
 

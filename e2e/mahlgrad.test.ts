@@ -14,8 +14,8 @@ test('in Handygröße trägt Helena einen Mahlgrad nur für ihr Rezept ein, und 
 	await expect(aktiv).toBeVisible({ timeout: 15_000 });
 	await expect(page.getByRole('main')).toContainText(/Mahlgrad\s*16\s*Kaffee rein/);
 
-	await page.getByRole('button', { name: 'Ändern' }).click();
-	await page.getByLabel('Mahlgrad').fill('22,5');
+	await page.getByRole('button', { name: 'Mahlgrad 16 ändern' }).click();
+	await page.getByRole('textbox', { name: 'Mahlgrad' }).fill('22,5');
 	const fehler: string[] = [];
 	page.on('pageerror', ({ message }) => fehler.push(message));
 	page.on('console', (meldung) => {

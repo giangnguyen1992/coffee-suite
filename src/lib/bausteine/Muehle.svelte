@@ -53,6 +53,14 @@
 
 	const gesperrt = $derived(stand.status === 'laeuft');
 	const wert = $derived(dran.mahlgrad.art === 'fehlt' ? null : dran.mahlgrad.wert);
+	const mitrueckzeile = $derived.by(() => {
+		const { mitgerueckt, umstellenVon } = muehle ?? {};
+		if (!mitgerueckt || wert === null) return;
+		const { von, grund } = mitgerueckt;
+		return von === umstellenVon
+			? WARUM[grund]
+			: `${format(von)} → ${format(wert)}, ${WARUM[grund]}`;
+	});
 	const meldung = $derived.by(() => {
 		if (stand.status === 'laeuft') return;
 		switch (stand.letztes?.ergebnis) {
@@ -80,9 +88,13 @@
 		return { bestellungId, rezeptversionId, aenderungId, vorschlagId, eingemahlen };
 	}
 
-	function fragen() {
+	export function istGesperrt(): boolean {
+		return gesperrt;
+	}
+
+	export function fragen() {
 		const gesehen = gesehenLesen();
-		if (!gesehen) return;
+		if (gesperrt || !gesehen) return;
 		stand = { status: 'ruht' };
 		frage = {
 			gesehen,
@@ -161,33 +173,25 @@
 		<p>Worauf steht die Mühle gerade?</p>
 		<div class="knoepfe"><Knopf klein {gesperrt} onclick={fragen}>Eintragen</Knopf></div>
 	{:else if muehle && wert !== null}
-		{const { mitgerueckt, zurueck, vorschlag } = $derived(muehle)}
-		{#if mitgerueckt}
-			<p class="klein">
-				{format(mitgerueckt.von)} → {format(wert)}, {WARUM[mitgerueckt.grund]}
-			</p>
-		{/if}
-		<div class="knoepfe">
-			<Knopf klein leise {gesperrt} onclick={fragen}>Ändern</Knopf>
-			{#if zurueck !== null}
+		{const { zurueck, vorschlag } = $derived(muehle)}
+		{#if mitrueckzeile}<p class="grund">{mitrueckzeile}</p>{/if}
+		{#if zurueck !== null}
+			<div class="knoepfe">
 				<Knopf klein leise {gesperrt} onclick={zurueckstellen}>Zurück auf {format(zurueck)}</Knopf>
-			{/if}
-		</div>
+			</div>
+		{/if}
 		{#if vorschlag}
 			<Vorschlagskarte titel="Vorschlag: {format(vorschlag.mahlgrad)}" text={warum(vorschlag)}>
 				{#snippet knoepfe()}
-					<Knopf klein {gesperrt} onclick={() => eintragen(vorschlag.mahlgrad)}>
+					<Knopf klein sanft {gesperrt} onclick={() => eintragen(vorschlag.mahlgrad)}>
 						{format(vorschlag.mahlgrad)} eingestellt
 					</Knopf>
 					{@render passtSoKnopf()}
 				{/snippet}
 			</Vorschlagskarte>
-		{:else if !muehle.eingemahlen || muehle.passtSo}
-			<p>
-				{#if !muehle.eingemahlen}Noch nicht eingemahlen.{/if}
-				{#if muehle.passtSo}Lief der letzte Shot gut?{/if}
-			</p>
-			{#if muehle.passtSo}<div class="knoepfe">{@render passtSoKnopf()}</div>{/if}
+		{:else if muehle.passtSo}
+			<p>Lief der letzte Shot gut?</p>
+			<div class="knoepfe">{@render passtSoKnopf()}</div>
 		{/if}
 	{/if}
 	<div role="status">
@@ -220,8 +224,8 @@
 		overflow-wrap: anywhere;
 	}
 
-	.klein {
-		font-size: max(1rem, 0.75em);
+	.grund::first-letter {
+		text-transform: uppercase;
 	}
 
 	.knoepfe {
