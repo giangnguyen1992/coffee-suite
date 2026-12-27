@@ -152,7 +152,7 @@ function nachfragenAn(
 	jetzt: Date
 ): Record<'duell' | 'regler', OffeneNachfrage | null> & {
 	hinweis: (OffeneNachfrage & Shothinweis) | null;
-	zeugnis: OffenesZeugnis | null;
+	zeugnis: Pick<OffenesZeugnis, 'packungId' | 'bohne' | 'istVollstaendig'> | null;
 } {
 	const gefragtes = offene.find(kannEtwasAendern);
 	const ohneDuell = reglerfragen.find(({ shotId }) => !duell(shotId, jetzt));
@@ -165,6 +165,7 @@ function nachfragenAn(
 			)
 	);
 	const mitKnopf = hinweise.find(({ hinweis }) => hatKnopf(hinweis));
+	const [offenes] = offeneZeugnisse({ kuerzel });
 	const gezeigter = mitKnopf ?? (ohneDuell ? undefined : hinweise[0]);
 	return {
 		duell: gefragtes ? kurzfassen(gefragtes) : null,
@@ -172,7 +173,13 @@ function nachfragenAn(
 		hinweis: gezeigter
 			? { ...kurzfassen({ shotId: gezeigter.shot.id, ...gezeigter.shot }), ...gezeigter.hinweis }
 			: null,
-		zeugnis: offeneZeugnisse({ kuerzel })[0] ?? null
+		zeugnis: offenes
+			? {
+					packungId: offenes.packungId,
+					bohne: offenes.bohne,
+					istVollstaendig: offenes.istVollstaendig
+				}
+			: null
 	};
 }
 
@@ -227,17 +234,12 @@ function neuenTippLesen({ rezeptversionId, uebertragung, ...wahl }: Dran, jetzt:
 	return { tipp, liegende: werteVon(liegende) };
 }
 
-function mutigesLesen({ rezeptversionId, uebertragung, muehle, ...wahl }: Dran, jetzt: Date) {
-	const gelesenes = rezept(wahl, jetzt);
+function mutigesLesen({ rezeptversionId, uebertragung, ...wahl }: Dran, jetzt: Date) {
+	const entdecker = rezept(wahl, jetzt)?.entdecker;
 	const liegende = rezeptversion(rezeptversionId);
-	if (uebertragung !== 'aktiv' || !gelesenes || !liegende) return null;
-	const { entdecker, versuchWartetAuf } = gelesenes;
-	if (entdecker) {
-		if (entdecker.rezeptversionId === rezeptversionId) return null;
-		return { art: 'vorschlag' as const, entdecker, liegende: werteVon(liegende) };
-	}
-	const istPlatz = liegende.istBeste && !claudesTippAus(gelesenes) && !muehle?.vorschlag;
-	return istPlatz && versuchWartetAuf === null ? { art: 'frage' as const } : null;
+	if (uebertragung !== 'aktiv' || !entdecker || !liegende) return null;
+	if (entdecker.rezeptversionId === rezeptversionId) return null;
+	return { entdecker, liegende: werteVon(liegende) };
 }
 
 function duellLesen(

@@ -21,7 +21,11 @@ export function geschmacksstand(kuerzel: string) {
 			return { bohneId, bohne, stelle, kaufurteil, karte, istTraumbohne };
 		}),
 		lieblingsecken,
-		steckbrief,
+		steckbrief: steckbrief && {
+			ueberschrift: steckbrief.ueberschrift,
+			saetze: steckbrief.saetze,
+			neuereZeugnisse: steckbrief.neuereZeugnisse
+		},
 		gelesenUm: lesezeit()
 	};
 }

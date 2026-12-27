@@ -7,11 +7,12 @@ import type {
 	Packungsverlauf
 } from './server/rezeptbuch/index.ts';
 import type {
+	Startquelle,
 	Aenderungsergebnis,
 	Versionsangaben,
 	Versionsergebnis
 } from './server/rezeptstand.ts';
-import type { Muehle, Startquelle } from './server/theke/index.ts';
+import type { Muehle } from './server/theke/index.ts';
 import { istTippgrund, tippsatz, unterschied, type Vergleichswerte } from './tippsaetze.ts';
 
 type Betitelte = Vergleichswerte & {

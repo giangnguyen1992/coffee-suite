@@ -38,7 +38,6 @@ export function kartenstand(id: number) {
 		laender: plaetze
 			.filter(({ land }) => bohne?.herkunft.includes(land))
 			.map(({ land, umriss }) => ({ land, umriss })),
-		gesammelte: plaetze.filter(({ bohnen }) => bohnen.length > 0).map(({ land }) => land),
-		plaetze: plaetze.length
+		gesammelte: plaetze.filter(({ bohnen }) => bohnen.length > 0).map(({ land }) => land)
 	};
 }

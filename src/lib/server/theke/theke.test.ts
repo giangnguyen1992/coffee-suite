@@ -10,7 +10,7 @@ import {
 	zeitStellen
 } from '../../../simulierte-fellow/vorbereitung';
 import { loeschen } from '../bohnenkatalog';
-import { startvorschlagAnlegen, umbenennen } from '../bohnenkatalog/vorbereitung';
+import { umbenennen } from '../bohnenkatalog/vorbereitung';
 import { datenbank, datenbankStarten } from '../datenbank';
 import { umgestelltStarten } from '../datenbank/vorbereitung';
 import { rezeptversionUnterschieben } from '../maschine/vorbereitung';
@@ -26,7 +26,6 @@ import {
 	rezeptversionen,
 	shot,
 	shotAendern,
-	shotEintragen,
 	ueberblick,
 	verlauf
 } from '../rezeptbuch';
@@ -40,8 +39,7 @@ import {
 	rezeptAn,
 	rezeptLesen,
 	STUNDE,
-	urteil,
-	VON_HAND
+	urteil
 } from '../rezeptbuch/vorbereitung';
 import {
 	antippen,
@@ -227,9 +225,6 @@ test('das beste Rezept gilt erst als aktiv, wenn Fellow es bestätigt, und höch
 		freiIn: 30 * MINUTE,
 		mahlgrad: { art: 'eingetragen', wert: 21.5 },
 		dosis: 17,
-		ertrag: 30.6,
-		temperatur: 92,
-		startquelle: null,
 		profil: 'G Milchgetraenk',
 		aufDerMaschine: { art: 'rezept', profil: 'G Milchgetraenk', rezeptversionId, nummer: 3 }
 	};
@@ -503,35 +498,6 @@ test('letztes Getränk und letzte Bohne überspringen „Gab keinen“ und gesch
 	expect(letzte()[0]).toEqual(['milchgetraenk', neue]);
 });
 
-test('beim ersten Rezept steht, woher es kommt, bis zum ersten gültigen Shot', async () => {
-	vi.stubEnv('FELLOW_HOST', undefined);
-	const { bohneId, packungId } = offeneBohne();
-	const quelle = async (...eingabe: Parameters<typeof tippen>) => {
-		const { dran } = (await tippen(...eingabe)).stand;
-		return dran?.startquelle;
-	};
-
-	expect(await quelle(bohneId, { kuerzel: 'H' })).toEqual({ art: 'tabelle' });
-	const uebernehmen = stand(FRUEH).dran?.id;
-	expect(await quelle(bohneId, { uebernehmen })).toEqual({ art: 'andere-person', name: 'Helena' });
-	expect(await quelle(bohneId, { getraenk: 'espresso' })).toEqual({ art: 'tabelle' });
-	const { bohneId: vonClaude } = offeneBohne();
-	startvorschlagAnlegen(vonClaude, 'milch', MUTIG, 'Mehr Süße');
-	expect(await quelle(vonClaude)).toEqual({ art: 'startvorschlag' });
-
-	const giang = rezeptAn('G', offeneBohne().bohneId);
-	expect(await quelle(giang.stand().beste.bohneId)).toBeNull();
-
-	const { stand: vorher } = await tippen(bohneId, { getraenk: 'espresso' });
-	expect(vorher.dran?.startquelle).not.toBeNull();
-	const [giangs] = vorher.personen;
-	const bestellung = giangs?.bestellungen.find(({ zustand }) => zustand === 'aktiv');
-	const rezeptversionId = bestellung?.rezeptversionId ?? 0;
-	const shot = { ...VON_HAND, bestellungId: null, rezeptversionId, packungId };
-	shotEintragen({ ...shot, id: 'erster', zeitpunkt: FRUEH, jetzt: FRUEH });
-	expect(await quelle(bohneId, { getraenk: 'espresso' })).toBeNull();
-});
-
 const sekunden = (vergangen: number) => new Date(FRUEH.getTime() + vergangen * 1000);
 const KURVE: [number, number][] = [
 	[0, 0],
@@ -607,7 +573,6 @@ test('ein Shot zur aktiven Bestellung zählt genau einmal, mit den Angaben vom B
 		mahlgrad: 20,
 		dosis: 18,
 		ertrag: 32.4,
-		druckverlauf: beste.druckverlauf,
 		vergleich: { kurve: KURVE, ertrag: 36.2 }
 	});
 	expect(stand(sekunden(72))).toMatchObject({ dran: { id: 2 }, shot: { giltNoch: 110_000 } });

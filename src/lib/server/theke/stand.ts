@@ -9,7 +9,6 @@ import { muehleLesen } from './muehle';
 import { nachzutragendeVon } from './nachzutragende';
 import { naechsteVersionen, notzettelFuer } from './notzettel';
 import { shotangaben, type Shotangaben } from './shotangaben';
-import { startquelle } from './startquelle';
 import { uebertragungVon } from './uebertragung';
 
 export type { OffeneBohne } from './bohnen';
@@ -50,7 +49,7 @@ function dranLesen(aktive: AktiveBestellung, jetzt: Date) {
 	const bestellte = rezeptversion(rezeptversionId);
 	const bohne = bohnenname(bohneId);
 	if (!bestellte || bohne === null) throw new Error(`Der Bestellung ${id} fehlt ihr Rezept`);
-	const { nummer, dosis, ertrag, temperatur } = bestellte;
+	const { nummer, dosis } = bestellte;
 	const uebertragung = uebertragungVon(aktive);
 	const mahlgrad = mahlgradLesen(aktive, bestellte);
 	const istBereit = uebertragung === 'aktiv' || uebertragung === 'ohne-uebertragen';
@@ -75,9 +74,6 @@ function dranLesen(aktive: AktiveBestellung, jetzt: Date) {
 		freiIn: freiIn(angetipptAm, jetzt),
 		mahlgrad,
 		dosis,
-		ertrag,
-		temperatur,
-		startquelle: startquelle(bestellte, jetzt),
 		muehle: muehleLesen(aktive, bestellte),
 		angaben
 	};

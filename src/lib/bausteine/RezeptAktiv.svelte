@@ -77,10 +77,7 @@
 	{figur}
 	{dran}
 	rezepte={rezepteadresse(dran)}
-	knapp={ohneUebertragen ||
-		dran.zumProbieren !== null ||
-		claudesTipp !== null ||
-		mutiges?.art === 'vorschlag'}
+	knapp={ohneUebertragen || dran.zumProbieren !== null || claudesTipp !== null || mutiges !== null}
 	klebt
 >
 	<h1
@@ -176,7 +173,7 @@
 			</Vorschlagskarte>
 		</div>
 	{/if}
-	{#if mutiges?.art === 'vorschlag'}
+	{#if mutiges}
 		{const { entdecker, liegende } = $derived(mutiges)}
 		{const { kennung, wartet } = $derived(entdecker)}
 		<div class="tipp">

@@ -577,8 +577,7 @@ test('eine Großregion ist kein Platz im Album, sondern ein Floß auf der Weltka
 		expect(kartenstand(bohneId)).toEqual({
 			bohne: karte(bohneId),
 			laender: [],
-			gesammelte: vorher.stand.gesammelte,
-			plaetze: vorher.stand.plaetze
+			gesammelte: vorher.stand.gesammelte
 		});
 	}
 	expect(weltkarte()).toMatchObject({ orte: vorher.karte.orte, treibgut: [] });
@@ -592,8 +591,7 @@ test('eine Großregion ist kein Platz im Album, sondern ein Floß auf der Weltka
 	neueBohne({ ...NORDLICHT, name: 'Weitere', herkunft: ['afrika', 'CU'] }, { id });
 	expect(kartenstand(id)).toMatchObject({
 		laender: [{ land: 'CU' }],
-		gesammelte: ['BR', 'CU'],
-		plaetze: 27
+		gesammelte: ['BR', 'CU']
 	});
 });
 

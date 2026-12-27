@@ -330,7 +330,7 @@
 							<span class={['krone', { fliegt: kroneFliegt }]} {@attach kroneHolen}><Krone /></span>
 						{/if}
 					</div>
-					{#if dran.erinnerung.zuletzt}<p>{zuletztsatz(dran.erinnerung.zuletzt)}</p>{/if}
+					{#if dran.erinnerung}<p>{zuletztsatz(dran.erinnerung)}</p>{/if}
 				</div>
 				<div class="bank">
 					{#each weg.personen as person (person.kuerzel)}

@@ -5,19 +5,18 @@ import {
 	geschmackskarte,
 	gueltigeShots,
 	kaufurteile,
-	meistgetrunkenes,
 	spaeter,
 	traumbohnen,
 	zeugnisseVon,
 	zeugnisSpeichern
 } from './geschmack';
-import { duell, rezept, ueberblick } from './rezeptbuch';
+import { ueberblick } from './rezeptbuch';
 import { lesezeit } from './verlaufsstand';
 
 export type Zeugnisstand = NonNullable<ReturnType<typeof zeugnisstand>>;
 export type Zeugnisperson = Zeugnisstand['personen'][number];
 export type Zeugnisseite = NonNullable<ReturnType<typeof zeugnisseite>>;
-export type Erinnerung = ReturnType<typeof erinnern>;
+export type Erinnerung = NonNullable<ReturnType<typeof erinnern>>;
 export type Kaufzeile = ReturnType<typeof kaufzeilenVon>[number];
 
 type Gemeinsame = { packungId: number; kuerzel: string[] };
@@ -39,7 +38,7 @@ export function zeugnisstand(packungId: number, jetzt: Date) {
 		const zeugnis = gelesene.personen.find((eines) => eines.kuerzel === kuerzel);
 		if (!figur || !zeugnis) return [];
 		const fruehere = geschmackskarte({ kuerzel, ohnePackungId: packungId });
-		const erinnerung = erinnern({ kuerzel, packungId, bohneId: bohne.id }, jetzt);
+		const erinnerung = erinnern({ kuerzel, packungId });
 		const istTraumbohne = traumbohnen({ kuerzel }).includes(bohne.id);
 		return { ...zeugnis, name, figur, fruehere, erinnerung, istTraumbohne };
 	});
@@ -109,29 +108,10 @@ function rundeBilden(
 	return { runde: [], ansicht: 'nachsehen' };
 }
 
-function erinnern(
-	{ bohneId, ...wahl }: { kuerzel: string; packungId: number; bohneId: number },
-	jetzt: Date
-) {
+function erinnern(wahl: { kuerzel: string; packungId: number }) {
 	const shots = gueltigeShots(wahl);
-	const geurteilte = shots.filter(({ id }) => {
-		const urteil = duell(id, jetzt)?.urteil ?? 'weiss-nicht-mehr';
-		return urteil !== 'weiss-nicht-mehr';
-	});
-	const getraenk = meistgetrunkenes(shots.map((shot) => heutigesGetraenk(shot.getraenk)));
-	const beste = getraenk && rezept({ kuerzel: wahl.kuerzel, bohneId, getraenk }, jetzt)?.beste;
 	const zuletzt = shots.find((shot) => (shot.staerke ?? shot.geschmack) !== null) ?? shots[0];
-	return {
-		shots: shots.length,
-		duelle: geurteilte.length,
-		bestes: beste ? { getraenk, ertrag: beste.ertrag, temperatur: beste.temperatur } : null,
-		zuletzt: zuletzt
-			? {
-					getraenk: heutigesGetraenk(zuletzt.getraenk),
-					staerke: zuletzt.staerke,
-					geschmack: zuletzt.geschmack,
-					zeitpunkt: zuletzt.zeitpunkt
-				}
-			: null
-	};
+	if (!zuletzt) return null;
+	const { getraenk, staerke, geschmack, zeitpunkt } = zuletzt;
+	return { getraenk: heutigesGetraenk(getraenk), staerke, geschmack, zeitpunkt };
 }

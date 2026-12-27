@@ -23,4 +23,3 @@ export type { Notzettel } from './notzettel';
 export type { Shotangaben } from './shotangaben';
 export { shotmeldungSchema, type Shotmeldung } from './shotmeldung';
 export { stand, type Dran, type OffeneBohne, type Stand } from './stand';
-export type { Startquelle } from './startquelle';

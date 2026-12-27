@@ -29,6 +29,10 @@ export type Aenderungsergebnis =
 	| { ergebnis: 'shot-laeuft' | 'ausserhalb-der-grenzen' }
 	| { ergebnis: 'ueberholt' };
 
+export type Startquelle =
+	| { art: 'andere-person'; name: string }
+	| { art: 'eigenes-milchgetraenk' | 'startvorschlag' | 'tabelle' };
+
 type Rezept = NonNullable<ReturnType<typeof rezeptbuch.rezept>>;
 type Version = ReturnType<typeof rezeptbuch.rezeptversionen>[number];
 type Muehle = Pick<theke.Muehle, 'packungId' | 'aenderungId' | 'vorschlagId' | 'eingemahlen'>;
@@ -326,7 +330,7 @@ function ergebnisVon(
 function startquelleVon({
 	herkunft,
 	startRezeptversionId
-}: Pick<Rezept, 'herkunft' | 'startRezeptversionId'>): theke.Startquelle | null {
+}: Pick<Rezept, 'herkunft' | 'startRezeptversionId'>): Startquelle | null {
 	const vorlage = startRezeptversionId ? rezeptbuch.rezeptversion(startRezeptversionId) : null;
 	switch (herkunft) {
 		case 'andere-person':

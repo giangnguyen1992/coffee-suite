@@ -58,7 +58,7 @@ export function getrunkenes({ kuerzel, bohneId }: { kuerzel: string; bohneId: nu
 	return { shots: juengsteZuerst.length, getraenk, beste: beste ?? null };
 }
 
-export function meistgetrunkenes(juengsteZuerst: Getraenk[]): Getraenk | undefined {
+function meistgetrunkenes(juengsteZuerst: Getraenk[]): Getraenk | undefined {
 	const anzahl = (getraenk: Getraenk) =>
 		juengsteZuerst.filter((eines) => eines === getraenk).length;
 	return juengsteZuerst.toSorted((a, b) => anzahl(b) - anzahl(a))[0];

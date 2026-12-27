@@ -4,7 +4,6 @@ import { umgestelltStarten, vierGetraenkeAnlegen } from '../datenbank/vorbereitu
 import { getrunkenes } from '../geschmack';
 import { mitNachfragen, nachfrage } from '../nachfrage';
 import { stand } from '../theke';
-import { zeugnisstand } from '../zeugnisstand';
 import {
 	besteWaehlen,
 	bestellen,
@@ -249,9 +248,5 @@ test('Zeugnis und Geschmack zählen alle Milch-Shots zusammen und nennen das bes
 		shots: 7,
 		getraenk: 'milchgetraenk',
 		beste: { id: 21 }
-	});
-	expect(zeugnisstand(1, JETZT)?.personen[0]?.erinnerung).toMatchObject({
-		shots: 7,
-		bestes: { getraenk: 'milchgetraenk' }
 	});
 });

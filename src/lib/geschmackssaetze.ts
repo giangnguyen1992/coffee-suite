@@ -61,7 +61,7 @@ export function ortssatz(stelle: Stelle, fruehere: { bohne: string; stelle: Stel
 	return stelleInWorten(stelle) + (daneben ? `, neben ${daneben.bohne}` : '');
 }
 
-export function zuletztsatz(zuletzt: NonNullable<Erinnerung['zuletzt']>): string {
+export function zuletztsatz(zuletzt: Erinnerung): string {
 	const art = istPur(zuletzt.getraenk) ? 'pur' : 'milch';
 	const worte = (['staerke', 'geschmack'] as const).flatMap((regler) => {
 		const stufe = zuletzt[regler];

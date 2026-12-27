@@ -7,7 +7,7 @@ export type Shotangaben = ReturnType<typeof shotangaben> & {
 
 export function shotangaben(
 	{ id, kuerzel, name, figur, getraenk, rezeptversionId, packungId }: AktiveBestellung,
-	{ dosis, ertrag, druckverlauf }: NonNullable<ReturnType<typeof rezeptversion>>,
+	{ dosis, ertrag }: NonNullable<ReturnType<typeof rezeptversion>>,
 	mahlgrad: number
 ) {
 	return {
@@ -18,8 +18,7 @@ export function shotangaben(
 		packungId,
 		mahlgrad,
 		dosis,
-		ertrag,
-		druckverlauf
+		ertrag
 	};
 }
 
