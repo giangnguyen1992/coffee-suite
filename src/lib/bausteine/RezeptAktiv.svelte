@@ -191,7 +191,7 @@
 		{:else if shotLaeuft || ohneMahlgrad}
 			<p role="status">{shotLaeuft ? 'Shot läuft' : ohneMahlgrad}</p>
 		{:else}
-			<Shotband {dran} ansage="Mahlen, einspannen, an der Maschine starten." />
+			<Shotband {dran} />
 		{/if}
 	{/snippet}
 </Heldenbuehne>

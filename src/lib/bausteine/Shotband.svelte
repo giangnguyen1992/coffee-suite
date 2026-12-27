@@ -5,7 +5,7 @@
 	import { waageHolen } from '#lib/waage/waage.svelte.ts';
 	import Knopf from './Knopf.svelte';
 
-	let { dran, ansage }: { dran: Dran; ansage: string } = $props();
+	let { dran }: { dran: Dran } = $props();
 
 	const waage = waageHolen();
 
@@ -16,18 +16,8 @@
 
 <div class="band">
 	<div role="status">
-		{#if waageFehlt}
-			<p class="gross">Waage einschalten</p>
-			<p class="oder">
-				{#if satz}
-					{satz} Wähl sie aus oder tipp nach dem Shot „Shot fertig“.
-				{:else}
-					Oder ohne: mahlen, einspannen, starten, dann „Shot fertig“ tippen.
-				{/if}
-			</p>
-		{:else}
-			<p>{ansage}</p>
-		{/if}
+		{#if waageFehlt}<p class="gross">Waage einschalten</p>{/if}
+		{#if satz}<p class="warum">{satz}</p>{/if}
 	</div>
 	<div class="knoepfe">
 		{#if satz}
@@ -46,11 +36,10 @@
 	}
 
 	.gross {
-		margin-bottom: 0.25rem;
-		font: 700 clamp(2rem, 1.5rem + 2.2vw, 3.5rem) / 1 var(--kopf);
+		font: 700 clamp(1.75rem, 1.4rem + 1.6vw, 3rem) / 1.1 var(--kopf);
 	}
 
-	.oder {
+	.warum {
 		font-size: 0.8em;
 	}
 
