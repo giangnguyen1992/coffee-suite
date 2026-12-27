@@ -107,7 +107,7 @@
 			<li class="alt">vorige Packung</li>
 		</ul>
 	{/if}
-	<p class="wort">{mahlgradverlaufssatz(verlauf)}</p>
+	<p class="versteckt">{mahlgradverlaufssatz(verlauf)}</p>
 	<div style:height="{hoehe}px" bind:clientWidth={breite}>
 		{#if breite > 0}
 			<svg aria-hidden="true" font-size={schrift}>
@@ -185,14 +185,6 @@
 
 	.alt {
 		--farbe: var(--kurve-alt);
-	}
-
-	.wort {
-		position: absolute;
-		overflow: hidden;
-		width: 1px;
-		height: 1px;
-		clip-path: inset(50%);
 	}
 
 	p {

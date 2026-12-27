@@ -21,6 +21,15 @@ body {
 	font: 600 var(--groesse-text) / 1.3 var(--text);
 }
 
+.versteckt {
+	position: absolute;
+	overflow: hidden;
+	width: 1px;
+	height: 1px;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
 h1,
 p {
 	margin: 0;

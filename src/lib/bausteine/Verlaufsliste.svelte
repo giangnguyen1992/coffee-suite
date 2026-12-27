@@ -211,7 +211,7 @@
 			</span>
 			<span class="text">
 				<b>
-					{von ? 'Shot: ' : ''}{GEZOGEN_ALS[eintrag.gezogenAls]}<span class="wort">
+					{von ? 'Shot: ' : ''}{GEZOGEN_ALS[eintrag.gezogenAls]}<span class="versteckt">
 						, {trinkende?.name}
 					</span>
 				</b>
@@ -247,7 +247,7 @@
 			</span>
 			<span class="text">
 				<b>
-					{titel}{#if seine}<span class="wort">, {seine.name}</span>{/if}
+					{titel}{#if seine}<span class="versteckt">, {seine.name}</span>{/if}
 				</b>
 				<span>{uhrzeit(eintrag.zeitpunkt)}, {eintrag.bohne}</span>
 				{#if text}<span>{text}</span>{/if}
@@ -349,14 +349,6 @@
 
 	.begruendung {
 		margin-top: 0.25rem;
-	}
-
-	.wort {
-		position: absolute;
-		overflow: hidden;
-		width: 1px;
-		height: 1px;
-		clip-path: inset(50%);
 	}
 
 	.meldung:empty {

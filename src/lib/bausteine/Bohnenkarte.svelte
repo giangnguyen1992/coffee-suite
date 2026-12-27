@@ -276,14 +276,6 @@
 		width: 3.25rem;
 	}
 
-	.versteckt {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-	}
-
 	.schild {
 		display: grid;
 		justify-items: start;

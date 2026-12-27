@@ -85,7 +85,7 @@
 		</div>
 	</div>
 	{#key shotLaeuft}
-		<div class={['knoepfe', { versteckt: shotLaeuft }]}>
+		<div class={['knoepfe', { unsichtbar: shotLaeuft }]}>
 			<Knopf leise gesperrt={!darfTarieren} onclick={waage.tarieren}>Tara</Knopf>
 			{#if !ohneMahlgrad}
 				<Knopf leise={!istVerpasst} onclick={() => nachtragsweg.shotFertig(dran)}>
@@ -183,7 +183,7 @@
 		margin-bottom: 0.5rem;
 	}
 
-	.versteckt {
+	.unsichtbar {
 		visibility: hidden;
 	}
 

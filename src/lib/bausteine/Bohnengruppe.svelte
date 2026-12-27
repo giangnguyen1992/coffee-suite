@@ -145,14 +145,6 @@
 		width: 66%;
 	}
 
-	.versteckt {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-	}
-
 	.alle {
 		min-height: 3rem;
 		padding: 0 0.625rem;

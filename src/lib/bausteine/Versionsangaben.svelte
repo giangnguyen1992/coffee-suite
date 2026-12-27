@@ -35,8 +35,8 @@
 <span class="angaben">
 	<span class="punkt">
 		{#if angaben.istBeste}<span class="krone"><Krone /></span>{/if}
-		<span class="wort">Version</span>
-		{angaben.nummer}<span class="wort">{angaben.istBeste ? ', die beste' : ''}:</span>
+		<span class="versteckt">Version</span>
+		{angaben.nummer}<span class="versteckt">{angaben.istBeste ? ', die beste' : ''}:</span>
 	</span>
 	<span class="text">
 		<b>{versionstitel(angaben)}</b>
@@ -76,14 +76,6 @@
 		position: absolute;
 		bottom: calc(100% - 0.75rem);
 		width: 2.125rem;
-	}
-
-	.wort {
-		position: absolute;
-		overflow: hidden;
-		width: 1px;
-		height: 1px;
-		clip-path: inset(50%);
 	}
 
 	.text {

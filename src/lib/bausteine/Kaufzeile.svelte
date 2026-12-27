@@ -54,12 +54,4 @@
 		display: block;
 		font-size: 0.8125em;
 	}
-
-	.versteckt {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-	}
 </style>

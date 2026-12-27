@@ -40,7 +40,7 @@
 						checked={stufe === wert}
 						onchange={() => setzen(stufe)}
 					/>
-					<span>{name}</span>
+					<span class="versteckt">{name}</span>
 				</label>
 			{/each}
 		</div>
@@ -148,15 +148,6 @@
 		margin: 0;
 		opacity: 0;
 		cursor: pointer;
-	}
-
-	label span {
-		position: absolute;
-		overflow: hidden;
-		width: 1px;
-		height: 1px;
-		clip-path: inset(50%);
-		white-space: nowrap;
 	}
 
 	@media (prefers-reduced-motion: no-preference) {

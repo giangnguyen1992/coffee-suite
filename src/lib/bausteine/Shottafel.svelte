@@ -55,14 +55,14 @@
 				<div>
 					<button type="button" onclick={() => shot.aendern(wert, -1)}>
 						<span class="bild" aria-hidden="true">−</span>
-						<span class="wort">Weniger {wort}</span>
+						<span class="versteckt">Weniger {wort}</span>
 					</button>
 					<p aria-live="polite">
 						<b>{zahl.format(bildschirm.werte[wert])}</b><small>&nbsp;{einheit}</small>
 					</p>
 					<button type="button" onclick={() => shot.aendern(wert, 1)}>
 						<span class="bild" aria-hidden="true">+</span>
-						<span class="wort">Mehr {wort}</span>
+						<span class="versteckt">Mehr {wort}</span>
 					</button>
 				</div>
 			{/each}
@@ -199,14 +199,6 @@
 		background: var(--neben);
 		font: 800 2.75rem / 1 var(--text);
 		pointer-events: none;
-	}
-
-	.wort {
-		position: absolute;
-		overflow: hidden;
-		width: 1px;
-		height: 1px;
-		clip-path: inset(50%);
 	}
 
 	.unten {
