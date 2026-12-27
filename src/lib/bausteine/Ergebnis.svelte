@@ -9,6 +9,7 @@
 	import FigurBild from './Figur.svelte';
 	import Reglerfeld from './Reglerfeld.svelte';
 	import Tippkarte from './Tippkarte.svelte';
+	import VonClaude from './VonClaude.svelte';
 	import Zurueck from './Zurueck.svelte';
 
 	type Props = { nachfrage: Reglernachfrage; figur: Figur; weg: Antwortweg };
@@ -74,6 +75,7 @@
 		</div>
 		<div class="ansage">
 			<h1 tabindex="-1">{titel}</h1>
+			{#if nachfrage.art === 'duell' && nachfrage.duell.urteilVonClaude}<p><VonClaude /></p>{/if}
 			<p>{unterzeile}</p>
 			{#if zeigtKarte}<Tippkarte {nachfrage} {weg} />{/if}
 		</div>

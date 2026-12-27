@@ -215,7 +215,12 @@ function tafelLesen(wahl: Rezeptwahl, { dran, shot }: theke.Stand, jetzt: Date) 
 	return {
 		wahl,
 		mahlgradverlauf: werte.mahlgrad === null ? null : rezeptbuch.mahlgradverlauf(kopf.id, jetzt),
-		kopf: { ...werte, istBeste: kopf.istBeste, verhaeltnis: kopf.verhaeltnis },
+		kopf: {
+			...werte,
+			istBeste: kopf.istBeste,
+			verhaeltnis: kopf.verhaeltnis,
+			mahlgradVonClaude: werte.mahlgrad !== null && rezeptbuch.mahlgradVonClaude(kopf.id)
+		},
 		muehle: muehleLesen(kopf.packung),
 		tipp: tippLesen(rezept, naechste, wahl, jetzt),
 		liegende: liegtAnders ? { nummer: dran.nummer, shotLaeuft: shot !== null } : null,
@@ -241,7 +246,7 @@ function rezeptLesen(wahl: Rezeptwahl, jetzt: Date) {
 			istBeste,
 			vorgaenger: vorgaenger ? werteVon(vorgaenger) : null,
 			startquelle: version.nummer === 1 ? startquelleVon(rezept) : null,
-			ergebnis: ergebnisVon(version, naechste.id, duelle, shots)
+			...ergebnisVon(version, naechste.id, duelle, shots)
 		};
 	});
 	return { rezept, naechste, versionen, shots };
@@ -267,22 +272,24 @@ function ergebnisVon(
 	naechsteId: number,
 	duelle: rezeptbuch.Duell[],
 	shots: rezeptbuch.Eintrag[]
-): Versionsergebnis {
-	if (naechsteId === id && !istBeste) return 'als-naechstes';
+): { ergebnis: Versionsergebnis; ergebnisVonClaude: boolean } {
+	const ohneClaude = (ergebnis: Versionsergebnis) => ({ ergebnis, ergebnisVonClaude: false });
+	if (naechsteId === id && !istBeste) return ohneClaude('als-naechstes');
 	const ihre = duelle.filter(({ rezeptversionId }) => rezeptversionId === id);
 	if (ihre.some((eines) => eines.zustand === 'offen' && rezeptbuch.kannEtwasAendern(eines))) {
-		return 'duell-offen';
+		return ohneClaude('duell-offen');
 	}
 	const gueltige = shots.filter(({ verunglueckt, nurVerlauf }) => !verunglueckt && !nurVerlauf);
-	for (const { shotId, folge, urteil } of ihre) {
+	for (const { shotId, folge, urteil, quelle } of ihre) {
 		if (!gueltige.some((shot) => shot.id === shotId)) continue;
+		const ergebnisVonClaude = quelle === 'claude';
 		switch (folge) {
 			case 'neue-beste':
-				return 'gewonnen';
+				return { ergebnis: 'gewonnen', ergebnisVonClaude };
 			case 'neues-ziel':
-				return 'gewonnen-mit-neuem-ziel';
+				return { ergebnis: 'gewonnen-mit-neuem-ziel', ergebnisVonClaude };
 			case 'beste-bleibt':
-				return urteil === 'gleich' ? 'gleichstand' : 'verloren';
+				return { ergebnis: urteil === 'gleich' ? 'gleichstand' : 'verloren', ergebnisVonClaude };
 			case 'nochmal':
 			case null:
 				break;
@@ -290,10 +297,12 @@ function ergebnisVon(
 				return folge satisfies never;
 		}
 	}
-	if (ihre.length > 0) return 'ohne-urteil';
-	if (herkunft === 'neues-ziel') return 'im-duell-gewonnen';
-	if (!shots.some(({ rezeptversionId }) => rezeptversionId === id)) return 'nie-getrunken';
-	return nummer === 1 ? 'start' : 'ohne-duell';
+	if (ihre.length > 0) return ohneClaude('ohne-urteil');
+	if (herkunft === 'neues-ziel') return ohneClaude('im-duell-gewonnen');
+	if (!shots.some(({ rezeptversionId }) => rezeptversionId === id)) {
+		return ohneClaude('nie-getrunken');
+	}
+	return ohneClaude(nummer === 1 ? 'start' : 'ohne-duell');
 }
 
 function startquelleVon({ herkunft, startRezeptversionId }: Rezept): theke.Startquelle | null {

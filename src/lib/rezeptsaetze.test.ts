@@ -8,7 +8,7 @@ test('das Display rundet auf halbe Schritte, und jede Herkunft hat einen Satz', 
 	expect(verhaeltnissatz(2)).toBe('1:2');
 
 	expect(herkunftssatz('von-hand')).toBe('von Hand');
-	expect(herkunftssatz('von-hand-claude')).toBe('von Hand, durch Claude');
+	expect(herkunftssatz('von-hand-claude')).toBe('von Claude eingetragen');
 	expect(herkunftssatz('tipp')).toBe('Tipp');
 	expect(herkunftssatz('tipp-claude')).toBe('Tipp von Claude');
 	expect(herkunftssatz('neues-ziel')).toBe('neues Ziel nach dem Duell');

@@ -139,7 +139,7 @@ export function mitFertigenZahlen(gelesene: Gespeicherte) {
 
 export function gespeicherteLesen(
 	bedingung: string,
-	...werte: (string | number)[]
+	...werte: (string | number | null)[]
 ): Gespeicherte[] {
 	return gespeicherte.parse(
 		datenbank()

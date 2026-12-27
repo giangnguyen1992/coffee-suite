@@ -63,7 +63,7 @@ test('Claude legt einen Tipp ab, er erscheint beim Zurückkehren, und „Probier
 	await page.getByRole('button', { name: 'Probieren' }).click();
 	await expect(page.getByText('Neu zum Probieren: 4 °C kühler')).toBeVisible({ timeout: 15_000 });
 	await expect(page.getByRole('heading', AKTIV)).toBeVisible();
-	await expect(page.getByRole('main')).toContainText(/Mahlgrad\s*17,5\s*Kaffee rein/);
+	await expect(page.getByRole('main')).toContainText(/Mahlgrad\s*17,5\s*von Claude\s*Kaffee rein/);
 	await expect(tipp).toBeHidden();
 	expect(await temperaturAufDerFellow()).toBe(90);
 	await client.close();

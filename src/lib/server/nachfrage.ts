@@ -3,6 +3,7 @@ import { offeneZeugnisse, type OffenesZeugnis } from './geschmack';
 import {
 	duell,
 	kannEtwasAendern,
+	mahlgradVonClaude,
 	nachfrageart,
 	naechsteVersion,
 	rezept,
@@ -63,7 +64,9 @@ export function mitNachfragen(stand: Stand, jetzt: Date) {
 		dran: stand.dran && {
 			...stand.dran,
 			zumProbieren: zumProbierenLesen(stand.dran, jetzt),
-			claudesTipp: neuenTippLesen(stand.dran, jetzt)
+			claudesTipp: neuenTippLesen(stand.dran, jetzt),
+			mahlgradVonClaude:
+				stand.dran.mahlgrad.art === 'eingetragen' && mahlgradVonClaude(stand.dran.rezeptversionId)
 		},
 		gelesenUm: lesezeit()
 	};
@@ -210,7 +213,7 @@ function neuenTippLesen({ rezeptversionId, uebertragung, ...wahl }: Dran, jetzt:
 }
 
 function duellLesen(
-	{ vergleichsShotId, urteil, folge, zaehlt, zaehltGrund }: Duell,
+	{ vergleichsShotId, urteil, folge, zaehlt, zaehltGrund, quelle }: Duell,
 	{ ertrag, ...neuer }: Shot
 ) {
 	const alter = shot(vergleichsShotId);
@@ -221,7 +224,8 @@ function duellLesen(
 		fragtNachZiel && ertrag !== null
 			? { menge: ertrag, ziel: rezeptVon({ ertrag, ...neuer }).ertrag }
 			: null;
-	return { alter: getrunkenLesen(alter), urteil, folge, zaehlt, zielfrage };
+	const urteilVonClaude = urteil !== null && quelle === 'claude';
+	return { alter: getrunkenLesen(alter), urteil, urteilVonClaude, folge, zaehlt, zielfrage };
 }
 
 function getrunkenLesen(getrunkener: Shot) {

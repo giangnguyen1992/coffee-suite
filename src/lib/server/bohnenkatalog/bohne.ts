@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { datenbank } from '../datenbank';
 import { hatShots, jaNein, jsonAusText, quelleSchema, zeitpunktAusText } from '../rezeptbuch';
 import { angabenSchema, pastellfarbeSchema } from './angaben';
@@ -16,6 +17,10 @@ const gespeicherte = gespeicherteAngaben.extend({
 	angelegtAm: zeitpunktAusText
 });
 
+const angelegte = z.array(
+	z.object({ id: z.number(), name: z.string(), angelegtAm: zeitpunktAusText })
+);
+
 export const HERKUNFT = `(
 	SELECT json_group_array(land ORDER BY rowid) FROM bohne_land WHERE bohne_id = bohne.id
 ) AS herkunft`;
@@ -32,4 +37,16 @@ export function bohne(id: number) {
 		)
 		.get(id);
 	return zeile ? { ...gespeicherte.parse(zeile), hatShots: hatShots(id) } : null;
+}
+
+export function bohnenVonClaude({ bohneId, hoechstens }: { bohneId?: number; hoechstens: number }) {
+	return angelegte.parse(
+		datenbank()
+			.prepare(
+				`SELECT id, name, angelegt_am AS angelegtAm FROM bohne
+				WHERE quelle = 'claude' AND id = coalesce(?, id)
+				ORDER BY angelegt_am DESC, id DESC LIMIT ?`
+			)
+			.all(bohneId ?? null, hoechstens)
+	);
 }

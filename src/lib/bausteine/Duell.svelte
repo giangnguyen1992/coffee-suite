@@ -12,6 +12,7 @@
 	import { kroneWerfen } from './gleiten.ts';
 	import Knopf from './Knopf.svelte';
 	import Krone from './Krone.svelte';
+	import VonClaude from './VonClaude.svelte';
 	import Zurueck from './Zurueck.svelte';
 
 	type Props = {
@@ -39,6 +40,9 @@
 
 	const getraenk = $derived(nachfrage.getraenk);
 	const neuerHatKrone = $derived(gewaehlt === 'besser' && nachfrage.duell.zaehlt);
+	const urteilVonClaude = $derived(
+		nachfrage.duell.urteilVonClaude && gewaehlt === nachfrage.duell.urteil
+	);
 	const anders = $derived(unterschied(nachfrage.duell.alter.werte, nachfrage.neuer.werte));
 	const seiten = $derived<[Seite, Seite]>([
 		{ urteil: 'besser', name: 'Der Neue', getrunkener: nachfrage.neuer },
@@ -103,6 +107,7 @@
 					<Knopf sanft gedrueckt={gewaehlt === 'gleich'} onclick={() => tippen('gleich')}>
 						Gleich gut
 					</Knopf>
+					{#if urteilVonClaude && gewaehlt === 'gleich'}<VonClaude />{/if}
 				</div>
 				{@render tasse(seiten[1])}
 			</div>
@@ -114,6 +119,7 @@
 			<p role="status">{ansage}</p>
 			<div class="ohne-urteil">
 				<Knopf leise klein onclick={() => tippen('weiss-nicht-mehr')}>Weiß nicht mehr</Knopf>
+				{#if urteilVonClaude && gewaehlt === 'weiss-nicht-mehr'}<VonClaude />{/if}
 				<Knopf leise klein onclick={() => tippen('verunglueckt')}>Verunglückt</Knopf>
 			</div>
 		</div>
@@ -137,6 +143,7 @@
 				{/if}
 			</span>
 			<b>{name}</b>
+			{#if urteilVonClaude && gewaehlt === urteil}<VonClaude />{/if}
 			<small>
 				{tagesname(getrunkener.zeitpunkt, nachfrage.jetzt)}, {uhrzeit(getrunkener.zeitpunkt)}
 			</small>
@@ -302,6 +309,7 @@
 	.ohne-urteil {
 		display: flex;
 		flex-wrap: wrap;
+		align-items: center;
 		gap: 0.75rem;
 	}
 

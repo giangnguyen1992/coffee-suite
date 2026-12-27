@@ -26,6 +26,7 @@ export {
 } from './mahlgrad';
 export { mahlgradAufAnsage, type Mahlgradansageergebnis } from './mahlgradAufAnsage';
 export { mitrueckenVorschlagen, type Mitrueckergebnis } from './mitruecken';
+export { mahlgradVonClaude } from './mahlgradVonClaude';
 export { mahlgradWaehrend } from './mahlgradWaehrend';
 export { mahlgradverlauf, type Mahlgradverlauf, type Packungsverlauf } from './mahlgradverlauf';
 export { naechsteVersion } from './naechsteVersion';
@@ -69,6 +70,7 @@ export type { Tipp } from './tippfindung';
 export { korrekturSchema, type Korrektur } from './korrektur';
 export { shotAendern, type Shotaenderung } from './marken';
 export { startwerte } from './startwerte';
+export { vonClaude } from './vonClaude';
 export { zaehlenLassen } from './zaehlenLassen';
 export {
 	aeltereShots,

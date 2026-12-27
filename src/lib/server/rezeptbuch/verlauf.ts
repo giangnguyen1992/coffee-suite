@@ -11,7 +11,7 @@ import {
 	shotVerlangen,
 	type GespeicherterShot
 } from './shot';
-import { jsonAusText, zeitpunktAusText, type Getraenk } from './werte';
+import { jsonAusText, zeitpunktAusText, type Getraenk, type Quelle } from './werte';
 import type { Auffaellig } from './zeitregel';
 
 export type Eintrag = GespeicherterShot & { auffaellig: Auffaellig | null };
@@ -20,6 +20,7 @@ export type Verlaufsfilter = {
 	bohneId?: number;
 	getraenk?: Getraenk;
 	seit?: Date;
+	quelle?: Quelle;
 };
 export type Shot = Eintrag & { kurve: z.infer<typeof kurveSchema> | null };
 
@@ -79,12 +80,16 @@ function gefilterte(filter: Verlaufsfilter, auswahl: string, hoechstens = OHNE_G
 	return juengsteLesen(hoechstens, bedingung, ...werte).map(mitAuffaellig);
 }
 
-function bedingungAus({ kuerzel, bohneId, getraenk, seit }: Verlaufsfilter, auswahl: string) {
+function bedingungAus(
+	{ kuerzel, bohneId, getraenk, seit, quelle }: Verlaufsfilter,
+	auswahl: string
+) {
 	const filter = [
 		['kuerzel = ?', kuerzel],
 		['bohne_id = ?', bohneId],
 		['getraenk = ?', getraenk],
-		['zeitpunkt >= ?', seit?.toISOString()]
+		['zeitpunkt >= ?', seit?.toISOString()],
+		['quelle = ?', quelle]
 	] as const;
 	const genannte = filter.flatMap(([bedingung, wert]) =>
 		wert === undefined ? [] : [{ bedingung, wert }]

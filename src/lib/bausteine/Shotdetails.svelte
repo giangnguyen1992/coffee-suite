@@ -14,11 +14,12 @@
 	import { mitFolgensatz } from '#lib/shotaenderung.ts';
 	import { auffaelligsatz } from '#lib/tippsaetze.ts';
 	import { shotAendern, shotdetails } from '#lib/verlauf.remote.ts';
-	import { verlaufsadresse } from '#lib/verlaufsadresse.ts';
+	import { quelleAus, verlaufsadresse } from '#lib/verlaufsadresse.ts';
 	import Knopf from './Knopf.svelte';
 	import Shotkurven from './Shotkurven.svelte';
 	import { verlaufHolen } from './Verlaufsliste.svelte';
 	import Werteformular, { type Formularwerte } from './Werteformular.svelte';
+	import VonClaude from './VonClaude.svelte';
 	import Zurueck from './Zurueck.svelte';
 
 	type Props = {
@@ -51,6 +52,7 @@
 	);
 	const laeuft = $derived(zustand.status === 'laeuft');
 	const kuerzel = $derived(page.url.searchParams.get('person') ?? undefined);
+	const von = $derived(quelleAus(page.url.searchParams));
 	const reihe = $derived(shot.kurve && vergleichsreihe(shot.kurve, shot.zielmenge));
 	const vergleich = $derived.by(() => {
 		if (!shot.vergleich) return;
@@ -124,7 +126,7 @@
 />
 
 <div class="zurueck">
-	<Zurueck href={verlaufsadresse({ kuerzel, bohneId })}>Verlauf</Zurueck>
+	<Zurueck href={verlaufsadresse({ von, kuerzel, bohneId })}>Verlauf</Zurueck>
 </div>
 <article>
 	<header>
@@ -138,6 +140,7 @@
 				{titel}
 			</h2>
 			<p>{tagesname(shot.zeitpunkt, shot.jetzt)}, {uhrzeit(shot.zeitpunkt)} mit {shot.bohne}</p>
+			{#if shot.vonClaude}<p><VonClaude /></p>{/if}
 			{#if shot.keinShot}<p class="marke">Herausgenommen</p>{/if}
 			{#if marke}<p class="marke">{marke}</p>{/if}
 		</div>

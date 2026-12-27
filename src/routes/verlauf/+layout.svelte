@@ -5,24 +5,26 @@
 	import FigurBild from '#lib/bausteine/Figur.svelte';
 	import Verlaufsliste from '#lib/bausteine/Verlaufsliste.svelte';
 	import Zurueck from '#lib/bausteine/Zurueck.svelte';
-	import { verlaufsadresse } from '#lib/verlaufsadresse.ts';
+	import { quelleAus, verlaufsadresse } from '#lib/verlaufsadresse.ts';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
 
 	let ueberschrift: HTMLHeadingElement;
 	let zuletztBekannte = untrack(ausAdresse);
-	const { personen, bohne, gewaehlte } = $derived(
+	const { personen, bohne, gewaehlte, von } = $derived(
 		data.personen ? (zuletztBekannte = ausAdresse()) : zuletztBekannte
 	);
 	let filterbohne = untrack(() => bohne);
 
 	function ausAdresse() {
 		const { personen, bohne } = data;
+		const { searchParams } = page.url;
+		const von = quelleAus(searchParams);
 		const gewaehlte = personen.find(
-			({ kuerzel }) => kuerzel === page.url.searchParams.get('person')
+			({ kuerzel }) => von === undefined && kuerzel === searchParams.get('person')
 		);
-		return { personen, bohne, gewaehlte };
+		return { personen, bohne, gewaehlte, von };
 	}
 
 	afterNavigate(({ to }) => {
@@ -48,7 +50,7 @@
 		{#if bohne}
 			<a
 				class="filter"
-				href={verlaufsadresse({ kuerzel: gewaehlte?.kuerzel })}
+				href={verlaufsadresse({ von, kuerzel: gewaehlte?.kuerzel })}
 				aria-label="Filter {bohne.name} entfernen"
 				data-sveltekit-reset="false"
 			>
@@ -58,7 +60,10 @@
 		{/if}
 	</header>
 	<nav aria-label="Shots von" data-sveltekit-reset="false">
-		<a href={verlaufsadresse({ bohneId: bohne?.id })} aria-current={gewaehlte ? undefined : 'page'}>
+		<a
+			href={verlaufsadresse({ bohneId: bohne?.id })}
+			aria-current={(gewaehlte ?? von) ? undefined : 'page'}
+		>
 			Alle
 		</a>
 		{#each personen as { kuerzel, name, figur } (kuerzel)}
@@ -70,9 +75,15 @@
 				{name}
 			</a>
 		{/each}
+		<a
+			href={verlaufsadresse({ von: 'claude', bohneId: bohne?.id })}
+			aria-current={von ? 'page' : undefined}
+		>
+			Von Claude
+		</a>
 	</nav>
-	{#key `${gewaehlte?.kuerzel} ${bohne?.id}`}
-		<Verlaufsliste {personen} person={gewaehlte} {bohne}>{@render children()}</Verlaufsliste>
+	{#key `${von} ${gewaehlte?.kuerzel} ${bohne?.id}`}
+		<Verlaufsliste {personen} person={gewaehlte} {bohne} {von}>{@render children()}</Verlaufsliste>
 	{/key}
 </div>
 

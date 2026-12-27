@@ -83,7 +83,7 @@ test('wechselt jemand auf dem Weg zum Start den Tab, bleibt der Verlauf der gew√
 	await expect(page.getByRole('link', { name: /, Helena/ }).first()).toBeVisible();
 	await expect(page.getByRole('link', { name: /, Giang/ })).toHaveCount(0);
 	const wahl = page.getByRole('navigation', { name: 'Shots von' });
-	await expect(wahl.getByRole('link')).toHaveText(['Alle', 'Giang', 'Helena']);
+	await expect(wahl.getByRole('link')).toHaveText(['Alle', 'Giang', 'Helena', 'Von Claude']);
 	await expect(wahl.locator('[aria-current]')).toHaveText('Helena');
 
 	start.durchlassen();

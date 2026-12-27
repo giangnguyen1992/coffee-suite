@@ -13,6 +13,7 @@ export {
 	geschmackskarte,
 	kaufurteilSchema,
 	stelleSchema,
+	zeugnisseVonClaude,
 	type Kaufurteil,
 	type Stelle
 } from './zeugnis';

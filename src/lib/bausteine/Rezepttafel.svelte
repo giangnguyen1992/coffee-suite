@@ -33,6 +33,7 @@
 	import Mahlgradfrage from './Mahlgradfrage.svelte';
 	import Mahlgradkurve from './Mahlgradkurve.svelte';
 	import Versionsangaben from './Versionsangaben.svelte';
+	import VonClaude from './VonClaude.svelte';
 
 	type Meldung = { text: string; rezeptversionId?: number };
 	type Zustand = { status: 'ruht'; meldung?: Meldung } | { status: 'laeuft' };
@@ -325,6 +326,8 @@
 				<dd class="klein">
 					{ohneMahlgrad(rezeptname)}
 				</dd>
+			{:else if kopf.mahlgradVonClaude}
+				<dd><VonClaude /></dd>
 			{/if}
 		</div>
 		<div>

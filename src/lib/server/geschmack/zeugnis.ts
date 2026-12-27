@@ -26,10 +26,7 @@ const gespeichertes = z
 		spaeterGesagt: jaNein,
 		wirdGefragt: jaNein
 	})
-	.transform(({ fruchtig, kraeftig, ...antwort }) => {
-		const stelle = fruchtig === null || kraeftig === null ? null : { fruchtig, kraeftig };
-		return { stelle, ...antwort };
-	});
+	.transform(mitStelle);
 
 const eingeordnete = z.array(
 	z
@@ -44,7 +41,53 @@ const eingeordnete = z.array(
 		.transform(({ fruchtig, kraeftig, ...bohne }) => ({ ...bohne, stelle: { fruchtig, kraeftig } }))
 );
 
+const claudes = z.array(
+	z
+		.object({
+			kuerzel: z.string(),
+			packungId: z.number(),
+			bohneId: z.number(),
+			fruchtig: anteil.nullable(),
+			kraeftig: anteil.nullable(),
+			kaufurteil: kaufurteilSchema.nullable(),
+			geaendertAm: zeitpunktAusText
+		})
+		.transform(mitStelle)
+);
+
 const packungen = z.object({ bohneId: z.number(), leerAm: zeitpunktAusText.nullable() });
+
+function mitStelle<Antwort extends { fruchtig: number | null; kraeftig: number | null }>({
+	fruchtig,
+	kraeftig,
+	...antwort
+}: Antwort) {
+	const stelle = fruchtig === null || kraeftig === null ? null : { fruchtig, kraeftig };
+	return { stelle, ...antwort };
+}
+
+export function zeugnisseVonClaude({
+	bohneId,
+	hoechstens
+}: {
+	bohneId?: number;
+	hoechstens: number;
+}) {
+	return claudes.parse(
+		datenbank()
+			.prepare(
+				`SELECT kuerzel, packung_id AS packungId, bohne_id AS bohneId,
+					schokoladig_fruchtig AS fruchtig, mild_kraeftig AS kraeftig, kaufurteil,
+					geaendert_am AS geaendertAm
+				FROM zeugnis
+				JOIN person ON person.id = person_id
+				JOIN packung ON packung.id = packung_id
+				WHERE quelle = 'claude' AND bohne_id = coalesce(?, bohne_id)
+				ORDER BY geaendert_am DESC LIMIT ?`
+			)
+			.all(bohneId ?? null, hoechstens)
+	);
+}
 
 export function zeugnisLesen({ kuerzel, packungId }: Zeugniswahl): Zeugnis | null {
 	const zeile = datenbank()

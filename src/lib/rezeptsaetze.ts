@@ -11,15 +11,20 @@ import type {
 	Versionsergebnis
 } from './server/rezeptstand.ts';
 import type { Muehle, Startquelle } from './server/theke/index.ts';
-import { istTippgrund, tippsatz, unterschied } from './tippsaetze.ts';
+import { istTippgrund, tippsatz, unterschied, type Vergleichswerte } from './tippsaetze.ts';
 
+type Betitelte = Vergleichswerte & {
+	nummer: number;
+	vorgaenger: (Vergleichswerte & { nummer: number }) | null;
+	startquelle: Startquelle | null;
+};
 type Rezeptname = { getraenk: Getraenk; bohne: string; istOffen: boolean };
 
 const zahlen = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
 
 const HERKUENFTE: Record<Exclude<Versionsangaben['herkunft'], Startquelle['art']>, string> = {
 	'von-hand': 'von Hand',
-	'von-hand-claude': 'von Hand, durch Claude',
+	'von-hand-claude': 'von Claude eingetragen',
 	tipp: 'Tipp',
 	'tipp-claude': 'Tipp von Claude',
 	'neues-ziel': 'neues Ziel nach dem Duell'
@@ -70,7 +75,7 @@ export function ergebnissatz(ergebnis: Versionsergebnis): string {
 	return ERGEBNISSE[ergebnis];
 }
 
-export function versionstitel(version: Versionsangaben): string {
+export function versionstitel(version: Betitelte): string {
 	const { startquelle, vorgaenger, nummer } = version;
 	if (startquelle) return startsatz(startquelle);
 	if (!vorgaenger) return 'Start';
@@ -145,6 +150,12 @@ export function leererVerlaufssatz(person: string | undefined, bohne: string | u
 			: `Mit ${bohne} steht hier kein Shot.`;
 	}
 	return `Von ${person} steht hier kein Shot${bohne === undefined ? '' : ` mit ${bohne}`}.`;
+}
+
+export function leererClaudesatz(bohne: string | undefined): string {
+	return bohne === undefined
+		? 'Von Claude steht hier noch nichts.'
+		: `Von Claude steht hier nichts zu ${bohne}.`;
 }
 
 export function mahlgradwirkung(

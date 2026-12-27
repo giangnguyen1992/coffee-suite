@@ -104,6 +104,26 @@ export function duelle({ kuerzel, bohneId, getraenk }: Rezeptwahl, jetzt: Date):
 	);
 }
 
+export function duelleVonClaude(
+	{ bohneId, hoechstens }: { bohneId?: number; hoechstens: number },
+	jetzt: Date
+): Duell[] {
+	return duelleLesen(
+		`duell.id IN (
+			SELECT eines.id
+			FROM duell AS eines
+			JOIN shot AS seiner ON seiner.id = eines.shot_id
+			JOIN packung ON packung.id = seiner.packung_id
+			WHERE eines.quelle = 'claude' AND urteil IS NOT NULL AND seiner.kein_shot = 0
+				AND packung.bohne_id = coalesce(?, packung.bohne_id)
+			ORDER BY beantwortet_am DESC, eines.id DESC LIMIT ?
+		)`,
+		jetzt,
+		bohneId ?? null,
+		hoechstens
+	);
+}
+
 export function gezeigterVergleich({ vergleichsShotId }: Duell): string | null {
 	return gibtShot('id = ? AND kein_shot = 0', vergleichsShotId) ? vergleichsShotId : null;
 }
@@ -242,7 +262,11 @@ function urteilSpeichern({
 	);
 }
 
-function duelleLesen(bedingung: string, jetzt: Date, ...werte: (string | number)[]): Duell[] {
+function duelleLesen(
+	bedingung: string,
+	jetzt: Date,
+	...werte: (string | number | null)[]
+): Duell[] {
 	return juengsteMitMarken(OHNE_GRENZE, bedingung, jetzt, ...werte).map((gelesenes) => {
 		const { shotGueltig: _, ...angaben } = gelesenes;
 		return angaben;
@@ -253,7 +277,7 @@ function juengsteMitMarken(
 	hoechstens: number,
 	bedingung: string,
 	jetzt: Date,
-	...werte: (string | number)[]
+	...werte: (string | number | null)[]
 ): (Duell & { shotGueltig: boolean })[] {
 	const zeilen = datenbank()
 		.prepare(

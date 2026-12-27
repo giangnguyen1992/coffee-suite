@@ -7,6 +7,7 @@ import * as verlaufsstand from '#lib/server/verlaufsstand.ts';
 
 export const verlaufsliste = query(
 	z.object({
+		von: z.literal('claude').optional(),
 		kuerzel: z.string().optional(),
 		bohneId: z.int().optional(),
 		hoechstens: z.int().positive()

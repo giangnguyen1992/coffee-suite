@@ -4,6 +4,7 @@
 	import type { Getraenk } from '#lib/server/rezeptbuch/index.ts';
 	import type { Versionsangaben } from '#lib/server/rezeptstand.ts';
 	import Krone from './Krone.svelte';
+	import VonClaude from './VonClaude.svelte';
 
 	type Props = { angaben: Versionsangaben; getraenk: Getraenk; mahlgradgrund?: string };
 
@@ -38,7 +39,10 @@
 		<span>{werte}</span>
 		{#if grund}<span>{grund}</span>{/if}
 	</span>
-	<span class="ergebnis">{ergebnissatz(angaben.ergebnis)}</span>
+	<span class="ergebnis">
+		{ergebnissatz(angaben.ergebnis)}
+		{#if angaben.ergebnisVonClaude}<VonClaude />{/if}
+	</span>
 </span>
 
 <style>

@@ -16,30 +16,34 @@
 	import { page } from '$app/state';
 	import { tagesname, uhrzeit } from '#lib/datum.ts';
 	import { frischHalten } from '#lib/frischerStand.svelte.ts';
+	import { claudesworte } from '#lib/claudessaetze.ts';
 	import { GETRAENKE } from '#lib/getraenke.ts';
 	import { KEINE_ANTWORT } from '#lib/getraenkweg.svelte.ts';
-	import { leererVerlaufssatz } from '#lib/rezeptsaetze.ts';
+	import { leererClaudesatz, leererVerlaufssatz } from '#lib/rezeptsaetze.ts';
 	import { beiRueckkehr } from '#lib/rueckkehr.svelte.ts';
 	import type { Person } from '#lib/server/rezeptbuch/index.ts';
-	import type { Kurzeintrag } from '#lib/server/verlaufsstand.ts';
+	import type { Claudeeintrag, Kurzeintrag } from '#lib/server/verlaufsstand.ts';
 	import { nachreichen } from '#lib/shot/nachreichen.svelte.ts';
 	import { gemesseneWerte } from '#lib/shot/wertetext.ts';
 	import { auffaelligsatz } from '#lib/tippsaetze.ts';
 	import { verlaufsliste } from '#lib/verlauf.remote.ts';
-	import { verlaufsadresse } from '#lib/verlaufsadresse.ts';
+	import { verlaufsadresse, type Verlaufsquelle } from '#lib/verlaufsadresse.ts';
+	import Bohnensymbol from './Bohnensymbol.svelte';
 	import FigurBild from './Figur.svelte';
 	import Knopf from './Knopf.svelte';
+	import VonClaude from './VonClaude.svelte';
 
 	type Trinkende = Pick<Person, 'kuerzel' | 'name' | 'figur'>;
 	type Props = {
 		personen: Trinkende[];
 		person: Trinkende | undefined;
 		bohne: { id: number; name: string } | undefined;
+		von: Verlaufsquelle | undefined;
 		children: Snippet;
 	};
 	type Nachladen = { status: 'ruht'; meldung?: string } | { status: 'laeuft' };
 
-	let { personen, person, bohne, children }: Props = $props();
+	let { personen, person, bohne, von, children }: Props = $props();
 
 	const JE_SEITE = 50;
 
@@ -53,7 +57,7 @@
 
 	let hoechstens = $state(JE_SEITE);
 	const anfrage = $derived(
-		verlaufsliste({ kuerzel: person?.kuerzel, bohneId: bohne?.id, hoechstens })
+		verlaufsliste({ von, kuerzel: person?.kuerzel, bohneId: bohne?.id, hoechstens })
 	);
 	const kommtAusDemSpeicher = untrack(() => anfrage.ready);
 	const angefragtUm = kommtAusDemSpeicher ? undefined : performance.now();
@@ -91,7 +95,11 @@
 		if (geschlossener) void eintragZeigen(geschlossener);
 	});
 
-	function tagVon({ zeitpunkt }: Kurzeintrag): string {
+	function ankerVon({ art, id }: Kurzeintrag | Claudeeintrag): string {
+		return `${art}-${id}`;
+	}
+
+	function tagVon({ zeitpunkt }: Pick<Kurzeintrag, 'zeitpunkt'>): string {
 		return tagesname(zeitpunkt, stand.jetzt);
 	}
 
@@ -131,7 +139,7 @@
 		nachladen = { status: 'ruht', meldung: hatGeklappt ? undefined : KEINE_ANTWORT };
 		await tick();
 		const naechster = stand.eintraege[letzter];
-		if (naechster) document.getElementById(`shot-${naechster.id}`)?.focus({ preventScroll: true });
+		if (naechster) document.getElementById(ankerVon(naechster))?.focus({ preventScroll: true });
 	}
 </script>
 
@@ -145,11 +153,13 @@
 		<section aria-labelledby="{uid}-{i}">
 			<h2 id="{uid}-{i}">{tag}</h2>
 			<ul>
-				{#each eintraege as eintrag (eintrag.id)}{@render zeile(eintrag)}{/each}
+				{#each eintraege as eintrag (ankerVon(eintrag))}
+					{#if eintrag.art === 'shot'}{@render zeile(eintrag)}{:else}{@render claudes(eintrag)}{/if}
+				{/each}
 			</ul>
 		</section>
 	{:else}
-		<p>{leererVerlaufssatz(person?.name, bohne?.name)}</p>
+		<p>{von ? leererClaudesatz(bohne?.name) : leererVerlaufssatz(person?.name, bohne?.name)}</p>
 	{/each}
 	{#if stand.hatAeltere}
 		<div>
@@ -183,8 +193,9 @@
 	{const trinkende = $derived(personen.find(({ kuerzel }) => kuerzel === eintrag.kuerzel))}
 	<li>
 		<a
-			id="shot-{eintrag.id}"
+			id={ankerVon(eintrag)}
 			href={verlaufsadresse({
+				von,
 				kuerzel: person?.kuerzel,
 				bohneId: bohne?.id,
 				shotId: eintrag.id
@@ -199,7 +210,11 @@
 				{/if}
 			</span>
 			<span class="text">
-				<b>{GETRAENKE[eintrag.getraenk]}<span class="wort">, {trinkende?.name}</span></b>
+				<b>
+					{von ? 'Shot: ' : ''}{GETRAENKE[eintrag.getraenk]}<span class="wort">
+						, {trinkende?.name}
+					</span>
+				</b>
 				<span>
 					{#if mitTag}{tagVon(eintrag)},{/if}
 					{uhrzeit(eintrag.zeitpunkt)},
@@ -211,6 +226,32 @@
 				{:else if eintrag.auffaellig}
 					<span>{auffaelligsatz(eintrag.auffaellig)}</span>
 				{/if}
+				{#if eintrag.vonClaude}<span><VonClaude /></span>{/if}
+			</span>
+		</a>
+	</li>
+{/snippet}
+
+{#snippet claudes(eintrag: Claudeeintrag)}
+	{const { titel, text, begruendung, href } = $derived(claudesworte(eintrag))}
+	{const kuerzel = $derived('kuerzel' in eintrag ? eintrag.kuerzel : null)}
+	{const seine = $derived(personen.find((eine) => eine.kuerzel === kuerzel))}
+	<li>
+		<a id={ankerVon(eintrag)} {href}>
+			<span class="figurplatz">
+				{#if seine?.figur}
+					<FigurBild figur={seine.figur} />
+				{:else}
+					<span class="bohne"><Bohnensymbol /></span>
+				{/if}
+			</span>
+			<span class="text">
+				<b>
+					{titel}{#if seine}<span class="wort">, {seine.name}</span>{/if}
+				</b>
+				<span>{uhrzeit(eintrag.zeitpunkt)}, {eintrag.bohne}</span>
+				{#if text}<span>{text}</span>{/if}
+				{#if begruendung}<span class="begruendung">{begruendung}</span>{/if}
 			</span>
 		</a>
 	</li>
@@ -278,7 +319,17 @@
 
 	.figurplatz {
 		flex: none;
+		display: grid;
+		justify-items: center;
 		width: 3rem;
+	}
+
+	.bohne {
+		display: grid;
+	}
+
+	.bohne > :global(svg) {
+		width: 2rem;
 	}
 
 	.text {
@@ -294,6 +345,12 @@
 		& > span {
 			font-size: 0.9em;
 		}
+	}
+
+	.begruendung {
+		margin-top: 0.25rem;
+		padding-left: 0.75rem;
+		border-left: 0.1875rem solid color-mix(in oklab, currentColor, transparent 50%);
 	}
 
 	.wort {

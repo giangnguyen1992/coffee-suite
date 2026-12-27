@@ -13,6 +13,7 @@
 	import Muehle from './Muehle.svelte';
 	import Shotband from './Shotband.svelte';
 	import Vorschlagskarte from './Vorschlagskarte.svelte';
+	import VonClaude from './VonClaude.svelte';
 	import Waagenanzeige from './Waagenanzeige.svelte';
 
 	type Props = {
@@ -115,6 +116,7 @@
 			</dt>
 			{#if dran.mahlgrad.art === 'eingetragen'}
 				<dd class="zahl">{zahlen.format(dran.mahlgrad.wert)}</dd>
+				{#if dran.mahlgradVonClaude}<dd><VonClaude /></dd>{/if}
 			{:else if muehle?.ersterVorschlag}
 				<dd class="zahl vorgeschlagen">{zahlen.format(muehle.ersterVorschlag.mahlgrad)}</dd>
 			{:else}
