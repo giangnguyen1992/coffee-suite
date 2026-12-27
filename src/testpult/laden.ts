@@ -3,6 +3,7 @@ import { alltagAnlegen } from './alltag';
 import { auffaelligeAnlegen } from './auffaellig';
 import type { Beispielstand } from './beispielstaende';
 import { gealterteBohneAnlegen } from './bohneGealtert';
+import { claudeWarDaAnlegen } from './claudeWarDa';
 import { duelleAnlegen } from './duelle';
 import { erstenGeschmackAnlegen, hundertBohnenAnlegen } from './geschmacksstaende';
 import { langenVerlaufAnlegen } from './langerVerlauf';
@@ -12,8 +13,6 @@ import { fotosVorbereiten, regalFuellen } from './vollesRegal';
 import { zeugnisseAnlegen } from './zeugnisse';
 
 type Fuellung = () => void;
-
-const nurFiguren = () => figurenVerteilen;
 
 const VORBEREITUNGEN: Record<Beispielstand, () => Fuellung | Promise<Fuellung>> = {
 	leer: () => () => {},
@@ -25,7 +24,10 @@ const VORBEREITUNGEN: Record<Beispielstand, () => Fuellung | Promise<Fuellung>> 
 		figurenVerteilen();
 		neuePackungAnlegen(new Date());
 	},
-	'claude-war-da': nurFiguren,
+	'claude-war-da': () => () => {
+		figurenVerteilen();
+		claudeWarDaAnlegen(new Date());
+	},
 	'volles-regal': async () => {
 		const fotos = await fotosVorbereiten();
 		return () => {

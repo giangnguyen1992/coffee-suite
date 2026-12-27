@@ -37,6 +37,7 @@ const INHALT: Record<
 		Beispielstand,
 		| 'alltag'
 		| 'neue-packung'
+		| 'claude-war-da'
 		| 'volles-regal'
 		| 'zeugnisse'
 		| 'erster-geschmack'
@@ -48,8 +49,7 @@ const INHALT: Record<
 	>,
 	object
 > = {
-	leer: { G: null, H: null },
-	'claude-war-da': BOHNE_UND_TROPFEN
+	leer: { G: null, H: null }
 };
 
 test('jeder Beispielstand ersetzt alles, und scheitert er, bleibt der vorige unverändert', async () => {
@@ -296,6 +296,7 @@ test('„Erster Geschmack“ und „Hundert Bohnen“ füllen die Geschmackskart
 		expect(inhalt(), stand).toEqual({ figuren, zeilen: { person: 2 } });
 	}
 
+	geladene.push(await laden('hundert-bohnen'));
 	const [hundert, nochmal] = geladene;
 	if (!hundert) throw new Error('„Hundert Bohnen“ wurde nie geladen');
 	expect(nochmal?.vonGiang).toEqual(hundert.vonGiang);

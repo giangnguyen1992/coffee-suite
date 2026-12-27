@@ -11,8 +11,11 @@ import {
 } from '../../../simulierte-fellow/vorbereitung';
 import { loeschen } from '../bohnenkatalog';
 import { datenbank, datenbankStarten } from '../datenbank';
+import { mcpBeantworten } from '../mcp';
+import { mcpVerbinden } from '../mcp/vorbereitung';
 import {
 	bestellungBeenden,
+	getraenkSchema,
 	naechsteVersion,
 	packungLeer,
 	packungOeffnen,
@@ -88,6 +91,55 @@ async function aufDerMaschine() {
 	const { activeProfileId } = await maschine.geraet();
 	return (await maschine.profile()).find(({ id }) => id === activeProfileId);
 }
+
+test('kein Tool von Claude ändert, was drankommt, und keins erreicht die Fellow', async () => {
+	const giang = mitTipps({ getraenk: 'flat-white' });
+	const { bohneId } = giang;
+	const andere = giang.versuch(17);
+	urteil(giang.trinken(andere), 'weiss-nicht-mehr');
+	expect((await getippt(bohneId)).ergebnis).toBe('aktiv');
+	vi.setSystemTime(FRUEH);
+	const { client, fragen } = await mcpVerbinden(mcpBeantworten);
+	const lesen = () => ({
+		naechste: ['G', 'H'].flatMap((kuerzel) =>
+			getraenkSchema.options.map((getraenk) =>
+				naechsteVersion({ kuerzel, bohneId, getraenk }, FRUEH)
+			)
+		),
+		bestellungen: datenbank().prepare('SELECT * FROM bestellung').all(),
+		fellowProfile: datenbank().prepare('SELECT * FROM fellow_profil').all(),
+		anfragen: fellow.anfragen.length
+	});
+	const vorher = lesen();
+	expect(vorher.naechste[0]).toMatchObject({ grund: 'nochmal', rezeptversion: { id: andere } });
+	expect(vorher.fellowProfile).toHaveLength(1);
+
+	const begruendung = 'Er war noch herb.';
+	const eingaben: Record<string, Record<string, unknown>> = {
+		ueberblick: {},
+		shotAnsehen: {},
+		verlauf: {},
+		bohnenSuchen: {},
+		geschmack: {},
+		rezeptVorschlagen: {
+			bohneId,
+			getraenk: 'flat-white',
+			begruendung,
+			temperatur: 90,
+			mahlgrad: 18.5
+		},
+		mitrueckenVorschlagen: { bohneId, striche: -1, begruendung }
+	};
+	const { tools } = await client.listTools();
+	expect(tools.length).toBeGreaterThan(0);
+	for (const { name } of tools) {
+		const eingabe = eingaben[name];
+		if (!eingabe) throw new Error(`Für ${name} fehlt hier eine Beispieleingabe`);
+		expect(await fragen(name, eingabe), name).not.toHaveProperty('fehler');
+		expect(lesen(), name).toEqual(vorher);
+	}
+	expect(giang.tipp()).toMatchObject({ von: 'claude', temperatur: 90 });
+});
 
 test('das beste Rezept gilt erst als aktiv, wenn Fellow es bestätigt, und höchstens 30 Minuten', async () => {
 	const ordner = mkdtempSync(join(tmpdir(), 'bohnzo-'));

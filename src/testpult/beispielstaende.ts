@@ -28,8 +28,11 @@ export const BEISPIELSTAENDE = [
 	{
 		stand: 'claude-war-da',
 		name: 'Claude war da',
-		heute: 'Giang ist die Bohne, Helena der Milchtropfen.',
-		spaeter: 'Ein Tipp und ein Startvorschlag, die warten.'
+		heute:
+			'Giang ist die Bohne, Helena der Milchtropfen. Von Kiruna ist eine eingemahlene Packung ' +
+			'offen. Zu Giangs Flat White wartet ein Tipp von Claude: 92 °C und die Mühle auf 15. ' +
+			'Für die ganze Bohne schlägt Claude einen halben Strich feiner vor.',
+		spaeter: 'Ein Startvorschlag, der wartet.'
 	},
 	{
 		stand: 'volles-regal',

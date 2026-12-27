@@ -110,7 +110,7 @@ Wird beim Rebase eine Migration umnummeriert, lösche die lokale Datenbank samt 
 
 ## Claude verbinden
 
-Claude liest Bohnzo über den MCP-Server unter `/mcp`. Claude Code verbindest du so mit `pnpm dev`:
+Claude liest Bohnzo über den MCP-Server unter `/mcp` und legt dort Vorschläge ab. Claude Code verbindest du so mit `pnpm dev`:
 
 ```sh
 claude mcp add --transport http bohnzo http://localhost:5173/mcp --header "Authorization: Bearer <MCP_SCHLUESSEL>"

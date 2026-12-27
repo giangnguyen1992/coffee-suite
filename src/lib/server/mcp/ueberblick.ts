@@ -27,12 +27,13 @@ export function ueberblickAnbieten(server: McpServer): void {
 			description:
 				'Liest, was bei einer Person gerade ansteht: offene Bohnen mit ihren besten ' +
 				'Rezeptversionen, die nächste Rezeptversion samt Grund, Tipp, offener Vorschlag zum ' +
-				'Mahlgrad, offene Duelle und der letzte Shot aus den letzten 90 Tagen. Ohne Rezept ist ' +
+				'Mitrücken, offene Duelle und der letzte Shot aus den letzten 90 Tagen. Ohne Rezept ist ' +
 				'die Liste leer, denn eins entsteht erst beim Antippen in der App. ersterMahlgrad ' +
 				'schlägt die App vor, solange die Packung noch keinen Mahlgrad hat. Dosis und Ertrag ' +
 				'in g, Temperatur in °C, Druck in bar, Zeiten in s. ertrag an der Rezeptversion ist das ' +
-				'Ziel. laufzeit zählt ab dem ersten Tropfen, ein höherer Mahlgrad ist gröber. Was null ' +
-				'ist, fehlt. Ohne genannte Person ist Giang gemeint.',
+				'Ziel. laufzeit zählt ab dem ersten Tropfen, ein höherer Mahlgrad ist gröber. Tipp ' +
+				'und Vorschlag von Claude tragen ihre Begründung. Was null ist, fehlt. Ohne genannte ' +
+				'Person ist Giang gemeint.',
 			inputSchema: z.strictObject({ person: personSchema() }),
 			annotations: { readOnlyHint: true }
 		},

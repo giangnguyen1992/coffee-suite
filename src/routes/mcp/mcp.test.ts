@@ -1,5 +1,4 @@
 import { readFileSync } from 'node:fs';
-import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { SkillsClient } from '@modelcontextprotocol/client/ext/skills';
 import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
 import { speichern } from '#lib/server/bohnenkatalog/index.ts';
@@ -10,8 +9,11 @@ import {
 	type Stelle
 } from '#lib/server/geschmack/index.ts';
 import { datenbank, datenbankStarten } from '#lib/server/datenbank/index.ts';
+import { mcpVerbinden } from '#lib/server/mcp/vorbereitung.ts';
 import {
+	BEGRUENDUNG_HOECHSTENS,
 	figurWaehlen,
+	getraenkSchema,
 	packungLeer,
 	packungOeffnen,
 	packungSpeichern,
@@ -58,6 +60,7 @@ afterEach(() => {
 });
 
 const TOOLS = ['ueberblick', 'shotAnsehen', 'verlauf', 'bohnenSuchen', 'geschmack'] as const;
+const SCHREIBENDE = ['rezeptVorschlagen', 'mitrueckenVorschlagen'] as const;
 const GRENZE = 90 * 24 * STUNDE;
 const AUFNAHME = {
 	beginn: 13_603,
@@ -72,23 +75,8 @@ const MIT_KURVE = {
 	kurve: kurveZuschneiden(AUFNAHME.punkte, AUFNAHME.beginn)
 };
 
-async function verbinden(mode: 'legacy' | 'auto' = 'auto') {
-	const client = new Client({ name: 'test', version: '1.0.0' }, { versionNegotiation: { mode } });
-	await client.connect(
-		new StreamableHTTPClientTransport(new URL('http://localhost/mcp'), {
-			fetch: (url, init) => schicken(new Request(url, init)),
-			requestInit: { headers: { authorization: `Bearer ${SCHLUESSEL}` } }
-		})
-	);
-	const fragen = async (name: string, eingabe?: Record<string, unknown>) => {
-		const { content, isError } = await client.callTool({ name, arguments: eingabe });
-		expect(content).toEqual([{ type: 'text', text: expect.any(String) }]);
-		const [block] = content;
-		const text = block?.type === 'text' ? block.text : '';
-		return isError ? { fehler: text } : JSON.parse(text);
-	};
-	return { client, fragen };
-}
+const verbinden = (mode: 'legacy' | 'auto' = 'auto') =>
+	mcpVerbinden(schicken, { schluessel: SCHLUESSEL, mode });
 
 const beurteilen = (kuerzel: string, packungId: number, ueberschrift: string) => {
 	const stelle = { fruchtig: 0.3, kraeftig: 0.7 };
@@ -101,7 +89,7 @@ test.for([
 	['2025-11-25', 'legacy'],
 	['2026-07-28', 'auto']
 ] as const)(
-	'ein Client mit Protokoll %s fragt fünf Tools, ohne Person ist Giang gemeint, und der Skill barista nennt genau diese',
+	'ein Client mit Protokoll %s fragt die lesenden Tools, ohne Person ist Giang gemeint, und der Skill barista nennt genau alle Tools',
 	async ([version, mode]) => {
 		const { giang, helena, packungId } = eingemahlen();
 		helena.dosieren(18.5);
@@ -114,8 +102,11 @@ test.for([
 		expect(client.getNegotiatedProtocolVersion()).toBe(version);
 
 		const { tools } = await client.listTools();
-		expect(tools.map(({ name }) => name)).toEqual(TOOLS);
-		for (const { name, inputSchema, annotations } of tools) {
+		expect(tools.map(({ name }) => name)).toEqual([...TOOLS, ...SCHREIBENDE]);
+		for (const { name, annotations } of tools.slice(TOOLS.length)) {
+			expect(annotations, name).toEqual({ readOnlyHint: false, destructiveHint: false });
+		}
+		for (const { name, inputSchema, annotations } of tools.slice(0, TOOLS.length)) {
 			expect(annotations, name).toEqual({ readOnlyHint: true });
 			expect(inputSchema.properties, name).toMatchObject({
 				person: { enum: ['Giang', 'Helena'], default: 'Giang' }
@@ -162,7 +153,7 @@ test.for([
 		const { bytes } = await skills.read(skill);
 		expect(Buffer.from(bytes)).toEqual(readFileSync('src/lib/server/mcp/skills/barista/SKILL.md'));
 		const genannte = new Set(toolNamen(new TextDecoder().decode(bytes)));
-		expect([...genannte].toSorted()).toEqual(TOOLS.toSorted());
+		expect([...genannte].toSorted()).toEqual([...TOOLS, ...SCHREIBENDE].toSorted());
 	}
 );
 
@@ -543,6 +534,148 @@ test('geschmack zeigt immer den Steckbrief, dazu Zeugniszeilen ähnlicher Bohnen
 	expect(zuletzt.verglichenMit).toEqual(gelesenes.verglichenMit);
 });
 
+test('rezeptVorschlagen legt einen Tipp mit Begründung ab und nennt Werte, Link und worauf er wartet', async () => {
+	const giang = mitTipps();
+	const { bohneId } = giang;
+	const { fragen } = await verbinden();
+	vi.setSystemTime(spaeter());
+	const begruendung = 'Er war noch herb.';
+	const eingabe = { bohneId, getraenk: 'latte', begruendung, temperatur: 90, mahlgrad: 18.5 };
+
+	const antwort = await fragen('rezeptVorschlagen', eingabe);
+	expect(antwort).toEqual({
+		person: 'Giang',
+		bohne: { id: bohneId, name: 'Nordlicht' },
+		getraenk: 'latte',
+		werte: {
+			dosis: 18,
+			verhaeltnis: 1.8,
+			ertrag: 32.4,
+			temperatur: 90,
+			druckverlauf: giang.stand().beste.druckverlauf,
+			mahlgrad: 18.5
+		},
+		link: `http://localhost/rezepte?person=G&getraenk=latte&bohne=${bohneId}`,
+		wartet: null
+	});
+	const vorgeschlagen = await fragen('mitrueckenVorschlagen', {
+		bohneId,
+		striche: -1,
+		begruendung: 'Die Bohne ist gealtert.'
+	});
+	expect(vorgeschlagen).toEqual({
+		bohne: { id: bohneId, name: 'Nordlicht' },
+		betroffene: [
+			{ person: 'Giang', getraenk: 'latte', von: 20, auf: 19 },
+			{ person: 'Helena', getraenk: 'latte', von: 20, auf: 19 }
+		],
+		link: 'http://localhost/'
+	});
+	expect((await fragen('ueberblick')).offeneBohnen[0].rezepte[0]).toMatchObject({
+		naechste: { grund: 'beste' },
+		tipp: { von: 'claude', begruendung, temperatur: 90, mahlgrad: 18.5 },
+		vorschlag: { herkunft: 'claude', begruendung: 'Die Bohne ist gealtert.', von: 20, auf: 19 }
+	});
+
+	const frische = nichtEingemahlen().bohneId;
+	expect(await fragen('rezeptVorschlagen', { ...eingabe, bohneId: frische })).toMatchObject({
+		werte: { mahlgrad: 18.5 },
+		wartet: 'nicht-eingemahlen'
+	});
+	packungLeer({ packungId: giang.packungId, jetzt: spaeter() });
+	const ohneMahlgrad = { ...eingabe, mahlgrad: undefined };
+	expect(await fragen('rezeptVorschlagen', ohneMahlgrad)).toMatchObject({
+		werte: { mahlgrad: null },
+		wartet: 'keine-offene-packung'
+	});
+});
+
+test('Werte außerhalb der Grenzen lehnen beide Tools mit dem erlaubten Bereich ab und speichern nichts', async () => {
+	const giang = mitTipps();
+	giang.vonClaude({ temperatur: 91 });
+	const { bohneId } = giang;
+	const { fragen } = await verbinden();
+	vi.setSystemTime(spaeter());
+	const jeZeile = () => datenbank().serialize().toString('base64');
+	const vorher = jeZeile();
+	const rezept = { bohneId, getraenk: 'latte', begruendung: 'Kühler' };
+	const druckverlauf = { vorbruehen: null, stufen: [{ druck: 0, dauer: 20 }], abfall: null };
+	const mitruecken = { bohneId, begruendung: 'Gealtert' };
+
+	for (const [tool, eingabe, teile] of [
+		['rezeptVorschlagen', { ...rezept, temperatur: 95 }, ['temperatur', '50 bis 94']],
+		['rezeptVorschlagen', { ...rezept, mahlgrad: 17.3 }, ['mahlgrad', '0 bis 100', 'halben']],
+		['rezeptVorschlagen', { ...rezept, mahlgrad: 100.5 }, ['0 bis 100']],
+		[
+			'rezeptVorschlagen',
+			{ ...rezept, dosis: 31, verhaeltnis: 6, mahlgrad: -1 },
+			['dosis', '6 bis 30', 'verhaeltnis', '1 bis 5', 'mahlgrad', '0 bis 100']
+		],
+		['rezeptVorschlagen', { ...rezept, druckverlauf }, ['stufen.1.druck', '1 bis 9']],
+		['mitrueckenVorschlagen', { ...mitruecken, striche: -20.5 }, ['striche', '-20 bis 80']],
+		['mitrueckenVorschlagen', { ...mitruecken, striche: 81 }, ['-20 bis 80', 'halben']],
+		['mitrueckenVorschlagen', { ...mitruecken, striche: 0.3 }, ['-20 bis 80', 'halben']],
+		['mitrueckenVorschlagen', { ...mitruecken, striche: 0 }, ['-20 bis 80', 'nicht 0']],
+		['rezeptVorschlagen', rezept, ['besten']],
+		['rezeptVorschlagen', { ...rezept, getraenk: 'espresso', dosis: 17 }, ['Antippen']],
+		['rezeptVorschlagen', { ...rezept, bohneId: 999, dosis: 17 }, ['Diese Bohne gibt es nicht.']],
+		['mitrueckenVorschlagen', { ...mitruecken, bohneId: 999, striche: 1 }, ['Diese Bohne']]
+	] as const) {
+		const { fehler } = await fragen(tool, eingabe);
+		for (const teil of teile) expect(fehler, JSON.stringify(eingabe)).toContain(teil);
+	}
+	expect(jeZeile()).toBe(vorher);
+	expect(giang.tipp()).toMatchObject({ von: 'claude', temperatur: 91 });
+});
+
+test('die Beschreibungen der schreibenden Tools nennen die Regeln für den Barista', async () => {
+	const { client } = await verbinden();
+	const { tools } = await client.listTools();
+	const beschreibung = (gesuchtes: (typeof SCHREIBENDE)[number]) =>
+		tools.find(({ name }) => name === gesuchtes)?.description;
+	for (const regel of ['Ja im Chat', '19 g', '„Probieren“', 'nur für dieses Rezept']) {
+		expect(beschreibung('rezeptVorschlagen')).toContain(regel);
+	}
+	for (const regel of ['Ja im Chat', 'Laufzeit', 'nie wegen des Geschmacks', 'wen es betrifft']) {
+		expect(beschreibung('mitrueckenVorschlagen')).toContain(regel);
+	}
+});
+
+test('eine Begründung hat höchstens 300 Zeichen, und so bleibt ueberblick unter 40.000', async () => {
+	const { fragen } = await verbinden();
+	const volle = '"'.repeat(BEGRUENDUNG_HOECHSTENS);
+	const bohnen = [offeneBohne().bohneId, offeneBohne('hell').bohneId];
+	for (const bohneId of bohnen) {
+		for (const getraenk of getraenkSchema.options) {
+			const giang = mitDuellen('G', bohneId, { getraenk });
+			giang.stellen(20);
+			if (!giang.packung().eingemahlen) giang.passtSo();
+			giang.trinken();
+			vi.setSystemTime(spaeter());
+			const eingabe = { bohneId, getraenk, dosis: 17, begruendung: ` ${volle} ` };
+			const zuLang = { ...eingabe, begruendung: `${volle}"` };
+			expect(await fragen('rezeptVorschlagen', zuLang)).toEqual({
+				fehler: expect.stringContaining('300 Zeichen')
+			});
+			expect(await fragen('rezeptVorschlagen', eingabe)).toMatchObject({ wartet: null });
+		}
+		const mitruecken = { bohneId, striche: -1, begruendung: volle };
+		expect(
+			await fragen('mitrueckenVorschlagen', { ...mitruecken, begruendung: `${volle}"` })
+		).toEqual({ fehler: expect.stringContaining('300 Zeichen') });
+		expect(await fragen('mitrueckenVorschlagen', mitruecken)).not.toHaveProperty('fehler');
+	}
+	const gelesenes = await fragen('ueberblick');
+	const rezepte = gelesenes.offeneBohnen.flatMap(
+		(bohne: { rezepte: { tipp: object; vorschlag: object }[] }) => bohne.rezepte
+	);
+	expect(rezepte).toHaveLength(8);
+	for (const { tipp, vorschlag } of rezepte) {
+		expect([tipp, vorschlag]).toMatchObject([{ begruendung: volle }, { begruendung: volle }]);
+	}
+	expect(JSON.stringify(gelesenes).length).toBeLessThan(40_000);
+});
+
 test('nur shotAnsehen enthält eine Kurve, und kein Aufruf schreibt', async () => {
 	const { giang, bohneId, packungId } = nichtEingemahlen();
 	const beste = giang.besteId();
@@ -619,6 +752,12 @@ test('nach „kein Shot“ fehlt der Shot in jeder Antwort und jeder Zahl, sein 
 });
 
 test('/mcp antwortet bei jedem Tool nur mit dem MCP-Schlüssel, ein freigeschaltetes Gerät hilft nicht', async () => {
+	const { bohneId } = mitTipps();
+	const gespeichertes = () => datenbank().serialize().toString('base64');
+	const eingaben: Record<string, object> = {
+		rezeptVorschlagen: { bohneId, getraenk: 'latte', temperatur: 90, begruendung: 'Kühler' },
+		mitrueckenVorschlagen: { bohneId, striche: -1, begruendung: 'Gealtert' }
+	};
 	const anfragen = (methode: string, tool: string, authorization?: string, mitCookie = false) =>
 		schicken(
 			new Request('http://localhost/mcp', {
@@ -634,7 +773,7 @@ test('/mcp antwortet bei jedem Tool nur mit dem MCP-Schlüssel, ein freigeschalt
 								jsonrpc: '2.0',
 								id: 1,
 								method: 'tools/call',
-								params: { name: tool, arguments: {} }
+								params: { name: tool, arguments: eingaben[tool] ?? {} }
 							})
 						: undefined
 			}),
@@ -642,10 +781,11 @@ test('/mcp antwortet bei jedem Tool nur mit dem MCP-Schlüssel, ein freigeschalt
 		);
 
 	for (const [methode, status, tool] of [
-		...TOOLS.map((tool) => ['POST', 200, tool] as const),
+		...[...TOOLS, ...SCHREIBENDE].map((tool) => ['POST', 200, tool] as const),
 		['GET', 405, ''],
 		['DELETE', 405, '']
 	] as const) {
+		const vorher = gespeichertes();
 		for (const [authorization, mitCookie] of [
 			[undefined],
 			[undefined, true],
@@ -662,6 +802,7 @@ test('/mcp antwortet bei jedem Tool nur mit dem MCP-Schlüssel, ein freigeschalt
 			expect(antwort.status, `${methode} ${authorization}`).toBe(401);
 			expect(await antwort.text(), `${methode} ${authorization}`).toBe('');
 		}
+		expect(gespeichertes() === vorher, tool).toBe(true);
 		for (const schema of ['Bearer', 'bearer']) {
 			const antwort = await anfragen(methode, tool, `${schema} ${SCHLUESSEL}`);
 			expect(antwort.status, `${methode} ${schema}`).toBe(status);
