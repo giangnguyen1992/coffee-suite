@@ -643,9 +643,7 @@
 		{const istVerunglueckt = $derived(hinweis.art === 'verunglueckt')}
 		<Sprechblase
 			titel={hinweis.art === 'verunglueckt' ? 'Nochmal?' : auffaelligsatz(hinweis.richtung)}
-			text={istVerunglueckt
-				? `Dein ${getraenk} ging schief`
-				: `${getraenk}, zählt nicht fürs Duell`}
+			text={istVerunglueckt ? `Dein ${getraenk} ging schief` : getraenk}
 			{spalte}
 			schmal
 			href={nachfrageadresse(person.kuerzel, hinweis.shotId)}
