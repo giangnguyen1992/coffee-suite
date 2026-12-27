@@ -51,7 +51,9 @@
 			<div class="text">
 				<h1 tabindex="-1">{titel}</h1>
 				<p>{wann}</p>
-				<p>{eckdaten(nachfrage.neuer, nachfrage.neuer.werte.temperatur)}</p>
+				{#if !istVerunglueckt}
+					<p>{eckdaten(nachfrage.neuer, nachfrage.neuer.werte.temperatur)}</p>
+				{/if}
 			</div>
 			{#if hinweis.art === 'verunglueckt'}
 				<Knopf {gesperrt} onclick={() => void weg.nochmal()}>Nochmal</Knopf>
