@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { beispielstandLaden } from './geraete';
 import { passwortAbsenden } from './passwort';
 
 test('Giang wählt im Stand „Leer“ eine Figur, die danach für Helena gesperrt ist', async ({
@@ -9,10 +10,7 @@ test('Giang wählt im Stand „Leer“ eine Figur, die danach für Helena gesper
 
 	await page.goto('/testpult');
 	await passwortAbsenden(page);
-	await expect(async () => {
-		await page.getByRole('button', { name: 'Leer' }).click();
-		await expect(page.getByText('„Leer“ ist geladen.')).toBeVisible({ timeout: 1000 });
-	}).toPass();
+	await beispielstandLaden(page, 'Leer');
 	await start.click();
 
 	await page.getByRole('button', { name: 'Giang' }).click();

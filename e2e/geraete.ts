@@ -32,10 +32,13 @@ export async function neuePackungLaden(page: Page): Promise<void> {
 }
 
 export async function beispielstandLaden(page: Page, name: string): Promise<void> {
+	const geladen = page.getByText(`„${name}“ ist geladen.`);
 	await expect(async () => {
 		await page.getByRole('button', { name }).click();
-		await expect(page.getByText(`„${name}“ ist geladen.`)).toBeVisible({ timeout: 1000 });
+		const laedt = page.getByText(`„${name}“ lädt …`);
+		await expect(laedt.or(geladen)).toBeVisible({ timeout: 1000 });
 	}).toPass();
+	await expect(geladen).toBeVisible({ timeout: 15_000 });
 }
 
 export async function giangsMilchgetraenkAntippen(page: Page): Promise<void> {

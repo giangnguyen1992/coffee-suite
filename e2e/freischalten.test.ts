@@ -1,4 +1,5 @@
 import { expect, test, type Browser } from '@playwright/test';
+import { beispielstandLaden } from './geraete';
 import { MCP_SCHLUESSEL, passwortAbsenden } from './passwort';
 
 test('ohne Passwort ist nichts zu sehen, danach führt der Link direkt zur Bohnenkarte', async ({
@@ -40,12 +41,7 @@ async function nordlichtEinrichten(browser: Browser): Promise<string> {
 	const freigeschaltet = await browser.newPage();
 	await freigeschaltet.goto('/testpult');
 	await passwortAbsenden(freigeschaltet);
-	await expect(async () => {
-		await freigeschaltet.getByRole('button', { name: 'Volles Regal' }).click();
-		await expect(freigeschaltet.getByText('„Volles Regal“ ist geladen.')).toBeVisible({
-			timeout: 1000
-		});
-	}).toPass();
+	await beispielstandLaden(freigeschaltet, 'Volles Regal');
 	await freigeschaltet.goto('/bohnen');
 	const foto = await freigeschaltet
 		.getByRole('button', { name: 'Nordlicht' })
