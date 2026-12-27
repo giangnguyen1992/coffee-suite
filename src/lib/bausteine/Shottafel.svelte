@@ -78,7 +78,7 @@
 						<i class={['balken', { abgelaufen: !frist }]} aria-hidden="true"></i>
 					{/if}
 				{/key}
-				<p>Ich merk’s mir von allein</p>
+				<p>Speichert von selbst</p>
 			</div>
 			<Knopf sanft klein gesperrt={bildschirm.status !== 'fertig'} onclick={shot.alsVerunglueckt}>
 				Verunglückt
