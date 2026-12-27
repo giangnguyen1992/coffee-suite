@@ -63,6 +63,7 @@ const WELTKARTE = '/bohnen/weltkarte';
 const KARTENTUETE = 'button[data-land="MX"]';
 const FLOSS = 'button[data-land="mittelamerika"]';
 const SCHEIN = '.schein';
+const STRAEUCHER_UND_SCHILDER = '.strauch :is(svg, .schild)';
 const LANDTAFEL = { selektor: '[aria-labelledby="landtafel-titel"]' };
 const FLUGZEIT = 900;
 
@@ -382,6 +383,10 @@ export const GRENZWERTE: Grenzwert[] = [
 				messen: async (page) => bilderProSekunde(await aufleuchten(page))
 			},
 			{
+				gemessenAn: 'Aufploppen der Sträucher und Schilder in einem Land der Weltkarte',
+				messen: async (page) => bilderProSekunde(await aufploppen(page))
+			},
+			{
 				gemessenAn: 'Verschieben der Weltkarte',
 				messen: async (page) => bilderProSekunde(await verschieben(page))
 			},
@@ -469,6 +474,10 @@ export const GRENZWERTE: Grenzwert[] = [
 			{
 				gemessenAn: 'Aufleuchten der Kaffeeländer einer Großregion auf der Weltkarte',
 				messen: async (page) => groessterRuckler(await aufleuchten(page))
+			},
+			{
+				gemessenAn: 'Aufploppen der Sträucher und Schilder in einem Land der Weltkarte',
+				messen: async (page) => groessterRuckler(await aufploppen(page))
 			},
 			{
 				gemessenAn: 'Verschieben der Weltkarte',
@@ -595,21 +604,29 @@ async function hineinfliegen(page: Page, tuete: string) {
 }
 
 async function aufleuchten(page: Page) {
-	await page.goto(WELTKARTE, { waitUntil: 'networkidle' });
-	await tippen(page, FLOSS, LANDTAFEL);
-	await scheinAbwarten(page, 'running');
-	return bildabstaende(page, () => scheinAbwarten(page, 'finished'));
+	return hineinfliegenUndBewegen(page, FLOSS, SCHEIN);
 }
 
-async function scheinAbwarten(page: Page, zustand: AnimationPlayState) {
+async function aufploppen(page: Page) {
+	return hineinfliegenUndBewegen(page, KARTENTUETE, STRAEUCHER_UND_SCHILDER);
+}
+
+async function hineinfliegenUndBewegen(page: Page, tuete: string, bewegte: string) {
+	await page.goto(WELTKARTE, { waitUntil: 'networkidle' });
+	await tippen(page, tuete, LANDTAFEL);
+	await bewegungAbwarten(page, bewegte, 'running');
+	return bildabstaende(page, () => bewegungAbwarten(page, bewegte, 'finished'));
+}
+
+async function bewegungAbwarten(page: Page, bewegte: string, zustand: AnimationPlayState) {
 	await page.waitForFunction(
 		([selektor, zustand]) => {
-			const scheine = [...document.querySelectorAll(selektor)];
-			const laufende = scheine.flatMap((schein) => schein.getAnimations());
-			if (zustand === 'finished') return scheine.length > 0 && laufende.length === 0;
+			const elemente = [...document.querySelectorAll(selektor)];
+			const laufende = elemente.flatMap((element) => element.getAnimations());
+			if (zustand === 'finished') return elemente.length > 0 && laufende.length === 0;
 			return laufende.some(({ playState }) => playState === zustand);
 		},
-		[SCHEIN, zustand] as const
+		[bewegte, zustand] as const
 	);
 }
 
