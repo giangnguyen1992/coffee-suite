@@ -1,9 +1,10 @@
 {
+	"titel": "der echte Shot 1",
 	"id": "shot-2026-12-24T09-19-27",
 	"beginn": "2026-12-24T09:19:27.122Z",
 	"spalten": ["ms ab Aufnahmestart", "Gramm", "Fluss g/s", "Timer s", "Überlast"],
 	"angaben": {
-		"displaySekunden": "20",
+		"sekundenDisplay": "20",
 		"dosis": "17",
 		"mahlgrad": "16",
 		"notiz": "",

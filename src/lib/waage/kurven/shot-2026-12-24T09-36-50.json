@@ -1,9 +1,10 @@
 {
+	"titel": "der echte Shot 3, danach kommt die Tasse weg",
 	"id": "shot-2026-12-24T09-36-50",
 	"beginn": "2026-12-24T09:36:50.716Z",
 	"spalten": ["ms ab Aufnahmestart", "Gramm", "Fluss g/s", "Timer s", "Überlast"],
 	"angaben": {
-		"displaySekunden": "18",
+		"sekundenDisplay": "18",
 		"dosis": "17",
 		"mahlgrad": "30",
 		"notiz": "absichtlich zu grob",

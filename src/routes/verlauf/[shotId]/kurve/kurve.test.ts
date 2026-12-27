@@ -27,7 +27,7 @@ const aufnahmen = readdirSync(ordner)
 		return { zielmenge, punkte, fertig: fertigesIn(punkte, zielmenge) };
 	});
 
-test('jede echte Aufnahme kommt als Testfall der Waage zurück', async () => {
+test('jede echte Aufnahme kommt bis auf den Titel als Testfall der Waage zurück', async () => {
 	const { bohneId, packungId } = offeneBohne();
 	const { beste } = erstesRezept('G', bohneId, 'milchgetraenk');
 	const rezeptversionId = neueBeste(beste.id, { ...beste, dosis: 18, verhaeltnis: 2, abstand: 0 });
@@ -64,7 +64,7 @@ test('jede echte Aufnahme kommt als Testfall der Waage zurück', async () => {
 			'attachment; filename="bohnzo-2026-12-24T09-19-27.json"'
 		);
 		const text = await antwort.text();
-		const datei = kurveSchema.parse(JSON.parse(text));
+		const datei = kurveSchema.omit({ titel: true }).parse(JSON.parse(text));
 		expect(datei.zielmenge).toBe(zielmenge);
 		const gelesene = datei.punkte.map(([ms, gramm]): Messpunkt => [ms, gramm]);
 		expect(fertigesIn(gelesene, datei.zielmenge)).toMatchObject({ ertrag, laufzeit });

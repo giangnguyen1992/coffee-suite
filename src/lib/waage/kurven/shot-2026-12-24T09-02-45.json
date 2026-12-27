@@ -1,9 +1,10 @@
 {
+	"titel": "das echte Abwiegen der Bohnen ergibt keinen Shot",
 	"id": "shot-2026-12-24T09-02-45",
 	"beginn": "2026-12-24T09:02:45.918Z",
 	"spalten": ["ms ab Aufnahmestart", "Gramm", "Fluss g/s", "Timer s", "Überlast"],
 	"angaben": {
-		"displaySekunden": "",
+		"sekundenDisplay": "",
 		"dosis": "",
 		"mahlgrad": "",
 		"notiz": "Bohne abgewogen",
