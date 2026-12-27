@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
-	import { tagesname, uhrzeit } from '#lib/datum.ts';
+	import { tagesname, uhrzeit, zeitpunktAlsDatum } from '#lib/datum.ts';
 	import { frischHalten } from '#lib/frischerStand.svelte.ts';
 	import { GEZOGEN_ALS, heutigesGetraenk } from '#lib/getraenke.ts';
 	import { KEINE_ANTWORT, UEBERHOLT } from '#lib/getraenkweg.svelte.ts';
@@ -9,8 +9,12 @@
 	import {
 		aenderungssatz,
 		druckverlaufssatz,
+		ergebnissatz,
+		grundsatz,
+		herkunftssatz,
 		ohneMahlgrad,
-		verhaeltnissatz
+		verhaeltnissatz,
+		versionstitel
 	} from '#lib/rezeptsaetze.ts';
 	import { rezepteadresse } from '#lib/rezepteadresse.ts';
 	import { rezeptaenderungSchicken, rezepttheke } from '#lib/rezeptweg.svelte.ts';
@@ -21,14 +25,17 @@
 	import { gemesseneWerte } from '#lib/shot/wertetext.ts';
 	import { verlaufsadresse } from '#lib/verlaufsadresse.ts';
 	import Knopf from './Knopf.svelte';
+	import Krone from './Krone.svelte';
 	import Shotkurven from './Shotkurven.svelte';
-	import Versionsangaben from './Versionsangaben.svelte';
+	import VonClaude from './VonClaude.svelte';
+	import Winkel from './Winkel.svelte';
 	import Zurueck from './Zurueck.svelte';
 
 	type Zustand = { status: 'ruht'; meldung?: string } | { status: 'laeuft' };
 
 	let { geladen }: { geladen: Versionsseite } = $props();
 
+	const zahlen = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
 	const { theke } = rezepttheke();
 	const frisch = untrack(() => frischHalten(versionsseite(geladen.angaben.id), geladen));
 
@@ -40,6 +47,22 @@
 	const kuerzel = $derived(seite.person.kuerzel);
 	const titel = $derived(`${GEZOGEN_ALS[seite.getraenk]}, Version ${angaben.nummer}`);
 	const getraenk = $derived(heutigesGetraenk(seite.getraenk));
+	const grund = $derived(grundsatz(angaben, seite.getraenk));
+	const werte = $derived.by(() => {
+		const { mahlgrad, dosis, ertrag, temperatur, angelegtAm, herkunft } = angaben;
+		const eingestellter =
+			mahlgrad === null ? `– (${ohneMahlgrad(seite.bohne)})` : zahlen.format(mahlgrad);
+		return [
+			`Mahlgrad ${eingestellter}`,
+			`${zahlen.format(dosis)}\u00a0g rein`,
+			`${zahlen.format(ertrag)}\u00a0g raus`,
+			`${zahlen.format(temperatur)}\u00a0°C`,
+			zeitpunktAlsDatum(angelegtAm),
+			herkunftssatz(herkunft)
+		]
+			.filter(Boolean)
+			.join(', ');
+	});
 	const kurven = $derived.by(() => {
 		if (!seite.gezeichneter) return;
 		const { kurve, zielmenge, druckverlauf, zeitpunkt, vergleich } = seite.gezeichneter;
@@ -108,13 +131,23 @@
 				{titel}
 			</h1>
 			<p>{seite.person.name}, mit {seite.bohne.name}</p>
+			{#if seite.wirdAngeboten && angaben.istBeste}
+				<p class="beste">
+					<span class="krone"><Krone /></span>
+					Die beste
+				</p>
+			{/if}
 		</header>
-		<Versionsangaben
-			{angaben}
-			getraenk={seite.getraenk}
-			mahlgradgrund={ohneMahlgrad(seite.bohne)}
-		/>
-		<p>{verhaeltnissatz(angaben.verhaeltnis)}</p>
+		<section>
+			<h2>{versionstitel(angaben)}</h2>
+			<p>{werte}</p>
+			<p>Verhältnis {verhaeltnissatz(angaben.verhaeltnis)}</p>
+			{#if grund}<p>{grund}</p>{/if}
+			{#if angaben.ergebnis !== 'start'}
+				<p class="ergebnis">{ergebnissatz(angaben.ergebnis)}</p>
+			{/if}
+			{#if angaben.ergebnisVonClaude}<p><VonClaude /></p>{/if}
+		</section>
 		{#if seite.wirdAngeboten && !angaben.istBeste}
 			<div class="knopf">
 				<Knopf klein gesperrt={zustand.status === 'laeuft'} onclick={() => void zurBesten()}>
@@ -129,16 +162,14 @@
 			<h2>Geplanter Druck</h2>
 			<p>{druckverlaufssatz(angaben.druckverlauf)}</p>
 		</section>
-		<section>
-			<h2>Kurven</h2>
-			{#if kurven}
-				{const { wann: vom, ...gezeichnete } = $derived(kurven)}
+		{#if kurven}
+			{const { wann: vom, ...gezeichnete } = $derived(kurven)}
+			<section>
+				<h2>Kurven</h2>
 				<p>{vom}</p>
 				<Shotkurven {...gezeichnete} />
-			{:else}
-				<p>Zu dieser Version gibt es noch keine Kurve.</p>
-			{/if}
-		</section>
+			</section>
+		{/if}
 		{#if seite.shots.length > 0}
 			<section>
 				<h2>Shots</h2>
@@ -146,8 +177,11 @@
 					{#each seite.shots as shot (shot.id)}
 						<li>
 							<a href={verlaufsadresse({ kuerzel, bohneId: seite.bohne.id, shotId: shot.id })}>
-								<b>{wann(shot.zeitpunkt)}</b>
-								{gemesseneWerte(shot) ?? 'ohne Werte'}
+								<span class="shot">
+									<b>{wann(shot.zeitpunkt)}</b>
+									<span>{gemesseneWerte(shot) ?? 'ohne Werte'}</span>
+								</span>
+								<Winkel />
 							</a>
 						</li>
 					{/each}
@@ -204,6 +238,20 @@
 		gap: 0.5rem;
 	}
 
+	.beste {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	.krone {
+		width: 2rem;
+	}
+
+	.ergebnis {
+		font-weight: 800;
+	}
+
 	.knopf {
 		padding-bottom: 0.375rem;
 	}
@@ -228,19 +276,19 @@
 
 	li a {
 		display: flex;
-		flex-wrap: wrap;
-		align-content: center;
-		gap: 0 0.75rem;
+		align-items: center;
+		gap: 0.75rem;
 		min-height: 3rem;
-		padding-block: 0.25rem;
 		color: inherit;
 		text-decoration: none;
 
-		& b {
-			text-decoration: underline;
-			text-underline-offset: 0.2em;
-		}
-
 		touch-action: manipulation;
+	}
+
+	.shot {
+		display: flex;
+		flex: 1;
+		flex-wrap: wrap;
+		gap: 0 0.75rem;
 	}
 </style>
