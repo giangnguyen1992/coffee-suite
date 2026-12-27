@@ -12,6 +12,7 @@
 	import Bohnenkarte from './Bohnenkarte.svelte';
 	import Knopf from './Knopf.svelte';
 	import Schliessen from './Schliessen.svelte';
+	import Winkel from './Winkel.svelte';
 	import Postkarte, { type Auftritt } from './Postkarte.svelte';
 
 	type Props = {
@@ -37,7 +38,6 @@
 
 	const land = $derived(ort.land);
 	const istTreibgut = $derived(land === TREIBGUT);
-	const irgendwo = $derived(land === 'asien-pazifik' ? 'Asien oder dem Pazifik' : landname(land));
 
 	$effect(titelFokussieren);
 
@@ -87,14 +87,13 @@
 					{istTreibgut ? 'Treibgut' : landname(land)}
 				{/if}
 			</h2>
-			{#if ort.bohnen.length > 1}<p>{ort.bohnen.length} Bohnen</p>{/if}
 		</div>
 		<Schliessen onclick={onschliessen} />
 	</header>
 	{#if istTreibgut}
 		<p>Auf der Tüte steht keine Herkunft.</p>
 	{:else if istGrossregion(land)}
-		<p>Irgendwo aus {irgendwo}. Genauer verrät es die Tüte nicht.</p>
+		<p>Genauer steht es nicht auf der Tüte.</p>
 	{:else if ort.bohnen.length === 0}
 		<p>Von hier war noch keine Tüte da.</p>
 	{/if}
@@ -135,7 +134,7 @@
 					Auch in
 					{#each andere as herkunft (herkunft)}
 						<button type="button" onclick={() => onspringen(herkunft)}>
-							{landname(herkunft)}
+							{landname(herkunft)}<Winkel />
 						</button>
 					{/each}
 				</p>
@@ -230,6 +229,8 @@
 		font-size: 1.125rem;
 
 		& button {
+			display: inline-flex;
+			align-items: center;
 			min-height: 2.75rem;
 			padding: 0;
 			border: 0;
@@ -237,8 +238,6 @@
 			color: inherit;
 			font: inherit;
 			font-weight: 800;
-			text-decoration: underline;
-			text-underline-offset: 0.25em;
 			cursor: pointer;
 			touch-action: manipulation;
 		}

@@ -3,12 +3,11 @@
 	import { on } from 'svelte/events';
 	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 	import { navigating, page } from '$app/state';
-	import { ALLE, landmomenteErzeugen } from '#lib/albummomente.svelte.ts';
+	import { landmomenteErzeugen } from '#lib/albummomente.svelte.ts';
 	import Katalogkopf from '#lib/bausteine/Katalogkopf.svelte';
 	import Landtafel from '#lib/bausteine/Landtafel.svelte';
 	import type { Auftritt } from '#lib/bausteine/Postkarte.svelte';
 	import Weltkarte from '#lib/bausteine/Weltkarte.svelte';
-	import Zaehler from '#lib/bausteine/Zaehler.svelte';
 	import { weltkarte } from '#lib/bohnenkatalog.remote.ts';
 	import { frischHalten } from '#lib/frischerStand.svelte.ts';
 	import { herkunftsanker } from '#lib/herkunftsanker.ts';
@@ -48,19 +47,12 @@
 		const treibend = { land: TREIBGUT, erdteil: null, flaeche: null, bohnen: treibgut };
 		return [...laender, ...floesse, { ...treibend, ...TREIBSTELLE }];
 	});
-	const gesammelt = $derived(laender.filter(istGesammelt).length);
-	const erdteile = $derived(
-		ERDTEILE.map((erdteil) => ({
-			erdteil,
-			gesammelt: laender.filter((ort) => ort.erdteil === erdteil && istGesammelt(ort)).length
-		}))
-	);
 	const anfang = untrack(() => {
 		const { floesse } = frisch.stand;
 		return (
 			laender.find(istOffen) ??
 			floesse.find(istOffen) ??
-			(gesammelt === 0 ? floesse[0] : undefined) ??
+			(laender.some(istGesammelt) ? undefined : floesse[0]) ??
 			laender.find(({ land }) => land === 'ET')
 		);
 	});
@@ -230,16 +222,7 @@
 </svelte:head>
 
 <div class="seite">
-	<div class="kopf">
-		<Katalogkopf bind:this={kopf}>
-			{#snippet rechts()}
-				<p>
-					<b><Zaehler zahl={gesammelt} sprung={momente.sprung(ALLE)} /></b>
-					von {laender.length} Ländern
-				</p>
-			{/snippet}
-		</Katalogkopf>
-	</div>
+	<div class="kopf"><Katalogkopf bind:this={kopf} /></div>
 	<div class="feld" {@attach flug.vermessen}>
 		<Weltkarte
 			landmasse={data.landmasse}
@@ -276,9 +259,9 @@
 		/>
 	{:else}
 		<nav aria-label="Erdteile">
-			{#each erdteile as { erdteil, gesammelt } (erdteil)}
+			{#each ERDTEILE as erdteil (erdteil)}
 				<button type="button" onclick={() => flug.fliegen({ art: 'erdteil', erdteil })}>
-					{erdteil.split(' ')[0]} <b>{gesammelt}</b>
+					{erdteil.split(' ')[0]}
 				</button>
 			{/each}
 		</nav>
@@ -294,7 +277,6 @@
 	}
 
 	.kopf {
-		--zaehler-ab: 1.4s;
 		z-index: 1;
 		padding: 1.5rem var(--rand) 0.75rem;
 		background: linear-gradient(color-mix(in srgb, var(--grund), transparent 25%) 70%, transparent);
@@ -303,10 +285,6 @@
 		& :global(a) {
 			pointer-events: auto;
 		}
-	}
-
-	p b {
-		font: 700 1.6em / 1 var(--kopf);
 	}
 
 	.feld {
@@ -358,11 +336,6 @@
 			cursor: pointer;
 			pointer-events: auto;
 			touch-action: manipulation;
-
-			& b {
-				margin-left: 0.25rem;
-				color: var(--haupt);
-			}
 		}
 	}
 </style>
