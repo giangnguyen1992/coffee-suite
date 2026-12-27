@@ -6,11 +6,23 @@ import amerika from './amerika.json';
 import asienUndPazifik from './asien-und-pazifik.json';
 
 type Belegt = { text: string; quellen: string[] };
+type Anteile = { arabica: number; robusta: number; andere?: number };
+type Geschmack = { text: string; netz: Netz; nurGrob?: boolean };
 type Landeskunde = {
 	spruch: Belegt;
-	geschmack: Belegt;
+	arten?: Anteile & { quellen: string[] };
+	geschmack: Geschmack & { quellen: string[] };
 	anbauregionen: { eintraege: Anbauregion[]; quellen: string[] };
-	fundstuecke: Belegt[];
+	fundstuecke: (Belegt & { ueberschrift: string })[];
+};
+
+type Netz = {
+	schokoladig: number;
+	suesse: number;
+	fruchtig: number;
+	saeure: number;
+	herb: number;
+	koerper: number;
 };
 
 export type Postkarte = {

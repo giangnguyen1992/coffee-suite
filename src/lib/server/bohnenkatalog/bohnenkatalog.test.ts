@@ -593,9 +593,10 @@ test('eine Großregion ist kein Platz im Album, sondern ein Floß auf der Weltka
 	});
 });
 
-test('Landeskunde haben die festen Kaffeeländer, neun weitere und die Großregionen, jeder Text passt auf seine Karte und ist belegt', () => {
+test('Landeskunde haben die festen Kaffeeländer, neun weitere und die Großregionen, jeder Text passt auf seine Karte, und jede Angabe ist belegt', () => {
 	const grossregionen = ['mittelamerika', 'suedamerika', 'afrika', 'asien-pazifik'];
 	const weitere = ['CU', 'DO', 'HT', 'VE', 'US', 'MW', 'ZM', 'PH', 'TH'];
+	const ohneAnteile = [...grossregionen, 'CU', 'EC'];
 	const laender = [...album().map(({ land }) => land), ...weitere];
 	expect(laender).toHaveLength(35);
 	expect(Object.keys(landeskunde).sort()).toEqual([...laender, ...grossregionen].sort());
@@ -605,12 +606,32 @@ test('Landeskunde haben die festen Kaffeeländer, neun weitere und die Großregi
 	const text = (hoechstens: number) => z.string().trim().min(1).max(hoechstens);
 	const quellen = z.array(z.url({ protocol: /^https$/ })).min(1);
 	const belegt = (hoechstens: number) => z.strictObject({ text: text(hoechstens), quellen });
+	const prozent = z.int().min(0).max(100);
+	const arten = z
+		.strictObject({ arabica: prozent, robusta: prozent, andere: prozent.optional(), quellen })
+		.refine(({ arabica, robusta, andere = 0 }) => arabica + robusta + andere === 100);
+	const stufe = z.int().min(0).max(3);
+	const netz = z.strictObject({
+		schokoladig: stufe,
+		suesse: stufe,
+		fruchtig: stufe,
+		saeure: stufe,
+		herb: stufe,
+		koerper: stufe
+	});
+	const ueberschrift = z.string().regex(/^\S+( \S+){1,4}$/);
+	const fundstueck = belegt(320).extend({ ueberschrift });
 	const eintrag = (eintraege: z.ZodType) =>
 		z.strictObject({
 			spruch: belegt(60),
-			geschmack: belegt(180),
+			arten: arten.optional(),
+			geschmack: belegt(180).extend({ netz, nurGrob: z.literal(true).optional() }),
 			anbauregionen: z.strictObject({ eintraege, quellen: z.array(z.string()) }),
-			fundstuecke: z.array(belegt(320)).min(3).max(5)
+			fundstuecke: z
+				.array(fundstueck)
+				.min(3)
+				.max(5)
+				.refine((alle) => new Set(alle.map((eines) => eines.ueberschrift)).size === alle.length)
 		});
 	const anbauregion = z.looseObject({ name: text(30) });
 	const land = eintrag(z.array(anbauregion).min(1).max(12)).refine(
@@ -622,6 +643,8 @@ test('Landeskunde haben die festen Kaffeeländer, neun weitere und die Großregi
 			!(grossregionen.includes(kennung) ? grossregion : land).safeParse(angaben).success
 	);
 	expect(ungueltige).toEqual([]);
+	const ohne = Object.keys(landeskunde).filter((kennung) => !landeskunde[kennung]?.arten);
+	expect(ohne.sort()).toEqual(ohneAnteile.sort());
 
 	for (const gezeigte of [postkarten, postkartenImAlbum]) {
 		expect(JSON.stringify(gezeigte)).not.toMatch(/quelle|https?:/);

@@ -7,12 +7,25 @@
 				"https://www.croptrust.org/fileadmin/uploads/croptrust/Documents/Ex_Situ_Crop_Conservation_Strategies/Crop_Conservation_Strategy_Coffee.pdf"
 			]
 		},
+		"arten": {
+			"arabica": 100,
+			"robusta": 0,
+			"quellen": ["https://fas-prod.azureedge.us/sites/default/files/2026-12/coffee.pdf"]
+		},
 		"geschmack": {
 			"text": "Gewaschene Kaffees duften nach Jasmin, Zitrus und Schwarztee. Natürlich getrocknete, vor allem aus Harrar, schmecken nach Blaubeere, Wein und Gewürz.",
 			"quellen": [
 				"https://1zpresso.coffee/ethiopian-coffee-guide/",
 				"https://www.ethiocoffee.co/insights/guide-ethiopian-coffee-origins"
-			]
+			],
+			"netz": {
+				"schokoladig": 0,
+				"suesse": 1,
+				"fruchtig": 3,
+				"saeure": 1,
+				"herb": 2,
+				"koerper": 1
+			}
 		},
 		"anbauregionen": {
 			"eintraege": [
@@ -76,6 +89,7 @@
 		},
 		"fundstuecke": [
 			{
+				"ueberschrift": "Reserve im Bergwald",
 				"text": "Wild wächst Arabica fast nur in den Bergwäldern Äthiopiens. Die Pflanzen auf den Plantagen der Welt sind einander genetisch sehr ähnlich, deshalb brauchen Züchter diese Wälder als Reserve. Ein normales Samenlager hilft nicht, denn Kaffeesamen überstehen Trocknen und Einfrieren schlecht.",
 				"quellen": [
 					"https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0047981",
@@ -85,6 +99,7 @@
 				]
 			},
 			{
+				"ueberschrift": "Harrar, Sidamo und Starbucks",
 				"text": "Äthiopien wollte sich die Namen Harrar, Sidamo und Yirgacheffe in den USA als Marken schützen lassen. Der US-Kaffeeverband hielt Harrar und Sidamo für zu allgemein, das Patentamt lehnte beide zunächst ab. Am Ende erkannte Starbucks an, dass die Namen Äthiopien gehören, und die Lizenz dafür kostet nichts.",
 				"quellen": [
 					"https://www.wipo.int/en/web/ip-advantage/w/stories/the-coffee-war-ethiopia-and-the-starbucks-story",
@@ -92,16 +107,19 @@
 				]
 			},
 			{
+				"ueberschrift": "Kuti aus Kaffeeblättern",
 				"text": "In Harar waren die Bohnen lange für den Handel und für feierliche Anlässe bestimmt. Im Alltag tranken die Menschen Kuti, einen Aufguss aus Kaffeeblättern, der mindestens eine halbe Stunde kocht. Manche Familien hielten im Haus sogar einen eigenen Raum für die Blätter frei.",
 				"quellen": [
 					"https://www.sbs.com.au/food/article/2020/03/12/are-we-ready-for-tea-made-from-coffee-leaves"
 				]
 			},
 			{
+				"ueberschrift": "Geschlachteter Kaffee",
 				"text": "„Buna Qalaa“ heißt auf Oromo „geschlachteter Kaffee“. Die Kaffeekirschen werden mit den Zähnen aufgeknackt, geröstet und mit Butter gegart. Das Knacken steht für den Schnitt beim Schlachten. Praktisch ist es auch, denn geknackte Kirschen springen nicht aus der Pfanne.",
 				"quellen": ["https://coffearium.org/entries/coffee-as-food-in-ethiopia/"]
 			},
 			{
+				"ueberschrift": "Säcke ohne Namensschild",
 				"text": "Ende 2008 zog Äthiopiens Kaffeehandel an eine Rohstoffbörse um. Dort lagerten Säcke mit gleicher Region und Güteklasse ohne Namensschild beieinander, und Käufer bekamen fast nie genau den Kaffee, der angeboten war. Eine Studie schätzt den Abschlag im Exportpreis auf rund 12 Prozent. Seit 2017 sind die Regeln lockerer.",
 				"quellen": [
 					"https://cri-world.com/publications/qed_dp_249.pdf",
@@ -117,9 +135,22 @@
 				"https://erepository.mku.ac.ke/server/api/core/bitstreams/228c7617-0071-47f1-be1d-012fe526b83e/content"
 			]
 		},
+		"arten": {
+			"arabica": 100,
+			"robusta": 0,
+			"quellen": ["https://fas-prod.azureedge.us/sites/default/files/2026-12/coffee.pdf"]
+		},
 		"geschmack": {
 			"text": "Kenianischer Kaffee ist saftig und hat eine kräftige, helle Säure. Typisch sind schwarze Johannisbeere, andere Beeren und Zitrus.",
-			"quellen": ["https://1zpresso.coffee/a-guide-to-kenyan-coffee/"]
+			"quellen": ["https://1zpresso.coffee/a-guide-to-kenyan-coffee/"],
+			"netz": {
+				"schokoladig": 0,
+				"suesse": 1,
+				"fruchtig": 3,
+				"saeure": 3,
+				"herb": 0,
+				"koerper": 1
+			}
 		},
 		"anbauregionen": {
 			"eintraege": [
@@ -162,22 +193,26 @@
 		},
 		"fundstuecke": [
 			{
+				"ueberschrift": "Chief Koinanges Bäume",
 				"text": "In den 1930ern pflanzte Chief Koinange in Kiambu Kaffee, mit Erlaubnis des Distriktbeamten. Kurz vor der ersten Ernte drohten weiße Siedler, die Bäume auszureißen. Man riet ihm, es selbst zu tun, nur dann sei eine Entschädigung möglich. Er zerstörte die Bäume, und die Setzlinge musste er an einen Europäer verkaufen.",
 				"quellen": [
 					"https://erepository.mku.ac.ke/server/api/core/bitstreams/228c7617-0071-47f1-be1d-012fe526b83e/content"
 				]
 			},
 			{
+				"ueberschrift": "Der Baum hinter SL28",
 				"text": "1931 fielen einem Kaffeefachmann im heutigen Tansania Pflanzen auf, die mit Trockenheit gut zurechtkamen. In den Scott Laboratories in Kenia wählte man 1935 einen einzigen Baum aus ihrer Nachkommenschaft. Von ihm stammt die Sorte SL28, und manche SL28-Bäume tragen in Kenia noch nach 60 bis 80 Jahren.",
 				"quellen": ["https://varieties.worldcoffeeresearch.org/varieties/sl28"]
 			},
 			{
+				"ueberschrift": "Rund 100 Bäume je Hof",
 				"text": "In der Kolonialzeit durften Afrikaner in Kenia zunächst keinen Kaffee anbauen. Es hieß, ihnen fehle das Wissen, aber die Siedler fürchteten auch um ihre Arbeitskräfte und ihr Geschäft. Als der Anbau in Kiambu in den 1950ern erlaubt wurde, blieb es anfangs bei rund 100 Bäumen je Hof, weit weg von europäischen Farmen.",
 				"quellen": [
 					"https://erepository.mku.ac.ke/server/api/core/bitstreams/228c7617-0071-47f1-be1d-012fe526b83e/content"
 				]
 			},
 			{
+				"ueberschrift": "Das AA auf der Tüte",
 				"text": "Das AA auf einer Tüte aus Kenia steht zunächst für eine Siebgröße. Noch größer ist E, die Elefantenbohne, in der zwei Samen zusammengewachsen sind. Bei PB saß dagegen nur eine runde Bohne in der Kirsche. Was von selbst vom Baum fiel oder zu spät gepflückt wurde, heißt MH oder ML.",
 				"quellen": ["https://1zpresso.coffee/a-guide-to-kenyan-coffee/"]
 			}
@@ -191,12 +226,25 @@
 				"https://en.wikipedia.org/wiki/Coffee_production_in_Uganda"
 			]
 		},
+		"arten": {
+			"arabica": 16,
+			"robusta": 84,
+			"quellen": ["https://fas-prod.azureedge.us/sites/default/files/2026-12/coffee.pdf"]
+		},
 		"geschmack": {
 			"text": "Arabica vom Mount Elgon ist vollmundig, mit Kakao und wenig Säure. Trocken aufbereiteter Arabica schmeckt nach Trockenfrucht und Gewürz, guter Robusta sauber und süß.",
 			"quellen": [
 				"https://specialtycoffee.shop/uganda-coffee-origin/",
 				"https://jbercoffeeltd.com/origins/uganda/"
-			]
+			],
+			"netz": {
+				"schokoladig": 2,
+				"suesse": 1,
+				"fruchtig": 1,
+				"saeure": 1,
+				"herb": 1,
+				"koerper": 3
+			}
 		},
 		"anbauregionen": {
 			"eintraege": [
@@ -232,10 +280,12 @@
 		},
 		"fundstuecke": [
 			{
+				"ueberschrift": "Ein Topf voller Bienen",
 				"text": "Unter Idi Amin trugen Schmuggler Kaffee zu Fuß durch die Wälder am Mount Elgon nach Kenia, bis zu hundert Kilometer weit. Manche hatten einen Topf voller Bienen dabei. Kamen Soldaten, ließen sie den Schwarm frei und legten sich flach hin. Sie selbst hatten sich vorher mit Paraffin eingerieben.",
 				"quellen": ["https://journal.culanth.org/index.php/ca/article/download/4347/602/19676"]
 			},
 			{
+				"ueberschrift": "Zwei Bohnen für Blutsbrüder",
 				"text": "Wer in Teilen Ugandas Blutsbrüderschaft schließen wollte, brauchte eine Kaffeekirsche. In ihr stecken zwei Bohnen, für jeden eine. Jeder strich etwas Blut aus einem kleinen Schnitt am Nabel auf eine Bohne, und der andere schluckte sie. Bei den Baganda erbten auch die Nachkommen den Bund.",
 				"quellen": [
 					"https://www.ethnopharmacologia.org/prelude2020/pdf/biblio-hk-37-kakudidi.pdf",
@@ -243,10 +293,12 @@
 				]
 			},
 			{
+				"ueberschrift": "Bratfettdosen in Chepkube",
 				"text": "Im Dorf Chepkube, gleich hinter der Grenze zu Kenia, wurde geschmuggelter Kaffee aus Uganda mit leeren Bratfettdosen abgemessen. Als Käufer später Waagen mitbrachten, legten Händler die Bohnen über Nacht in Wasser und trockneten sie nur außen, damit der Sack mehr wog.",
 				"quellen": ["https://journal.culanth.org/index.php/ca/article/download/4347/602/19676"]
 			},
 			{
+				"ueberschrift": "Wugar und Drugar",
 				"text": "Wugar und Drugar klingen wie Figuren aus einem Märchen, sind aber Handelsnamen aus Uganda. Wugar steht für „Washed Ugandan Arabica“, also gewaschenen Arabica. Drugar heißt „Dried Ugandan Arabica“, wird in der ganzen Kirsche getrocknet und kommt vor allem aus Rwenzori, West Nile und Kigezi.",
 				"quellen": ["https://jbercoffeeltd.com/origins/uganda/"]
 			}
@@ -260,9 +312,22 @@
 				"https://library.sweetmarias.com/coffee-producing-countries/africa/burundi-coffee-overview/"
 			]
 		},
+		"arten": {
+			"arabica": 99,
+			"robusta": 1,
+			"quellen": ["https://icocoffee.org/documents/GKH/Rwanda_.pdf"]
+		},
 		"geschmack": {
 			"text": "Sauber und lebendig, mit roten Beeren, Zitrus und Schwarztee. Aus dem Norden kommt oft eine Note von rotem Apfel, aus dem Süden Blüten und Kirsche.",
-			"quellen": ["https://festcoffeemission.com/en/rwanda"]
+			"quellen": ["https://festcoffeemission.com/en/rwanda"],
+			"netz": {
+				"schokoladig": 0,
+				"suesse": 1,
+				"fruchtig": 3,
+				"saeure": 2,
+				"herb": 1,
+				"koerper": 1
+			}
 		},
 		"anbauregionen": {
 			"eintraege": [
@@ -313,6 +378,7 @@
 		},
 		"fundstuecke": [
 			{
+				"ueberschrift": "Verdacht auf Wanzenbiss",
 				"text": "Manchmal riecht frisch gemahlener Kaffee aus Ruanda nach roher Kartoffel. Eine einzige Bohne reicht dafür, und man bemerkt sie meist erst beim Mahlen. Vermutet werden Bakterien, die durch Bissstellen von Wanzen in die Kirsche gelangen. Krank macht der Fehler nicht, nur das Frühstück ist hin.",
 				"quellen": [
 					"https://royalcoffee.com/blogs/blog/potato-taste-defect-what-roasters-need-to-know",
@@ -321,12 +387,14 @@
 				]
 			},
 			{
+				"ueberschrift": "Über 200 Waschstationen",
 				"text": "2002 gab es in Ruanda zwei Waschstationen für Kaffee, zehn Jahre später mehr als 200. Der mittlere Abstand zur nächsten Station schrumpfte von über 50 auf unter 10 Kilometer. Schon 2008 fand in Ruanda der erste Cup of Excellence Afrikas statt, ein Wettbewerb um die besten Kaffees eines Landes.",
 				"quellen": [
 					"https://medialibrary.uantwerpen.be/oldcontent/container49545/files/publications/THE%20RWANDAN%20COFFEE%20SECTOR%20-%20Guariso%20Ngabitsinze%20Verpoorten.pdf"
 				]
 			},
 			{
+				"ueberschrift": "Tom Ritcheys Lastenrad",
 				"text": "Kaffeekirschen beginnen nach dem Pflücken zu gären. In Ruanda brachten Bauern sie in Körben auf dem Kopf oder auf selbst gebauten Holzfahrrädern zur Station. 2007 stellte der Radbauer Tom Ritchey dort ein Lastenrad mit Gangschaltung vor, das mindestens 150 Kilo Kirschen trägt.",
 				"quellen": [
 					"https://velo.outsideonline.com/road/road-racing/book-excerpt-tom-ritchey-the-dot-connector/?scope=anon",
@@ -334,6 +402,7 @@
 				]
 			},
 			{
+				"ueberschrift": "Kaffeepflicht seit 1933",
 				"text": "1933 machte die belgische Kolonialverwaltung den Kaffeeanbau in Ruanda zur Pflicht. Mit der Unabhängigkeit endete der Zwang nicht, denn 1963 verbot ein Gesetz ausdrücklich, Kaffeebäume auszureißen. Als der Markt später freigegeben wurde und die Pflicht entfiel, rissen viele Bauern ihre Bäume heraus.",
 				"quellen": [
 					"https://medialibrary.uantwerpen.be/oldcontent/container49545/files/publications/THE%20RWANDAN%20COFFEE%20SECTOR%20-%20Guariso%20Ngabitsinze%20Verpoorten.pdf"
@@ -349,12 +418,25 @@
 				"https://www.collaborativecoffeesource.com/burundi"
 			]
 		},
+		"arten": {
+			"arabica": 96,
+			"robusta": 4,
+			"quellen": ["https://www.supremo.be/en/node/15", "https://drwakefield.com/origins/burundi/"]
+		},
 		"geschmack": {
 			"text": "Fein und ausgewogen, mit klarer Säure. Oft schmeckt man Beeren, Zitrus und Schwarztee, dazu manchmal Jasmin, Pfirsich oder Honig.",
 			"quellen": [
 				"https://coffee-infos.com/en/origins/burundi",
 				"https://library.sweetmarias.com/coffee-producing-countries/africa/burundi-coffee-overview/"
-			]
+			],
+			"netz": {
+				"schokoladig": 0,
+				"suesse": 1,
+				"fruchtig": 3,
+				"saeure": 2,
+				"herb": 1,
+				"koerper": 1
+			}
 		},
 		"anbauregionen": {
 			"eintraege": [
@@ -402,6 +484,7 @@
 		},
 		"fundstuecke": [
 			{
+				"ueberschrift": "Ausreißen verboten",
 				"text": "In Burundi verbot ein Gesetz, Kaffeebäume auszureißen, auch wenn der Preis die Mühe nicht lohnte. Im Bürgerkrieg der 1990er riefen Rebellen die Bauern genau dazu auf, um dem Staat die Einnahmen zu nehmen. Rund zwei Millionen Bäume gingen in diesen Jahren verloren.",
 				"quellen": [
 					"https://issafrica.s3.amazonaws.com/site/uploads/SCARCITYCHAPTER3.PDF",
@@ -409,6 +492,7 @@
 				]
 			},
 			{
+				"ueberschrift": "Kopfsteuer und Peitsche",
 				"text": "Unter belgischer Kolonialherrschaft mussten Männer in Burundi eine Kopfsteuer zahlen und dafür Kaffee anbauen. Wer die Pflanzen vernachlässigte, bekam die Peitsche. Ein alter Bauer erzählte später, er sei geschlagen worden. Trotzdem baute er weiter Kaffee an und bezahlte davon das Schulgeld.",
 				"quellen": [
 					"https://issafrica.s3.amazonaws.com/site/uploads/SCARCITYCHAPTER3.PDF",
@@ -417,6 +501,7 @@
 				]
 			},
 			{
+				"ueberschrift": "Eine Waschstation gewinnt",
 				"text": "Eine Kaffeepflanzung in Burundi zählt im Schnitt nur 150 bis 300 Bäume, zu wenig, um die Ernte einzeln zu verkaufen. Viele Nachbarn bringen ihre Kirschen deshalb zur selben Waschstation. Beim Cup of Excellence 2012, einem Wettbewerb um die besten Kaffees, lag dann auch eine Station vorn, nämlich Businde in Kayanza.",
 				"quellen": [
 					"https://www.collaborativecoffeesource.com/burundi",
@@ -424,6 +509,7 @@
 				]
 			},
 			{
+				"ueberschrift": "Pierre Baranyankas Plantage",
 				"text": "Während viele Bauern in Burundi zum Kaffeeanbau gezwungen wurden, legte der Chief Pierre Baranyanka eine eigene Plantage an. 1935 zählte sie 35.000 Sträucher. Auch er setzte Zwangsarbeiter ein. Manche schrieben ihm bescheidenen Wohlstand zu, viele nahmen ihm die Härte übel.",
 				"quellen": [
 					"https://en.wikipedia.org/wiki/Pierre_Baranyanka",
@@ -440,9 +526,22 @@
 				"https://en.wikipedia.org/wiki/Haya_people"
 			]
 		},
+		"arten": {
+			"arabica": 53,
+			"robusta": 47,
+			"quellen": ["https://fas-prod.azureedge.us/sites/default/files/2026-12/coffee.pdf"]
+		},
 		"geschmack": {
 			"text": "Lebhafte Säure und voller Körper, oft mit schwarzer Johannisbeere, Zitrus und Schokolade. Kaffee aus dem Süden erinnert auch an Schwarztee und Brombeere.",
-			"quellen": ["https://unpacking.coffee/origins/tanzania"]
+			"quellen": ["https://unpacking.coffee/origins/tanzania"],
+			"netz": {
+				"schokoladig": 2,
+				"suesse": 1,
+				"fruchtig": 3,
+				"saeure": 3,
+				"herb": 0,
+				"koerper": 3
+			}
 		},
 		"anbauregionen": {
 			"eintraege": [
@@ -495,6 +594,7 @@
 		},
 		"fundstuecke": [
 			{
+				"ueberschrift": "Nur mit Erlaubnis des Königs",
 				"text": "Bei den Haya am Viktoriasee war Kaffee Zahlungsmittel, Gastgeschenk und Abgabe an den König. Wer ihn anbauen wollte, brauchte königliche Erlaubnis. Statt ihn zu trinken, kochte man die unreifen Kirschen mit Kräutern, räucherte sie tagelang und kaute sie im Ganzen.",
 				"quellen": [
 					"https://ten15am.org/uploads/sites/75/2019/05/coffee_poster.pdf",
@@ -503,6 +603,7 @@
 				]
 			},
 			{
+				"ueberschrift": "Kilimanjaro ab 30 Prozent",
 				"text": "In Japan darf gewaschener Arabica aus ganz Tansania „Kilimanjaro“ heißen, auch wenn er weit weg vom Berg wächst. Bei Mischungen genügt ein Anteil von 30 Prozent. Bekannt wurde der Name, so wird es erzählt, durch die Hemingway-Verfilmung „Schnee am Kilimandscharo“, die dort 1953 anlief.",
 				"quellen": [
 					"https://seeyoutanzania.com/sectors/agriculture/coffee",
@@ -510,6 +611,7 @@
 				]
 			},
 			{
+				"ueberschrift": "Wie eine verwilderte Obstwiese",
 				"text": "Die Haya am Viktoriasee bauten schon seit Jahrhunderten Kaffee an, als die Briten kamen. Für die neue Verwaltung sah das aus wie eine verwilderte Obstwiese. Sie ließ Millionen Setzlinge pflanzen und schrieb ab 1928 neue Regeln für die Felder vor. Aus Protest rissen Haya sogar Kaffeebäume aus.",
 				"quellen": [
 					"https://ten15am.org/uploads/sites/75/2019/05/coffee_poster.pdf",
@@ -517,6 +619,7 @@
 				]
 			},
 			{
+				"ueberschrift": "Chagga verkaufen nach London",
 				"text": "Weiße Siedler am Kilimandscharo klagten, sie fänden kaum noch Arbeiter. Chagga-Bauern gründeten daraufhin 1925 einen eigenen Verband und verkauften ihren Kaffee direkt nach London. Gut zehn Jahre später gab es Unruhen wegen niedriger Preise und offener Zahlungen. Die Kolonialregierung schickte Polizei und Luftwaffe.",
 				"quellen": [
 					"https://ten15am.org/uploads/sites/75/2019/05/coffee_poster.pdf",
@@ -533,9 +636,22 @@
 				"https://ukersallaboutcoffee.wordpress.com/chapter15/"
 			]
 		},
+		"arten": {
+			"arabica": 35,
+			"robusta": 65,
+			"quellen": ["https://www.ajol.info/index.php/ajosi/article/download/272310/257108"]
+		},
 		"geschmack": {
 			"text": "Arabica aus Kivu ist süß und fruchtig, mit rotem Apfel, Beeren, Zitrus und Schwarztee. Robusta aus dem Tiefland schmeckt voll und erdig.",
-			"quellen": ["https://keithlyons.org/coffee-origins/democratic-republic-of-congo"]
+			"quellen": ["https://keithlyons.org/coffee-origins/democratic-republic-of-congo"],
+			"netz": {
+				"schokoladig": 0,
+				"suesse": 2,
+				"fruchtig": 3,
+				"saeure": 1,
+				"herb": 2,
+				"koerper": 2
+			}
 		},
 		"anbauregionen": {
 			"eintraege": [
@@ -566,6 +682,7 @@
 		},
 		"fundstuecke": [
 			{
+				"ueberschrift": "Nachts über den Kivusee",
 				"text": "Über rund 30 Jahre blieb Bauern im Ostkongo die meiste Zeit nur ein Weg, ihren Kaffee loszuwerden. Sie schmuggelten ihn nachts in morschen Holzbooten über den Kivusee nach Ruanda, und Hunderte ertranken. Die Genossenschaft Sopacdi verkauft ihn regulär. Viele ihrer Bäuerinnen sind Witwen, auch wegen dieser Fahrten.",
 				"quellen": [
 					"https://www.highergroundstrading.com/blogs/news/eastern-congo-the-last-bastion-of-specialty-coffee",
@@ -573,6 +690,7 @@
 				]
 			},
 			{
+				"ueberschrift": "Erst hieß sie nach Laurent",
 				"text": "1898 stieß Emil Laurent im Kongo auf eine wilde Kaffeeart, die zunächst nach ihm hieß. Eine Gärtnerei in Brüssel verkaufte sie lieber als „robusta“, die Robuste. Unter diesem Handelsnamen, der ihr bis heute blieb, kam sie nach Java. Dort setzte der Kaffeerost dem Arabica schwer zu, und man suchte Ersatz.",
 				"quellen": [
 					"https://ukersallaboutcoffee.wordpress.com/chapter15/",
@@ -580,12 +698,14 @@
 				]
 			},
 			{
+				"ueberschrift": "Robusta aus Yangambi",
 				"text": "Von 1930 bis 1960 war ein Institut im Kongo führend in der Robusta-Züchtung, vor allem mit seiner Station Yangambi. Seine Pflanzen gingen in die ganzen Tropen und prägen den Anbau bis nach Vietnam. Die Sammlung der Station verfiel später, und viele Unterlagen sind verloren. Inzwischen wurde sie wieder aufgebaut.",
 				"quellen": [
 					"https://www.frontiersin.org/journals/sustainable-food-systems/articles/10.3389/fsufs.2024.1382976/full"
 				]
 			},
 			{
+				"ueberschrift": "Die Kaffeewelke kehrt zurück",
 				"text": "In den 1950ern tötete ein Pilz im Kongo auf riesigen Flächen die Kaffeebäume. Man riss die kranken aus und pflanzte widerstandsfähige, danach galt die Kaffeewelke als besiegt. Ende der 1970er kam sie zurück, ausgerechnet auf verlassenen Farmen, und in den 1990ern traf sie auch Uganda und Tansania.",
 				"quellen": [
 					"https://assets.publishing.service.gov.uk/media/57a08b41ed915d3cfd000c12/Coffee_CH01.pdf"
@@ -598,12 +718,28 @@
 			"text": "Drei Pflanzen kamen aus Edinburgh, eine überlebte.",
 			"quellen": ["https://stories.rbge.org.uk/archives/41060"]
 		},
+		"arten": {
+			"arabica": 100,
+			"robusta": 0,
+			"quellen": [
+				"https://www.thecoffeemaven.com/world/malawi-coffee",
+				"https://www.icocoffee.org/wp-content/uploads/2022/11/icc-102-9-r5e-rules-certificates-origin-final.pdf"
+			]
+		},
 		"geschmack": {
 			"text": "Zart und blumig, dazu lebhafte Säure, ein runder Körper und viel Süße. Manchmal klingen Lakritz und Gewürz an.",
 			"quellen": [
 				"https://perfectdailygrind.com/2021/05/exploring-malawi-as-a-coffee-origin/",
 				"https://sucafina.com/na/offerings/mzuzu-ab"
-			]
+			],
+			"netz": {
+				"schokoladig": 0,
+				"suesse": 3,
+				"fruchtig": 2,
+				"saeure": 3,
+				"herb": 1,
+				"koerper": 2
+			}
 		},
 		"anbauregionen": {
 			"eintraege": [
@@ -658,10 +794,12 @@
 		},
 		"fundstuecke": [
 			{
+				"ueberschrift": "Mr Duncan und das Moos",
 				"text": "1879 reisten drei Kaffeepflanzen aus Edinburgh nach Malawi, in Moos gepackt, in einer flachen Kiste. Drei Monate lang öffnete ein Mr Duncan ab und zu den Deckel und befeuchtete das Moos. Zwei Pflanzen gingen später ein. Die dritte, ein Arabica, wuchs erst langsam, dann blühte sie und trug Früchte.",
 				"quellen": ["https://stories.rbge.org.uk/archives/41060"]
 			},
 			{
+				"ueberschrift": "Geisha wächst auch in Malawi",
 				"text": "Geisha zählt zu den teuersten Kaffees der Welt, seit Panama damit Auktionsrekorde aufstellt. Auch in Malawi wächst die Sorte seit Jahrzehnten. Geholt hat man sie, weil sie einer Pilzkrankheit widersteht. Ein EU-Programm ließ die alten Bestände dort nach und nach durch ertragreichere Pflanzen ersetzen.",
 				"quellen": [
 					"https://en.wikipedia.org/wiki/Geisha_(coffee)",
@@ -670,6 +808,7 @@
 				]
 			},
 			{
+				"ueberschrift": "Erst Kaffee, dann Tabak",
 				"text": "Kaffee war die erste Pflanze, die in Malawi in großem Stil auf Plantagen wuchs, von etwa 1895 an. Der Boom hielt rund zehn Jahre, dann überschwemmte Brasilien den Weltmarkt, und Dürren kamen dazu. Die Pflanzer stiegen auf Tabak und Baumwolle um, und in den 1920ern machte Tabak den Großteil der Exporte aus.",
 				"quellen": ["https://en.wikipedia.org/wiki/Nyasaland"]
 			}
@@ -680,12 +819,28 @@
 			"text": "Robusta ist hier per Gesetz außen vor.",
 			"quellen": ["https://algrano.com/origins/zambia"]
 		},
+		"arten": {
+			"arabica": 100,
+			"robusta": 0,
+			"quellen": [
+				"https://www.thecoffeemaven.com/world/zambia-coffee",
+				"https://www.icocoffee.org/wp-content/uploads/2022/11/icc-102-9-r5e-rules-certificates-origin-final.pdf"
+			]
+		},
 		"geschmack": {
 			"text": "Sauber und ausgewogen, milder als Kaffee aus Kenia. Typisch sind Zitrus, rote Früchte und brauner Zucker, manchmal auch Blüten, Schokolade oder Karamell.",
 			"quellen": [
 				"https://www.lastchaptercoffee.com/blogs/news/zambia-coffee-guide",
 				"https://algrano.com/origins/zambia"
-			]
+			],
+			"netz": {
+				"schokoladig": 1,
+				"suesse": 2,
+				"fruchtig": 3,
+				"saeure": 1,
+				"herb": 0,
+				"koerper": 1
+			}
 		},
 		"anbauregionen": {
 			"eintraege": [
@@ -728,6 +883,7 @@
 		},
 		"fundstuecke": [
 			{
+				"ueberschrift": "Weniger als ein Dreißigstel",
 				"text": "Zwischen 2005 und 2015 schrumpfte Sambias Kaffeeexport auf weniger als ein Dreißigstel. Nach einer Dürre rissen viele Kleinbauern ihre Bäume aus und pflanzten, was schneller Geld bringt. Die größte Plantage des Landes war pleite und lag jahrelang still, bis 2012 ein Konzern aus Singapur sie kaufte.",
 				"quellen": [
 					"https://algrano.com/origins/zambia",
@@ -736,6 +892,7 @@
 				]
 			},
 			{
+				"ueberschrift": "Auf altem Granit und Gneis",
 				"text": "Sambias Kaffeegesetz lässt für den kommerziellen Anbau nur Arabica zu. In den Nachbarländern Tansania und Kongo wird dagegen auch Robusta geerntet. Auch der Boden ist anders, denn die Bäume wachsen auf altem Granit und Gneis statt auf Vulkanerde wie in Teilen Ostafrikas.",
 				"quellen": [
 					"https://algrano.com/origins/zambia",
@@ -744,6 +901,7 @@
 				]
 			},
 			{
+				"ueberschrift": "Die Kateshi Coffee Bullets",
 				"text": "Die Kaffeefarm Kateshi im Norden Sambias unterstützt einen Fußballklub, die Kateshi Coffee Bullets. Er spielte in der 1. Division des Landes, und viele der Spieler arbeiten im Kaffee. Die Farm gilt auch als die erste im Land, auf der Frauen Traktor fahren.",
 				"quellen": [
 					"https://andytownsf.com/blogs/news/the-return-of-zambian-coffee-and-the-kateshi-estate",
@@ -766,7 +924,15 @@
 				"https://1zpresso.coffee/ethiopian-coffee-guide/",
 				"https://1zpresso.coffee/a-guide-to-kenyan-coffee/",
 				"https://keithlyons.org/coffee-origins/democratic-republic-of-congo"
-			]
+			],
+			"netz": {
+				"schokoladig": 0,
+				"suesse": 1,
+				"fruchtig": 3,
+				"saeure": 2,
+				"herb": 1,
+				"koerper": 2
+			}
 		},
 		"anbauregionen": {
 			"eintraege": [],
@@ -774,20 +940,24 @@
 		},
 		"fundstuecke": [
 			{
+				"ueberschrift": "Ein Kind von Robusta",
 				"text": "Arabica ist ein Kind von Robusta. Er entstand vor mehreren Hunderttausend Jahren, als sich Robusta in freier Natur mit einer zweiten Wildart kreuzte, Coffea eugenioides. Menschen hatten damit nichts zu tun.",
 				"quellen": ["https://phys.org/news/2024-04-newly-sequenced-genome-reveals-coffee.html"]
 			},
 			{
+				"ueberschrift": "Stenophylla taucht wieder auf",
 				"text": "In Sierra Leone hatte seit 1954 niemand mehr die Kaffeeart Stenophylla wild gesehen, bis Forscher sie 2018 wiederfanden. Sie verträgt deutlich mehr Wärme als Arabica. In einer Verkostung hielten 81 Prozent der Fachleute sie für Arabica. Dass ein Kaffee Hitze mag und trotzdem schmeckt, ist selten.",
 				"quellen": [
 					"https://www.smithsonianmag.com/smart-news/rediscovered-coffee-species-boosts-crops-climate-resilience-without-sacrificing-taste-180977558/"
 				]
 			},
 			{
+				"ueberschrift": "Von Natur aus koffeinfrei",
 				"text": "In einem Waldgebiet im Westen Kameruns wächst ein Kaffeestrauch, dessen Samen von Natur aus kein Koffein enthalten. Coffea charrieriana wurde erst 2008 beschrieben und wird kaum größer als ein Kind. Man kennt die Art nur von diesem einen Ort, und dort bedrohen Holzeinschlag und Palmöl den Wald.",
 				"quellen": ["https://en.wikipedia.org/wiki/Coffea_charrieriana"]
 			},
 			{
+				"ueberschrift": "Mehr als 120 wilde Arten",
 				"text": "Die Welt trinkt fast nur zwei Kaffeearten, wild gibt es mehr als 120. Viele davon wachsen in den Wäldern Afrikas und auf Madagaskar. Rund 60 Prozent der wilden Arten gelten als bedroht. Wer nur auf Arabica und Robusta setzt, warnt der Forscher Aaron Davis, beschränkt die eigene Zukunft.",
 				"quellen": [
 					"https://dailycoffeenews.com/2019/01/16/most-wild-coffee-species-including-arabica-are-now-in-danger-of-extinction/",
