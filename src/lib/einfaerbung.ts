@@ -76,7 +76,7 @@ export function farbeVon(bohne: Geschmacksbohne, einfaerbung: Einfaerbung): stri
 export function legendeZu(bohnen: Geschmacksbohne[], einfaerbung: Einfaerbung) {
 	const namen: Record<string, string> = einfaerbung === 'kaufurteil' ? KAUFURTEILE : {};
 	return Object.entries(FARBEN[einfaerbung]).flatMap(([gruppe, farbe]) => {
-		const anzahl = bohnen.filter((bohne) => gruppeVon(bohne, einfaerbung) === gruppe).length;
-		return anzahl > 0 ? { gruppe, name: namen[gruppe] ?? gruppe, farbe, anzahl } : [];
+		const kommtVor = bohnen.some((bohne) => gruppeVon(bohne, einfaerbung) === gruppe);
+		return kommtVor ? { gruppe, name: namen[gruppe] ?? gruppe, farbe } : [];
 	});
 }

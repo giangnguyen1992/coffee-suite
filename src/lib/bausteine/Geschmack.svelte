@@ -37,9 +37,6 @@
 
 	const { person, bohnen, lieblingsecken } = $derived(frisch.stand);
 	const legende = $derived(legendeZu(bohnen, einfaerbung));
-	const ohneAngabe = $derived(
-		bohnen.filter((bohne) => gruppeVon(bohne, einfaerbung) === null).length
-	);
 	const hervorgehobene = $derived(legende.find(({ gruppe }) => gruppe === angetippteGruppe));
 	const gewaehlte = $derived(bohnen.find(({ bohneId }) => bohneId === angetippteBohne));
 	const gezeigte = $derived(
@@ -130,7 +127,7 @@
 		</div>
 		{#if bohnen.length > 0}
 			<div class="legende" role="group" aria-label="Hervorheben">
-				{#each legende as { gruppe, name, farbe, anzahl } (gruppe)}
+				{#each legende as { gruppe, name, farbe } (gruppe)}
 					{const form = $derived(STUFEN.find((stufe) => stufe === gruppe) ?? 'immer-wieder')}
 					<button
 						type="button"
@@ -141,15 +138,8 @@
 					>
 						<span class="zeichen"><Geschmackspunkt kaufurteil={form} {farbe} /></span>
 						{name}
-						<small>{anzahl}</small>
 					</button>
 				{/each}
-				{#if ohneAngabe > 0}
-					<span>
-						{ohneAngabe}
-						{einfaerbung === 'erdteil' ? 'gemischt oder unbekannt' : 'ohne Angabe'}
-					</span>
-				{/if}
 				{#if einfaerbung !== 'kaufurteil' && bohnen.some(({ kaufurteil }) => kaufurteil === 'nicht-nochmal')}
 					<span>
 						<span class="zeichen"><Geschmackspunkt kaufurteil="nicht-nochmal" farbe={null} /></span>
@@ -161,14 +151,9 @@
 				{#if gewaehlte}
 					<p><b>{gewaehlte.bohne}</b></p>
 					<p>{angabenZu(gewaehlte)}</p>
-					<p>{KAUFURTEILE[gewaehlte.kaufurteil]}</p>
-				{:else}
+				{:else if lieblingsecken.length === 0}
 					<p>
-						Tipp eine Bohne an, dann steht hier, welche es ist.
-						{#if lieblingsecken.length === 0}
-							Eine Lieblingsecke entsteht, wenn drei Bohnen mit „Immer wieder“ nah beieinander
-							liegen.
-						{/if}
+						Eine Lieblingsecke entsteht, wenn drei Bohnen mit „Immer wieder“ nah beieinander liegen.
 					</p>
 				{/if}
 			</div>
@@ -285,7 +270,7 @@
 	}
 
 	.auskunft {
-		min-height: calc(4lh + 0.5rem);
+		min-height: calc(3lh + 0.5rem);
 		padding: 0.25rem 0.625rem;
 		font-size: clamp(1.0625rem, 0.9rem + 0.6vw, 1.375rem);
 		line-height: 1.25;
@@ -311,10 +296,6 @@
 
 		.breit {
 			grid-column: 1 / -1;
-		}
-
-		.auskunft {
-			min-height: calc(3lh + 0.5rem);
 		}
 
 		.gruppen {

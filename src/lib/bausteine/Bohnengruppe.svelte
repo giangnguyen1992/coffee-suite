@@ -5,6 +5,7 @@
 	import type { Geschmacksbohne } from '#lib/server/geschmacksstand.ts';
 	import Bohnenbild from './Bohnenbild.svelte';
 	import Krone from './Krone.svelte';
+	import Winkel from './Winkel.svelte';
 
 	type Props = {
 		kaufurteil: Kaufurteil;
@@ -35,7 +36,7 @@
 </script>
 
 <section aria-labelledby="gruppe-{kaufurteil}">
-	<h2 id="gruppe-{kaufurteil}">{KAUFURTEILE[kaufurteil]} <small>{bohnen.length}</small></h2>
+	<h2 id="gruppe-{kaufurteil}">{KAUFURTEILE[kaufurteil]}</h2>
 	<ul>
 		{#each gezeigte as bohne (bohne.bohneId)}
 			{const { bohneId, bohne: name, stelle, karte } = $derived(bohne)}
@@ -50,11 +51,12 @@
 						<Bohnenbild bohne={karte} laden="lazy" />
 						{#if istGekroent(bohne)}<span class="krone"><Krone /></span>{/if}
 					</span>
-					<span>
+					<span class="name">
 						<b>{name}</b>
 						{#if istGekroent(bohne)}<span class="versteckt">Traumbohne</span>{/if}
-						<small>{stelleInWorten(stelle)}</small>
+						<span class="versteckt">{stelleInWorten(stelle)}</span>
 					</span>
+					<Winkel />
 				</button>
 			</li>
 		{/each}
@@ -79,10 +81,6 @@
 	h2 {
 		margin: 0 0 0.75rem;
 		font: 700 clamp(1.5rem, 1.2rem + 1.2vw, 2.125rem) / 1 var(--kopf);
-
-		& small {
-			font-size: 0.7em;
-		}
 	}
 
 	ul {
@@ -120,14 +118,14 @@
 			box-shadow: inset 0 0 0 0.1875rem currentColor;
 		}
 
-		& b,
-		& small {
+		& b {
 			display: block;
 		}
+	}
 
-		& small {
-			font-size: 0.875em;
-		}
+	.name {
+		flex: 1;
+		min-width: 0;
 	}
 
 	.tuete {

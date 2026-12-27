@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { tagImMonat } from '#lib/datum.ts';
 	import type { Geschmacksstand } from '#lib/server/geschmacksstand.ts';
 	import Figur from './Figur.svelte';
 
@@ -11,11 +10,6 @@
 	let istAufgeklappt = $state(false);
 
 	const { person, bohnen, steckbrief } = $derived(stand);
-
-	function herkunft({ zahlDerBohnen, geschriebenAm }: NonNullable<typeof steckbrief>): string {
-		const anzahl = `${zahlDerBohnen}\u00a0${zahlDerBohnen === 1 ? 'Bohne' : 'Bohnen'}`;
-		return `Beruht auf ${anzahl}, ${tagImMonat(geschriebenAm)}.`;
-	}
 </script>
 
 <section aria-labelledby="{uid}-titel">
@@ -43,17 +37,12 @@
 					{istAufgeklappt ? 'Weniger' : 'Ganz lesen'}
 				</button>
 			{/if}
-			<p class="herkunft">
-				{herkunft(steckbrief)}
-				{#if neuereZeugnisse > 0}
-					<b>
-						{neuereZeugnisse === 1
-							? '1\u00a0Zeugnis ist'
-							: `${neuereZeugnisse}\u00a0Zeugnisse sind`} neuer.
-					</b>
+			{#if neuereZeugnisse > 0}
+				<p class="neuere">
+					{neuereZeugnisse === 1 ? '1\u00a0Zeugnis ist' : `${neuereZeugnisse}\u00a0Zeugnisse sind`} neuer.
 					Sag Claude: „Schreib meinen Steckbrief neu.“
-				{/if}
-			</p>
+				</p>
+			{/if}
 		{/if}
 	</div>
 </section>
@@ -125,7 +114,7 @@
 		}
 	}
 
-	.herkunft {
+	.neuere {
 		font-size: 0.875em;
 	}
 </style>
