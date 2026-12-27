@@ -16,7 +16,7 @@ type Landeskunde = {
 	fundstuecke: (Belegt & { ueberschrift: string })[];
 };
 
-type Netz = {
+export type Netz = {
 	schokoladig: number;
 	suesse: number;
 	fruchtig: number;
@@ -24,14 +24,13 @@ type Netz = {
 	herb: number;
 	koerper: number;
 };
-
 export type Postkarte = {
 	name: string;
 	umriss: string | null;
 	spruch: string;
-	geschmack: string;
-	anbauregionen: string[];
-	fundstuecke: string[];
+	arten?: Anteile;
+	geschmack: Geschmack;
+	fundstuecke: { ueberschrift: string; text: string }[];
 };
 type Postkarten = Partial<Record<string, Postkarte>>;
 
@@ -60,18 +59,25 @@ function postkartenDrucken(
 ): Postkarten {
 	return Object.fromEntries(
 		kennungen.map((kennung) => {
-			const { spruch, geschmack, anbauregionen, fundstuecke } = landeskunde[kennung];
+			const { spruch, arten, geschmack, fundstuecke } = landeskunde[kennung];
 			const motiv = { name: landname(kennung), umriss: umrissVon(kennung) };
 			return [
 				kennung,
 				{
 					...(kennung === 'US' ? HAWAII : motiv),
 					spruch: spruch.text,
-					geschmack: geschmack.text,
-					anbauregionen: anbauregionen.eintraege.map(({ name }) => name),
-					fundstuecke: fundstuecke.map(({ text }) => text)
+					arten: arten && ohneQuellen(arten),
+					geschmack: ohneQuellen(geschmack),
+					fundstuecke: fundstuecke.map(ohneQuellen)
 				}
 			];
 		})
 	);
+}
+
+function ohneQuellen<Angabe extends { quellen: string[] }>(
+	angabe: Angabe
+): Omit<Angabe, 'quellen'> {
+	const { quellen: _, ...gezeigte } = angabe;
+	return gezeigte;
 }

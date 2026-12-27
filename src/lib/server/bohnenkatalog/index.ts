@@ -5,7 +5,13 @@ export { bild, bildSpeichern } from './bild';
 export { bildVorbereiten, type VorbereitetesBild } from './bildVorbereiten';
 export { bohneAufAnsage, type Bohnenansageergebnis } from './bohneAufAnsage';
 export { bohne, bohnenVonClaude, type Bohne } from './bohne';
-export { landeskunde, postkarten, postkartenImAlbum, type Postkarte } from './landeskunde';
+export {
+	landeskunde,
+	postkarten,
+	postkartenImAlbum,
+	type Netz,
+	type Postkarte
+} from './landeskunde';
 export { loeschen } from './loeschen';
 export { speichern, type Speicherergebnis } from './speichern';
 export {

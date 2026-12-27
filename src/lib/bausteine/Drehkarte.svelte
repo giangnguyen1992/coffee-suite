@@ -7,7 +7,7 @@
 
 	let dreh: HTMLElement;
 
-	const zeigtHinten = $derived(halbeDrehungen % 2 === 1);
+	const zeigtHinten = $derived(halbeDrehungen % 2 !== 0);
 
 	export function drehtSich(): boolean {
 		return [dreh, ...dreh.children].some((teil) => teil.getAnimations().length > 0);
@@ -16,7 +16,7 @@
 
 <div
 	class={['dreh', { 'zeigt-hinten': zeigtHinten }]}
-	style:--drehung={halbeDrehungen > 0 ? `rotateY(${halbeDrehungen * 180}deg)` : undefined}
+	style:--drehung={halbeDrehungen !== 0 ? `rotateY(${halbeDrehungen * 180}deg)` : undefined}
 	{@attach (element: HTMLElement) => {
 		dreh = element;
 	}}

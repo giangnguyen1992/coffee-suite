@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import {
 	adresseVon,
 	beispielstandLaden,
@@ -46,10 +46,32 @@ test('die Landtafel wechselt, schließt und verliert ihr Floß ohne Fehler, auch
 			expect(fehler).toEqual([]);
 		});
 
-		await test.step(`${name}: umgedrehte Postkarte ohne Auffrischen`, async () => {
+		await test.step(`${name}: die Postkarte blättert mit Pfeil und Wisch, danach schließt die Tafel`, async () => {
 			await oeffnen('Brasilien');
-			await tafel.getByRole('button', { name: 'Postkarte aus Brasilien umdrehen' })[antippen]();
-			await expect(tafel.getByText('So schmeckt’s').last()).toBeVisible();
+			const postkarte = tafel.locator('.postkarte');
+			const zeigt = (text: string) => expect(postkarte.locator('[aria-live]')).toContainText(text);
+			const vor = postkarte.getByRole('button', { name: 'Postkarte aus Brasilien, nächste Seite' });
+			const zurueck = postkarte.getByRole('button', {
+				name: 'Postkarte aus Brasilien, vorige Seite'
+			});
+			await zeigt('Lokomotive');
+			await vor[antippen]();
+			await zeigt('Arabica und Robusta');
+			await zurueck[antippen]();
+			await zeigt('Lokomotive');
+			await expect.poll(() => istSeitlichGanzZuSehen(postkarte)).toBe(true);
+
+			await wischen(postkarte, -120);
+			await zeigt('Arabica und Robusta');
+			await wischen(postkarte, -120);
+			await zeigt('So schmeckt’s');
+			await wischen(postkarte, 120);
+			await zeigt('Arabica und Robusta');
+			await postkarte[antippen]({ position: { x: 100, y: 200 } });
+			await vor[antippen]();
+			await zeigt('So schmeckt’s');
+
+			await expect(tafel).toHaveAccessibleName('Brasilien');
 			await tafel.getByRole('button', { name: 'Schließen' }).press('Enter');
 			await expect(tafel).toBeHidden();
 			expect(fehler).toEqual([]);
@@ -66,3 +88,18 @@ test('die Landtafel wechselt, schließt und verliert ihr Floß ohne Fehler, auch
 	}
 	await handy.context().browser()?.close();
 });
+
+function istSeitlichGanzZuSehen(karte: Locator): Promise<boolean> {
+	return karte.evaluate((element) => {
+		const { left, right } = element.getBoundingClientRect();
+		return left >= 0 && right <= innerWidth;
+	});
+}
+
+async function wischen(karte: Locator, weite: number) {
+	const finger = { pointerId: 7, pointerType: 'touch', isPrimary: true, clientY: 600 };
+	await karte.dispatchEvent('pointerdown', { ...finger, clientX: 200 });
+	await karte.dispatchEvent('pointermove', { ...finger, clientX: 200 + weite / 2 });
+	await karte.dispatchEvent('pointermove', { ...finger, clientX: 200 + weite });
+	await karte.dispatchEvent('pointerup', { ...finger, clientX: 200 + weite });
+}

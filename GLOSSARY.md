@@ -69,11 +69,11 @@ Ein Land mit einem Platz im Sammelalbum: eines der 26 festen oder eines, aus dem
 _Avoid_: Anbauland, Sticker
 
 **Landeskunde**:
-Was die App über ein Land oder eine **Großregion** erzählt: ein Spruch, der typische Geschmack, die **Anbauregionen** und die **Fundstücke**. Sie beschreibt das Land, nicht die **Bohnen** im Katalog.
+Was die App über ein Land oder eine **Großregion** erzählt: ein Spruch, der ungefähre Anteil von Arabica und Robusta am Anbau, der typische Geschmack als Text und als Netz mit sechs Ecken, die **Anbauregionen** und die **Fundstücke**. Sie beschreibt das Land, nicht die **Bohnen** im Katalog.
 _Avoid_: Länderinfo, Steckbrief, Wiki
 
 **Fundstück**:
-Eine einzelne überraschende, belegte Geschichte aus der **Landeskunde**. Eine Legende ist als solche erkennbar.
+Eine einzelne überraschende, belegte Geschichte aus der **Landeskunde** mit einer eigenen kurzen Überschrift. Eine Legende ist als solche erkennbar.
 _Avoid_: Fakt, Funfact, Trivia
 
 **Packung**:

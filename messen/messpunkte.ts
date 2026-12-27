@@ -67,7 +67,7 @@ const STRAEUCHER_UND_SCHILDER = '.strauch :is(svg, .schild)';
 const LANDTAFEL = { selektor: '[aria-labelledby="landtafel-titel"]' };
 const FLUGZEIT = 900;
 
-const POSTKARTE = '.postkarte button';
+const POSTKARTENPFEIL = '.postkarte .vor';
 const POSTKARTE_DREHT_SICH = { gedreht: '.postkarte .dreh' };
 const POSTKARTE_IM_FLUG = '.postkarte .fliegt';
 const LEERER_PLATZ = '[id^="land-"] button.fehlt';
@@ -269,10 +269,10 @@ export const GRENZWERTE: Grenzwert[] = [
 				}
 			},
 			{
-				gemessenAn: 'die Postkarte auf der Weltkarte, bis sie sich dreht',
+				gemessenAn: 'der Pfeil der Postkarte auf der Weltkarte, bis sie sich dreht',
 				async messen(page) {
 					await postkarteFliegtHerein(page);
-					return dauer(await tippen(page, POSTKARTE, POSTKARTE_DREHT_SICH));
+					return dauer(await tippen(page, POSTKARTENPFEIL, POSTKARTE_DREHT_SICH));
 				}
 			},
 			{
@@ -395,7 +395,7 @@ export const GRENZWERTE: Grenzwert[] = [
 				messen: async (page) => bilderProSekunde(await postkarteFliegtHerein(page))
 			},
 			{
-				gemessenAn: 'Umdrehen der Postkarte',
+				gemessenAn: 'Umdrehen der Postkarte bis zur Seite mit dem Netz',
 				messen: async (page) => bilderProSekunde(await postkarteUmdrehen(page))
 			},
 			{
@@ -488,7 +488,7 @@ export const GRENZWERTE: Grenzwert[] = [
 				messen: async (page) => groessterRuckler(await postkarteFliegtHerein(page))
 			},
 			{
-				gemessenAn: 'Umdrehen der Postkarte',
+				gemessenAn: 'Umdrehen der Postkarte bis zur Seite mit dem Netz',
 				messen: async (page) => groessterRuckler(await postkarteUmdrehen(page))
 			},
 			{
@@ -648,8 +648,11 @@ async function postkarteFliegtHerein(page: Page) {
 async function postkarteUmdrehen(page: Page) {
 	await postkarteFliegtHerein(page);
 	return bildabstaende(page, async () => {
-		await tippen(page, POSTKARTE, POSTKARTE_DREHT_SICH);
-		await page.waitForTimeout(600);
+		for (const seite of ['Arabica und Robusta', 'So schmeckt’s']) {
+			await tippen(page, POSTKARTENPFEIL, POSTKARTE_DREHT_SICH);
+			await page.locator('.postkarte [aria-live]', { hasText: seite }).waitFor();
+			await page.waitForTimeout(700);
+		}
 	});
 }
 

@@ -645,6 +645,10 @@ test('Landeskunde haben die festen Kaffeeländer, neun weitere und die Großregi
 	expect(ungueltige).toEqual([]);
 	const ohne = Object.keys(landeskunde).filter((kennung) => !landeskunde[kennung]?.arten);
 	expect(ohne.sort()).toEqual(ohneAnteile.sort());
+	expect(postkarten.PH).toMatchObject({
+		arten: { arabica: 22, robusta: 72, andere: 6 },
+		geschmack: { netz: { schokoladig: 3, koerper: 2 } }
+	});
 
 	for (const gezeigte of [postkarten, postkartenImAlbum]) {
 		expect(JSON.stringify(gezeigte)).not.toMatch(/quelle|https?:/);
