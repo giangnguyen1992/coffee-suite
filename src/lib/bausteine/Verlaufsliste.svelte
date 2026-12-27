@@ -183,6 +183,7 @@
 </div>
 <div
 	class="rechts"
+	data-spalte
 	{@attach (element: HTMLElement) => {
 		rechts = element;
 	}}

@@ -9,6 +9,7 @@
 	import Nachtrag from '#lib/bausteine/Nachtrag.svelte';
 	import NeueVersion from '#lib/bausteine/NeueVersion.svelte';
 	import Shotbildschirm from '#lib/bausteine/Shotbildschirm.svelte';
+	import Uebergang from '#lib/bausteine/Uebergang.svelte';
 	import { browserfehlerSchicken } from '#lib/browserfehler.ts';
 	import { zumHinweis, zumStart } from '#lib/getraenkweg.svelte.ts';
 	import { nachfrageweg } from '#lib/nachfrageweg.svelte.ts';
@@ -25,6 +26,9 @@
 	const TEXTFELD = 'input:not([type="radio"], [type="range"], [type="checkbox"])';
 
 	let { children } = $props();
+
+	let seite = $state<HTMLElement>();
+	let ladeanzeige = $state<Ladeanzeige>();
 
 	const waage = waageErzeugen();
 	waageSetzen(waage);
@@ -111,7 +115,15 @@
 />
 <svelte:document onvisibilitychange={sichtbarkeitGewechselt} />
 
-<main class={{ 'mit-platz': page.error && updated.current }}>{@render children()}</main>
+<main
+	class={{ 'mit-platz': page.error && updated.current }}
+	{@attach (element: HTMLElement) => {
+		seite = element;
+	}}
+>
+	{@render children()}
+</main>
+<Uebergang {seite} istVerdeckt={() => ladeanzeige?.istZuSehen() ?? false} />
 
 <NeueVersion wartet={shot.beschaeftigt} />
 <Shotbildschirm />
@@ -120,7 +132,7 @@
 {/if}
 
 {#if navigating.to}
-	<Ladeanzeige />
+	<Ladeanzeige bind:this={ladeanzeige} />
 {/if}
 
 <style>

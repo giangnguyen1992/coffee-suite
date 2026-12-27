@@ -4,11 +4,17 @@
 	type Props = { name: string; ziele: { href: string; name: string }[]; suche?: string };
 
 	let { name: bezeichnung, ziele, suche = '' }: Props = $props();
+
+	const gewaehlter = $derived(ziele.findIndex(({ href }) => href === page.url.pathname));
 </script>
 
 <nav aria-label={bezeichnung}>
-	{#each ziele as { href, name } (href)}
-		<a href="{href}{suche}" aria-current={page.url.pathname === href ? 'page' : undefined}>
+	{#each ziele as { href, name }, stelle (href)}
+		<a
+			href="{href}{suche}"
+			aria-current={stelle === gewaehlter ? 'page' : undefined}
+			data-richtung={stelle < gewaehlter ? 'zurueck' : undefined}
+		>
 			{name}
 		</a>
 	{/each}

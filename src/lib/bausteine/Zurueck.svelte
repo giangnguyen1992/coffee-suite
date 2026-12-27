@@ -7,7 +7,12 @@
 </script>
 
 {#if 'href' in ziel}
-	<a class="zurueck" href={ziel.href} data-sveltekit-replacestate={ziel.ersetzt || undefined}>
+	<a
+		class="zurueck"
+		href={ziel.href}
+		data-richtung="zurueck"
+		data-sveltekit-replacestate={ziel.ersetzt || undefined}
+	>
 		{@render inhalt()}
 	</a>
 {:else}

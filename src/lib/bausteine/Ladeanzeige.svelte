@@ -1,8 +1,20 @@
 <script lang="ts">
 	import Bohnzo from './Bohnzo.svelte';
+
+	let anzeige: HTMLElement;
+
+	export function istZuSehen(): boolean {
+		return anzeige.checkVisibility({ visibilityProperty: true });
+	}
 </script>
 
-<div class="laden" role="status">
+<div
+	class="laden"
+	role="status"
+	{@attach (element: HTMLElement) => {
+		anzeige = element;
+	}}
+>
 	<div class="mitte">
 		<Bohnzo art="kaut" />
 		<p>Einen Moment …</p>
