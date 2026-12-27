@@ -1,8 +1,9 @@
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join, resolve } from 'node:path';
 import { expect, test, vi } from 'vite-plus/test';
+import { git, umgebungOhneGit } from './ohneGit';
 
 vi.setConfig({ testTimeout: 30_000 });
 
@@ -12,15 +13,15 @@ const programme = join(ordner, 'programme');
 
 test('deployt wird nur ein Commit von main, dessen jüngster CI-Lauf grün ist', () => {
 	mkdirSync(programme);
-	git('init', '--quiet', '--initial-branch=main', repo);
+	git(ordner, 'init', '--quiet', '--initial-branch=main', repo);
 	mkdirSync(join(repo, 'betrieb'));
 	writeFileSync(join(repo, 'betrieb', 'deploy.sh'), '');
 	const vorDemTicket = committen('Deploy');
 	writeFileSync(join(repo, 'betrieb', 'auftrag.sh'), '');
 	const aelter = committen('Auftrag');
 	const juengster = committen('Shot');
-	git('-C', repo, 'update-ref', 'refs/remotes/origin/main', juengster);
-	git('-C', repo, 'checkout', '--quiet', '-b', 'feat');
+	git(repo, 'update-ref', 'refs/remotes/origin/main', juengster);
+	git(repo, 'checkout', '--quiet', '-b', 'feat');
 	const nurAufFeat = committen('Nur auf feat');
 
 	const gruen = lauf('completed', 'success', 9);
@@ -61,9 +62,7 @@ function lauf(status: string, conclusion: string | null, stunde: number) {
 }
 
 function pruefen(commit: string, laeufe: object[]) {
-	const volle = /^[0-9a-f]{40}$/.test(commit)
-		? commit
-		: git('-C', repo, 'rev-parse', commit || 'main');
+	const volle = /^[0-9a-f]{40}$/.test(commit) ? commit : git(repo, 'rev-parse', commit || 'main');
 	const workflow_runs = laeufe.map((lauf) => ({ head_sha: volle, ...lauf }));
 	writeFileSync(join(programme, 'laeufe.json'), JSON.stringify({ workflow_runs }));
 	const pfad = `repos/{owner}/{repo}/actions/workflows/ci.yml/runs?head_sha=${volle}`;
@@ -75,7 +74,7 @@ function pruefen(commit: string, laeufe: object[]) {
 	const skript = resolve('betrieb/commit-pruefen.ts');
 	const { status, stdout, stderr } = spawnSync(process.execPath, [skript, commit], {
 		cwd: repo,
-		env: { ...process.env, PATH: programme + delimiter + process.env.PATH },
+		env: { ...umgebungOhneGit(), PATH: programme + delimiter + process.env.PATH },
 		encoding: 'utf8'
 	});
 	const ergebnis = { code: status, ausgabe: stdout.trim() };
@@ -91,11 +90,7 @@ function committen(betreff: string) {
 		'-c',
 		'user.email=probe@example.invalid'
 	];
-	git('-C', repo, 'add', '--all');
-	git('-C', repo, ...person, 'commit', '--quiet', '--allow-empty', '--no-verify', '-m', betreff);
-	return git('-C', repo, 'rev-parse', 'HEAD');
-}
-
-function git(...argumente: string[]) {
-	return execFileSync('git', argumente, { encoding: 'utf8' }).trim();
+	git(repo, 'add', '--all');
+	git(repo, ...person, 'commit', '--quiet', '--allow-empty', '--no-verify', '-m', betreff);
+	return git(repo, 'rev-parse', 'HEAD');
 }

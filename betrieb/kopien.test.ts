@@ -14,6 +14,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, vi } from 'vite-plus/test';
+import { umgebungOhneGit } from './ohneGit';
 
 vi.setConfig({ testTimeout: 30_000 });
 
@@ -82,7 +83,7 @@ test('Einspielen bringt genau die gewählte Kopie zurück und ändert sonst nich
 
 function kopieren(...argumente: string[]) {
 	const { status, stdout } = spawnSync(process.execPath, ['betrieb/kopien.ts', ...argumente], {
-		env: { ...process.env, DATENBANK_PFAD: pfad },
+		env: { ...umgebungOhneGit(), DATENBANK_PFAD: pfad },
 		encoding: 'utf8'
 	});
 	return { code: status, ausgabe: stdout.trimEnd() };

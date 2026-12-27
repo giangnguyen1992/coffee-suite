@@ -1,8 +1,9 @@
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join, resolve } from 'node:path';
 import { afterAll, beforeAll, expect, test, vi } from 'vite-plus/test';
+import { git, umgebungOhneGit } from './ohneGit';
 
 vi.setConfig({ testTimeout: 30_000 });
 
@@ -35,8 +36,8 @@ let neu: string;
 beforeAll(() => {
 	mkdirSync(programme);
 	writeFileSync(join(programme, 'docker'), DOCKER, { mode: 0o755 });
-	execFileSync('git', ['init', '--quiet', '--template=', repo]);
-	git('remote', 'add', 'origin', repo);
+	git(ordner, 'init', '--quiet', '--template=', repo);
+	git(repo, 'remote', 'add', 'origin', repo);
 	mkdirSync(join(repo, 'betrieb'));
 	writeFileSync(join(repo, 'betrieb', 'compose.yaml'), '');
 	alt = committen('Alt');
@@ -108,7 +109,7 @@ test('eine kaputte oder fehlende .env hält Deploy und Zurückspielen auf, bevor
 		expect(ausgabe).not.toMatch(/geh|gut/i);
 		expect(aufrufe).toBe('');
 		expect(laeuft).toBe(alt);
-		expect(git('rev-parse', 'HEAD')).toBe(alt);
+		expect(git(repo, 'rev-parse', 'HEAD')).toBe(alt);
 	}
 
 	rmSync(join(repo, 'betrieb', '.env'));
@@ -132,15 +133,15 @@ function ausfuehren(
 	argumente: string[],
 	docker: { KRANK: string; ZUSTAND: string; UP_CODE: string }
 ) {
-	git('checkout', '--quiet', '--detach', alt);
-	git('update-ref', 'refs/bohnzo/laeuft', alt);
+	git(repo, 'checkout', '--quiet', '--detach', alt);
+	git(repo, 'update-ref', 'refs/bohnzo/laeuft', alt);
 	writeFileSync(join(programme, 'daten'), 'jetzt.sqlite');
 	writeFileSync(join(programme, 'container'), '');
 	writeFileSync(join(programme, 'aufrufe'), '');
 	const { status, stdout, stderr } = spawnSync(resolve('betrieb', skript), argumente, {
 		cwd: repo,
 		env: {
-			...process.env,
+			...umgebungOhneGit(),
 			...docker,
 			BOHNZO_ABGELOEST: 'ja',
 			PATH: programme + delimiter + process.env.PATH
@@ -152,17 +153,13 @@ function ausfuehren(
 		ausgabe: stdout + stderr,
 		container: readFileSync(join(programme, 'container'), 'utf8').trim(),
 		aufrufe: readFileSync(join(programme, 'aufrufe'), 'utf8'),
-		laeuft: git('rev-parse', 'refs/bohnzo/laeuft')
+		laeuft: git(repo, 'rev-parse', 'refs/bohnzo/laeuft')
 	};
 }
 
 function committen(betreff: string) {
 	const person = ['-c', 'user.name=Probe', '-c', 'user.email=probe@example.invalid'];
-	git('add', '--all');
-	git(...person, 'commit', '--quiet', '--allow-empty', '-m', betreff);
-	return git('rev-parse', 'HEAD');
-}
-
-function git(...argumente: string[]) {
-	return execFileSync('git', ['-C', repo, ...argumente], { encoding: 'utf8' }).trim();
+	git(repo, 'add', '--all');
+	git(repo, ...person, 'commit', '--quiet', '--allow-empty', '-m', betreff);
+	return git(repo, 'rev-parse', 'HEAD');
 }

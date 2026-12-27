@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import {
 	copyFileSync,
 	existsSync,
@@ -12,6 +12,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { afterAll, beforeAll, expect, test, vi } from 'vite-plus/test';
+import { git, umgebungOhneGit } from './ohneGit';
 
 vi.setConfig({ testTimeout: 60_000 });
 
@@ -161,7 +162,7 @@ function beauftragen(auftrag: string | undefined, exit = 0) {
 		{
 			cwd: tmpdir(),
 			env: {
-				...process.env,
+				...umgebungOhneGit(),
 				LC_ALL: 'en_US.UTF-8',
 				SSH_ORIGINAL_COMMAND: auftrag,
 				PROTOKOLL: protokoll,
@@ -198,8 +199,4 @@ process.exitCode = Number(process.env.EXIT);
 	git(origin, 'add', '--all');
 	git(origin, 'commit', '--quiet', '-m', stand);
 	return git(origin, 'rev-parse', 'HEAD');
-}
-
-function git(wo: string, ...argumente: string[]) {
-	return execFileSync('git', ['-C', wo, ...argumente], { encoding: 'utf8' }).trim();
 }
