@@ -229,9 +229,7 @@
 	{#if frage.art === 'dosis'}
 		<Dosisfrage
 			{vorher}
-			wirkung="Das Verhältnis bleibt, in die Tasse kommt entsprechend mehr oder weniger. {nurDiesesSatz(
-				seite.getraenk
-			)}"
+			wirkung="In die Tasse kommt entsprechend mehr oder weniger. {nurDiesesSatz(seite.getraenk)}"
 			meldung={meldung?.text}
 			{gesperrt}
 			eintragen={(dosis) =>
