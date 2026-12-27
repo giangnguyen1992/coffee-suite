@@ -5,12 +5,12 @@
 	import { frischHalten } from '#lib/frischerStand.svelte.ts';
 	import { zeugnisstand } from '#lib/geschmack.remote.ts';
 	import {
-		erinnerungszeilen,
 		KAUFURTEILE,
 		ortssatz,
 		stelleInWorten,
 		STUFEN,
-		URTEILSSTIMMUNG
+		URTEILSSTIMMUNG,
+		zuletztsatz
 	} from '#lib/geschmackssaetze.ts';
 	import { kroneMerken } from '#lib/gesehen.ts';
 	import { beiRueckkehr } from '#lib/rueckkehr.svelte.ts';
@@ -82,7 +82,7 @@
 				? 'Danke!'
 				: `${anrede}Zieh dich weiter, wenn was nicht stimmt.`;
 		}
-		if (weg.bleibtsDabei) return 'Packung leer. Wenn sich was geändert hat, zieh deine Figur.';
+		if (weg.bleibtsDabei) return 'Wenn sich was geändert hat, zieh deine Figur.';
 		return weg.neuTraeumende.length > 0
 			? 'Zwei Zeugnisse, zweimal „Immer wieder“'
 			: 'Wenn was nicht stimmt, zieh deine Figur.';
@@ -330,9 +330,7 @@
 							<span class={['krone', { fliegt: kroneFliegt }]} {@attach kroneHolen}><Krone /></span>
 						{/if}
 					</div>
-					<ul aria-label="Was die App schon weiß">
-						{#each erinnerungszeilen(dran.erinnerung) as zeile (zeile)}<li>{zeile}</li>{/each}
-					</ul>
+					{#if dran.erinnerung.zuletzt}<p>{zuletztsatz(dran.erinnerung.zuletzt)}</p>{/if}
 				</div>
 				<div class="bank">
 					{#each weg.personen as person (person.kuerzel)}
@@ -501,18 +499,9 @@
 		pointer-events: none;
 	}
 
-	ul {
-		display: grid;
-		gap: 0.1875rem;
-		margin: 0;
-		padding: 0;
+	.erinnerung p {
 		font-size: clamp(0.875rem, 0.7rem + 0.72vw, 1.375rem);
 		line-height: 1.15;
-		list-style: none;
-	}
-
-	li:first-child {
-		font-weight: 800;
 	}
 
 	.bank {

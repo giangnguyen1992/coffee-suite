@@ -1,6 +1,5 @@
 import { tagImMonat } from './datum.ts';
 import type { Stimmung } from './figuren.ts';
-import { BEUGUNG, GETRAENKE } from './getraenke.ts';
 import { PASST, WORTE } from './reglerworte.ts';
 import type { Kaufurteil, Stelle } from './server/geschmack/index.ts';
 import type { Erinnerung } from './server/zeugnisstand.ts';
@@ -22,8 +21,6 @@ const HOEHE_ZU_BREITE = 0.7;
 const NEBENAN = 0.13;
 const NAH = 0.24;
 const RUNDUNG = 1e-9;
-
-const zahlen = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
 
 export function stelleInWorten({ fruchtig, kraeftig }: Stelle): string {
 	const worte = [
@@ -64,21 +61,7 @@ export function ortssatz(stelle: Stelle, fruehere: { bohne: string; stelle: Stel
 	return stelleInWorten(stelle) + (daneben ? `, neben ${daneben.bohne}` : '');
 }
 
-export function erinnerungszeilen({ shots, duelle, bestes, zuletzt }: Erinnerung): string[] {
-	const anzahl = [shots > 0 && zaehlen(shots, 'Shot'), duelle > 0 && zaehlen(duelle, 'Duell')];
-	return [
-		anzahl.filter(Boolean).join(', '),
-		bestes &&
-			`${BEUGUNG[bestes.getraenk].bestes}: ${GETRAENKE[bestes.getraenk]}, ${zahlen.format(bestes.ertrag)}\u00a0g, ${zahlen.format(bestes.temperatur)}\u00a0°C`,
-		zuletzt && zuletztsatz(zuletzt)
-	].flatMap((zeile) => zeile || []);
-}
-
-function zaehlen(anzahl: number, wort: 'Shot' | 'Duell'): string {
-	return `${anzahl} ${wort}${anzahl === 1 ? '' : wort === 'Shot' ? 's' : 'e'}`;
-}
-
-function zuletztsatz(zuletzt: NonNullable<Erinnerung['zuletzt']>): string {
+export function zuletztsatz(zuletzt: NonNullable<Erinnerung['zuletzt']>): string {
 	const art = istPur(zuletzt.getraenk) ? 'pur' : 'milch';
 	const worte = (['staerke', 'geschmack'] as const).flatMap((regler) => {
 		const stufe = zuletzt[regler];

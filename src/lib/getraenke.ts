@@ -14,23 +14,21 @@ export const GEZOGEN_ALS: Record<GespeichertesGetraenk, string> = {
 
 export const BEUGUNG: Record<
 	Getraenk,
-	{ welches: string; das: string; deinen: string; es: string; ihn: string; bestes: string }
+	{ welches: string; das: string; deinen: string; es: string; ihn: string }
 > = {
 	milchgetraenk: {
 		welches: 'Welches',
 		das: 'das',
 		deinen: 'dein',
 		es: 'es',
-		ihn: 'es',
-		bestes: 'Bestes'
+		ihn: 'es'
 	},
 	espresso: {
 		welches: 'Welcher',
 		das: 'den',
 		deinen: 'deinen',
 		es: 'er',
-		ihn: 'ihn',
-		bestes: 'Bester'
+		ihn: 'ihn'
 	}
 };
 

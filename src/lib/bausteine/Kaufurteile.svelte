@@ -11,12 +11,6 @@
 	};
 
 	let { alsTreppe, ueber, antippen, children }: Props = $props();
-
-	const ZEICHEN: Record<Kaufurteil, string> = {
-		'nicht-nochmal': '✕',
-		'gern-mal': '●',
-		'immer-wieder': '●●●'
-	};
 </script>
 
 <div class={['kaufurteile', { treppe: alsTreppe }]} role="group" aria-label="Kaufurteil">
@@ -30,7 +24,6 @@
 		>
 			<span class="block">
 				<b>{KAUFURTEILE[stufe]}</b>
-				<span aria-hidden="true">{ZEICHEN[stufe]}</span>
 			</span>
 		</button>
 	{/each}
@@ -71,14 +64,11 @@
 	.block {
 		display: grid;
 		align-content: start;
-		gap: 0.375rem;
 		box-sizing: border-box;
 		height: 100%;
 		padding: clamp(0.625rem, 0.4rem + 0.9vw, 1.125rem) 0.375rem;
 		border-radius: inherit;
 		background: var(--farbe);
-		font-size: clamp(0.75rem, 0.6rem + 0.6vw, 1.125rem);
-		line-height: 1;
 	}
 
 	b {
