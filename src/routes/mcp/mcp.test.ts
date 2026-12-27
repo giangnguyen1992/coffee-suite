@@ -711,7 +711,7 @@ test('Werte außerhalb der Grenzen lehnen die Tools mit dem erlaubten Bereich ab
 	expect(giang.tipp()).toMatchObject({ von: 'claude', temperatur: 91 });
 });
 
-test('die Beschreibungen der schreibenden Tools nennen die Regeln für den Barista', async () => {
+test('die Beschreibungen der Tools nennen die Regeln für den Barista', async () => {
 	const { client } = await verbinden();
 	const { tools } = await client.listTools();
 	const beschreibung = (gesuchtes: (typeof SCHREIBENDE)[number]) =>
@@ -740,6 +740,7 @@ test('die Beschreibungen der schreibenden Tools nennen die Regeln für den Baris
 			/erst mit bohnenSuchen/,
 			/Rate nie/,
 			/die Tüte vor dem Shop/,
+			/herkunft und geschmackswoerter ersetzen .* ganze Liste.* auch, was bleiben soll/,
 			/Großregion .* nur, wenn weder Tüte noch Shop das Land nennen/,
 			/Öffnen, leer melden und löschen geht nur in der App/
 		],
@@ -758,11 +759,13 @@ test('die Beschreibungen der schreibenden Tools nennen die Regeln für den Baris
 			/ab 0,59 eher fruchtig/,
 			VON_HELENA
 		],
+		verlauf: [/Stärke und Geschmack stehen hier nie, auch wenn .* eingetragen .* shotAnsehen/],
 		steckbriefSchreiben: [
 			/Nur, wenn jemand darum bittet/,
 			/mit geschmack und alle: true/,
 			/nie aus dem alten Steckbrief/,
-			/was noch unsicher ist/
+			/was noch unsicher ist/,
+			/Abkürzungen wie „z\. B\.“.*Daten wie „am 3\. Mai“.*„…“ mitten im Satz/
 		]
 	})) {
 		for (const regel of regeln) {
@@ -1094,10 +1097,12 @@ test('steckbriefSchreiben ersetzt den alten Steckbrief und lehnt mehr als zehn S
 		'Giang mag Kakao! Und Nuss',
 		'Giang mag „Kakao.“ Und Nuss.',
 		'(Giang mag Kakao …) Und Nuss.',
-		'Giang mag Nuss, z. B. Haselnuss.'
+		'Giang mag Nuss, z. B. Haselnuss.',
+		'Giang mag ihn seit dem 3. Mai.',
+		'Giang mag Kakao … und Nuss.'
 	]) {
 		expect((await schreiben([...zehn.slice(1), zwei])).fehler, zwei).toMatch(
-			/genau ein Satz.*Abkürzungen/
+			/genau ein Satz.*Abkürzungen.*Daten wie „am 3\. Mai“.*„…“ mitten im Satz/
 		);
 	}
 	expect(steckbriefLesen('G')).toMatchObject(neuer);
@@ -1122,7 +1127,11 @@ test('lehnt eins der vier Tools für Bohnen und Zeugnisse ab, ist nichts gespeic
 		['bohneSpeichern', { bohneId }, 'was sich ändern soll'],
 		['bohneSpeichern', { bohneId, angaben: {}, trotzdem: true }, 'was sich ändern soll'],
 		['bohneSpeichern', { bohneId: 999, angaben }, 'bohnenSuchen nennt'],
-		['bohneSpeichern', { bohneId, angaben: { ...angaben, herkunft: ['Narnia'] } }, '„Narnia“'],
+		[
+			'bohneSpeichern',
+			{ bohneId, angaben: { ...angaben, herkunft: ['Narnia'] } },
+			'„Narnia“ kennt die App nicht. Nenn den deutschen Namen in genauer Schreibung wie „Äthiopien“ oder den Ländercode wie „ET“. Passt beides nicht, lass herkunft in diesem Aufruf ganz weg.'
+		],
 		[
 			'bohneSpeichern',
 			{ bohneId, angaben: { ...angaben, entkoffeiniert: null } },

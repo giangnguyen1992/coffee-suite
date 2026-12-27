@@ -17,7 +17,9 @@ const herkunftSchema = z
 		namen.map((name) => {
 			const kennung = herkunftskennung(name);
 			if (kennung === undefined) {
-				pruefung.addIssue(`Die Herkunft „${name}“ kennt die App nicht.`);
+				pruefung.addIssue(
+					`Die Herkunft „${name}“ kennt die App nicht. Nenn den deutschen Namen in genauer Schreibung wie „Äthiopien“ oder den Ländercode wie „ET“. Passt beides nicht, lass herkunft in diesem Aufruf ganz weg.`
+				);
 				return name;
 			}
 			return kennung;
@@ -59,9 +61,10 @@ export function bohneSpeichernAnbieten(server: McpServer, adresse: string): void
 				'gibt. Neue Bohne: angaben mit name und roestgrad, ohne bohneId. Nachgekauft: bohneId und ' +
 				'neuePackung: true. Röstdatum einer Packung berichtigen: bohneId, packungId und ' +
 				'roestdatum. Angaben berichtigen: bohneId und in angaben nur, was sich ändert, null leert ' +
-				'ein Feld. Mit angaben geht beides auch in einem Aufruf. Rate nie: Was weder auf der Tüte ' +
-				'noch im Shop steht, bleibt weg, und fehlt der Röstgrad, frag nach. Widersprechen sich ' +
-				'beide, gilt die Tüte vor dem Shop. herkunft nennt Länder. Eine Großregion ' +
+				'ein Feld. Mit angaben geht beides auch in einem Aufruf. herkunft und geschmackswoerter ' +
+				'ersetzen immer die ganze Liste, nenn darin also auch, was bleiben soll. Rate nie: Was ' +
+				'weder auf der Tüte noch im Shop steht, bleibt weg, und fehlt der Röstgrad, frag nach. ' +
+				'Widersprechen sich beide, gilt die Tüte vor dem Shop. herkunft nennt Länder. Eine Großregion ' +
 				'(Mittelamerika, Südamerika, Afrika, Asien und Pazifik) nur, wenn weder Tüte noch Shop das ' +
 				'Land nennen. Gibt es die Bohne vielleicht schon, kommt eine Absage: trotzdem: true erst, ' +
 				'wenn jemand gesagt hat, dass es eine andere ist. Die Packung liegt im Schrank. Öffnen, ' +

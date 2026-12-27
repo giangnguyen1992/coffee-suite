@@ -14,7 +14,7 @@ const zeile = (hoechstens: number) =>
 		.regex(EINE_ZEILE, 'Kein Zeilenumbruch.');
 const satz = zeile(300).refine(
 	(text) => !WEITERER_SATZ.test(text),
-	'Jeder Eintrag ist genau ein Satz. Teil ihn auf, und schreib Abkürzungen wie „z. B.“ aus.'
+	'Jeder Eintrag ist genau ein Satz. Teil ihn auf, und schreib Abkürzungen wie „z. B.“ und Daten wie „am 3. Mai“ aus. Lass „…“ mitten im Satz weg.'
 );
 
 export const steckbriefSchema = z.object({
