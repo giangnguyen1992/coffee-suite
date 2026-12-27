@@ -52,6 +52,37 @@ test('in der ruhigen Fassung entsteht beim Wechsel nie ein Abbild, in Chromium u
 	}
 });
 
+test('ohne gültigen Zugang führen ein Link und „Zurück“ zur Passwortseite, und sie ist bedienbar, in Chromium und WebKit', async ({
+	browser
+}) => {
+	test.setTimeout(120_000);
+	for (const { name, page, antippen, schliessen } of await geraeteOeffnen(browser)) {
+		const zugang = await page.context().cookies();
+		const passwortfeld = page.getByLabel('Haushaltspasswort');
+		const linkAntippen = () => page.getByRole('link', { name: 'Album' })[antippen]();
+		const wege = { Link: linkAntippen, Zurück: () => page.goBack() };
+		for (const [weg, gehen] of Object.entries(wege)) {
+			await test.step(`${name}, ${weg}`, async () => {
+				await page.context().addCookies(zugang);
+				await page.goto('/bohnen/album', { waitUntil: 'networkidle' });
+				await page.getByRole('link', { name: 'Weltkarte' })[antippen]();
+				await expect(page).toHaveURL('/bohnen/weltkarte');
+				await page.reload({ waitUntil: 'networkidle' });
+				const fehler = fehlerSammeln(page);
+				await page.context().clearCookies();
+
+				await gehen();
+				await expect(passwortfeld).toBeVisible();
+				await expect(page.getByText('Einen Moment …')).toHaveCount(0);
+				await passwortfeld[antippen]();
+				await expect(passwortfeld).toBeFocused();
+				expect(fehler).toEqual([]);
+			});
+		}
+		await schliessen();
+	}
+});
+
 async function geraeteOeffnen(browser: Browser) {
 	const chromium = await geraetFreischalten(browser);
 	await beispielstandLaden(chromium, 'Volles Regal');

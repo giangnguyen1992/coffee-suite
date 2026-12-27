@@ -2,6 +2,7 @@ import type { OnNavigate } from '$app/navigation';
 import { untrack } from 'svelte';
 import { istRuhig } from './albummomente.svelte.ts';
 import { seiteKopieren, type Abbild, type Richtung } from './bausteine/abbild.ts';
+import { browserfehlerSchicken } from './browserfehler.ts';
 
 type Buehne = { seite: HTMLElement; flaeche: HTMLElement; istVerdeckt: () => boolean };
 
@@ -21,8 +22,10 @@ export const uebergang = {
 	vorbereiten(navigation: OnNavigate, buehne: Buehne): (() => void) | undefined {
 		bevorstehender = undefined;
 		if (gezeigteRoute === undefined) gezeigteRoute = navigation.from?.route.id;
-		if (!brauchtUebergang(navigation)) return;
-		const fliegenLassen = seiteKopieren(buehne.seite);
+		const fliegenLassen = ohneZuStoeren(() =>
+			brauchtUebergang(navigation) ? seiteKopieren(buehne.seite) : undefined
+		);
+		if (!fliegenLassen) return;
 		const vergessen = () => {
 			if (bevorstehender === navigation) bevorstehender = undefined;
 		};
@@ -30,9 +33,10 @@ export const uebergang = {
 		navigation.complete.catch(vergessen);
 		return () => {
 			if (bevorstehender !== navigation) return;
-			if (!buehne.istVerdeckt()) {
+			ohneZuStoeren(() => {
+				if (buehne.istVerdeckt()) return;
 				starten(fliegenLassen(buehne.flaeche, richtungVon(navigation)));
-			}
+			});
 			vergessen();
 		};
 	},
@@ -41,16 +45,24 @@ export const uebergang = {
 	}
 };
 
+function ohneZuStoeren<Ergebnis>(tun: () => Ergebnis): Ergebnis | undefined {
+	try {
+		return tun();
+	} catch (fehler) {
+		browserfehlerSchicken(fehler);
+	}
+}
+
 function brauchtUebergang(navigation: OnNavigate): boolean {
 	const hatDerBrowserGezeigt =
-		navigation.type === 'popstate' && navigation.event.hasUAVisualTransition;
+		navigation.type === 'popstate' && navigation.event?.hasUAVisualTransition;
 	return navigation.to?.route.id !== gezeigteRoute && !hatDerBrowserGezeigt && !istRuhig();
 }
 
 function richtungVon(navigation: OnNavigate): Richtung {
 	if (navigation.type === 'popstate') return navigation.delta < 0 ? 'zurueck' : 'vor';
 	const { from, to } = navigation;
-	const getroffen = navigation.type === 'link' ? navigation.event.target : null;
+	const getroffen = navigation.type === 'link' ? navigation.event?.target : null;
 	const link = getroffen instanceof Element ? getroffen.closest('a') : null;
 	const fuehrtZurueck =
 		to?.route.id === '/' ||

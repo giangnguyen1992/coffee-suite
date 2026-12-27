@@ -62,10 +62,15 @@ export function seiteKopieren(seite: HTMLElement) {
 		}
 		rolle.append(doppelteSpalte ?? kopie);
 		flaeche.prepend(element);
-		rolle.scrollTop = doppelteSpalte ? 0 : -seitenanfang;
-		for (const { doppelter, left, top } of gerollte) doppelter.scrollTo({ left, top });
-		const flug = blatt.animate(FLUG[richtung], { duration: DAUER, fill: 'forwards' });
-		return { element, flug };
+		try {
+			rolle.scrollTop = doppelteSpalte ? 0 : -seitenanfang;
+			for (const { doppelter, left, top } of gerollte) doppelter.scrollTo({ left, top });
+			const flug = blatt.animate(FLUG[richtung], { duration: DAUER, fill: 'forwards' });
+			return { element, flug };
+		} catch (fehler) {
+			element.remove();
+			throw fehler;
+		}
 	};
 }
 
