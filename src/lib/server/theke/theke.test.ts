@@ -92,11 +92,12 @@ async function aufDerMaschine() {
 	return (await maschine.profile()).find(({ id }) => id === activeProfileId);
 }
 
-test('kein Tool von Claude ändert, was drankommt, und keins erreicht die Fellow', async () => {
+test('kein Tool von Claude erreicht die Fellow oder bringt einen wartenden Tipp dran, und nur die eintragenden ändern, was drankommt', async () => {
 	const giang = mitTipps({ getraenk: 'flat-white' });
 	const { bohneId } = giang;
 	const andere = giang.versuch(17);
-	urteil(giang.trinken(andere), 'weiss-nicht-mehr');
+	const shotId = giang.trinken(andere);
+	urteil(shotId, 'weiss-nicht-mehr');
 	expect((await getippt(bohneId)).ergebnis).toBe('aktiv');
 	vi.setSystemTime(FRUEH);
 	const { client, fragen } = await mcpVerbinden(mcpBeantworten);
@@ -128,17 +129,33 @@ test('kein Tool von Claude ändert, was drankommt, und keins erreicht die Fellow
 			temperatur: 90,
 			mahlgrad: 18.5
 		},
-		mitrueckenVorschlagen: { bohneId, striche: -1, begruendung }
+		mitrueckenVorschlagen: { bohneId, striche: -1, begruendung },
+		shotEintragen: { shotId, urteil: 'besser', staerke: 1 },
+		mahlgradEintragen: { bohneId, getraenk: 'flat-white', mahlgrad: 19 },
+		besteVersionWaehlen: { rezeptversionId: giang.alte }
 	};
+	const eintragende = ['shotEintragen', 'mahlgradEintragen', 'besteVersionWaehlen'];
 	const { tools } = await client.listTools();
 	expect(tools.length).toBeGreaterThan(0);
 	for (const { name } of tools) {
 		const eingabe = eingaben[name];
 		if (!eingabe) throw new Error(`Für ${name} fehlt hier eine Beispieleingabe`);
 		expect(await fragen(name, eingabe), name).not.toHaveProperty('fehler');
-		expect(lesen(), name).toEqual(vorher);
+		const { anfragen, fellowProfile, ...bohnzos } = lesen();
+		expect(anfragen, name).toBe(vorher.anfragen);
+		expect(fellowProfile, name).toEqual(vorher.fellowProfile);
+		const { naechste, bestellungen } = vorher;
+		if (!eintragende.includes(name)) expect(bohnzos, name).toEqual({ naechste, bestellungen });
+		const dran = bohnzos.naechste.map((eine) => eine?.rezeptversion.herkunft);
+		expect(dran, name).not.toContain('tipp-claude');
 	}
-	expect(giang.tipp()).toMatchObject({ von: 'claude', temperatur: 90 });
+	expect(naechsteVersion(giang.wahl, FRUEH)?.rezeptversion).toMatchObject({
+		id: giang.alte,
+		mahlgrad: 19
+	});
+	expect(rezeptversionen(giang.wahl)).toContainEqual(
+		expect.objectContaining({ herkunft: 'tipp-claude', temperatur: 90, istBeste: false })
+	);
 });
 
 test('das beste Rezept gilt erst als aktiv, wenn Fellow es bestätigt, und höchstens 30 Minuten', async () => {

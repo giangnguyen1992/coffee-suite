@@ -1,13 +1,11 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
-import { WORTE } from '#lib/reglerworte.ts';
 import { endeVon, vergleichsreihe, wertBei } from '#lib/shot/messreihe.ts';
-import { istPur } from '#lib/tippsaetze.ts';
 import { duell, gezeigterVergleich, shot, type Shot } from '../rezeptbuch';
 import { lesend, Unbekannt } from './lesend';
 import { personenname, personSchema } from './person';
 import { rezeptangaben, versionVerlangen } from './rezeptangaben';
-import { letzterShot, shotzeile } from './shotzeile';
+import { letzterShot, reglerangaben, shotzeile } from './shotzeile';
 
 const SCHRITT_MS = 500;
 const HOECHSTENS_MS = 240_000;
@@ -51,29 +49,18 @@ export function shotAnsehenAnbieten(server: McpServer): void {
 }
 
 function shotLesen(gelesener: Shot, jetzt: Date) {
-	const { dosis, sekundenDisplay, staerke, geschmack, werteVon, quelle } = gelesener;
+	const { dosis, sekundenDisplay, werteVon, quelle } = gelesener;
 	const version = versionVerlangen(gelesener.rezeptversionId);
 	return {
 		...shotzeile(gelesener, jetzt),
 		dosis,
 		sekundenDisplay,
-		staerke: reglerLesen('staerke', staerke, gelesener),
-		geschmack: reglerLesen('geschmack', geschmack, gelesener),
+		...reglerangaben(gelesener),
 		werteVon,
 		quelle,
 		rezeptversion: rezeptangaben(version),
 		...kurveLesen(gelesener, version.ertrag)
 	};
-}
-
-function reglerLesen(
-	regler: keyof typeof WORTE,
-	stufe: number | null,
-	{ getraenk }: Pick<Shot, 'getraenk'>
-) {
-	if (stufe === null) return null;
-	const { stufen } = WORTE[regler][istPur(getraenk) ? 'pur' : 'milch'];
-	return { stufe, worte: stufen[stufe + 2] ?? null };
 }
 
 function kurveLesen({ kurve }: Shot, zielmenge: number) {

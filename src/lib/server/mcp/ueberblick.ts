@@ -27,7 +27,9 @@ export function ueberblickAnbieten(server: McpServer): void {
 			description:
 				'Liest, was bei einer Person gerade ansteht: offene Bohnen mit ihren besten ' +
 				'Rezeptversionen, die nächste Rezeptversion samt Grund, Tipp, offener Vorschlag zum ' +
-				'Mitrücken, offene Duelle und der letzte Shot aus den letzten 90 Tagen. Ohne Rezept ist ' +
+				'Mitrücken, offene Bestellungen, offene Duelle und der letzte Shot aus den letzten 90 ' +
+				'Tagen. Eine offene Bestellung ist ein angetipptes Getränk, zu dem noch kein Shot ' +
+				'feststeht, angetipptAm ist beim Nachtragen der zeitpunkt. Ohne Rezept ist ' +
 				'die Liste leer, denn eins entsteht erst beim Antippen in der App. ersterMahlgrad ' +
 				'schlägt die App vor, solange die Packung noch keinen Mahlgrad hat. Dosis und Ertrag ' +
 				'in g, Temperatur in °C, Druck in bar, Zeiten in s. ertrag an der Rezeptversion ist das ' +
@@ -45,11 +47,22 @@ export function ueberblickAnbieten(server: McpServer): void {
 				offeneBohnen: suchen()
 					.filter(({ zustand }) => zustand === 'offen')
 					.map((bohne) => offeneBohneLesen(bohne, person, jetzt)),
+				offeneBestellungen: offeneBestellungenLesen(person, jetzt),
 				offeneDuelle: offeneDuelleLesen(person, jetzt),
 				letzterShot: letzter && shotzeile(letzter, jetzt)
 			};
 		})
 	);
+}
+
+function offeneBestellungenLesen({ kuerzel }: Person, jetzt: Date) {
+	const offene = ueberblick(jetzt).find((person) => person.kuerzel === kuerzel)?.bestellungen ?? [];
+	return offene.map(({ bohneId, getraenk, angetipptAm }) => ({
+		bohneId,
+		bohne: bohnenname(bohneId),
+		getraenk,
+		angetipptAm: zeitpunktAlsText(angetipptAm)
+	}));
 }
 
 function offeneDuelleLesen({ kuerzel }: Person, jetzt: Date) {

@@ -1,3 +1,5 @@
+import { WORTE } from '#lib/reglerworte.ts';
+import { istPur } from '#lib/tippsaetze.ts';
 import { duell, gezeigterVergleich, verlauf, type Eintrag } from '../rezeptbuch';
 import { bohnenname } from '../verlaufsstand';
 import type { Person } from './person';
@@ -43,4 +45,21 @@ function duellangaben(shotId: string, jetzt: Date) {
 	const { urteil, folge, zustand, zaehlt, zaehltGrund, zaehltDoch } = gelesenes;
 	const vergleichsShotId = gezeigterVergleich(gelesenes);
 	return { urteil, folge, zustand, zaehlt, zaehltGrund, zaehltDoch, vergleichsShotId };
+}
+
+export function reglerangaben({ staerke, geschmack, getraenk }: Eintrag) {
+	return {
+		staerke: reglerLesen('staerke', staerke, getraenk),
+		geschmack: reglerLesen('geschmack', geschmack, getraenk)
+	};
+}
+
+function reglerLesen(
+	regler: keyof typeof WORTE,
+	stufe: number | null,
+	getraenk: Eintrag['getraenk']
+) {
+	if (stufe === null) return null;
+	const { stufen } = WORTE[regler][istPur(getraenk) ? 'pur' : 'milch'];
+	return { stufe, worte: stufen[stufe + 2] ?? null };
 }

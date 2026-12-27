@@ -12,6 +12,7 @@ import { datenbank, datenbankStarten } from '#lib/server/datenbank/index.ts';
 import { mcpVerbinden } from '#lib/server/mcp/vorbereitung.ts';
 import {
 	BEGRUENDUNG_HOECHSTENS,
+	duell,
 	figurWaehlen,
 	getraenkSchema,
 	packungLeer,
@@ -60,7 +61,13 @@ afterEach(() => {
 });
 
 const TOOLS = ['ueberblick', 'shotAnsehen', 'verlauf', 'bohnenSuchen', 'geschmack'] as const;
-const SCHREIBENDE = ['rezeptVorschlagen', 'mitrueckenVorschlagen'] as const;
+const SCHREIBENDE = [
+	'rezeptVorschlagen',
+	'mitrueckenVorschlagen',
+	'shotEintragen',
+	'mahlgradEintragen',
+	'besteVersionWaehlen'
+] as const;
 const GRENZE = 90 * 24 * STUNDE;
 const AUFNAHME = {
 	beginn: 13_603,
@@ -169,6 +176,12 @@ test('ueberblick zeigt offene Bohnen mit bestem Rezept, Tipp und Vorschlag, offe
 
 	const vorher = await fragen('ueberblick');
 	expect(vorher).toMatchObject({ person: 'Giang', figur: 'Bohne', offeneDuelle: [] });
+	expect(vorher.offeneBestellungen).toContainEqual({
+		bohneId,
+		bohne: 'Nordlicht',
+		getraenk: 'latte',
+		angetipptAm: '2026-12-24 09:12'
+	});
 	expect(vorher.offeneBohnen).toHaveLength(2);
 	expect(vorher.offeneBohnen.find(({ id }: { id: number }) => id === bohneId)).toEqual({
 		id: bohneId,
@@ -590,7 +603,47 @@ test('rezeptVorschlagen legt einen Tipp mit Begründung ab und nennt Werte, Link
 	});
 });
 
-test('Werte außerhalb der Grenzen lehnen beide Tools mit dem erlaubten Bereich ab und speichern nichts', async () => {
+test('shotEintragen korrigiert, urteilt und setzt Regler und Marken, und die Antwort nennt vorher und nachher', async () => {
+	const giang = mitTipps();
+	giang.regeln(0, -1);
+	const { shotId: mitDuell, rezeptversionId } = giang.duellieren('weiss-nicht-mehr', [1, null]);
+	const { fragen } = await verbinden();
+	vi.setSystemTime(spaeter());
+	const eintragen = (angaben: object) => fragen('shotEintragen', { shotId: mitDuell, ...angaben });
+
+	expect(await eintragen({ person: 'Helena', ertrag: 33.5, sekundenDisplay: 36 })).toMatchObject({
+		person: 'Giang',
+		shot: { id: mitDuell, rezeptversionId, ertrag: 33.5 },
+		geaendert: {
+			ertrag: { vorher: 32.4, nachher: 33.5 },
+			sekundenDisplay: { vorher: null, nachher: 36 }
+		}
+	});
+	expect(await eintragen({ urteil: 'besser', geschmack: -1 })).toMatchObject({
+		shot: {
+			duell: { urteil: 'besser', folge: 'neue-beste' },
+			staerke: { stufe: 1 },
+			geschmack: { stufe: -1, worte: 'spitz, säuerlich' }
+		},
+		geaendert: {},
+		naechste: { nummer: 4, grund: 'beste' }
+	});
+	expect(duell(mitDuell, spaeter())).toMatchObject({ urteil: 'besser', quelle: 'claude' });
+
+	for (const marke of ['verunglueckt', 'keinShot'] as const) {
+		expect(await eintragen({ [marke]: true })).toMatchObject({
+			naechste: { nummer: 4, grund: 'nochmal' }
+		});
+		expect(shot(mitDuell)).toMatchObject({ [marke]: true });
+		if (marke === 'keinShot') {
+			expect(await eintragen({ ertrag: 30 })).toEqual({ fehler: 'Diesen Shot gibt es nicht.' });
+		}
+		await eintragen({ [marke]: false });
+		expect(shot(mitDuell)).toMatchObject({ [marke]: false, ertrag: 33.5 });
+	}
+});
+
+test('Werte außerhalb der Grenzen lehnen die Tools mit dem erlaubten Bereich ab und speichern nichts', async () => {
 	const giang = mitTipps();
 	giang.vonClaude({ temperatur: 91 });
 	const { bohneId } = giang;
@@ -601,6 +654,8 @@ test('Werte außerhalb der Grenzen lehnen beide Tools mit dem erlaubten Bereich 
 	const rezept = { bohneId, getraenk: 'latte', begruendung: 'Kühler' };
 	const druckverlauf = { vorbruehen: null, stufen: [{ druck: 0, dauer: 20 }], abfall: null };
 	const mitruecken = { bohneId, begruendung: 'Gealtert' };
+	const wahl = { bohneId, getraenk: 'latte' };
+	const { erster: shotId } = giang;
 
 	for (const [tool, eingabe, teile] of [
 		['rezeptVorschlagen', { ...rezept, temperatur: 95 }, ['temperatur', '50 bis 94']],
@@ -619,7 +674,17 @@ test('Werte außerhalb der Grenzen lehnen beide Tools mit dem erlaubten Bereich 
 		['rezeptVorschlagen', rezept, ['besten']],
 		['rezeptVorschlagen', { ...rezept, getraenk: 'espresso', dosis: 17 }, ['Antippen']],
 		['rezeptVorschlagen', { ...rezept, bohneId: 999, dosis: 17 }, ['Diese Bohne gibt es nicht.']],
-		['mitrueckenVorschlagen', { ...mitruecken, bohneId: 999, striche: 1 }, ['Diese Bohne']]
+		['mitrueckenVorschlagen', { ...mitruecken, bohneId: 999, striche: 1 }, ['Diese Bohne']],
+		['mahlgradEintragen', { ...wahl, mahlgrad: 17.3 }, ['mahlgrad', '0 bis 100', 'halben']],
+		['mahlgradEintragen', { ...wahl, mahlgrad: 100.5 }, ['0 bis 100']],
+		['shotEintragen', { shotId, mahlgrad: 17.3 }, ['mahlgrad', '0 bis 100', 'halben']],
+		['shotEintragen', { shotId, ertrag: 0, laufzeit: 301 }, ['0,1 bis 200', '0,1 bis 300']],
+		['shotEintragen', { nachtrag: wahl, ertrag: 36.05 }, ['ertrag', 'Schritten von 0,1']],
+		['shotEintragen', { shotId, geschmack: 3 }, ['geschmack', '2']],
+		['shotEintragen', { shotId, nachtrag: wahl, ertrag: 36 }, ['genau eins']],
+		['shotEintragen', { shotId }, ['mindestens eine']],
+		['shotEintragen', { nachtrag: { ...wahl, zeitpunkt: '2026-02-30 08:00' } }, ['gab es nicht']],
+		['shotEintragen', { nachtrag: { ...wahl, zeitpunkt: '2026-03-29 02:30' } }, ['gab es nicht']]
 	] as const) {
 		const { fehler } = await fragen(tool, eingabe);
 		for (const teil of teile) expect(fehler, JSON.stringify(eingabe)).toContain(teil);
@@ -638,6 +703,25 @@ test('die Beschreibungen der schreibenden Tools nennen die Regeln für den Baris
 	}
 	for (const regel of ['Ja im Chat', 'Laufzeit', 'nie wegen des Geschmacks', 'wen es betrifft']) {
 		expect(beschreibung('mitrueckenVorschlagen')).toContain(regel);
+	}
+	const NACH_EINEM_JA = /eigene Idee.*erst nach einem Ja/;
+	const VON_HELENA = /was Helena .* gehört es zu Helena/;
+	for (const [tool, regeln] of Object.entries({
+		shotEintragen: [
+			/klare Ansage trägst du sofort ein/,
+			NACH_EINEM_JA,
+			/nur ein, was ausdrücklich gesagt wurde/,
+			/nie aus Kurve oder Zeit/,
+			/Nachfragen darfst du/,
+			/den alten und den neuen Wert/,
+			VON_HELENA
+		],
+		mahlgradEintragen: [/Nur, wenn jemand sagt, dass er ihn eingestellt hat/, VON_HELENA],
+		besteVersionWaehlen: [/Nur auf Ansage/, NACH_EINEM_JA, VON_HELENA]
+	})) {
+		for (const regel of regeln) {
+			expect(tools.find(({ name }) => name === tool)?.description, tool).toMatch(regel);
+		}
 	}
 });
 
@@ -752,11 +836,14 @@ test('nach „kein Shot“ fehlt der Shot in jeder Antwort und jeder Zahl, sein 
 });
 
 test('/mcp antwortet bei jedem Tool nur mit dem MCP-Schlüssel, ein freigeschaltetes Gerät hilft nicht', async () => {
-	const { bohneId } = mitTipps();
+	const { bohneId, alte, erster } = mitTipps();
 	const gespeichertes = () => datenbank().serialize().toString('base64');
 	const eingaben: Record<string, object> = {
 		rezeptVorschlagen: { bohneId, getraenk: 'latte', temperatur: 90, begruendung: 'Kühler' },
-		mitrueckenVorschlagen: { bohneId, striche: -1, begruendung: 'Gealtert' }
+		mitrueckenVorschlagen: { bohneId, striche: -1, begruendung: 'Gealtert' },
+		shotEintragen: { shotId: erster, sekundenDisplay: 36 },
+		mahlgradEintragen: { bohneId, getraenk: 'latte', mahlgrad: 18 },
+		besteVersionWaehlen: { rezeptversionId: alte }
 	};
 	const anfragen = (methode: string, tool: string, authorization?: string, mitCookie = false) =>
 		schicken(

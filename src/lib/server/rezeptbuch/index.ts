@@ -36,8 +36,9 @@ export { rezept } from './rezept';
 export { rezeptversion, rezeptversionen } from './rezeptversion';
 export { bleibtAussenVor } from './auffaellig';
 export { eintraegeLesen, GUELTIG, shotSchema } from './shot';
-export { nachfrageart, type Nachfrageart } from './nachfrageart';
-export { shotAufAnsage, type Shotansage, type Shotansageergebnis } from './shotAufAnsage';
+export { nachfrageart } from './nachfrageart';
+export type { Nachtrag } from './nachtrag';
+export { shotAufAnsage, type Shotansageergebnis } from './shotAufAnsage';
 export { shothinweis, shothinweise, type Shothinweis } from './shothinweis';
 export { shotEintragen, type Shotergebnis } from './shotEintragen';
 export {

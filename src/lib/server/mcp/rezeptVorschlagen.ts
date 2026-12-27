@@ -12,7 +12,7 @@ import { bohnenname } from '../verlaufsstand';
 import { Abgelehnt, bohneVerlangen } from './lesend';
 import { personSchema } from './person';
 import { rezeptMitMahlgrad, versionVerlangen } from './rezeptangaben';
-import { schreibend, SCHREIBEND } from './schreibend';
+import { OHNE_REZEPT, schreibend, SCHREIBEND } from './schreibend';
 
 type Wahl = { kuerzel: string; bohneId: number; getraenk: Getraenk };
 
@@ -51,9 +51,7 @@ export function rezeptVorschlagenAnbieten(server: McpServer, adresse: string): v
 			({ person: { kuerzel }, ...eingabe }, jetzt) => {
 				bohneVerlangen(eingabe.bohneId);
 				if (!rezept({ kuerzel, ...eingabe }, jetzt)) {
-					throw new Abgelehnt(
-						'Dieses Rezept gibt es noch nicht. Es entsteht erst beim Antippen in der App.'
-					);
+					throw new Abgelehnt(OHNE_REZEPT);
 				}
 				return tippAblegen({ kuerzel, ...eingabe, jetzt });
 			},

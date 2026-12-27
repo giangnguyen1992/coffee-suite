@@ -1,10 +1,13 @@
 import { createMcpHandler, McpServer, type McpRequestContext } from '@modelcontextprotocol/server';
+import { besteVersionWaehlenAnbieten } from './besteVersionWaehlen';
 import { bohnenSuchenAnbieten } from './bohnenSuchen';
 import { gemeldet } from './gemeldet';
 import { geschmackAnbieten } from './geschmack';
+import { mahlgradEintragenAnbieten } from './mahlgradEintragen';
 import { mitrueckenVorschlagenAnbieten } from './mitrueckenVorschlagen';
 import { rezeptVorschlagenAnbieten } from './rezeptVorschlagen';
 import { shotAnsehenAnbieten } from './shotAnsehen';
+import { shotEintragenAnbieten } from './shotEintragen';
 import { skills } from './skills';
 import { ueberblickAnbieten } from './ueberblick';
 import { verlaufAnbieten } from './verlauf';
@@ -21,6 +24,9 @@ const handler = createMcpHandler(
 		geschmackAnbieten(server);
 		rezeptVorschlagenAnbieten(server, adresse);
 		mitrueckenVorschlagenAnbieten(server, adresse);
+		shotEintragenAnbieten(server);
+		mahlgradEintragenAnbieten(server);
+		besteVersionWaehlenAnbieten(server);
 		return server;
 	})
 );
