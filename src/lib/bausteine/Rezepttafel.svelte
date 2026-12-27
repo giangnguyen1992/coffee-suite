@@ -405,11 +405,6 @@
 		text-overflow: ellipsis;
 	}
 
-	select:focus-visible {
-		outline: 0.3125rem solid var(--tinte);
-		outline-offset: 0.25rem;
-	}
-
 	article {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
@@ -452,10 +447,6 @@
 	h2 {
 		margin: 0;
 		font: 700 clamp(1.75rem, 1.3rem + 1.8vw, 2.75rem) / 1.05 var(--kopf);
-	}
-
-	h2:focus {
-		outline: none;
 	}
 
 	.marke {

@@ -246,11 +246,6 @@
 		color: var(--auf-tafel);
 	}
 
-	select:focus-visible {
-		outline: 0.3125rem solid var(--tinte);
-		outline-offset: 0.25rem;
-	}
-
 	.stand {
 		display: grid;
 		gap: 1rem;

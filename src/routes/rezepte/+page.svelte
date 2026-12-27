@@ -176,10 +176,6 @@
 		font-size: clamp(2rem, 1.3rem + 2.4vw, 3.5rem);
 	}
 
-	h1:focus {
-		outline: none;
-	}
-
 	nav {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));

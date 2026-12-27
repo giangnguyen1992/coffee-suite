@@ -183,10 +183,6 @@
 		font: 700 1.75rem / 1.05 var(--kopf);
 		hyphens: auto;
 		overflow-wrap: anywhere;
-
-		&:focus {
-			outline: none;
-		}
 	}
 
 	.wortteil {

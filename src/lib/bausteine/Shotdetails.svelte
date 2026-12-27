@@ -297,10 +297,6 @@
 		overflow-wrap: anywhere;
 	}
 
-	h2:focus {
-		outline: none;
-	}
-
 	header p {
 		font-size: clamp(1rem, 0.9rem + 0.3vw, 1.1875rem);
 	}

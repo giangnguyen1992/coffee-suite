@@ -193,10 +193,6 @@
 		font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.75rem);
 	}
 
-	h1:focus {
-		outline: none;
-	}
-
 	h2 {
 		margin: 0;
 		font: 700 clamp(1.375rem, 1.2rem + 0.8vw, 1.75rem) / 1.1 var(--kopf);

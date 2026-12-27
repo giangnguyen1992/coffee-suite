@@ -411,10 +411,6 @@
 		overflow-wrap: anywhere;
 	}
 
-	h1:focus {
-		outline: none;
-	}
-
 	h2 {
 		margin: 1rem 0 0;
 		font: 700 clamp(1.625rem, 1.2rem + 1.7vw, 2.375rem) / 1 var(--kopf);

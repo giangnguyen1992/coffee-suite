@@ -102,10 +102,6 @@
 		& > :global(h1) {
 			font-size: clamp(2.125rem, 1.6rem + 2.2vw, 3.5rem);
 		}
-
-		& > :global(h1:focus) {
-			outline: none;
-		}
 	}
 
 	.knapp {

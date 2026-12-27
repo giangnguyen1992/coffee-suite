@@ -130,10 +130,6 @@
 	h1 {
 		margin-bottom: 0.375rem;
 		font-size: clamp(2rem, 1.4rem + 2.4vw, 4rem);
-
-		&:focus {
-			outline: none;
-		}
 	}
 
 	section {

@@ -404,10 +404,6 @@
 		overflow-wrap: anywhere;
 	}
 
-	h1:focus {
-		outline: none;
-	}
-
 	.karte,
 	.kaufurteile {
 		display: grid;

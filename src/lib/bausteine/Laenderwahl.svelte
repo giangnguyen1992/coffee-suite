@@ -122,11 +122,6 @@
 		font: inherit;
 	}
 
-	select:focus-visible {
-		outline: 0.3125rem solid var(--tinte);
-		outline-offset: 0.25rem;
-	}
-
 	ul {
 		display: flex;
 		flex-wrap: wrap;

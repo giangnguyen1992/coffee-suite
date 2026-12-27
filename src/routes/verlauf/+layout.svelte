@@ -118,10 +118,6 @@
 		}
 	}
 
-	h1:focus {
-		outline: none;
-	}
-
 	nav a,
 	.filter {
 		display: flex;

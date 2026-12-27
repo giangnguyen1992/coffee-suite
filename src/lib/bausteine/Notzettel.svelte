@@ -147,10 +147,6 @@
 		gap: 0.25rem 1.5rem;
 	}
 
-	h1:focus {
-		outline: none;
-	}
-
 	.zettel {
 		display: grid;
 		gap: 1.25rem;

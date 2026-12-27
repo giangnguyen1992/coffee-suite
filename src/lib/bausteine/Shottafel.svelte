@@ -126,10 +126,6 @@
 		font-size: clamp(2.375rem, 1.9rem + 2vw, 3.75rem);
 	}
 
-	h1:focus {
-		outline: none;
-	}
-
 	h1,
 	.hinweis,
 	.regler p,

@@ -713,10 +713,6 @@
 		gap: 0.5rem clamp(1rem, 0.2rem + 3.3vw, 3rem);
 	}
 
-	h1:focus {
-		outline: none;
-	}
-
 	@media (width < 700px) {
 		.start:not(.gewaehlt) h1 {
 			flex-basis: 100%;

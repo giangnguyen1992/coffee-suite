@@ -21,6 +21,8 @@
 	import { waageErzeugen, waageSetzen } from '#lib/waage/waage.svelte.ts';
 
 	const PAUSE = 10_000;
+	const BEDIENTASTEN = ['Enter', ' ', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
+	const TEXTFELD = 'input:not([type="radio"], [type="range"], [type="checkbox"])';
 
 	let { children } = $props();
 
@@ -74,6 +76,15 @@
 		else if (!istGesperrt) void nachreichen.alle();
 	}
 
+	function tastaturMerken(istTastatur: boolean) {
+		document.documentElement.classList.toggle('tastatur', istTastatur);
+	}
+
+	function tasteMerken({ key, target }: KeyboardEvent) {
+		const istTextfeld = target instanceof Element && target.matches(TEXTFELD);
+		if (key === 'Tab' || (!istTextfeld && BEDIENTASTEN.includes(key))) tastaturMerken(true);
+	}
+
 	function meldungGesehen() {
 		shot.meldungGesehen();
 		nachtragsweg.meldungGesehen();
@@ -93,6 +104,8 @@
 	onoffline={verbindung.abgerissen}
 	ononline={() => void verbindung.nachsehen()}
 	onstorage={() => void wartende.neuLesen()}
+	onpointerdowncapture={() => tastaturMerken(false)}
+	onkeydowncapture={tasteMerken}
 	onclick={meldungGesehen}
 	onkeydown={meldungGesehen}
 />

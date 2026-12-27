@@ -123,10 +123,6 @@
 		overflow-wrap: anywhere;
 	}
 
-	h1:focus {
-		outline: none;
-	}
-
 	.leer {
 		margin-bottom: 1.25rem;
 	}

@@ -43,10 +43,6 @@
 		gap: 0.5rem clamp(0.5rem, -0.4rem + 3.3vw, 2rem);
 	}
 
-	h1:focus {
-		outline: none;
-	}
-
 	.reiter,
 	.rechts {
 		margin-left: auto;

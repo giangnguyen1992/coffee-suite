@@ -163,11 +163,6 @@
 		font: 700 1.125rem var(--text);
 	}
 
-	select:focus-visible {
-		outline: 0.3125rem solid var(--tinte);
-		outline-offset: 0.25rem;
-	}
-
 	.knoepfe {
 		display: flex;
 		flex-wrap: wrap;

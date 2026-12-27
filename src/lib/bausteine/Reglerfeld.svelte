@@ -135,7 +135,7 @@
 		touch-action: manipulation;
 		-webkit-tap-highlight-color: transparent;
 
-		&:has(:focus-visible) {
+		:global(.tastatur) &:has(:focus-visible) {
 			outline: 0.3125rem solid var(--tinte);
 		}
 	}

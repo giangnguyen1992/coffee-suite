@@ -126,10 +126,6 @@
 		font-size: clamp(1.625rem, 1.2rem + 1.7vw, 2.875rem);
 	}
 
-	h1:focus {
-		outline: none;
-	}
-
 	ul {
 		display: grid;
 		grid-template-columns: repeat(3, minmax(0, 1fr));

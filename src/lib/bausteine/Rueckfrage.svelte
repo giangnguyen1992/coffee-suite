@@ -92,10 +92,6 @@
 		overflow-wrap: anywhere;
 	}
 
-	h1:focus {
-		outline: none;
-	}
-
 	.antworten {
 		display: flex;
 		flex-wrap: wrap;

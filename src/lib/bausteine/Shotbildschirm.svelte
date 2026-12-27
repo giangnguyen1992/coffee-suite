@@ -182,10 +182,6 @@
 		overscroll-behavior: contain;
 	}
 
-	h1:focus {
-		outline: none;
-	}
-
 	.kopf {
 		position: relative;
 		display: grid;

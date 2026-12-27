@@ -229,10 +229,6 @@
 		overflow-wrap: anywhere;
 	}
 
-	h1:focus {
-		outline: none;
-	}
-
 	.karte {
 		display: grid;
 		height: clamp(22rem, 18.75rem + 13.5vw, 31rem);

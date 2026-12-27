@@ -167,10 +167,6 @@
 
 	.frage {
 		text-align: center;
-
-		& h1:focus {
-			outline: none;
-		}
 	}
 
 	.tassen {

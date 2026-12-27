@@ -333,10 +333,6 @@
 		color: var(--auf-haupt);
 	}
 
-	h1:focus {
-		outline: none;
-	}
-
 	a {
 		margin-top: 0.5rem;
 		border-radius: 0.375rem 1.875rem 1.875rem;

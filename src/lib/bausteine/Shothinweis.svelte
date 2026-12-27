@@ -102,10 +102,6 @@
 
 	h1 {
 		margin-bottom: 0.5rem;
-
-		&:focus {
-			outline: none;
-		}
 	}
 
 	.band {

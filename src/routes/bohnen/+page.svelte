@@ -44,7 +44,9 @@
 
 	afterNavigate(({ from, to }) => {
 		if (from && from.route.id !== to?.route.id) void frisch.auffrischen();
-		if (from && to?.url.hash) fokusZeigen(to.url.hash.slice(1), { preventScroll: true });
+		if (from && to?.url.hash) {
+			document.getElementById(to.url.hash.slice(1))?.focus({ preventScroll: true });
+		}
 	});
 
 	function laenderAlsGesehenMerken() {
@@ -52,16 +54,10 @@
 		gesehenAbgleichen('album', laender);
 	}
 
-	function fokusZeigen(id: string, optionen?: FocusOptions) {
-		const karte = document.getElementById(id);
-		karte?.blur();
-		karte?.focus({ focusVisible: true, ...optionen });
-	}
-
 	async function vornZeigen(bohneId: number) {
 		if (umgedrehte === bohneId) umgedrehte = undefined;
 		await tick();
-		fokusZeigen(`bohne-${bohneId}`);
+		document.getElementById(`bohne-${bohneId}`)?.focus();
 	}
 </script>
 
