@@ -14,9 +14,14 @@ const UNGLEICHMAESSIG_MS = [60, 120, 120];
 
 export type SimulierteWaage = ReturnType<typeof simulierteWaage>;
 
-type Vorgabe = { punkte: readonly Messpunkt[]; tempo: number; mitFlag: boolean };
+type Vorgabe = {
+	punkte: readonly Messpunkt[];
+	tempo: number;
+	mitFlag: boolean;
+	bekannt?: boolean;
+};
 
-export function simulierteWaage({ punkte, tempo, mitFlag }: Vorgabe) {
+export function simulierteWaage({ punkte, tempo, mitFlag, bekannt = true }: Vorgabe) {
 	const folge = abspielfolge(punkte);
 	const ende = new AbortController();
 	const befehle: string[] = [];
@@ -95,9 +100,10 @@ export function simulierteWaage({ punkte, tempo, mitFlag }: Vorgabe) {
 	);
 
 	const bluetooth: Bluetooth = {
-		...(mitFlag && { getDevices: async () => [geraet] }),
+		...(mitFlag && { getDevices: async () => (bekannt ? [geraet] : []) }),
 		async requestDevice() {
 			if (!istErreichbar()) throw nichtGefunden();
+			bekannt = true;
 			return geraet;
 		}
 	};

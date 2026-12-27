@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { nachtragsweg } from '#lib/nachtragsweg.svelte.ts';
 	import type { Dran } from '#lib/server/theke/index.ts';
+	import { VERBINDUNGSSAETZE } from '#lib/waage/verbindungssaetze.ts';
 	import { waageHolen } from '#lib/waage/waage.svelte.ts';
 	import Knopf from './Knopf.svelte';
 
@@ -9,20 +10,27 @@
 	const waage = waageHolen();
 
 	const verbindung = $derived(waage.zustand.verbindung);
-	const waageFehlt = $derived(verbindung === 'sucht' || verbindung === 'auswahl');
+	const satz = $derived(VERBINDUNGSSAETZE[verbindung]);
+	const waageFehlt = $derived(verbindung === 'sucht' || satz !== undefined);
 </script>
 
 <div class="band">
 	<div role="status">
 		{#if waageFehlt}
 			<p class="gross">Waage einschalten</p>
-			<p class="oder">Oder ohne: mahlen, einspannen, starten, dann „Shot fertig“ tippen.</p>
+			<p class="oder">
+				{#if satz}
+					{satz} Wähl sie aus oder tipp nach dem Shot „Shot fertig“.
+				{:else}
+					Oder ohne: mahlen, einspannen, starten, dann „Shot fertig“ tippen.
+				{/if}
+			</p>
 		{:else}
 			<p>{ansage}</p>
 		{/if}
 	</div>
 	<div class="knoepfe">
-		{#if verbindung === 'auswahl'}
+		{#if satz}
 			<Knopf leise onclick={() => void waage.verbinden()}>Waage auswählen</Knopf>
 		{/if}
 		<Knopf onclick={() => nachtragsweg.shotFertig(dran)}>Shot fertig</Knopf>

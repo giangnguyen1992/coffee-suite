@@ -7,6 +7,7 @@ import {
 } from '../../simulierte-waage/simulierteWaage.svelte.ts';
 import { erkennen, verfolgen, type Lage, type Messpunkt } from './erkennung.ts';
 import { leser } from './protokoll.ts';
+import { VERBINDUNGSSAETZE } from './verbindungssaetze.ts';
 import { waageErzeugen } from './waage.svelte.ts';
 
 const ZERSCHNITTEN = 7;
@@ -167,13 +168,13 @@ test('ohne Flag wählt man die Waage im Dialog, und nach 30 s ohne sie wieder', 
 		throw new DOMException('User cancelled the requestDevice() chooser.', 'NotFoundError');
 	};
 	waage.anschliessen({ ...simuliert.quelle, bluetooth: { requestDevice: dialogGeschlossen } });
-	expect(waage.zustand.verbindung).toBe('auswahl');
+	expect(waage.zustand.verbindung).toBe('vergisst');
 	await waage.verbinden();
 	await vi.advanceTimersByTimeAsync(MINUTE);
-	expect(waage.zustand.verbindung).toBe('auswahl');
+	expect(waage.zustand.verbindung).toBe('vergisst');
 
 	waage.anschliessen(simuliert.quelle);
-	expect(waage.zustand.verbindung).toBe('auswahl');
+	expect(waage.zustand.verbindung).toBe('vergisst');
 	await waage.verbinden();
 	await vi.advanceTimersByTimeAsync(1000);
 	expect(waage.zustand.verbindung).toBe('verbunden');
@@ -182,9 +183,66 @@ test('ohne Flag wählt man die Waage im Dialog, und nach 30 s ohne sie wieder', 
 	await vi.advanceTimersByTimeAsync(29_000);
 	expect(waage.zustand.verbindung).toBe('sucht');
 	await vi.advanceTimersByTimeAsync(2000);
-	expect(waage.zustand.verbindung).toBe('auswahl');
+	expect(waage.zustand.verbindung).toBe('vergisst');
 	await vi.advanceTimersByTimeAsync(MINUTE);
-	expect(waage.zustand.verbindung).toBe('auswahl');
+	expect(waage.zustand.verbindung).toBe('vergisst');
+});
+
+test('ohne Flag vergisst der Browser die Waage beim Neuladen, und die App verbindet sie erst nach einem Tipp', async () => {
+	const simuliert = ruhigeWaage(3.4, { mitFlag: false });
+	const { bluetooth } = simuliert.quelle;
+	const geraet = await bluetooth.requestDevice({ filters: [], optionalServices: [] });
+	const gewaehlt = vi.spyOn(bluetooth, 'requestDevice');
+	const aufgebaut = vi.spyOn(geraet.gatt, 'connect');
+	const vorher = waageErzeugen();
+	vorher.anschliessen(simuliert.quelle);
+	await vorher.verbinden();
+	await vi.advanceTimersByTimeAsync(1000);
+	expect(vorher.zustand.verbindung).toBe('verbunden');
+
+	vorher.trennen();
+	const waage = waageErzeugen();
+	waage.anschliessen(simuliert.quelle);
+	simuliert.ausschalten();
+	await vi.advanceTimersByTimeAsync(4 * MINUTE);
+	simuliert.einschalten();
+	await vi.advanceTimersByTimeAsync(MINUTE);
+	expect(waage.zustand.verbindung).toBe('vergisst');
+	expect(VERBINDUNGSSAETZE[waage.zustand.verbindung]).toBe(
+		'Dieser Browser findet die Waage nicht von selbst wieder.'
+	);
+	expect(gewaehlt).toHaveBeenCalledOnce();
+	expect(aufgebaut).toHaveBeenCalledOnce();
+
+	await waage.verbinden();
+	await vi.advanceTimersByTimeAsync(1000);
+	expect(waage.zustand.verbindung).toBe('verbunden');
+});
+
+test('mit Flag wählt man die Waage einmal, danach findet die App sie auch nach dem Neuladen selbst', async () => {
+	const simuliert = ruhigeWaage(3.4, { bekannt: false });
+	const gewaehlt = vi.spyOn(simuliert.quelle.bluetooth, 'requestDevice');
+	const vorher = waageErzeugen();
+	vorher.anschliessen(simuliert.quelle);
+	await vi.advanceTimersByTimeAsync(MINUTE);
+	expect(vorher.zustand.verbindung).toBe('unbekannt');
+	expect(VERBINDUNGSSAETZE[vorher.zustand.verbindung]).toBe(
+		'Dieser Browser kennt die Waage nicht.'
+	);
+	await vorher.verbinden();
+	await vi.advanceTimersByTimeAsync(1000);
+	expect(vorher.zustand.verbindung).toBe('verbunden');
+
+	simuliert.ausschalten();
+	vorher.trennen();
+	const waage = waageErzeugen();
+	waage.anschliessen(simuliert.quelle);
+	await vi.advanceTimersByTimeAsync(4 * MINUTE);
+	expect(waage.zustand.verbindung).toBe('sucht');
+	simuliert.einschalten();
+	await vi.advanceTimersByTimeAsync(1000);
+	expect(waage.zustand.verbindung).toBe('verbunden');
+	expect(gewaehlt).toHaveBeenCalledOnce();
 });
 
 test('10 Minuten nach dem letzten Betrieb geht die Waage aus und eingeschaltet von selbst wieder an', async () => {
@@ -299,8 +357,8 @@ function verpassteIn(name: string): Messpunkt[] {
 	});
 }
 
-function ruhigeWaage(gramm: number, { mitFlag } = { mitFlag: true }) {
-	return simulierteWaage({ punkte: [[0, gramm]], tempo: 1, mitFlag });
+function ruhigeWaage(gramm: number, { mitFlag = true, bekannt = true } = {}) {
+	return simulierteWaage({ punkte: [[0, gramm]], tempo: 1, mitFlag, bekannt });
 }
 
 async function abspielenBis({ quelle }: SimulierteWaage, ms: number) {

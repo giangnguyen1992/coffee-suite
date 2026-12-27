@@ -4,7 +4,7 @@ import { AUSSCHALTEN, leser, TARIEREN } from './protokoll.ts';
 import type { Geraet, Merkmal, Quelle, Uhr } from './quelle.ts';
 import { ruheErzeugen } from './ruhe.ts';
 
-export type Verbindung = 'ohneBluetooth' | 'auswahl' | 'sucht' | 'verbunden';
+export type Verbindung = 'ohneBluetooth' | 'unbekannt' | 'vergisst' | 'sucht' | 'verbunden';
 export type Waage = ReturnType<typeof waageErzeugen>;
 
 const DIENST = 0xfff0;
@@ -34,7 +34,7 @@ export function waageErzeugen() {
 		trennen();
 		quelle = neue;
 		if (!neue.bluetooth) verbindung = 'ohneBluetooth';
-		else if (!neue.bluetooth.getDevices) verbindung = 'auswahl';
+		else if (!neue.bluetooth.getDevices) verbindung = 'vergisst';
 		else void bekannteSuchen(neue.bluetooth.getDevices(), neue.uhr, suche.signal);
 	}
 
@@ -67,7 +67,7 @@ export function waageErzeugen() {
 		const [geraet] = (await bekannte.catch(nurErwartete)) ?? [];
 		if (abbruch.aborted) return;
 		if (geraet) await dranbleiben(geraet, uhr, abbruch, 'bekannt');
-		else verbindung = 'auswahl';
+		else verbindung = 'unbekannt';
 	}
 
 	async function dranbleiben(
@@ -81,7 +81,7 @@ export function waageErzeugen() {
 			verbindung = 'sucht';
 			if (!geraet.watchAdvertisements) {
 				if (await wiederholen(geraet, uhr, abbruch)) continue;
-				if (!abbruch.aborted) verbindung = 'auswahl';
+				if (!abbruch.aborted) verbindung = 'vergisst';
 				return;
 			}
 			if (hoertZuerst) await lauschen(geraet, uhr, abbruch);

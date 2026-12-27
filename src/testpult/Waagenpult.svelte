@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Knopf from '#lib/bausteine/Knopf.svelte';
 	import { erkennen, type Ereignis } from '#lib/waage/erkennung.ts';
+	import { VERBINDUNGSSAETZE } from '#lib/waage/verbindungssaetze.ts';
 	import { waageHolen, type Verbindung } from '#lib/waage/waage.svelte.ts';
 	import { abspielgeraetVon, KURVEN, type Vorgabe } from './abspielgeraet.svelte';
 	import Waehler from './Waehler.svelte';
@@ -11,7 +12,8 @@
 
 	const VERBINDUNGSTEXTE: Record<Verbindung, string> = {
 		ohneBluetooth: 'Dieser Browser kann kein Bluetooth',
-		auswahl: 'Waage auswählen',
+		unbekannt: 'Waage auswählen',
+		vergisst: 'Waage auswählen',
 		sucht: 'Sucht die Waage …',
 		verbunden: 'Verbunden'
 	};
@@ -45,7 +47,9 @@
 	);
 	const ereignisse = $derived(erkennen(kurve, laufend?.zielmenge ?? ZIELMENGE));
 	const istAn = $derived(laufend?.simulierteWaage.an ?? true);
-	const istVerbindbar = $derived(verbindung === 'auswahl' || verbindung === 'sucht');
+	const istVerbindbar = $derived(
+		verbindung === 'sucht' || VERBINDUNGSSAETZE[verbindung] !== undefined
+	);
 
 	function waageUmschalten() {
 		if (istAn) laufend?.simulierteWaage.ausschalten();

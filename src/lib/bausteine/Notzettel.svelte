@@ -4,6 +4,7 @@
 	import { notzettel, zettelVon, type GelesenerStand } from '#lib/notzettel.svelte.ts';
 	import { wartende } from '#lib/shot/wartende.svelte.ts';
 	import { verbindung } from '#lib/verbindung.svelte.ts';
+	import { VERBINDUNGSSAETZE } from '#lib/waage/verbindungssaetze.ts';
 	import { waageHolen } from '#lib/waage/waage.svelte.ts';
 	import { wessen } from '#lib/wessen.ts';
 	import Buehne from './Buehne.svelte';
@@ -19,6 +20,7 @@
 	let vergeblich = $state(false);
 
 	const funk = $derived(waage.zustand.verbindung);
+	const satz = $derived(VERBINDUNGSSAETZE[funk]);
 	const aufgezeichneter = $derived(
 		funk === 'ohneBluetooth' ? undefined : notzettel.aufzeichenbar(jetzt)
 	);
@@ -101,7 +103,12 @@
 				{#if aufgezeichneter}
 					<p>
 						{wessen(aufgezeichneter.person.name)}
-						{GETRAENKE[aufgezeichneter.getraenk]} zeichne ich noch auf und reiche ihn nach.
+						{GETRAENKE[aufgezeichneter.getraenk]}
+						{#if satz}
+							zeichne ich auf, sobald die Waage verbunden ist. {satz}
+						{:else}
+							zeichne ich noch auf und reiche ihn nach.
+						{/if}
 					</p>
 				{:else}
 					<p>Ohne Netz zeichne ich nichts auf.</p>
@@ -114,7 +121,7 @@
 				{#if vergeblich}<p>Noch keine Antwort.</p>{/if}
 			</div>
 			<div class="knoepfe">
-				{#if waageFehlt && funk === 'auswahl'}
+				{#if waageFehlt && satz}
 					<Knopf leise klein onclick={() => void waage.verbinden()}>Waage auswählen</Knopf>
 				{/if}
 				<Knopf leise klein onclick={nochmalVersuchen}>Nochmal versuchen</Knopf>
