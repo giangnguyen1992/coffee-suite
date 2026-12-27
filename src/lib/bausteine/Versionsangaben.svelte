@@ -45,7 +45,7 @@
 	</span>
 	<span class="ergebnis">
 		{ergebnissatz(angaben.ergebnis)}
-		{#if angaben.ergebnisVonClaude}<VonClaude />{/if}
+		{#if angaben.ergebnisVonClaude}<br /><VonClaude />{/if}
 	</span>
 </span>
 

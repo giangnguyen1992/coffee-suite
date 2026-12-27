@@ -349,8 +349,6 @@
 
 	.begruendung {
 		margin-top: 0.25rem;
-		padding-left: 0.75rem;
-		border-left: 0.1875rem solid color-mix(in oklab, currentColor, transparent 50%);
 	}
 
 	.wort {
