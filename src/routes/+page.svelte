@@ -19,6 +19,7 @@
 	import Sprechblase from '#lib/bausteine/Sprechblase.svelte';
 	import Uebernahmefrage from '#lib/bausteine/Uebernahmefrage.svelte';
 	import Uhrsymbol from '#lib/bausteine/Uhrsymbol.svelte';
+	import Verwerffrage from '#lib/bausteine/Verwerffrage.svelte';
 	import Winkel from '#lib/bausteine/Winkel.svelte';
 	import Zurueck from '#lib/bausteine/Zurueck.svelte';
 	import { vorraetige } from '#lib/bohnenkatalog.remote.ts';
@@ -77,6 +78,7 @@
 	let istVorherVerbraucht = false;
 	let fokussiert: Element | null = null;
 	let suchend = $state<string>();
+	let gefragterAbgelehnter = $state<string>();
 	let abgelaufener = $state.raw<typeof theke.stand>();
 	let warOffen = false;
 	let warWeg = false;
@@ -91,6 +93,9 @@
 		personen.find(({ kuerzel, figur }) => figur && kuerzel === page.url.searchParams.get('person'))
 	);
 	const sucht = $derived(personen.find(({ kuerzel }) => kuerzel === suchend));
+	const abgelehnter = $derived(
+		wartende.abgelehnte.find(({ shotId }) => shotId === gefragterAbgelehnter)
+	);
 	const wechselnde = $derived.by(() => {
 		if (weg.status !== 'laeuft') return;
 		const { kuerzel, uebernehmen } = weg.tipp;
@@ -187,6 +192,7 @@
 	beforeNavigate(() => {
 		figurenMerken();
 		auswahlSchliessen();
+		ablehnungSchliessen();
 		getraenkweg.verlassen();
 	});
 	afterNavigate(({ from, to }) => {
@@ -253,6 +259,7 @@
 	function verbindungFolgen() {
 		if (verbindung.istWeg) {
 			warWeg = true;
+			ablehnungSchliessen();
 		} else if (warWeg) {
 			warWeg = false;
 			untrack(() => void nachDemAusfall());
@@ -296,7 +303,7 @@
 	}
 
 	function verlorenenFokusSuchen() {
-		void [bildschirm, theke.stand, waage.zustand.verbindung];
+		void [bildschirm, theke.stand, waage.zustand.verbindung, abgelehnter];
 		void fokusRetten();
 	}
 
@@ -365,10 +372,16 @@
 		suchend = undefined;
 	}
 
-	function blaseVon({ nachfragen, nachzutragende }: Person) {
+	function ablehnungSchliessen() {
+		gefragterAbgelehnter = undefined;
+	}
+
+	function blaseVon({ kuerzel, nachfragen, nachzutragende }: Person) {
 		const { duell, regler, hinweis, zeugnis } = nachfragen;
+		const abgelehnter = wartende.abgelehnte.find((shot) => shot.kuerzel === kuerzel);
 		const aelteste = nachzutragende.find(wartetNicht);
 		if (duell) return { art: 'frage' as const, offene: duell };
+		if (abgelehnter) return { art: 'abgelehnt' as const, abgelehnter };
 		if (aelteste) return { art: 'nachtrag' as const, aelteste };
 		if (regler) return { art: 'frage' as const, offene: regler };
 		if (hinweis) return { art: 'hinweis' as const, hinweis };
@@ -377,7 +390,7 @@
 
 	function brauchtPlatz(person: Person): boolean {
 		const gezeigte = blaseVon(person);
-		if (gezeigte?.art === 'zeugnis') return true;
+		if (gezeigte?.art === 'zeugnis' || gezeigte?.art === 'abgelehnt') return true;
 		return gezeigte?.art === 'hinweis' && gezeigte.hinweis.art === 'auffaellig';
 	}
 
@@ -493,6 +506,15 @@
 			warten={getraenkweg.verlassen}
 		/>
 	{/if}
+{/if}
+
+{#if abgelehnter && !verbindung.istWeg}
+	{const { shotId } = $derived(abgelehnter)}
+	<Verwerffrage
+		shot={abgelehnter}
+		verwerfen={() => wartende.vergessen(shotId)}
+		onclose={ablehnungSchliessen}
+	/>
 {/if}
 
 {#snippet start()}
@@ -630,6 +652,18 @@
 			text="{tag}, {uhrzeit(offene.zeitpunkt)}, {GETRAENKE[offene.getraenk]}"
 			{spalte}
 			href={nachfrageadresse(person.kuerzel, offene.shotId)}
+		/>
+	{:else if gezeigte?.art === 'abgelehnt'}
+		{const { shotId, tropfenUm, getraenk } = $derived(gezeigte.abgelehnter)}
+		{const tag = $derived(relativerTag(new Date(tropfenUm), jetzt))}
+		{const wann = $derived(uhrzeit(new Date(tropfenUm)))}
+		<Sprechblase
+			titel="Shot nicht gespeichert"
+			text="{tag === 'heute' ? wann : `${tag}, ${wann}`}, {GETRAENKE[getraenk]}"
+			{spalte}
+			onclick={() => {
+				gefragterAbgelehnter = shotId;
+			}}
 		/>
 	{:else if gezeigte?.art === 'nachtrag'}
 		{const aelteste = $derived(gezeigte.aelteste)}
