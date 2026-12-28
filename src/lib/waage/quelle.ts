@@ -21,13 +21,13 @@ export interface Geraet extends EventTarget {
 	watchAdvertisements?(optionen: { signal: AbortSignal }): Promise<void>;
 }
 
-export interface Gatt {
+interface Gatt {
 	connect(): Promise<Gatt>;
 	disconnect(): void;
 	getPrimaryService(dienst: number): Promise<Dienst>;
 }
 
-export interface Dienst {
+interface Dienst {
 	getCharacteristic(merkmal: number): Promise<Merkmal>;
 }
 

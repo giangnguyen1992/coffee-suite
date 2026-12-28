@@ -9,8 +9,8 @@ import {
 } from './kartenblick.ts';
 import type { Ort } from './server/bohnenkatalog/index.ts';
 
-export type Schild = { name: string; versatz: Punkt };
-export type Strauch = Punkt & { traegtKirschen: boolean; schild?: Schild };
+type Schild = { name: string; versatz: Punkt };
+type Strauch = Punkt & { traegtKirschen: boolean; schild?: Schild };
 export type Beet = { groesse: number; straeucher: Strauch[] };
 
 export const SCHILD = { gewicht: 700, schrift: 0.875, hoehe: 1.125, polster: 0.3125 };

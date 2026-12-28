@@ -1,6 +1,6 @@
 import type { Ereignis } from '#lib/waage/erkennung.ts';
 
-export type Abschnitt = {
+type Abschnitt = {
 	ab: number;
 	nullpunkt: number;
 	bisher: number;

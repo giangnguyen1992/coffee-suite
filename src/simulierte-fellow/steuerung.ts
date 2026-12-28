@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-export const SCHALTER = ['nicht-erreichbar', 'login-ungueltig', 'synced-bleibt-false'] as const;
-export const PROFILEREIGNISSE = [
+const SCHALTER = ['nicht-erreichbar', 'login-ungueltig', 'synced-bleibt-false'] as const;
+const PROFILEREIGNISSE = [
 	'am-display-waehlen',
 	'fellow-app-aendern',
 	'fellow-app-loeschen'

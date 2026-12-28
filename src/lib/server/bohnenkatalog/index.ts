@@ -6,7 +6,7 @@ export { bohneAufAnsage, type Bohnenansageergebnis } from './bohneAufAnsage';
 export { bohne, bohnenVonClaude, type Bohne } from './bohne';
 export { postkarten, postkartenImAlbum, type Netz, type Postkarte } from './landeskunde';
 export { loeschen } from './loeschen';
-export { speichern, type Speicherergebnis } from './speichern';
+export { speichern } from './speichern';
 export {
 	startvorschlaegeVon,
 	startvorschlagSpeichern,

@@ -8,7 +8,7 @@ import { rezeptversionLesen } from './rezeptversion';
 
 const grundwerte = z.array(z.object({ auf: z.number(), geaendertAm: zeitpunktAusText }));
 
-export interface Mahlgradstufe {
+interface Mahlgradstufe {
 	tag: number;
 	mahlgrad: number;
 }
