@@ -93,7 +93,22 @@
 		line-height: 1.1;
 	}
 
-	@media (height >= 40rem) {
+	@media (width < 700px) {
+		.klebt .grund {
+			padding-bottom: 0.75rem;
+		}
+
+		.klebt .ansage :global(.knopf) {
+			--groesse-knopf: 1.25rem;
+			min-height: 3rem;
+
+			& :global(.bild) {
+				padding-inline: 1.125rem;
+			}
+		}
+	}
+
+	@media (width >= 700px) and (height >= 40rem) {
 		:global(html:has(.klebt)) {
 			scroll-padding-bottom: calc(var(--bandhoehe) + 0.75rem);
 		}

@@ -229,8 +229,8 @@
 
 	.umstellen {
 		width: fit-content;
-		margin: 1rem auto 0;
-		padding: 0.5rem 1.25rem;
+		margin: 0.5rem auto 0;
+		padding: 0.25rem 1.25rem;
 		border-radius: 1.5rem;
 		background: var(--haupt);
 		color: var(--auf-haupt);
@@ -256,7 +256,7 @@
 		flex-wrap: wrap;
 		justify-content: center;
 		gap: 0.75rem clamp(1.25rem, 5.5vw, 4.375rem);
-		margin: 1.25rem 0 0.75rem;
+		margin: 0.75rem 0 0.5rem;
 	}
 
 	dt {
@@ -337,8 +337,14 @@
 			margin-inline: 0;
 		}
 
+		.umstellen {
+			margin-top: 1rem;
+			padding-block: 0.5rem;
+		}
+
 		dl {
 			justify-content: start;
+			margin-block: 1.25rem 0.75rem;
 		}
 
 		.zahl {

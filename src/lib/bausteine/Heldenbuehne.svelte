@@ -32,7 +32,7 @@
 
 <Buehne schmal {klebt} {band}>
 	{#snippet grund()}
-		<div class={['bereit', { knapp }]}>
+		<div class={['bereit', { knapp, klebt }]}>
 			<header><Zurueck href="/">Start</Zurueck></header>
 			<div class="held">
 				{#if rezepte}
@@ -104,13 +104,28 @@
 		}
 	}
 
-	.knapp {
-		& .held :global(.figur) {
-			height: clamp(5rem, 22dvh - 3.5rem, 8.5rem);
-		}
+	.knapp .rezept > :global(h1) {
+		font-size: clamp(1.875rem, 1.2rem + 1.9vw, 2.875rem);
+	}
 
-		& .rezept > :global(h1) {
-			font-size: clamp(1.875rem, 1.2rem + 1.9vw, 2.875rem);
+	@media (width < 700px) {
+		.klebt {
+			--abzug: 3.5rem;
+			grid-template-rows: auto 1fr;
+			row-gap: 0.75rem;
+
+			&:has(:global(.vorschlag)) {
+				--abzug: 6rem;
+			}
+
+			& header,
+			& .held {
+				grid-area: 1 / 1;
+			}
+
+			& .held :global(.figur) {
+				height: clamp(5rem, 22dvh - var(--abzug), 8.5rem);
+			}
 		}
 	}
 
@@ -126,8 +141,7 @@
 			grid-column: 1 / -1;
 		}
 
-		.held,
-		.knapp .held {
+		.held {
 			align-self: center;
 
 			& :global(.figur) {
