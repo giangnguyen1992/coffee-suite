@@ -72,6 +72,7 @@ const SCHEIN = '.schein';
 const STRAEUCHER_UND_SCHILDER = '.strauch :is(svg, .schild)';
 const LANDTAFEL = { selektor: '[aria-labelledby="landtafel-titel"]' };
 const FLUGZEIT = 900;
+const HANDY = { width: 390, height: 844 };
 
 const POSTKARTENPFEIL = '.postkarte .vor';
 const POSTKARTE_DREHT_SICH = { gedreht: '.postkarte .dreh' };
@@ -286,6 +287,14 @@ export const GRENZWERTE: Grenzwert[] = [
 				}
 			},
 			{
+				gemessenAn: 'eine Tüte auf der Weltkarte am Handy, bis die Tafel ihres Landes offen ist',
+				async messen(page) {
+					await page.setViewportSize(HANDY);
+					await page.goto(WELTKARTE, { waitUntil: 'networkidle' });
+					return dauer(await tippen(page, KARTENTUETE, LANDTAFEL));
+				}
+			},
+			{
 				gemessenAn: 'ein leerer Platz im Album, bis sein Land offen ist',
 				async messen(page) {
 					await page.goto(ALBUM, { waitUntil: 'networkidle' });
@@ -399,6 +408,10 @@ export const GRENZWERTE: Grenzwert[] = [
 				messen: async (page) => bilderProSekunde(await hineinfliegen(page, KARTENTUETE))
 			},
 			{
+				gemessenAn: 'Hineinfliegen in ein Land der Weltkarte am Handy',
+				messen: async (page) => bilderProSekunde(await hineinfliegenAmHandy(page))
+			},
+			{
 				gemessenAn: 'Hineinfliegen in eine Großregion der Weltkarte',
 				messen: async (page) => bilderProSekunde(await hineinfliegen(page, FLOSS))
 			},
@@ -494,6 +507,10 @@ export const GRENZWERTE: Grenzwert[] = [
 			{
 				gemessenAn: 'Hineinfliegen in ein Land der Weltkarte',
 				messen: async (page) => groessterRuckler(await hineinfliegen(page, KARTENTUETE))
+			},
+			{
+				gemessenAn: 'Hineinfliegen in ein Land der Weltkarte am Handy',
+				messen: async (page) => groessterRuckler(await hineinfliegenAmHandy(page))
 			},
 			{
 				gemessenAn: 'Hineinfliegen in eine Großregion der Weltkarte',
@@ -633,6 +650,11 @@ async function hineinfliegen(page: Page, tuete: string) {
 		await tippen(page, tuete, LANDTAFEL);
 		await page.waitForTimeout(FLUGZEIT);
 	});
+}
+
+async function hineinfliegenAmHandy(page: Page) {
+	await page.setViewportSize(HANDY);
+	return hineinfliegen(page, KARTENTUETE);
 }
 
 async function aufleuchten(page: Page) {
