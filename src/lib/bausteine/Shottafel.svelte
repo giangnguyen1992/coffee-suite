@@ -210,6 +210,7 @@
 
 	.uhr {
 		display: grid;
+		min-width: 0;
 		gap: 0.5rem;
 		font-size: clamp(1.0625rem, 0.9rem + 0.8vw, 1.625rem);
 		text-wrap: balance;
@@ -230,12 +231,14 @@
 
 	.bohnen {
 		display: flex;
+		align-items: center;
 		justify-content: center;
-		gap: 0.5625rem;
+		gap: clamp(0.25rem, 6.4vw - 1.25rem, 0.5625rem);
+		min-width: 0;
 
 		& i {
 			width: 1.1875rem;
-			height: 1.5625rem;
+			aspect-ratio: 19 / 25;
 			border-radius: 50%;
 			background: var(--kaffee);
 			rotate: 25deg;
@@ -254,6 +257,12 @@
 		justify-content: center;
 		gap: 1.25rem 1rem;
 		margin: 1.5rem 0 0.5rem;
+	}
+
+	@media (width < 380px) and (prefers-reduced-motion: reduce) {
+		.uhr {
+			font-size: 1rem;
+		}
 	}
 
 	@media (prefers-reduced-motion: no-preference) {
