@@ -1,4 +1,4 @@
-<h1 align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/bilder/bohnzo-still.webp"><img src="docs/bilder/bohnzo.webp" alt="Bohnzo" width="100%"></picture></h1>
+<h1 align="center"><img src="static/maul-wort-hell.svg" alt="Bohnzo" width="260"></h1>
 
 <p align="center">
   Barista-App für die Fellow Series 1. Merkt sich zu jedem Shot Messwerte und Geschmack<br>
@@ -12,6 +12,10 @@
   <img src="https://img.shields.io/badge/TypeScript-1c2796?logo=typescript&logoColor=white" alt="TypeScript">
   <img src="https://img.shields.io/badge/SQLite-6d2f1c?logo=sqlite&logoColor=white" alt="SQLite">
   <img src="https://img.shields.io/badge/Claude-%C3%BCber_MCP-ee2f6b?logo=claude&logoColor=white" alt="Claude über MCP">
+</p>
+
+<p align="center">
+  <picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/bilder/bohnzo-still.webp"><img src="docs/bilder/bohnzo.webp" alt="Film: Bohnzo stellt Fragen, dazwischen laufen Szenen aus der App" width="100%"></picture>
 </p>
 
 ## Loslegen
