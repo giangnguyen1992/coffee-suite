@@ -70,7 +70,7 @@ test('„Tara“ während ein Shot läuft ändert nichts, und ein Wackler gibt e
 const bisherige = kurven.filter(({ name }) => !NEUE_KURVEN.includes(name));
 
 test('eine zu späte Tasse meldet den verpassten Shot, solange es fließt', () => {
-	expect(bisherige).toHaveLength(36);
+	expect(bisherige).toHaveLength(37);
 	const { punkte, zielmenge } = kurveLaden('tasse-zu-spaet');
 	expect(lageUm(punkte, 20_000, zielmenge)?.verpasstAb).toBe(13_303);
 	const verpasste = verpassteIn('tasse-zu-spaet');

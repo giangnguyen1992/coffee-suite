@@ -396,7 +396,10 @@ export function laufenderShotErzeugen(
 		tafelSchliessen,
 		fristPruefen,
 		ohneSpeichernWeiter() {
-			if (verfolgter) verschwinden(verfolgter);
+			if (!verfolgter) return;
+			const { stand } = verfolgter;
+			verschwinden(verfolgter);
+			fensterAb = erledigtBis = stand.art === 'laeuft' ? gelesenBis : stand.um;
 		},
 		ohneWaageWeiter() {
 			const gezeigter = gezeigterShot();

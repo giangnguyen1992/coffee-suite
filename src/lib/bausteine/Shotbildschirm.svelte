@@ -139,8 +139,9 @@
 				</p>
 			</div>
 			{#if !werte}
-				<div class="spruch" role="status">
-					<h1 id="shot-titel" tabindex="-1">{spruch}</h1>
+				<div class="spruch">
+					<div role="status"><h1 id="shot-titel" tabindex="-1">{spruch}</h1></div>
+					<Knopf leise onclick={shot.ohneSpeichernWeiter}>Kein Shot</Knopf>
 					{#if waageIstWeg}
 						<Knopf onclick={shot.ohneWaageWeiter}>Ohne Waage weiter</Knopf>
 					{/if}
