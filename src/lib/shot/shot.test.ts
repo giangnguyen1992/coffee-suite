@@ -1,5 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { expect, test, vi } from 'vite-plus/test';
+import { error } from '@sveltejs/kit';
+import { afterEach, expect, test, vi } from 'vite-plus/test';
+import { TAG } from '#lib/dauer.ts';
+import { notzettel, type GelesenerStand } from '#lib/notzettel.svelte.ts';
 import { kurveSchema as gespeicherteKurve } from '#lib/server/rezeptbuch/shot.ts';
 import { erkennen, type Ereignis, type Messpunkt } from '#lib/waage/erkennung.ts';
 import { kurveSchema } from '../../simulierte-waage/kurvendatei.ts';
@@ -154,17 +157,25 @@ test('nur eine Waage, die im Shot auf 0 sprang, und eine mitgewogene Tasse geben
 const { shotFertig } = vi.hoisted(() => ({ shotFertig: vi.fn() }));
 vi.mock('#lib/theke.remote.ts', () => ({ shotFertig }));
 vi.mock('$app/state', () => ({ page: { status: 200 } }));
+const { browserfehler } = vi.hoisted(() => ({ browserfehler: vi.fn(() => Promise.resolve()) }));
+vi.mock('#lib/meldung.remote.ts', () => ({ browserfehler }));
+
+afterEach(() => {
+	vi.unstubAllGlobals();
+	vi.resetAllMocks();
+});
+
+function speicher(): Record<string, string> {
+	const eintraege: Record<string, string> = {};
+	Object.defineProperties(eintraege, {
+		getItem: { value: (name: string) => eintraege[name] ?? null },
+		setItem: { value: (name: string, wert: string) => (eintraege[name] = wert) },
+		removeItem: { value: (name: string) => delete eintraege[name] }
+	});
+	return eintraege;
+}
 
 test('im Browser gemerkte Shots mit altem Getränk gelten weiter und werden nachgereicht', async () => {
-	const speicher = () => {
-		const eintraege: Record<string, string> = {};
-		Object.defineProperties(eintraege, {
-			getItem: { value: (name: string) => eintraege[name] ?? null },
-			setItem: { value: (name: string, wert: string) => (eintraege[name] = wert) },
-			removeItem: { value: (name: string) => delete eintraege[name] }
-		});
-		return eintraege;
-	};
 	vi.stubGlobal('sessionStorage', speicher());
 	vi.stubGlobal('localStorage', speicher());
 	shotFertig.mockResolvedValue({ ergebnis: 'gespeichert' });
@@ -196,5 +207,129 @@ test('im Browser gemerkte Shots mit altem Getränk gelten weiter und werden nach
 		'latte'
 	]);
 	expect(wartende.alle).toEqual([]);
-	vi.unstubAllGlobals();
+});
+
+function wartenLassen(shotIds: string[], weiteres: object = {}): void {
+	vi.stubGlobal('location', { pathname: '/' });
+	vi.stubGlobal('localStorage', speicher());
+	for (const [stelle, shotId] of shotIds.entries()) {
+		const wartender = {
+			shotId,
+			bestellungId: stelle + 1,
+			rezeptversionId: 11,
+			packungId: 1,
+			mahlgrad: 20,
+			dosis: 18,
+			ertrag: 36,
+			laufzeit: 12,
+			werteVon: 'waage',
+			kuerzel: 'G',
+			getraenk: 'espresso',
+			tropfenUm: Date.now() + stelle,
+			kurve: [],
+			...weiteres
+		};
+		localStorage.setItem(`bohnzo:wartender-shot:${shotId}`, JSON.stringify(wartender));
+	}
+}
+
+const geschickte = () => shotFertig.mock.calls.map(([{ shotId }]) => shotId);
+
+test('abgelehnte Shots bleiben mit ihrem Grund liegen, alle anderen kommen einmal an', async () => {
+	const verworfen = (grund: string) => async () => ({ ergebnis: 'verworfen', grund });
+	const antworten: Record<string, () => Promise<unknown>> = {
+		'status-400': async () => error(400),
+		erster: async () => ({ ergebnis: 'gespeichert' }),
+		'status-413': async () => error(413),
+		fremd: async () => ({ ergebnis: 'fremd', grund: 'andere-version', eigenes: 'G Espresso' }),
+		abgesagt: verworfen('gab-keinen'),
+		abgeloest: verworfen('abgeloest'),
+		'ohne-bestellung': verworfen('ohne-bestellung'),
+		letzter: async () => ({ ergebnis: 'gespeichert' })
+	};
+	wartenLassen(Object.keys(antworten));
+	shotFertig.mockImplementation(({ shotId }: { shotId: string }) => antworten[shotId]?.());
+
+	expect(await nachreichen.alle()).toBe(true);
+	expect(await nachreichen.alle()).toBe(true);
+	expect(geschickte()).toEqual(Object.keys(antworten));
+	expect(wartende.alle).toEqual([]);
+	const gruende = {
+		'status-400': 'ungueltig',
+		'status-413': 'ungueltig',
+		fremd: 'fremd',
+		abgeloest: 'abgeloest',
+		'ohne-bestellung': 'ohne-bestellung'
+	};
+	expect(wartende.abgelehnte.map(({ shotId, abgelehnt }) => [shotId, abgelehnt])).toEqual(
+		Object.entries(gruende)
+	);
+	expect(browserfehler.mock.calls).toMatchObject(
+		Object.entries(gruende).map(([shotId, grund]) => [
+			{ text: expect.stringMatching(`${shotId}.*${grund}$`) }
+		])
+	);
+});
+
+test('Netzausfall und Status 500 sind keine Ablehnung', async () => {
+	wartenLassen(['erster']);
+	const ausfaelle = [
+		async () => {
+			throw new TypeError('Failed to fetch');
+		},
+		async () => error(500)
+	];
+	for (const ausfall of ausfaelle) {
+		shotFertig.mockImplementationOnce(ausfall);
+		await nachreichen.alle();
+		expect(wartende.alle).toMatchObject([{ shotId: 'erster' }]);
+		expect(wartende.abgelehnte).toEqual([]);
+	}
+	shotFertig.mockResolvedValue({ ergebnis: 'gespeichert' });
+	await nachreichen.alle();
+	expect(geschickte()).toEqual(['erster', 'erster', 'erster']);
+	expect(wartende.alle).toEqual([]);
+	expect(browserfehler).not.toHaveBeenCalled();
+});
+
+test('ein wartender Shot kommt auch nach mehr als 14 Tagen noch an', async () => {
+	wartenLassen(['alter'], { tropfenUm: Date.now() - 15 * TAG });
+	shotFertig.mockResolvedValue({ ergebnis: 'gespeichert' });
+	await nachreichen.alle();
+	expect(shotFertig).toHaveBeenCalledWith(expect.objectContaining({ shotId: 'alter' }));
+	expect(wartende.alle).toEqual([]);
+});
+
+test('nach dem Laden der Seite geht nur ein ungültiger Shot noch einmal hinaus', async () => {
+	wartenLassen(['ungueltig', 'fremd']);
+	shotFertig.mockImplementationOnce(async () => error(400));
+	shotFertig.mockResolvedValueOnce({ ergebnis: 'fremd' });
+	await nachreichen.alle();
+	shotFertig.mockClear();
+
+	vi.resetModules();
+	const geladene = await import('./nachreichen.svelte.ts');
+	const { wartende: neuGelesene } = await import('./wartende.svelte.ts');
+	const gruende = () => neuGelesene.abgelehnte.map(({ abgelehnt }) => abgelehnt);
+	shotFertig.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+	await geladene.nachreichen.alle();
+	expect(gruende()).toEqual(['ungueltig', 'fremd']);
+
+	shotFertig.mockResolvedValue({ ergebnis: 'gespeichert' });
+	await geladene.nachreichen.alle();
+	expect(geschickte()).toEqual(['ungueltig', 'ungueltig']);
+	expect(gruende()).toEqual(['fremd']);
+});
+
+test('ein abgelehnter Shot belegt seine Bestellung nicht, ein wartender schon', async () => {
+	wartenLassen(['erster']);
+	const angaben = { bestellungId: 1, rezeptversionId: 11 };
+	const stand = { gelesenUm: Date.now(), dran: { angaben, freiIn: TAG } };
+	notzettel.merken(stand as unknown as GelesenerStand, 0);
+	wartende.neuLesen();
+	expect(notzettel.aufzeichenbar(Date.now())).toBeUndefined();
+
+	shotFertig.mockImplementation(async () => error(400));
+	await nachreichen.alle();
+	expect(notzettel.aufzeichenbar(Date.now())).toEqual(angaben);
 });

@@ -57,7 +57,7 @@ export const nachtragsweg = {
 		if (!gemerkter) return;
 		shotVergessen();
 		const { shotId, bestellungId } = gemerkter;
-		if (wartende.neuLesen().some((wartender) => wartender.shotId === shotId)) return;
+		if (wartende.liegtNochDa(shotId)) return;
 		const antwort = await verlorenenShotAbbrechen({ shotId, bestellungId }).catch(() => undefined);
 		standwechsel++;
 		if (antwort?.istNochOffen === false) return;

@@ -10,16 +10,24 @@ export type Werte = {
 	werteVon: 'waage' | 'hand';
 	verunglueckt?: true;
 };
+const ABLEHNUNGSGRUENDE = ['ungueltig', 'ohne-bestellung', 'abgeloest', 'fremd'] as const;
+export type Ablehnungsgrund = (typeof ABLEHNUNGSGRUENDE)[number];
 export type WartenderShot = Werte &
 	Pick<
 		Shotangaben,
 		'bestellungId' | 'rezeptversionId' | 'packungId' | 'mahlgrad' | 'dosis' | 'getraenk'
-	> & { shotId: string; kuerzel: string; tropfenUm: number; kurve: Kurvenpunkt[] };
+	> & {
+		shotId: string;
+		kuerzel: string;
+		tropfenUm: number;
+		kurve: Kurvenpunkt[];
+		abgelehnt?: Ablehnungsgrund;
+	};
+export type AbgelehnterShot = WartenderShot & { abgelehnt: Ablehnungsgrund };
 
 type GespeicherterShot = Omit<WartenderShot, 'getraenk'> & { getraenk: GespeichertesGetraenk };
 
 const ANFANG = 'bohnzo:wartender-shot:';
-const HOECHSTENS_MS = 14 * 24 * 60 * 60 * 1000;
 const ZAHLEN = [
 	'bestellungId',
 	'rezeptversionId',
@@ -32,14 +40,23 @@ const ZAHLEN = [
 ];
 
 let alle = $state.raw<readonly WartenderShot[]>([]);
+let abgelehnte = $state.raw<readonly AbgelehnterShot[]>([]);
 
 export const wartende = {
 	get alle() {
 		return alle;
 	},
+	get abgelehnte() {
+		return abgelehnte;
+	},
 	neuLesen(): readonly WartenderShot[] {
-		alle = lesen();
+		const gelesene = lesen();
+		alle = gelesene.filter((shot) => !istAbgelehnt(shot));
+		abgelehnte = gelesene.filter(istAbgelehnt);
 		return alle;
+	},
+	liegtNochDa(shotId: string): boolean {
+		return [...wartende.neuLesen(), ...abgelehnte].some((shot) => shot.shotId === shotId);
 	},
 	behalten(shot: WartenderShot): boolean {
 		try {
@@ -50,6 +67,17 @@ export const wartende = {
 			wartende.vergessen(shot.shotId);
 			return false;
 		}
+	},
+	ablehnen(shotId: string, abgelehnt: Ablehnungsgrund): boolean {
+		const shot = lesen().find((liegender) => liegender.shotId === shotId);
+		if (!shot) return false;
+		try {
+			localStorage.setItem(ANFANG + shotId, JSON.stringify({ ...shot, abgelehnt }));
+		} catch {
+			return false;
+		}
+		wartende.neuLesen();
+		return !istAbgelehnt(shot);
 	},
 	vergessen(shotId: string): void {
 		try {
@@ -64,18 +92,18 @@ export const wartende = {
 function lesen(): WartenderShot[] {
 	try {
 		const schluessel = Object.keys(localStorage).filter((name) => name.startsWith(ANFANG));
-		const gelesene = schluessel
+		return schluessel
 			.map((name) => entziffern(localStorage.getItem(name)))
-			.filter(istGespeicherterShot);
-		const zuAlte = gelesene.filter(({ tropfenUm }) => Date.now() - tropfenUm > HOECHSTENS_MS);
-		for (const { shotId } of zuAlte) localStorage.removeItem(ANFANG + shotId);
-		return gelesene
-			.filter((shot) => !zuAlte.includes(shot))
+			.filter(istGespeicherterShot)
 			.map((shot) => ({ ...shot, getraenk: heutigesGetraenk(shot.getraenk) }))
 			.sort((einer, anderer) => einer.tropfenUm - anderer.tropfenUm);
 	} catch {
 		return [];
 	}
+}
+
+function istAbgelehnt(shot: WartenderShot): shot is AbgelehnterShot {
+	return shot.abgelehnt !== undefined;
 }
 
 function istGespeicherterShot(wert: unknown): wert is GespeicherterShot {
@@ -88,6 +116,7 @@ function istGespeicherterShot(wert: unknown): wert is GespeicherterShot {
 		istGespeichertesGetraenk(felder.get('getraenk')) &&
 		['waage', 'hand'].some((von) => von === felder.get('werteVon')) &&
 		[undefined, true].some((marke) => marke === felder.get('verunglueckt')) &&
+		[undefined, ...ABLEHNUNGSGRUENDE].some((grund) => grund === felder.get('abgelehnt')) &&
 		Array.isArray(kurve) &&
 		kurve.every(
 			(punkt) => Array.isArray(punkt) && punkt.length === 2 && punkt.every(Number.isInteger)
