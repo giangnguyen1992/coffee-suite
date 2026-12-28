@@ -14,6 +14,7 @@ import { aufraeumen, istDa } from './aufraeumen.ts';
 import { protokollFuehren } from './protokoll.ts';
 import { testprofilBauen } from './testprofil.ts';
 import { warten } from './warten.ts';
+import { werteZeigen } from './werte.ts';
 
 const GEDULD = 10_000;
 const ABSTAND = 500;
@@ -94,6 +95,7 @@ export async function fellowPruefen({
 
 	if (ausgangslage) {
 		const { vorher, aktiveId } = ausgangslage;
+		const bloecke: string[] = [];
 		await protokoll
 			.aufraeumen(async (abweichung) => {
 				const nachher = await aufraeumen({
@@ -105,7 +107,10 @@ export async function fellowPruefen({
 					hatUmgeschaltet,
 					istUngewiss
 				});
-				for (const unterschied of unterschiede(vorher, nachher)) abweichung(unterschied);
+				for (const { text, block } of unterschiede(vorher, nachher)) {
+					abweichung(text);
+					bloecke.push(...block);
+				}
 			})
 			.catch(() => {
 				const bisheriges = profilFinden(vorher, aktiveId)?.title;
@@ -113,6 +118,7 @@ export async function fellowPruefen({
 					`Das Aufräumen ist nicht gelungen. Wähle am Display „${String(bisheriges)}“, und lösche in der Fellow-App „${name}“, falls es dort noch steht.`
 				);
 			});
+		for (const zeile of bloecke) zeigen(zeile);
 	}
 	return protokoll.abschliessen();
 
@@ -205,8 +211,12 @@ function profilFinden({ profile }: Stand, gesuchte: string): Profil | undefined 
 	return profile.find((profil) => profil.id === gesuchte && istDa(profil));
 }
 
-function unterschiede(vorher: Stand, nachher: Stand): string[] {
-	const beschreiben = (profil: Profil, text: string) => `„${String(profil.title)}“ ${text}`;
+function unterschiede(vorher: Stand, nachher: Stand): { text: string; block: string[] }[] {
+	const kopf = ({ title }: Profil) => `„${String(title)}“`;
+	const beschreiben = (profil: Profil, text: string, werte: string[] = []) => ({
+		text: `${kopf(profil)} ${text}`,
+		block: werte.length > 0 ? [kopf(profil), ...werte] : []
+	});
 	const neue = nachher.profile.filter(
 		(profil) => istDa(profil) && !vorher.profile.some(({ id }) => id === profil.id)
 	);
@@ -216,7 +226,9 @@ function unterschiede(vorher: Stand, nachher: Stand): string[] {
 		const felder = [...new Set([...Object.keys(altes), ...Object.keys(jetziges)])].filter(
 			(feld) => !VON_FELLOW_GEFUEHRT.has(feld) && !isDeepStrictEqual(altes[feld], jetziges[feld])
 		);
-		return felder.length > 0 ? [beschreiben(altes, `geändert: ${felder.join(', ')}`)] : [];
+		if (felder.length === 0) return [];
+		const werte = felder.flatMap((feld) => werteZeigen(feld, altes[feld], jetziges[feld]));
+		return [beschreiben(altes, `geändert: ${felder.join(', ')}`, werte)];
 	});
 	return [...alte, ...neue.map((profil) => beschreiben(profil, 'ist neu'))];
 }

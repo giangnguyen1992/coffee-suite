@@ -21,6 +21,7 @@ const EMAIL = 'erfunden@example.invalid';
 const PASSWORT = 'ein-erfundenes-Passwort';
 const UMSCHALTEN = `PATCH ${GERAET}/active-profile`;
 const ANLEGEN = `POST ${GERAET}/profiles`;
+const AUFLISTEN = `GET ${GERAET}/profiles`;
 const alsText = ({ methode, pfad }: Angekommen) => `${methode} ${pfad}`;
 
 let fellow: SimulierteFellow;
@@ -143,7 +144,7 @@ test('der Abgleich besteht gegen die simulierte Fellow und nennt, was abweicht',
 			vi.advanceTimersByTime(9000);
 		}
 		const istNochNichtGelistet = vergangen(ANLEGEN) >= 0 && vergangen(ANLEGEN) < 8000;
-		return anfrage === `GET ${GERAET}/profiles` && istNochNichtGelistet
+		return anfrage === AUFLISTEN && istNochNichtGelistet
 			? { wirkt: false, antwort: { status: 200, inhalt: vorher.profile } }
 			: undefined;
 	});
@@ -152,6 +153,75 @@ test('der Abgleich besteht gegen die simulierte Fellow und nennt, was abweicht',
 	expect(bestandene(zuSpaet.text), zuSpaet.text).toEqual([1, 2, 3, 4, 6, 8]);
 	expect(zuSpaet.text).toMatch(/^ABGEWICHEN +5\. .*synced/m);
 	expect(zuSpaet.text).toMatch(/^ABGEWICHEN +7\. /m);
+	expect(await maschine()).toEqual(vorher);
+});
+
+test('ändern sich fremde Profile während des Abgleichs, stehen die Werte davor und danach da', async () => {
+	await fellowStarten();
+	const vorher = await maschine();
+	const mitWerten = (werte: Record<string, object>) =>
+		vorher.profile.map((profil) => ({ ...profil, ...werte[profil.id] }));
+	const langerText = (mitte: string) => `${'x'.repeat(70)}${mitte}${'y'.repeat(70)}`;
+	const davor = mitWerten({
+		'werk-1': { updatedAt: 1, erfunden: { updatedAt: 1, marke: 'gleich', stand: null } },
+		'fremd-2': { notes: langerText('alt') }
+	});
+	const danach = mitWerten({
+		'werk-1': {
+			dose: '18',
+			infusion: [{ duration: 25, pressure: 8.5 }, { duration: 5 }],
+			updatedAt: 2,
+			erfunden: { updatedAt: 2, marke: 'gleich', neu: ['a\nb'] }
+		},
+		'fremd-2': { dose: undefined, notes: langerText('neu'), erfunden: { marke: 'neu' } }
+	});
+	let liste: typeof davor | undefined = davor;
+	fellow.stoeren((angekommen) => {
+		const anfrage = alsText(angekommen);
+		if (anfrage === ANLEGEN) liste = undefined;
+		if (anfrage.startsWith('DELETE')) liste = danach;
+		return anfrage === AUFLISTEN && liste
+			? { wirkt: false, antwort: { status: 200, inhalt: liste } }
+			: undefined;
+	});
+
+	const { istBestanden, text } = await abgleichStarten();
+	expect(istBestanden).toBe(false);
+	expect(bestandene(text)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+	expect(text.slice(text.indexOf('ABGEWICHEN')).split('\n')).toEqual([
+		'ABGEWICHEN    8. Zurückschalten und Löschen, alle anderen Profile sind unverändert: „Werksprofil 1“ geändert: dose, infusion, erfunden; „Ohne alles“ geändert: notes, dose, erfunden',
+		'„Werksprofil 1“',
+		'  dose',
+		'    davor: 18',
+		'    danach: "18"',
+		'  infusion[0].pressure',
+		'    davor: 9',
+		'    danach: 8.5',
+		'  infusion[1]',
+		'    davor: fehlte',
+		'    danach: {"duration":5}',
+		'  erfunden.updatedAt',
+		'    davor: 1',
+		'    danach: 2',
+		'  erfunden.stand',
+		'    davor: null',
+		'    danach: fehlt jetzt',
+		'  erfunden.neu',
+		'    davor: fehlte',
+		'    danach: ["a\\nb"]',
+		'„Ohne alles“',
+		'  notes',
+		expect.stringMatching(/^ {4}davor: (?=.{1,60}$)…x+alty+…$/),
+		expect.stringMatching(/^ {4}danach: (?=.{1,60}$)…x+neuy+…$/),
+		'  dose',
+		'    davor: 18',
+		'    danach: fehlt jetzt',
+		'  erfunden',
+		'    davor: fehlte',
+		'    danach: {"marke":"neu"}',
+		'Der Abgleich ist nicht bestanden.'
+	]);
+	fellow.stoeren(() => undefined);
 	expect(await maschine()).toEqual(vorher);
 });
 
