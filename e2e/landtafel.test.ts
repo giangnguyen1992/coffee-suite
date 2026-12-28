@@ -31,6 +31,10 @@ test('die Landtafel wechselt, schließt und verliert ihr Floß ohne Fehler, auch
 			await page.getByRole('button', { name: `${land}, ` })[antippen]();
 			await expect(tafel).toHaveAccessibleName(land);
 		};
+		const schliessen = async () => {
+			await tafel.getByRole('button', { name: 'Schließen' })[antippen]();
+			await expect(tafel).toBeHidden();
+		};
 		const auffrischen = async () => {
 			const antwort = page.waitForResponse(adresseVon('weltkarte'));
 			await zurueckkehren(page);
@@ -42,9 +46,9 @@ test('die Landtafel wechselt, schließt und verliert ihr Floß ohne Fehler, auch
 			await page.goto('/bohnen/weltkarte', { waitUntil: 'networkidle' });
 			await oeffnen('Brasilien');
 			await auffrischen();
+			if (page === handy) await schliessen();
 			await oeffnen('Kolumbien');
-			await tafel.getByRole('button', { name: 'Schließen' })[antippen]();
-			await expect(tafel).toBeHidden();
+			await schliessen();
 			expect(fehler).toEqual([]);
 		});
 
@@ -88,6 +92,38 @@ test('die Landtafel wechselt, schließt und verliert ihr Floß ohne Fehler, auch
 			expect(fehler).toEqual([]);
 		});
 	}
+	await handy.context().browser()?.close();
+});
+
+test('am Handy ist hinter der Landtafel nichts erreichbar, und „Schließen“ bleibt beim Rollen stehen', async ({
+	browser
+}) => {
+	const rechner = await geraetFreischalten(browser);
+	await beispielstandLaden(rechner, 'Volles Regal');
+	const handy = await handyInWebkit(rechner);
+	await handy.goto('/bohnen/weltkarte', { waitUntil: 'networkidle' });
+	const dahinter = [
+		handy.getByRole('link', { name: 'Album' }),
+		handy.getByRole('button', { name: 'Kolumbien, ' })
+	];
+	const tuete = handy.getByRole('button', { name: 'Brasilien, 2 Bohnen' });
+	const tafel = handy.getByRole('complementary', { name: 'Brasilien' });
+	const schliessen = tafel.getByRole('button', { name: 'Schließen' });
+
+	await tuete.tap();
+	await expect(tafel).toBeVisible();
+	for (const verdecktes of [...dahinter, tuete]) expect(await nimmtFokusAn(verdecktes)).toBe(false);
+
+	const gerollt = await tafel.evaluate((element) => {
+		element.scrollTop = element.scrollHeight;
+		return element.scrollTop;
+	});
+	expect(gerollt).toBeGreaterThan(0);
+	await expect(schliessen).toBeInViewport({ ratio: 1 });
+	await schliessen.tap();
+	await expect(tafel).toBeHidden();
+	await expect(tuete).toBeFocused();
+	for (const wiederDa of dahinter) expect(await nimmtFokusAn(wiederDa)).toBe(true);
 	await handy.context().browser()?.close();
 });
 
@@ -135,6 +171,13 @@ function istSeitlichGanzZuSehen(karte: Locator): Promise<boolean> {
 	return karte.evaluate((element) => {
 		const { left, right } = element.getBoundingClientRect();
 		return left >= 0 && right <= innerWidth;
+	});
+}
+
+function nimmtFokusAn(element: Locator): Promise<boolean> {
+	return element.evaluate((ziel: HTMLElement) => {
+		ziel.focus();
+		return document.activeElement === ziel;
 	});
 }
 

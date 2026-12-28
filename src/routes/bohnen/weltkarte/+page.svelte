@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onDestroy, tick, untrack } from 'svelte';
 	import { on } from 'svelte/events';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 	import { navigating, page } from '$app/state';
 	import { landmomenteErzeugen } from '#lib/albummomente.svelte.ts';
@@ -28,6 +29,7 @@
 
 	let { data }: PageProps = $props();
 
+	const schmal = new MediaQuery('width < 700px');
 	const anfrage = weltkarte();
 	const frisch = frischHalten(anfrage, await anfrage);
 	let kopf: Katalogkopf;
@@ -64,6 +66,7 @@
 		(land) => data.postkarten[land] !== undefined
 	);
 	const offener = $derived(orte.find(({ land }) => land === flug.offen));
+	const istKarteVerdeckt = $derived(offener !== undefined && schmal.current);
 	const momente = landmomenteErzeugen(
 		{ feier: 'weltkarte', dauer: MOMENTDAUER, abstand: MOMENTDAUER },
 		() => ({
@@ -74,7 +77,7 @@
 				!navigating.to &&
 				!uebergang.laeuft &&
 				!flug.istUnterwegs &&
-				(flug.offen === undefined || flug.offen === land) &&
+				(flug.offen === undefined || (flug.offen === land && !istKarteVerdeckt)) &&
 				flug.istImBild(land)
 		})
 	);
@@ -169,7 +172,7 @@
 	}
 
 	function zurWelt(land: string | undefined) {
-		flug.fliegen({ art: 'welt', mitte: land ?? 'ET' });
+		flug.schliessen(land ?? 'ET');
 	}
 
 	async function schliessen() {
@@ -225,8 +228,8 @@
 </svelte:head>
 
 <div class="seite">
-	<div class="kopf"><Katalogkopf bind:this={kopf} /></div>
-	<div class="feld" {@attach flug.vermessen}>
+	<div class="kopf" inert={istKarteVerdeckt}><Katalogkopf bind:this={kopf} /></div>
+	<div class="feld" inert={istKarteVerdeckt} {@attach flug.vermessen}>
 		<Weltkarte
 			landmasse={data.landmasse}
 			figuren={data.figuren}
@@ -243,6 +246,7 @@
 		<div class="probe" inert>
 			<Landtafel
 				ort={probe}
+				istSchmal={schmal.current}
 				postkarte={data.postkarten[probe.land]}
 				auftritt="liegt"
 				titelId="landtafel-probe"
@@ -255,6 +259,7 @@
 		<Landtafel
 			bind:this={tafel}
 			ort={offener}
+			istSchmal={schmal.current}
 			postkarte={data.postkarten[offener.land]}
 			{auftritt}
 			onspringen={oeffnen}
@@ -315,7 +320,7 @@
 
 	@media (width < 700px) {
 		.seite > :global(aside) {
-			place-self: end;
+			grid-row: 1 / -1;
 		}
 
 		nav {

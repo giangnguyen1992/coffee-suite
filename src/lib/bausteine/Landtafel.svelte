@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { on } from 'svelte/events';
 	import { herkunftsanker } from '#lib/herkunftsanker.ts';
 	import { kartenzahl, tafelbreite } from '#lib/kartenblick.ts';
@@ -19,6 +20,7 @@
 		ort: Ort;
 		postkarte: Landpostkarte | undefined;
 		auftritt: Auftritt;
+		istSchmal: boolean;
 		titelId?: string;
 		onspringen: (herkunft: string) => void;
 		onschliessen: () => void;
@@ -28,21 +30,24 @@
 		ort,
 		postkarte,
 		auftritt,
+		istSchmal,
 		titelId = 'landtafel-titel',
 		onspringen,
 		onschliessen
 	}: Props = $props();
 
+	let tafel: HTMLElement;
 	let ueberschrift: HTMLHeadingElement;
 	let umgedrehte = $state<{ land: string; bohneId: number }>();
 
 	const land = $derived(ort.land);
 	const istTreibgut = $derived(land === TREIBGUT);
 
-	$effect(titelFokussieren);
+	$effect(obenAnfangen);
 
-	function titelFokussieren() {
+	function obenAnfangen() {
 		void land;
+		if (untrack(() => istSchmal)) tafel.scrollTop = 0;
 		fokussieren();
 	}
 
@@ -68,6 +73,9 @@
 <aside
 	aria-labelledby={titelId}
 	style:--breite="{tafelbreite(kartenzahl(ort, postkarte !== undefined))}rem"
+	{@attach (element: HTMLElement) => {
+		tafel = element;
+	}}
 	{@attach herkunftslinksAbfangen}
 >
 	<header>
@@ -245,13 +253,42 @@
 
 	@media (width < 700px) {
 		aside {
-			--luft: 1rem;
+			--luft: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right));
+			--kartenbreite: min(100%, max(17rem, (100dvh - 15.5rem) * 0.8));
 			--von-rechts: 0;
 			--von-unten: 100%;
+			--schwung: 1;
 			width: 100%;
-			max-height: 58dvh;
+			height: 100dvh;
+			max-height: none;
 			margin: 0;
-			border-radius: 1.875rem 1.875rem 0 0;
+			padding: 0 var(--luft) max(var(--luft), env(safe-area-inset-bottom));
+			border-radius: 0;
+			scroll-padding-top: 6rem;
+		}
+
+		header {
+			position: sticky;
+			top: 0;
+			z-index: 1;
+			margin: 0 calc(-1 * var(--luft)) -0.5rem;
+			padding: max(1rem, env(safe-area-inset-top)) var(--luft) 0.5rem;
+			background: inherit;
+		}
+
+		ul {
+			grid-template: none / var(--kartenbreite);
+			grid-auto-flow: row;
+			justify-content: center;
+			overflow: visible;
+		}
+
+		li {
+			display: block;
+		}
+
+		.karte {
+			zoom: 1;
 		}
 	}
 
@@ -263,7 +300,7 @@
 
 	@media (prefers-reduced-motion: no-preference) {
 		aside {
-			animation: hereinschieben 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.05) backwards;
+			animation: hereinschieben 0.45s cubic-bezier(0.2, 0.9, 0.3, var(--schwung, 1.05)) backwards;
 		}
 	}
 

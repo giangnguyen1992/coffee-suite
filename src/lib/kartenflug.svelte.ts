@@ -58,6 +58,8 @@ export function kartenflugErzeugen(
 	let istUnterwegs = $state(false);
 	let hebtAb = $state(false);
 	let seitAbflug = 0;
+	let vorDemAntippen: { land: string; reise: Reise; schub: Punkt } | undefined;
+	let angeschnittenes: string | undefined;
 	let abflugAbbrechen: (() => void) | undefined;
 	let ankunft: ReturnType<typeof setTimeout> | undefined;
 	let schiebe: HTMLElement;
@@ -131,9 +133,9 @@ export function kartenflugErzeugen(
 		ankommenIn(gleitet ? FLUGZEIT : 0);
 	}
 
-	function fliegen(neue: Reise) {
+	function fliegen(neue: Reise, neuerSchub = NIRGENDS) {
 		const vorher = offen;
-		gleiten(NIRGENDS);
+		gleiten(neuerSchub);
 		reise = neue;
 		if (offen === vorher) return;
 		abflugBeenden();
@@ -145,6 +147,20 @@ export function kartenflugErzeugen(
 			await tick();
 			seitAbflug = 0;
 		}, ABHEBEN);
+	}
+
+	function schliessen(mitte: string) {
+		const davor = vorDemAntippen;
+		vorDemAntippen = undefined;
+		if (davor && mass && istSchmal(mass)) {
+			fliegen(davor.reise, davor.schub);
+			if (istImBild(mitte)) return;
+			if (mitte === davor.land) {
+				angeschnittenes = mitte;
+				return;
+			}
+		}
+		fliegen({ art: 'welt', mitte });
 	}
 
 	function abflugBeenden() {
@@ -222,6 +238,10 @@ export function kartenflugErzeugen(
 
 		karte.tabIndex = 0;
 
+		const antippen = (land: string) => {
+			if (offen === undefined) vorDemAntippen = { land, reise, schub };
+			onantippen(land);
+		};
 		const loslassen = ({ pointerId }: PointerEvent) => {
 			if (griff?.zeiger !== pointerId) return;
 			if (gezogen) ankommenIn(NACHZIEHEN);
@@ -256,7 +276,7 @@ export function kartenflugErzeugen(
 				const mitZeiger = detail > 0;
 				if (mitZeiger && gezogen) return;
 				const land = landVon(mitZeiger ? getroffen : target);
-				if (land) onantippen(land);
+				if (land) antippen(land);
 			}),
 			on(karte, 'keydown', (ereignis) => {
 				const { key, target, altKey, ctrlKey, metaKey } = ereignis;
@@ -269,10 +289,13 @@ export function kartenflugErzeugen(
 				if (!['Enter', ' '].includes(key) || !(target instanceof SVGElement)) return;
 				ereignis.preventDefault();
 				const land = landVon(target);
-				if (land) onantippen(land);
+				if (land) antippen(land);
 			}),
 			on(karte, 'focusin', ({ target }) => {
 				const land = landVon(target);
+				const bleibtAngeschnitten = land === angeschnittenes;
+				angeschnittenes = undefined;
+				if (bleibtAngeschnitten) return;
 				if (land && target instanceof Element && target.matches(':focus-visible')) {
 					insBildRuecken(land);
 				}
@@ -313,6 +336,7 @@ export function kartenflugErzeugen(
 			return tueten;
 		},
 		fliegen,
+		schliessen,
 		zeigen(land: string) {
 			gleitet = false;
 			reise = { art: 'welt', mitte: land };
@@ -335,6 +359,7 @@ export function kartenflugErzeugen(
 				if (JSON.stringify(neues) === JSON.stringify(mass)) return;
 				gleitet = false;
 				abflugBeenden();
+				if (neues.breite !== mass?.breite) vorDemAntippen = undefined;
 				mass = neues;
 			};
 			untrack(messen);
