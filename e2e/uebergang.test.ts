@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { beispielstandLaden, fehlerSammeln, geraetFreischalten, handyInWebkit } from './geraete';
+import { passwortAbsenden } from './passwort';
 
 const HANDY = { width: 390, height: 844 };
 const ABBILD = '.abbild';
@@ -56,7 +57,8 @@ test('ohne gültigen Zugang führen ein Link und „Zurück“ zur Passwortseite
 	browser
 }) => {
 	test.setTimeout(120_000);
-	for (const { name, page, antippen, schliessen } of await geraeteOeffnen(browser)) {
+	const geraete = await geraeteOeffnen(browser);
+	for (const { name, page, antippen, behaeltCookie, schliessen } of geraete) {
 		const zugang = await page.context().cookies();
 		const passwortfeld = page.getByLabel('Haushaltspasswort');
 		const linkAntippen = () => page.getByRole('link', { name: 'Album' })[antippen]();
@@ -77,6 +79,12 @@ test('ohne gültigen Zugang führen ein Link und „Zurück“ zur Passwortseite
 				await passwortfeld[antippen]();
 				await expect(passwortfeld).toBeFocused();
 				expect(fehler).toEqual([]);
+
+				if (!behaeltCookie) return;
+				await passwortAbsenden(page);
+				await expect(page.getByRole('heading', { name: 'Afrika' })).toBeVisible();
+				await expect(page).toHaveURL('/bohnen/album');
+				expect(fehler).toEqual([]);
 			});
 		}
 		await schliessen();
@@ -89,11 +97,18 @@ async function geraeteOeffnen(browser: Browser) {
 	await chromium.setViewportSize(HANDY);
 	const safari = await handyInWebkit(chromium);
 	const geraete = [
-		{ name: 'Chromium', page: chromium, antippen: 'click', schliessen: () => chromium.close() },
+		{
+			name: 'Chromium',
+			page: chromium,
+			antippen: 'click',
+			behaeltCookie: true,
+			schliessen: () => chromium.close()
+		},
 		{
 			name: 'WebKit',
 			page: safari,
 			antippen: 'tap',
+			behaeltCookie: false,
 			schliessen: () => safari.context().browser()?.close()
 		}
 	] as const;

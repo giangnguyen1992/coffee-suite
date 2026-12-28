@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { page } from '$app/state';
 	import Buehne from '#lib/bausteine/Buehne.svelte';
 	import Knopf from '#lib/bausteine/Knopf.svelte';
 	import Schriftzug from '#lib/bausteine/Schriftzug.svelte';
@@ -37,6 +38,7 @@
 
 	<form
 		method="POST"
+		action="/passwort{page.url.search}"
 		{@attach enhance(({ cancel, formElement }) => {
 			if (laeuft) return cancel();
 			laeuft = true;
