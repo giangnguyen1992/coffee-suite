@@ -225,6 +225,53 @@ test('ändern sich fremde Profile während des Abgleichs, stehen die Werte davor
 	expect(await maschine()).toEqual(vorher);
 });
 
+test('was Fellow in device selbst führt, gilt nicht als Änderung an einem fremden Profil', async () => {
+	await fellowStarten();
+	const vorher = await maschine();
+	const mitGeraet = (device: object) =>
+		vorher.profile.map((profil) => (profil.id === 'werk-1' ? { ...profil, device } : profil));
+	async function abgleichenMit(danach: object) {
+		let liste: ReturnType<typeof mitGeraet> | undefined = mitGeraet({
+			settingsVersion: 1,
+			updatedAt: 1,
+			erfunden: 'gleich'
+		});
+		fellow.stoeren((angekommen) => {
+			const anfrage = alsText(angekommen);
+			if (anfrage === ANLEGEN) liste = undefined;
+			if (anfrage.startsWith('DELETE')) liste = mitGeraet(danach);
+			return anfrage === AUFLISTEN && liste
+				? { wirkt: false, antwort: { status: 200, inhalt: liste } }
+				: undefined;
+		});
+		return abgleichStarten();
+	}
+
+	const nurGefuehrtes = await abgleichenMit({
+		settingsVersion: 2,
+		updatedAt: 2,
+		erfunden: 'gleich'
+	});
+	expect(nurGefuehrtes.istBestanden, nurGefuehrtes.text).toBe(true);
+
+	const { istBestanden, text } = await abgleichenMit({
+		settingsVersion: 3,
+		updatedAt: 3,
+		erfunden: 'anders'
+	});
+	expect(istBestanden).toBe(false);
+	expect(text.slice(text.indexOf('ABGEWICHEN')).split('\n')).toEqual([
+		'ABGEWICHEN    8. Zurückschalten und Löschen, alle anderen Profile sind unverändert: „Werksprofil 1“ geändert: device',
+		'„Werksprofil 1“',
+		'  device.erfunden',
+		'    davor: "gleich"',
+		'    danach: "anders"',
+		'Der Abgleich ist nicht bestanden.'
+	]);
+	fellow.stoeren(() => undefined);
+	expect(await maschine()).toEqual(vorher);
+});
+
 test('nach jedem Abriss und nach Strg+C ist die Maschine wieder wie vorher', async () => {
 	await fellowStarten();
 	const vorher = await maschine();

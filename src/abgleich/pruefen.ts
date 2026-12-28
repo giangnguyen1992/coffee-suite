@@ -223,12 +223,23 @@ function unterschiede(vorher: Stand, nachher: Stand): { text: string; block: str
 	const alte = vorher.profile.flatMap((altes) => {
 		const jetziges = nachher.profile.find(({ id }) => id === altes.id);
 		if (!jetziges) return [beschreiben(altes, 'fehlt')];
-		const felder = [...new Set([...Object.keys(altes), ...Object.keys(jetziges)])].filter(
-			(feld) => !VON_FELLOW_GEFUEHRT.has(feld) && !isDeepStrictEqual(altes[feld], jetziges[feld])
+		const davor = ohneGefuehrtes(altes);
+		const danach = ohneGefuehrtes(jetziges);
+		const felder = [...new Set([...Object.keys(davor), ...Object.keys(danach)])].filter(
+			(feld) => !isDeepStrictEqual(davor[feld], danach[feld])
 		);
 		if (felder.length === 0) return [];
-		const werte = felder.flatMap((feld) => werteZeigen(feld, altes[feld], jetziges[feld]));
+		const werte = felder.flatMap((feld) => werteZeigen(feld, davor[feld], danach[feld]));
 		return [beschreiben(altes, `geändert: ${felder.join(', ')}`, werte)];
 	});
 	return [...alte, ...neue.map((profil) => beschreiben(profil, 'ist neu'))];
+}
+
+// Unter `device` vermerkt Fellow je Profil den Stand des Geräts, mit denselben Namen wie am Profil.
+function ohneGefuehrtes(profil: Profil): Record<string, unknown> {
+	const ohne = (werte: object) =>
+		Object.fromEntries(Object.entries(werte).filter(([feld]) => !VON_FELLOW_GEFUEHRT.has(feld)));
+	const { device, ...rest }: Record<string, unknown> = ohne(profil);
+	const istObjekt = typeof device === 'object' && device !== null && !Array.isArray(device);
+	return device === undefined ? rest : { ...rest, device: istObjekt ? ohne(device) : device };
 }
