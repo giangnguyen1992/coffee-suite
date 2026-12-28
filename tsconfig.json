@@ -11,6 +11,7 @@
 		"betrieb",
 		"messen",
 		"umrisse",
+		"knip.ts",
 		"playwright.config.ts",
 		"vite.config.ts"
 	]

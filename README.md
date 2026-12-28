@@ -13,6 +13,7 @@ pnpm check                                            # prüfen: Formatierung, L
 pnpm exec vp check --fix                              # Formatierung und Linting korrigieren
 pnpm test                                             # testen
 pnpm test:e2e                                         # im Browser testen, mit eigenem Server und frischer Datenbank
+pnpm knip                                             # Code, Exporte und Pakete suchen, die niemand benutzt
 pnpm build                                            # bauen, nach build/
 pnpm start                                            # das gebaute Ergebnis starten, auf http://localhost:3000
 pnpm abgleich                                         # prüfen, ob die simulierte Fellow tut, was der Abgleich erwartet
