@@ -73,10 +73,12 @@ export function shotAbbrechen({ shotId, jetzt }: { shotId: string; jetzt: Date }
 }
 
 async function speichern({ shotId, tropfenVor, ...fertiger }: Fertiger): Promise<Shotende> {
-	const pruefung = await gemeldeterShot(shotId)?.pruefung;
-	const ende = pruefung?.ergebnis === 'fremd' ? pruefung : eintragen();
-	shotBeenden(shotId);
-	return ende;
+	try {
+		const pruefung = await gemeldeterShot(shotId)?.pruefung;
+		return pruefung?.ergebnis === 'fremd' ? pruefung : eintragen();
+	} finally {
+		shotBeenden(shotId);
+	}
 
 	function eintragen(): Shotende {
 		const { rezeptversionId, packungId, bestellungId, jetzt } = fertiger;

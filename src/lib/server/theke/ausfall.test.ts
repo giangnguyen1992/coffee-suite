@@ -396,3 +396,23 @@ test('die Meldung einer älteren Version der Seite wird weiter angenommen', asyn
 		kurve: KURVE
 	});
 });
+
+test('scheitert das Speichern, ist der Shot trotzdem zu Ende und kommt beim Nachreichen einmal an', async () => {
+	const bohneId = eingestellteBohne();
+	const angaben = await bestellt(bohneId, 0);
+	const shotId = 'gescheitert';
+	expect(shotBegonnen({ shotId, tropfenVor: 0, jetzt: um(1) }).ergebnis).toBe('laeuft');
+	expect(stand(um(1)).shot).not.toBeNull();
+	datenbank().exec(`
+		CREATE TEMP TRIGGER shot_scheitert BEFORE INSERT ON shot
+		BEGIN SELECT RAISE(ABORT, 'Die Platte ist voll'); END`);
+	const fertiger = { shotId, tropfen: 1, minute: 2 };
+	await expect(nachreichen(angaben, fertiger)).rejects.toThrow('Die Platte ist voll');
+	expect(stand(um(2)).shot).toBeNull();
+	expect((await getippt(bohneId, 2)).ergebnis).toBe('aktiv');
+
+	datenbank().exec('DROP TRIGGER shot_scheitert');
+	expect((await nachreichen(angaben, { ...fertiger, minute: 3 })).ergebnis).toBe('gespeichert');
+	expect((await nachreichen(angaben, { ...fertiger, minute: 4 })).ergebnis).toBe('schon-da');
+	expect(verlauf().map(({ id }) => id)).toEqual([shotId]);
+});
