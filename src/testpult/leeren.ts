@@ -1,4 +1,5 @@
 import { datenbank } from '#lib/server/datenbank/index.ts';
+import { laufendenShotBeenden } from '#lib/server/theke/index.ts';
 
 export function leerenUndFuellen(fuellen: () => void): void {
 	if (process.env.BOHNZO_ORT === 'server') {
@@ -14,4 +15,5 @@ export function leerenUndFuellen(fuellen: () => void): void {
 		db.exec('UPDATE person SET figur = NULL');
 		fuellen();
 	}).immediate();
+	laufendenShotBeenden();
 }

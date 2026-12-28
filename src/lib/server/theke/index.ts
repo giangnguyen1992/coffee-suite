@@ -11,6 +11,7 @@ export {
 	type Gesehen,
 	type Rueckergebnis
 } from './einmahlen';
+export { laufendenShotBeenden } from './laufenderShot';
 export type { Mitrueckgrund, Muehle } from './muehle';
 export {
 	ohneAufzeichnung,

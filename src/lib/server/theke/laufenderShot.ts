@@ -26,7 +26,7 @@ export function laeuftFuer(bestellungId: number, jetzt: Date): boolean {
 }
 
 export function shotAnlegen(shotId: string, neuer: Gemeldeter, jetzt: Date): void {
-	if (laufender) shotBeenden(laufender.shotId);
+	laufendenShotBeenden();
 	gemeldete.set(shotId, neuer);
 	laufender = { shotId, gemeldetUm: jetzt };
 }
@@ -39,6 +39,10 @@ export function shotBeenden(shotId: string): void {
 	const { pruefung } = gemeldete.get(shotId) ?? {};
 	gemeldete.set(shotId, { antwort: { ergebnis: 'beendet' }, pruefung });
 	if (istLaufender(shotId)) laufender = undefined;
+}
+
+export function laufendenShotBeenden(): void {
+	if (laufender) shotBeenden(laufender.shotId);
 }
 
 export function laufenderShot(jetzt: Date): { giltNoch: number } | null {
