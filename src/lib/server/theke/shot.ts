@@ -5,7 +5,7 @@ import {
 	shotEintragen,
 	type Bestellung
 } from '../rezeptbuch';
-import { wurdeAbgeloest } from './abloesung';
+import { passtZurBestellung, wurdeAbgeloest } from './abloesung';
 import {
 	gemeldeterShot,
 	istLaufender,
@@ -26,7 +26,7 @@ export type Shotbeginn =
 export type Shotende =
 	| { ergebnis: 'gespeichert' }
 	| { ergebnis: 'schon-da'; shotId: string }
-	| { ergebnis: 'verworfen' }
+	| { ergebnis: 'verworfen'; grund: 'gab-keinen' | 'ohne-bestellung' | 'abgeloest' }
 	| Fremd;
 type Fertiger = Shotmeldung & { jetzt: Date };
 
@@ -79,11 +79,13 @@ async function speichern({ shotId, tropfenVor, ...fertiger }: Fertiger): Promise
 	return ende;
 
 	function eintragen(): Shotende {
-		const { rezeptversionId, bestellungId, jetzt } = fertiger;
-		if (!rezeptversion(rezeptversionId)) return { ergebnis: 'verworfen' };
+		const { rezeptversionId, packungId, bestellungId, jetzt } = fertiger;
+		if (!rezeptversion(rezeptversionId)) return verworfen('ohne-bestellung');
 		const zeitpunkt = vorMillisekunden(tropfenVor, jetzt);
-		if (!shot(shotId) && bestellungId !== null && wurdeAbgeloest(bestellungId, zeitpunkt)) {
-			return { ergebnis: 'verworfen' };
+		if (!shot(shotId) && bestellungId !== null) {
+			const passt = passtZurBestellung({ bestellungId, rezeptversionId, packungId });
+			if (!passt) return verworfen('ohne-bestellung');
+			if (wurdeAbgeloest(bestellungId, zeitpunkt)) return verworfen('abgeloest');
 		}
 		const gespeicherter = shotEintragen({
 			...fertiger,
@@ -92,10 +94,21 @@ async function speichern({ shotId, tropfenVor, ...fertiger }: Fertiger): Promise
 			sekundenDisplay: null,
 			quelle: 'app'
 		});
-		return gespeicherter.ergebnis === 'schon-da'
-			? gespeicherter
-			: { ergebnis: gespeicherter.ergebnis };
+		switch (gespeicherter.ergebnis) {
+			case 'gespeichert':
+				return { ergebnis: 'gespeichert' };
+			case 'schon-da':
+				return { ergebnis: 'schon-da', shotId: gespeicherter.shotId };
+			case 'verworfen':
+				return verworfen('gab-keinen');
+			default:
+				return gespeicherter satisfies never;
+		}
 	}
+}
+
+function verworfen(grund: Extract<Shotende, { ergebnis: 'verworfen' }>['grund']): Shotende {
+	return { ergebnis: 'verworfen', grund };
 }
 
 function bestellungVor(ersterTropfen: Date, jetzt: Date) {

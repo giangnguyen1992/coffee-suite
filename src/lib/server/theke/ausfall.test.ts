@@ -7,7 +7,7 @@ import { simulierteFellowStarten, type SimulierteFellow } from '../../../simulie
 import { GERAET, imZeitraffer, zeitStellen } from '../../../simulierte-fellow/vorbereitung';
 import { loeschen } from '../bohnenkatalog';
 import { datenbank, datenbankStarten } from '../datenbank';
-import { shot, verlauf } from '../rezeptbuch';
+import { rezeptversion, shot, verlauf } from '../rezeptbuch';
 import { nach, neueBeste, offeneBohne, rezeptAn } from '../rezeptbuch/vorbereitung';
 import {
 	antippen,
@@ -326,6 +326,47 @@ test('ohne Ablösung gelten Werte von Hand und „Gab keinen“, und nur zu Wert
 	}
 	expect(verlauf().map(({ id }) => id)).toEqual(['getippt']);
 	expect(datenbank().prepare('SELECT shot_id FROM kurve').pluck().all()).toEqual(['getippt']);
+});
+
+test('ein verworfener Shot nennt den Grund, und ein Wechsel der Rezeptversion ist keiner', async () => {
+	const bohneId = eingestellteBohne();
+	const spaet = async (angaben: Angaben, shotId: string, tropfen: number) => {
+		const ende = await nachreichen(angaben, { shotId, tropfen, minute: 200 });
+		return ende.ergebnis === 'verworfen' ? ende.grund : ende.ergebnis;
+	};
+	const abgesagte = await bestellt(bohneId, 0);
+	gabKeinen({ bestellungId: abgesagte.bestellungId, jetzt: um(3) });
+	expect(await spaet(abgesagte, 'abgesagt', 2)).toBe('gab-keinen');
+
+	const abgeloeste = await bestellt(bohneId, 10);
+	const { bestellungId: uebernehmen } = abgeloeste;
+	const abloesende = await bestellt(bohneId, 11, { kuerzel: 'H', uebernehmen });
+	expect(await spaet(abgeloeste, 'abgeloest', 12)).toBe('abgeloest');
+	gabKeinen({ bestellungId: abgeloeste.bestellungId, jetzt: um(13) });
+	expect(await spaet(abgeloeste, 'abgeloest', 12)).toBe('gab-keinen');
+
+	const gewechselte = await bestellt(bohneId, 50);
+	const beste = rezeptversion(gewechselte.rezeptversionId);
+	if (!beste) throw new Error('Der Bestellung fehlt ihr Rezept');
+	const rezeptversionId = neueBeste(beste.id, { ...beste, dosis: 17, abstand: 2 });
+	const { bestellungId } = await bestellt(bohneId, 51, { rezeptversionId });
+	expect(bestellungId).toBe(gewechselte.bestellungId);
+
+	const andereBohne = offeneBohne();
+	for (const [fall, angaben] of Object.entries({
+		'unbekannte-bestellung': { ...gewechselte, bestellungId: 999 },
+		'anderes-rezept': { ...gewechselte, bestellungId: abloesende.bestellungId },
+		'andere-packung': { ...gewechselte, packungId: andereBohne.packungId }
+	})) {
+		expect(await spaet(angaben, fall, 52), fall).toBe('ohne-bestellung');
+	}
+	expect(await spaet(gewechselte, 'gewechselt', 52)).toBe('gespeichert');
+
+	const geloeschte = eingestellteBohne();
+	const ohneBohne = await bestellt(geloeschte, 100);
+	loeschen({ bohneId: geloeschte });
+	expect(await spaet(ohneBohne, 'ohne-bohne', 102)).toBe('ohne-bestellung');
+	expect(verlauf().map(({ id }) => id)).toEqual(['gewechselt']);
 });
 
 test('die Meldung einer älteren Version der Seite wird weiter angenommen', async () => {

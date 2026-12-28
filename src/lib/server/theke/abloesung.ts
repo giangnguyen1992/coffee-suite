@@ -15,6 +15,27 @@ const abloesende = z.array(
 	})
 );
 
+export function passtZurBestellung({
+	bestellungId,
+	rezeptversionId,
+	packungId
+}: {
+	bestellungId: number;
+	rezeptversionId: number;
+	packungId: number;
+}): boolean {
+	const passende = datenbank()
+		.prepare(
+			`SELECT 1
+			FROM bestellung
+			JOIN rezeptversion AS bestellte ON bestellte.id = bestellung.rezeptversion_id
+			JOIN rezeptversion AS gezogene ON gezogene.rezept_id = bestellte.rezept_id
+			WHERE bestellung.id = ? AND bestellung.packung_id = ? AND gezogene.id = ?`
+		)
+		.get(bestellungId, packungId, rezeptversionId);
+	return passende !== undefined;
+}
+
 export function wurdeAbgeloest(bestellungId: number, ersterTropfen: Date): boolean {
 	const spaetere = datenbank()
 		.prepare(
@@ -26,7 +47,7 @@ export function wurdeAbgeloest(bestellungId: number, ersterTropfen: Date): boole
 			JOIN rezeptversion ON rezeptversion.id = naechste.rezeptversion_id
 			JOIN rezept ON rezept.id = rezept_id
 			JOIN person ON person.id = naechste.person_id
-			WHERE bestellung.id = ? AND naechste.angetippt_am < ?`
+			WHERE bestellung.id = ? AND bestellung.zustand <> 'gab-keinen' AND naechste.angetippt_am < ?`
 		)
 		.all(bestellungId, ersterTropfen.toISOString());
 	return abloesende.parse(spaetere).some(lagVielleichtBereit);
