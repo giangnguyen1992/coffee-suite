@@ -2,12 +2,12 @@ import { createContext, untrack } from 'svelte';
 import { nachtragsweg } from '#lib/nachtragsweg.svelte.ts';
 import { notzettel } from '#lib/notzettel.svelte.ts';
 import type { Shotangaben, Shotende } from '#lib/server/theke/index.ts';
-import { profilpruefung, shotAbbrechen, shotBegonnen } from '#lib/theke.remote.ts';
+import { profilpruefung, shotBegonnen } from '#lib/theke.remote.ts';
 import { bliebOhneAntwort, verbindung } from '#lib/verbindung.svelte.ts';
 import { verfolgen, type Lage, type Messpunkt } from '#lib/waage/erkennung.ts';
 import { shotMerken, shotVergessen, type GemerkterShot } from './gemerkterShot.ts';
 import { kurveZuschneiden } from './kurve.ts';
-import { nachreichen, shotSchicken } from './nachreichen.svelte.ts';
+import { nachreichen, shotBeenden, shotSchicken } from './nachreichen.svelte.ts';
 import type { Nichtgrund } from './nichtgrund.ts';
 import { shotVerfolgen, type FertigerShot, type Shotstand } from './shotstand.ts';
 import { wartende, type WartenderShot, type Werte } from './wartende.svelte.ts';
@@ -332,7 +332,7 @@ export function laufenderShotErzeugen(
 	function abbrechen({ shotId }: Verfolgter): void {
 		erledigen();
 		wartende.vergessen(shotId);
-		void shotAbbrechen({ shotId }).catch(() => undefined);
+		void shotBeenden(shotId);
 	}
 
 	function erledigen(): void {

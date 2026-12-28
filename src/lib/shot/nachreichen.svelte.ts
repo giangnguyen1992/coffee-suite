@@ -4,7 +4,7 @@ import { browserfehlerSchicken } from '#lib/browserfehler.ts';
 import { neuLadenWennGesperrt } from '#lib/gesperrt.ts';
 import { notzettel } from '#lib/notzettel.svelte.ts';
 import type { Shotende } from '#lib/server/theke/index.ts';
-import { shotFertig } from '#lib/theke.remote.ts';
+import { shotAbbrechen, shotFertig } from '#lib/theke.remote.ts';
 import { bliebOhneAntwort, inFrist, verbindung } from '#lib/verbindung.svelte.ts';
 import {
 	wartende,
@@ -61,7 +61,17 @@ export async function shotSchicken(
 	const { tropfenUm, kuerzel: _, getraenk: __, abgelehnt: ___, ...werte } = shot;
 	const tropfenVor = Math.max(0, Date.now() - tropfenUm);
 	const antwort = shotFertig({ ...werte, tropfenVor }).then(angekommen);
-	await inFrist(verbindung.beobachten(antwort), ANTWORT_MS);
+	try {
+		await inFrist(verbindung.beobachten(antwort), ANTWORT_MS);
+	} catch (fehler) {
+		if (istUngueltig(fehler)) await shotBeenden(shot.shotId);
+		throw fehler;
+	}
+}
+
+export async function shotBeenden(shotId: string): Promise<void> {
+	await inFrist(shotAbbrechen({ shotId }), ANTWORT_MS).catch(() => undefined);
+	standwechsel++;
 }
 
 async function nacheinander(): Promise<boolean> {
@@ -82,13 +92,17 @@ async function wirdBeantwortet(shot: WartenderShot): Promise<boolean> {
 		await shotSchicken(shot, (ende) => nachreichen.beantwortet(shot, ende));
 		return true;
 	} catch (fehler) {
-		if (isHttpError(fehler, 400) || isHttpError(fehler, 413)) {
+		if (istUngueltig(fehler)) {
 			ablehnen(shot.shotId, 'ungueltig');
 			return true;
 		}
 		await neuLadenWennGesperrt(fehler);
 		return !bliebOhneAntwort(fehler);
 	}
+}
+
+function istUngueltig(fehler: unknown): boolean {
+	return isHttpError(fehler, 400) || isHttpError(fehler, 413);
 }
 
 function darfNochmal({ shotId, abgelehnt }: AbgelehnterShot): boolean {

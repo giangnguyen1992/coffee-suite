@@ -154,8 +154,11 @@ test('nur eine Waage, die im Shot auf 0 sprang, und eine mitgewogene Tasse geben
 	expect(new Set(hinweise)).toEqual(new Set([undefined]));
 });
 
-const { shotFertig } = vi.hoisted(() => ({ shotFertig: vi.fn() }));
-vi.mock('#lib/theke.remote.ts', () => ({ shotFertig }));
+const { shotFertig, shotAbbrechen } = vi.hoisted(() => ({
+	shotFertig: vi.fn(),
+	shotAbbrechen: vi.fn()
+}));
+vi.mock('#lib/theke.remote.ts', () => ({ shotFertig, shotAbbrechen }));
 vi.mock('$app/state', () => ({ page: { status: 200 } }));
 const { browserfehler } = vi.hoisted(() => ({ browserfehler: vi.fn(() => Promise.resolve()) }));
 vi.mock('#lib/meldung.remote.ts', () => ({ browserfehler }));
@@ -269,6 +272,45 @@ test('abgelehnte Shots bleiben mit ihrem Grund liegen, alle anderen kommen einma
 			{ text: expect.stringMatching(`${shotId}.*${grund}$`) }
 		])
 	);
+});
+
+test('einen Shot mit Status 400 oder 413 beendet das Gerät, bevor es den nächsten schickt', async () => {
+	const antworten: Record<string, () => Promise<unknown>> = {
+		'zu-beenden-400': async () => error(400),
+		'zu-beenden-413': async () => error(413),
+		'status-500': async () => error(500),
+		angekommener: async () => ({ ergebnis: 'gespeichert' }),
+		'ohne-netz': async () => {
+			throw new TypeError('Failed to fetch');
+		}
+	};
+	wartenLassen(Object.keys(antworten));
+	const ablauf: string[] = [];
+	shotFertig.mockImplementation(({ shotId }: { shotId: string }) => {
+		ablauf.push(`${shotId} geschickt`);
+		return antworten[shotId]?.();
+	});
+	shotAbbrechen.mockImplementation(async ({ shotId }: { shotId: string }) => {
+		await new Promise((weiter) => setTimeout(weiter, 5));
+		ablauf.push(`${shotId} beendet`);
+		if (shotId === 'zu-beenden-400') throw new TypeError('Failed to fetch');
+	});
+
+	await nachreichen.alle();
+	expect(ablauf).toEqual([
+		'zu-beenden-400 geschickt',
+		'zu-beenden-400 beendet',
+		'zu-beenden-413 geschickt',
+		'zu-beenden-413 beendet',
+		'status-500 geschickt',
+		'angekommener geschickt',
+		'ohne-netz geschickt'
+	]);
+	expect(wartende.abgelehnte.map(({ shotId }) => shotId)).toEqual([
+		'zu-beenden-400',
+		'zu-beenden-413'
+	]);
+	expect(wartende.alle.map(({ shotId }) => shotId)).toEqual(['status-500', 'ohne-netz']);
 });
 
 test('Netzausfall und Status 500 sind keine Ablehnung', async () => {
