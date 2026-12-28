@@ -32,6 +32,10 @@ _Avoid_: Bezug, Extraktion
 Ein **Shot**, den eine **Person** verworfen hat, weil etwas schiefging. Er bleibt im Verlauf, zählt aber weder für ein **Duell** noch für den **Mahlgrad**.
 _Avoid_: ungültig, fehlgeschlagen
 
+**Abgelehnter Shot**:
+Ein aufgezeichneter **Shot**, den der Server nicht annimmt; er liegt nur auf dem Gerät, bis er doch angenommen wird oder die **Person** ihn verwirft. Ein Shot, der als **Verunglückt** markiert ist, steht im Verlauf, ein abgelehnter nicht.
+_Avoid_: ungültiger Shot, verworfener Shot
+
 **Auffällig**:
 Ein **Shot**, dessen **Laufzeit** weit neben der **üblichen Laufzeit** liegt; das stellt die App fest, keine Person. Er ergibt kein **Duell**, außer die Person lässt ihn zählen, spricht aber mit, wenn es um den **Mahlgrad** geht.
 _Avoid_: verunglückt, verdächtig, unsauber
