@@ -1,4 +1,5 @@
 <script module lang="ts">
+	import { aufzaehlung } from '#lib/aufzaehlung.ts';
 	import type { Postkarte } from '#lib/server/bohnenkatalog/index.ts';
 
 	type Anteile = NonNullable<Postkarte['arten']>;
@@ -19,7 +20,6 @@
 </script>
 
 <script lang="ts">
-	import { aufzaehlung } from '#lib/aufzaehlung.ts';
 	let { arten }: { arten: Anteile } = $props();
 
 	const gezeigte = $derived(artenVon(arten));

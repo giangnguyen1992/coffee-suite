@@ -68,9 +68,23 @@ test('jeder Beispielstand ersetzt alles, und scheitert er, bleibt der vorige unv
 
 	await vollStellen();
 	const vorher = inhalt();
-	expect(vorher).toMatchObject({
+	expect(vorher).toEqual({
 		figuren: { G: 'tropfen', H: 'bohne' },
-		zeilen: { person: 2, bohne: 2, packung: 3 }
+		zeilen: {
+			person: 2,
+			bohne: 2,
+			bohne_land: 3,
+			packung: 3,
+			rezept: 2,
+			rezeptversion: 2,
+			beste_wechsel: 2,
+			bestellung: 2,
+			shot: 3,
+			kurve: 1,
+			uebliche_laufzeit: 1,
+			mahlgrad_aenderung: 3,
+			mahlgrad_vorschlag: 1
+		}
 	});
 	datenbank().exec(`
 		CREATE TEMP TRIGGER helena_scheitert BEFORE UPDATE OF figur ON person

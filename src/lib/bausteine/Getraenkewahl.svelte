@@ -6,7 +6,7 @@
 	import Gefaess from './Gefaess.svelte';
 
 	type Props = {
-		person: Stand['personen'][number];
+		person: Pick<Stand['personen'][number], 'letztesGetraenk' | 'letzteBohneId'>;
 		bohnen: OffeneBohne[];
 		vorgewaehlte: number;
 		gedrueckt: Getraenk | undefined;

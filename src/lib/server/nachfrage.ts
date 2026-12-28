@@ -61,9 +61,9 @@ const RECHENREST = 1e-9;
 export function mitNachfragen(stand: Stand, jetzt: Date) {
 	return {
 		...stand,
-		personen: stand.personen.map((person) => ({
+		personen: stand.personen.map(({ bestellungen, ...person }) => ({
 			...person,
-			nachfragen: nachfragenAn(person, jetzt)
+			nachfragen: nachfragenAn({ ...person, bestellungen }, jetzt)
 		})),
 		dran: stand.dran && {
 			...stand.dran,

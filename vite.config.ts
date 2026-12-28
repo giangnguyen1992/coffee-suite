@@ -72,6 +72,7 @@ export default defineConfig(({ command, mode }) => ({
 		},
 		overrides: [
 			{
+				// Diese Module sind mit „nur in den Modulen“ gemeint.
 				files: ['src/lib/server/{rezeptbuch,bohnenkatalog,geschmack,theke,maschine,datenbank}/**'],
 				rules: {
 					'bohnzo/sql-nur-in-modulen': 'off',
@@ -79,19 +80,30 @@ export default defineConfig(({ command, mode }) => ({
 				}
 			},
 			{
+				// Migrationen lassen sich nur mit Zeilen in fremden Tabellen prüfen.
 				files: ['src/lib/server/datenbank/{*.test,vorbereitung}.ts'],
 				rules: { 'bohnzo/nur-eigene-tabellen': 'off' }
 			},
 			{
 				files: [
-					'src/testpult/{leeren,alteGetraenke}.ts',
+					// Leert alle Tabellen auf einmal, das kann kein einzelnes Modul.
+					'src/testpult/leeren.ts',
+					// Setzt Namen, die kein Modul mehr annimmt.
+					'src/testpult/alteGetraenke.ts',
+					// Zählt die Zeilen aller Tabellen und lässt das Laden per Trigger scheitern.
 					'src/testpult/laden.test.ts',
-					'betrieb/{kopien,kopien.test}.ts'
+					// Kopiert eine eigene kleine Datenbank ohne die Tabellen der App.
+					'betrieb/kopien.test.ts'
 				],
 				rules: {
 					'bohnzo/sql-nur-in-modulen': 'off',
 					'bohnzo/datenbank-nur-in-modulen': 'off'
 				}
+			},
+			{
+				// Kopiert die Datei im Container, wo die App nicht läuft, und importiert dafür kopie.ts.
+				files: ['betrieb/kopien.ts'],
+				rules: { 'bohnzo/datenbank-nur-in-modulen': 'off' }
 			},
 			{
 				files: ['src/lib/server/mcp/**', 'src/routes/mcp/**'],

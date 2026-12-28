@@ -13,7 +13,7 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 - **Namen** sind deutsch, ohne Umlaute und mit den Begriffen aus `GLOSSARY.md`: `getraenk`, `rezeptversion`, `packungSpeichern`. Das gilt auch für Dateien, Tabellen, CSS-Klassen und MCP-Tools. Tools heißen wie Funktionen, in camelCase: `shotAnsehen`, auch wo ein Ticket `shot_ansehen` schreibt. Technische Wörter bleiben englisch: `token`, `query`, `schema`.
 - **Testtitel und Kommentare** sind deutscher Text mit Umlauten.
 - **Tabellen:** In jede Tabelle schreibt nur ein Modul, lesen dürfen alle Module. Welches, steht in `lint/tabellen.ts`.
-- **SQL** steht nur in den Modulen, allein „Alte Getränke“ im Testpult setzt Namen per SQL. Seiten, Remote Functions und MCP-Tools rufen Module auf.
+- **SQL** steht nur in den Modulen, im Testpult auch in `leeren.ts` und `alteGetraenke.ts`. Seiten, Remote Functions und MCP-Tools rufen Module auf.
 - **MCP-Code** importiert nie `theke` oder `maschine`: Claude trägt nur ein und schlägt vor, auf die Maschine kommt erst, was jemand in der App antippt.
 - **`{@html}`** ist verboten. Kein Werkzeug meldet es, deshalb achtet das Review darauf.
 - **Abgleich mit der echten Fellow** (`pnpm abgleich --echt`) startet nur Giang, nie ein Agent.
