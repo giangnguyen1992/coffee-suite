@@ -1,0 +1,66 @@
+/* PROTOTYP, WEGWERFEN. Nur die Seite drumherum, Farben wie in der App. */
+:root {
+	--glieder: light-dark(#1c1340, #e9e2ff);
+	--grund: light-dark(#ffb1cc, #1a1f73);
+	--tinte: light-dark(#1c2796, #ffc4d9);
+	--boden: light-dark(#ff5f3c, #bd3257);
+	--tafel: light-dark(#fff6ea, #4d1f66);
+	--auf-tafel: light-dark(#1c2796, #ffe3ec);
+	--haupt: #ffd53d;
+	--auf-haupt: #1c2796;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100dvh; background: var(--grund); color: var(--tinte); font: 600 1rem/1.4 ui-rounded, 'SF Pro Rounded', system-ui, sans-serif; }
+.buehne { display: grid; justify-items: center; gap: 1rem; padding: 1.5rem 1rem 6rem; }
+.halter { display: block; }
+.halter svg { width: 100%; height: auto; }
+
+.boden { width: min(100%, 34rem); padding: 1.5rem 0 0; background: linear-gradient(to bottom, transparent 78%, var(--boden) 78%); border-radius: 0 0 2rem 2rem; display: grid; justify-items: center; }
+#held { width: min(86vw, 24rem); }
+.reihe { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; align-items: center; }
+.reihe.klein { font-size: 0.875rem; }
+button { font: inherit; color: var(--auf-tafel); background: var(--tafel); border: 0; border-radius: 99rem; padding: 0.5rem 1rem; cursor: pointer; }
+button[aria-pressed='true'] { background: var(--haupt); color: var(--auf-haupt); }
+#stand { margin: 0; font-size: 0.8125rem; opacity: 0.8; }
+
+.raster { display: grid; grid-template-columns: repeat(3, minmax(0, 15rem)); gap: 1rem; }
+.raster.paare { grid-template-columns: repeat(2, minmax(0, 26rem)); }
+@media (max-width: 40rem) { .raster { grid-template-columns: repeat(2, minmax(0, 1fr)); } .raster.paare { grid-template-columns: minmax(0, 1fr); } }
+figure { margin: 0; padding: 1rem 0.5rem 0.75rem; background: var(--tafel); color: var(--auf-tafel); border-radius: 1.5rem; text-align: center; --glieder: var(--auf-tafel); }
+.paar { display: grid; grid-template-columns: 1fr 1fr; }
+figcaption { margin-top: 0.25rem; }
+
+.streifen { width: min(100%, 40rem); padding: 1rem 1.25rem; border-radius: 1.5rem; }
+.streifen h2 { margin: 0 0 0.5rem; font-size: 1rem; }
+.streifen.tafel { background: var(--tafel); color: var(--auf-tafel); --glieder: var(--auf-tafel); }
+.streifen.haupt { background: var(--haupt); color: var(--auf-haupt); --glieder: var(--auf-haupt); }
+.streifen.grund { background: var(--grund); outline: 2px dashed var(--tinte); }
+.zeile { display: flex; align-items: end; gap: 0.75rem; margin-top: 0.5rem; }
+.zeile small { width: 3.5rem; font-weight: 400; }
+.zeile .halter { width: var(--groesse); }
+
+.leiste { position: fixed; left: 50%; bottom: 1rem; translate: -50%; display: flex; gap: 0.5rem; align-items: center; padding: 0.4rem 0.6rem; background: #111; color: #fff; border-radius: 99rem; box-shadow: 0 6px 24px #0006; font-size: 0.875rem; white-space: nowrap; }
+.leiste[hidden] { display: none; }
+.leiste button { background: #333; color: #fff; padding: 0.35rem 0.8rem; }
+.leiste i { width: 1px; height: 1.2rem; background: #555; }
+
+/* Die Bohne von heute, mit ihren Bewegungen aus der App */
+.alt .g { fill: none; stroke: var(--glieder); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+.alt .s { fill: none; stroke: #1c1340; stroke-linecap: round; stroke-linejoin: round; }
+.alt .haltung { transform-origin: 110px 229px; }
+.alt.pech .haltung { transform: rotate(-12deg) scale(1.06, 0.9); }
+@media (prefers-reduced-motion: no-preference) {
+	.alt.wartet .haltung { animation: alt-atmen 5.2s ease-in-out infinite; }
+	.alt.laeuft .haltung { animation: alt-schaukeln 3.2s ease-in-out infinite; }
+	.alt.fragt .haltung { animation: alt-neigen 3.6s ease-in-out infinite; }
+	.alt.sieg .haltung { animation: alt-huepfen 0.7s 0.35s 3 cubic-bezier(0.3, 0.6, 0.4, 1); }
+	.alt.schlaeft .haltung { animation: alt-atmen 6.6s ease-in-out infinite; }
+}
+@keyframes alt-atmen { 50% { transform: scale(1.03, 0.97); } }
+@keyframes alt-schaukeln { 25% { transform: rotate(-7deg) translateY(-4px); } 75% { transform: rotate(7deg) translateY(-4px); } }
+@keyframes alt-neigen { 30% { transform: rotate(-4deg); } 75% { transform: rotate(7deg); } }
+@keyframes alt-huepfen { 12% { transform: scale(1.07, 0.92); } 50% { transform: translateY(-26px) scale(0.97, 1.05); } 88% { transform: scale(1.05, 0.95); } }
+
+/* Für den Film: nur die Bühne, groß */
+.film .reihe.klein, .film #stand { display: none; }
+.film .buehne { padding-top: 1rem; }

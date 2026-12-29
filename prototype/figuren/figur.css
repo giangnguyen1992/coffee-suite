@@ -1,0 +1,996 @@
+/* PROTOTYP, WEGWERFEN. Haltung und Bewegung der neuen Bohne.
+   Jede Stimmung setzt nur Zahlen (Winkel, Lider, Blick). Die Teile gleiten von selbst dorthin.
+   Dauerbewegung läuft über transform, die Haltung über rotate/translate/scale, so stören sie sich nicht. */
+
+.figur {
+	--haut: #a34a24;
+	--schatten: oklch(from var(--haut) calc(l - 0.11) calc(c + 0.015) h);
+	--kerbe: #6d2f1c;
+	--schuh: #7ed3f2;
+	--kurve: cubic-bezier(0.3, 1.55, 0.5, 1);
+
+	/* Haltung „wartet“ */
+	--ol: 16;
+	--ul: -10;
+	--or: 16;
+	--ur: -10;
+	--lid: 0;
+	--unten: 0;
+	--pup: 1;
+	--bx: 0;
+	--by: 0;
+	--glubsch: 1;
+	--bly: 0;
+	--blw: -4;
+	--bry: 0;
+	--brw: 4;
+	--neig: 0;
+	--tief: 0;
+	--toll: 0;
+
+	display: block;
+	overflow: visible;
+}
+
+.figur[data-stimmung='laeuft'] {
+	--ol: 70;
+	--ul: 125;
+	--or: 70;
+	--ur: 125;
+	--pup: 1.15;
+	--by: -5;
+	--bly: -7;
+	--bry: -8;
+	--glubsch: 1.08;
+}
+
+.figur[data-stimmung='fragt'] {
+	--ol: -20;
+	--ul: -55;
+	--or: 50;
+	--ur: -100;
+	--bx: -6;
+	--by: -6;
+	--bly: 4;
+	--blw: 8;
+	--bry: -9;
+	--brw: -10;
+	--neig: 6;
+}
+
+.figur[data-stimmung='sieg'] {
+	--ol: 150;
+	--ul: 12;
+	--or: 150;
+	--ur: 12;
+	--unten: 0.24;
+	--pup: 1.25;
+	--bly: -6;
+	--bry: -6;
+}
+
+.figur[data-stimmung='pech'] {
+	--ol: 140;
+	--ul: 73;
+	--or: 140;
+	--ur: 73;
+	--pup: 0.45;
+	--bly: -3;
+	--blw: -20;
+	--bry: -3;
+	--brw: 20;
+	--neig: -8;
+	--tief: 4;
+	--glubsch: 1.1;
+	--toll: -25;
+}
+
+.figur[data-stimmung='schlaeft'] {
+	--ol: 6;
+	--ul: 2;
+	--or: 6;
+	--ur: 2;
+	--lid: 1;
+	--bly: 5;
+	--blw: 10;
+	--bry: 5;
+	--brw: -10;
+	--neig: 6;
+	--tief: 9;
+	--toll: 45;
+}
+
+/* Teile */
+
+.figur .glied {
+	fill: none;
+	stroke: var(--glieder);
+	stroke-width: 9;
+	stroke-linecap: round;
+}
+
+.figur .hand :is(circle, ellipse) {
+	fill: var(--schuh);
+	stroke: var(--glieder);
+	stroke-width: 3;
+}
+
+.figur :is(.braue, .strich) {
+	fill: none;
+	stroke: #1c1340;
+	stroke-width: 7.5;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.figur .backe {
+	fill: #ff8fa6;
+	opacity: 0.5;
+}
+
+.figur .lid {
+	fill: var(--haut);
+	stroke: var(--kerbe);
+	stroke-width: 3;
+}
+
+.figur .schlafstrich {
+	fill: none;
+	stroke: var(--kerbe);
+	stroke-width: 4.5;
+	stroke-linecap: round;
+}
+
+.figur .bodenschatten {
+	fill: #1c1340;
+	opacity: 0.16;
+	transform-origin: 110px 236px;
+}
+
+.figur .blitz {
+	fill: #ffd53d;
+	stroke: #1c1340;
+	stroke-width: 1.6;
+	stroke-linejoin: round;
+}
+
+.figur .schweiss {
+	fill: #4db8ea;
+}
+
+.figur .zett {
+	fill: none;
+	stroke: var(--glieder);
+	stroke-width: 3;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.figur :is(.stern, .blitz, .schweiss, .zett, .frage) {
+	opacity: 0;
+}
+
+.figur[data-stimmung='fragt'] .frage,
+.figur[data-stimmung='schlaeft'] .zett,
+.figur[data-stimmung='sieg'] .stern,
+.figur[data-stimmung='pech'] .schweiss {
+	opacity: 1;
+}
+
+/* Haltung */
+
+.figur :is(.sprung, .feder) {
+	transform-origin: 110px 235px;
+}
+
+.figur :is(.oberteil, .wipp) {
+	transform-origin: 110px 198px;
+}
+
+.figur .oberteil {
+	translate: 0 calc(var(--tief) * 1px);
+	rotate: calc(var(--neig) * 1deg);
+}
+
+.figur .arm.links {
+	rotate: calc(var(--ol) * 1deg);
+}
+
+.figur .arm.links .unterarm {
+	rotate: calc(var(--ul) * 1deg);
+}
+
+.figur .arm.rechts {
+	rotate: calc(var(--or) * 1deg);
+}
+
+.figur .arm.rechts .unterarm {
+	rotate: calc(var(--ur) * 1deg);
+}
+
+.figur .schuh {
+	transform-origin: 5px 8px;
+}
+
+.figur .auge {
+	scale: var(--glubsch);
+}
+
+.figur .auge.links .pupille {
+	translate: calc(var(--bx) * 1px + 2.5px) calc(var(--by) * 1px + 1px);
+	scale: var(--pup);
+}
+
+.figur .auge.rechts .pupille {
+	translate: calc(var(--bx) * 1.25px - 2px) calc(var(--by) * 1.25px + 1px);
+	scale: var(--pup);
+}
+
+.figur .lid.oben {
+	translate: 0 calc(var(--lid) * (var(--r) * 2px + 5px));
+}
+
+.figur .lid.unten {
+	translate: 0 calc(var(--unten) * (var(--r) * -2px - 5px));
+}
+
+.figur .braue.links {
+	translate: 0 calc(var(--bly) * 1px);
+	rotate: calc(var(--blw) * 1deg);
+}
+
+.figur .braue.rechts {
+	translate: 0 calc(var(--bry) * 1px);
+	rotate: calc(var(--brw) * 1deg);
+}
+
+.figur .tolle {
+	rotate: calc(var(--toll) * 1deg);
+}
+
+.figur .finger {
+	scale: 0;
+}
+
+.figur[data-stimmung='sieg'] .finger {
+	scale: 1;
+}
+
+.figur .mund {
+	opacity: 0;
+	scale: 0.3;
+}
+
+.figur[data-stimmung='wartet'] .m-grinsen,
+.figur[data-stimmung='laeuft'] .m-staunen,
+.figur[data-stimmung='fragt'] .m-schief,
+.figur[data-stimmung='sieg'] .m-lachen,
+.figur[data-stimmung='pech'] .m-wellig,
+.figur[data-stimmung='schlaeft'] .m-schlaf {
+	opacity: 1;
+	scale: 1;
+}
+
+/* Klein und ruhig: keine feinen Muster, keine Extras */
+
+.figur.klein :is(.fein, .extras, .finger) {
+	display: none;
+}
+
+/* Bewegung */
+
+@media (prefers-reduced-motion: no-preference) {
+	.figur:not(.still)
+		:is(.oberteil, .arm, .unterarm, .braue, .pupille, .auge, .tolle, .finger, .mund) {
+		transition:
+			rotate 0.45s var(--kurve),
+			translate 0.45s var(--kurve),
+			scale 0.45s var(--kurve),
+			opacity 0.12s;
+	}
+
+	.figur:not(.still) .lid {
+		transition: translate 0.22s ease-out;
+	}
+
+	.figur:not(.still) :is(.frage, .zett, .stern, .schweiss) {
+		transition: opacity 0.2s;
+	}
+
+	.figur:not(.still) * {
+		animation-delay: calc(var(--takt, 0) * -1s);
+	}
+
+	.figur:not(.still) .blinzel {
+		animation: blinzeln 3.7s infinite;
+	}
+
+	/* wartet: wippt auf den Zehen, schaut sich um, trommelt mit den Fingern */
+	.figur:not(.still)[data-stimmung='wartet'] .wipp {
+		animation: wippen 1.15s ease-in-out infinite;
+	}
+	.figur:not(.still)[data-stimmung='wartet'] .blick {
+		animation: schauen 7.5s infinite;
+	}
+	.figur:not(.still)[data-stimmung='wartet'] .spiel {
+		animation: trommeln 0.5s ease-in-out infinite alternate;
+	}
+	.figur:not(.still)[data-stimmung='wartet'] .tolle {
+		animation: tollewippen 1.15s ease-in-out infinite;
+	}
+
+	/* laeuft: zittert vor Aufregung, pumpt die Fäuste, tippelt */
+	.figur:not(.still)[data-stimmung='laeuft'] .oberteil {
+		animation: zittern 0.14s linear infinite;
+	}
+	.figur:not(.still)[data-stimmung='laeuft'] .wipp {
+		animation: wippen 0.5s ease-in-out infinite;
+	}
+	.figur:not(.still)[data-stimmung='laeuft'] .spiel {
+		animation: pumpen 0.25s ease-in-out infinite alternate;
+	}
+	.figur:not(.still)[data-stimmung='laeuft'] .irr {
+		animation: pulsieren 0.6s ease-in-out infinite alternate;
+	}
+	.figur:not(.still)[data-stimmung='laeuft'] .m-staunen {
+		animation: staunen 0.5s ease-in-out infinite alternate;
+	}
+	.figur:not(.still)[data-stimmung='laeuft'] .schuh {
+		animation: tippen 0.34s infinite;
+	}
+	.figur:not(.still)[data-stimmung='laeuft'] .bein.rechts .schuh {
+		animation-delay: -0.17s;
+	}
+	.figur:not(.still)[data-stimmung='laeuft'] .blitz {
+		animation: aufblitzen 1s infinite;
+		animation-delay: calc(var(--nr) * 0.23s);
+	}
+	.figur:not(.still)[data-stimmung='laeuft'] .tolle {
+		animation: tollewippen 0.25s ease-in-out infinite;
+	}
+
+	/* fragt: neigt sich, tippt ans Kinn, klopft mit dem Fuß */
+	.figur:not(.still)[data-stimmung='fragt'] .wipp {
+		animation: neigen 3.8s ease-in-out infinite;
+	}
+	.figur:not(.still)[data-stimmung='fragt'] .arm.links .spiel {
+		animation: kinntippen 1.1s ease-in-out infinite;
+	}
+	.figur:not(.still)[data-stimmung='fragt'] .bein.rechts .schuh {
+		animation: tippen 0.9s infinite;
+	}
+	.figur:not(.still)[data-stimmung='fragt'] .frage {
+		animation:
+			aufploppen 0.45s var(--kurve) backwards,
+			schweben 2.4s 0.45s ease-in-out infinite;
+	}
+	.figur:not(.still)[data-stimmung='fragt'] .blick {
+		animation: gruebeln 5s infinite;
+	}
+	.figur:not(.still)[data-stimmung='fragt'] .braue.rechts {
+		animation: brauehoch 2.6s ease-in-out infinite;
+	}
+
+	/* sieg: hüpft zweimal, spreizt die Beine, winkt, Sterne */
+	.figur:not(.still)[data-stimmung='sieg'] .sprung {
+		animation: huepfen 2.1s cubic-bezier(0.3, 0.6, 0.4, 1) infinite;
+	}
+	.figur:not(.still)[data-stimmung='sieg'] .bein {
+		animation: spreizen 2.1s cubic-bezier(0.3, 0.6, 0.4, 1) infinite;
+	}
+	.figur:not(.still)[data-stimmung='sieg'] .spiel {
+		animation: winken 0.3s ease-in-out infinite alternate;
+	}
+	.figur:not(.still)[data-stimmung='sieg'] .bodenschatten {
+		animation: schattenhuepfen 2.1s cubic-bezier(0.3, 0.6, 0.4, 1) infinite;
+	}
+	.figur:not(.still)[data-stimmung='sieg'] .stern {
+		animation: funkeln 2.1s infinite;
+		animation-delay: calc(var(--nr) * 0.05s);
+	}
+	.figur:not(.still)[data-stimmung='sieg'] .tolle {
+		animation: tolleflattern 2.1s infinite;
+	}
+	.figur:not(.still)[data-stimmung='sieg'] .m-lachen {
+		animation: lachen 0.3s ease-in-out infinite alternate;
+	}
+
+	/* pech: Hände am Kopf, bibbert, die Pupillen irren, Schweiß spritzt */
+	.figur:not(.still)[data-stimmung='pech'] .wipp {
+		animation: bibbern 0.11s linear infinite;
+	}
+	.figur:not(.still)[data-stimmung='pech'] .irr {
+		animation: irren 1.1s steps(1) infinite;
+	}
+	.figur:not(.still)[data-stimmung='pech'] .auge.rechts .irr {
+		animation-direction: reverse;
+	}
+	.figur:not(.still)[data-stimmung='pech'] .schweiss {
+		animation: spritzen 1.2s infinite;
+		animation-delay: calc(var(--nr) * 0.3s);
+	}
+	.figur:not(.still)[data-stimmung='pech'] .bein {
+		animation: schlottern 0.2s ease-in-out infinite alternate;
+	}
+	.figur:not(.still)[data-stimmung='pech'] .bein.rechts {
+		animation-delay: -0.1s;
+	}
+	.figur:not(.still)[data-stimmung='pech'] .m-wellig {
+		animation: wabern 0.4s ease-in-out infinite alternate;
+	}
+	.figur:not(.still)[data-stimmung='pech'] .spiel {
+		animation: raufen 0.22s ease-in-out infinite alternate;
+	}
+	.figur:not(.still)[data-stimmung='pech'] .tolle {
+		animation: tollewippen 0.15s ease-in-out infinite;
+	}
+
+	/* schlaeft: atmet langsam, Blase am Mund, Z steigen auf */
+	.figur:not(.still)[data-stimmung='schlaeft'] .blinzel {
+		animation: none;
+	}
+	.figur:not(.still)[data-stimmung='schlaeft'] .wipp {
+		animation: atmen 4.6s ease-in-out infinite;
+	}
+	.figur:not(.still)[data-stimmung='schlaeft'] .blase {
+		animation: blase 4.6s ease-in-out infinite;
+	}
+	.figur:not(.still)[data-stimmung='schlaeft'] .zett {
+		animation: zett 4.6s linear infinite;
+		animation-delay: calc(var(--nr) * 0.9s);
+	}
+
+	/* Macken beim Warten. Das Skript setzt die Klasse für kurze Zeit. */
+	.figur:not(.still).macke-umschauen {
+		--bly: -6;
+		--bry: -7;
+	}
+	.figur:not(.still).macke-umschauen .blick {
+		animation: m-umschauen 1.8s ease-in-out;
+	}
+	.figur:not(.still).macke-umschauen .gesicht {
+		animation: m-kopf 1.8s ease-in-out;
+	}
+
+	.figur:not(.still).macke-zucken {
+		--pup: 0.55;
+		--glubsch: 1.12;
+		--toll: -20;
+		--bly: -8;
+		--bry: -9;
+	}
+	.figur:not(.still).macke-zucken .oberteil {
+		animation: m-zucken 0.1s linear 8;
+	}
+	.figur:not(.still).macke-zucken .blitz {
+		animation: aufblitzen 0.8s;
+		animation-delay: calc(var(--nr) * 0.06s - 0.5s);
+	}
+
+	.figur:not(.still).macke-tippeln {
+		--bx: -5;
+		--by: 8;
+		--ol: 60;
+		--ul: -130;
+		--or: 60;
+		--ur: -130;
+		--blw: 10;
+		--brw: -10;
+	}
+	.figur:not(.still).macke-tippeln .bein.links .schuh {
+		animation: tippen 0.26s 0.3s 6;
+	}
+
+	.figur:not(.still).macke-winken {
+		--or: 150;
+		--ur: 25;
+		--bly: -5;
+		--bry: -6;
+	}
+	.figur:not(.still).macke-winken .arm.rechts .spiel {
+		animation: winken 0.3s 0.2s ease-in-out 6 alternate;
+	}
+	.figur:not(.still).macke-winken .arm.rechts .finger {
+		scale: 1;
+	}
+
+	.figur:not(.still).macke-augenzucken {
+		--blw: -18;
+		--bry: -8;
+		--toll: 14;
+	}
+	.figur:not(.still).macke-augenzucken .auge.links .blinzel {
+		animation: m-lidzucken 0.9s;
+	}
+
+	.figur:not(.still).macke-huepfer .sprung {
+		animation: m-huepfer 0.6s cubic-bezier(0.3, 0.6, 0.4, 1);
+	}
+	.figur:not(.still).macke-huepfer .bein {
+		animation: m-spreizen 0.6s cubic-bezier(0.3, 0.6, 0.4, 1);
+	}
+}
+
+@keyframes blinzeln {
+	0%,
+	88%,
+	93%,
+	98%,
+	100% {
+		transform: none;
+	}
+	90.5%,
+	95.5% {
+		transform: translateY(calc(var(--r) * 2px + 5px));
+	}
+}
+
+@keyframes wippen {
+	0%,
+	100% {
+		transform: none;
+	}
+	50% {
+		transform: translateY(-3.5px) scale(0.985, 1.02);
+	}
+}
+
+@keyframes schauen {
+	0%,
+	30%,
+	66%,
+	100% {
+		transform: none;
+	}
+	34%,
+	46% {
+		transform: translate(-7px, 1px);
+	}
+	50%,
+	62% {
+		transform: translate(7px, -2px);
+	}
+}
+
+@keyframes trommeln {
+	from {
+		transform: rotate(-5deg);
+	}
+	to {
+		transform: rotate(6deg);
+	}
+}
+
+@keyframes tollewippen {
+	0%,
+	100% {
+		transform: rotate(-7deg);
+	}
+	50% {
+		transform: rotate(9deg);
+	}
+}
+
+@keyframes zittern {
+	0%,
+	100% {
+		transform: rotate(-1.1deg);
+	}
+	50% {
+		transform: rotate(1.1deg);
+	}
+}
+
+@keyframes pumpen {
+	from {
+		transform: rotate(-12deg);
+	}
+	to {
+		transform: rotate(10deg);
+	}
+}
+
+@keyframes pulsieren {
+	from {
+		transform: scale(0.8);
+	}
+	to {
+		transform: scale(1.1);
+	}
+}
+
+@keyframes staunen {
+	from {
+		transform: scale(0.88, 0.95);
+	}
+	to {
+		transform: scale(1.12, 1.15);
+	}
+}
+
+@keyframes tippen {
+	0%,
+	100% {
+		transform: none;
+	}
+	50% {
+		transform: rotate(24deg);
+	}
+}
+
+@keyframes aufblitzen {
+	0%,
+	55%,
+	100% {
+		opacity: 0;
+		transform: scale(0.2) rotate(-20deg);
+	}
+	65% {
+		opacity: 1;
+		transform: scale(1.3);
+	}
+	85% {
+		opacity: 1;
+		transform: scale(1);
+	}
+}
+
+@keyframes neigen {
+	0%,
+	100% {
+		transform: none;
+	}
+	50% {
+		transform: rotate(-3deg);
+	}
+}
+
+@keyframes kinntippen {
+	0%,
+	55%,
+	100% {
+		transform: none;
+	}
+	70%,
+	85% {
+		transform: rotate(-11deg);
+	}
+	77% {
+		transform: rotate(-3deg);
+	}
+}
+
+@keyframes aufploppen {
+	from {
+		opacity: 0;
+		transform: translateY(16px) scale(0.2);
+	}
+}
+
+@keyframes schweben {
+	0%,
+	100% {
+		transform: none;
+	}
+	50% {
+		transform: translateY(-5px) rotate(9deg);
+	}
+}
+
+@keyframes gruebeln {
+	0%,
+	68%,
+	94%,
+	100% {
+		transform: none;
+	}
+	74%,
+	88% {
+		transform: translate(9px, 8px);
+	}
+}
+
+@keyframes brauehoch {
+	0%,
+	60%,
+	100% {
+		transform: none;
+	}
+	75% {
+		transform: translateY(-5px);
+	}
+}
+
+@keyframes huepfen {
+	0%,
+	38%,
+	76%,
+	100% {
+		transform: none;
+	}
+	6%,
+	44% {
+		transform: scale(1.08, 0.9);
+	}
+	20%,
+	58% {
+		transform: translateY(-36px) scale(0.96, 1.06);
+	}
+	33%,
+	71% {
+		transform: scale(1.06, 0.93);
+	}
+}
+
+@keyframes spreizen {
+	0%,
+	8%,
+	32%,
+	46%,
+	70%,
+	100% {
+		transform: none;
+	}
+	20%,
+	58% {
+		transform: rotate(26deg);
+	}
+}
+
+@keyframes winken {
+	from {
+		transform: rotate(-18deg);
+	}
+	to {
+		transform: rotate(18deg);
+	}
+}
+
+@keyframes schattenhuepfen {
+	0%,
+	38%,
+	76%,
+	100% {
+		transform: none;
+	}
+	20%,
+	58% {
+		transform: scale(0.66);
+	}
+}
+
+@keyframes funkeln {
+	0%,
+	8%,
+	36%,
+	46%,
+	74%,
+	100% {
+		opacity: 0;
+		transform: scale(0) rotate(0deg);
+	}
+	20%,
+	58% {
+		opacity: 1;
+		transform: scale(1.4) rotate(45deg);
+	}
+	30%,
+	68% {
+		opacity: 1;
+		transform: scale(0.8) rotate(80deg);
+	}
+}
+
+@keyframes tolleflattern {
+	0%,
+	38%,
+	76%,
+	100% {
+		transform: none;
+	}
+	12%,
+	50% {
+		transform: rotate(28deg);
+	}
+	28%,
+	66% {
+		transform: rotate(-30deg);
+	}
+}
+
+@keyframes lachen {
+	from {
+		transform: scale(1, 0.9);
+	}
+	to {
+		transform: scale(1.04, 1.06);
+	}
+}
+
+@keyframes bibbern {
+	0%,
+	100% {
+		transform: translateX(-1.4px);
+	}
+	50% {
+		transform: translateX(1.4px);
+	}
+}
+
+@keyframes irren {
+	0% {
+		transform: none;
+	}
+	25% {
+		transform: translate(-5px, 2px);
+	}
+	50% {
+		transform: translate(4px, -4px);
+	}
+	75% {
+		transform: translate(5px, 4px);
+	}
+}
+
+@keyframes spritzen {
+	0% {
+		opacity: 0;
+		transform: translateY(-8px) scale(0.4);
+	}
+	20% {
+		opacity: 1;
+		transform: none;
+	}
+	70% {
+		opacity: 1;
+		transform: translateY(12px);
+	}
+	100% {
+		opacity: 0;
+		transform: translateY(18px) scale(0.7);
+	}
+}
+
+@keyframes schlottern {
+	from {
+		transform: rotate(2deg);
+	}
+	to {
+		transform: rotate(-7deg);
+	}
+}
+
+@keyframes wabern {
+	from {
+		transform: translateX(-2.5px);
+	}
+	to {
+		transform: translateX(2.5px);
+	}
+}
+
+@keyframes raufen {
+	from {
+		transform: rotate(-5deg);
+	}
+	to {
+		transform: rotate(5deg);
+	}
+}
+
+@keyframes atmen {
+	0%,
+	100% {
+		transform: none;
+	}
+	50% {
+		transform: scale(1.035, 0.965) rotate(2deg);
+	}
+}
+
+@keyframes blase {
+	0%,
+	100% {
+		transform: scale(0.25);
+	}
+	50% {
+		transform: scale(1);
+	}
+}
+
+@keyframes zett {
+	0% {
+		opacity: 0;
+		transform: translate(-8px, 10px) scale(0.5);
+	}
+	20%,
+	70% {
+		opacity: 1;
+	}
+	100% {
+		opacity: 0;
+		transform: translate(8px, -14px) rotate(12deg);
+	}
+}
+
+@keyframes m-umschauen {
+	0%,
+	100% {
+		transform: none;
+	}
+	15%,
+	40% {
+		transform: translate(-10px, 0);
+	}
+	55%,
+	85% {
+		transform: translate(10px, -1px);
+	}
+}
+
+@keyframes m-kopf {
+	0%,
+	100% {
+		transform: none;
+	}
+	15%,
+	40% {
+		transform: translateX(-4px);
+	}
+	55%,
+	85% {
+		transform: translateX(4px);
+	}
+}
+
+@keyframes m-zucken {
+	0%,
+	100% {
+		transform: rotate(-3deg);
+	}
+	50% {
+		transform: rotate(3deg);
+	}
+}
+
+@keyframes m-lidzucken {
+	0%,
+	100% {
+		transform: none;
+	}
+	15%,
+	45%,
+	75% {
+		transform: translateY(calc(var(--r) * 1.2px));
+	}
+	30%,
+	60% {
+		transform: translateY(calc(var(--r) * 0.4px));
+	}
+}
+
+@keyframes m-huepfer {
+	0%,
+	100% {
+		transform: none;
+	}
+	15%,
+	88% {
+		transform: scale(1.06, 0.92);
+	}
+	50% {
+		transform: translateY(-20px) scale(0.97, 1.05);
+	}
+}
+
+@keyframes m-spreizen {
+	0%,
+	20%,
+	85%,
+	100% {
+		transform: none;
+	}
+	50% {
+		transform: rotate(22deg);
+	}
+}

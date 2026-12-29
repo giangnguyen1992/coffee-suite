@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<!-- PROTOTYP, WEGWERFEN. Probefigur „Bohne“ für die fünf neuen Figuren, Ticket #123.
+     Frage: Sind Detail, Gesicht und Bewegung so richtig, bevor die anderen vier gezeichnet werden?
+     Vier Ansichten über ?ansicht=buehne|alle|vergleich|klein. Es gibt bewusst nur eine Fassung der Bohne.
+     Am Mac: open index.html. Am Handy: python3 -m http.server 4173, dann http://<IP des Macs>:4173
+     Tasten: ← → wechselt die Ansicht, h blendet die Leiste aus. -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Probefigur Bohne</title>
+<link rel="stylesheet" href="figur.css">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<main id="buehne" class="buehne"></main>
+<nav id="leiste" class="leiste" aria-label="Prototyp-Steuerung">
+  <button data-tun="zurueck" aria-label="Vorherige Ansicht">←</button>
+  <strong id="name"></strong>
+  <button data-tun="vor" aria-label="Nächste Ansicht">→</button>
+  <i></i>
+  <button data-tun="thema"></button>
+  <button data-tun="bewegung"></button>
+</nav>
+<script src="bohne.js"></script>
+<script src="alt.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
