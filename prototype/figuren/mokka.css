@@ -1,0 +1,121 @@
+/* PROTOTYP, WEGWERFEN. Die Mokkakanne: cholerisch. Sie steht unter Druck, läuft rot an und lässt Dampf ab. */
+
+.figur.mokka {
+	--haut: #8fdcae;
+	--hell: oklch(from var(--haut) calc(l + 0.07) c h);
+	--rand: oklch(from var(--haut) calc(l - 0.28) calc(c + 0.02) h);
+	--akzent: #ffd53d;
+	--ol: -39; --ul: -28; --or: -39; --ur: -28;
+	--lid: 0.2;
+	--auf: 0;
+	--hoch: 0;
+}
+
+.figur.mokka .griff { fill: none; stroke: #2b2350; stroke-width: 15; stroke-linecap: round; stroke-linejoin: round; }
+.figur.mokka .braue { stroke-width: 9.5; }
+.figur.mokka .deckel { transform-origin: 176px 56px; rotate: calc(var(--auf) * 1deg); translate: 0 calc(var(--hoch) * -1px); }
+.figur.mokka .puff { fill: var(--glieder); opacity: 0; }
+.figur.mokka .ader { fill: none; stroke: #ff3b30; stroke-width: 3.5; stroke-linecap: round; opacity: 0; }
+.figur.mokka .stern { opacity: 0; }
+
+.figur.mokka[data-stimmung='laeuft'] { --ol: 25; --ul: -40; --or: 25; --ur: -40; --lid: 0; --glubsch: 1.15; --pup: 0.8; --bly: 2; --bry: 2; }
+.figur.mokka[data-stimmung='fragt'] { --lidl: 0.55; --lidr: 0.1; --bx: 4; --by: 1; --bly: 3; --bry: -9; --brw: -14; --neig: -6; }
+.figur.mokka[data-stimmung='sieg'] { --ol: 110; --ul: 95; --or: 110; --ur: 95; --lid: 0; --unten: 0.18; --blw: -8; --brw: 8; --bly: -4; --bry: -4; --auf: 16; }
+.figur.mokka[data-stimmung='pech'] { --ol: 95; --ul: 60; --or: 95; --ur: 60; --lid: 0; --pup: 0.5; --glubsch: 1.22; --blw: 12; --brw: -12; --bly: 4; --bry: 4; --haut: #ff7a5c; --auf: 14; --hoch: 30; }
+.figur.mokka[data-stimmung='schlaeft'] { --lid: 1; --bly: 3; --bry: 3; --tief: 6; --neig: 4; }
+
+.figur.mokka[data-stimmung='pech'] .ader { opacity: 1; }
+.figur.mokka.still[data-stimmung='pech'] .puff { opacity: 0.25; }
+.figur.mokka.still[data-stimmung='laeuft'] { --haut: #e6d488; }
+.figur.mokka.still[data-stimmung='sieg'] .stern { opacity: 1; }
+
+@media (prefers-reduced-motion: no-preference) {
+	.figur.mokka:not(.still) { transition: --haut 0.5s; }
+	.figur.mokka:not(.still) .blinzel { animation-duration: 4.4s; }
+
+	/* wartet: Arme verschränkt, der Fuß klopft, der Deckel klappert ab und zu */
+	.figur.mokka:not(.still)[data-stimmung='wartet'] .wipp { animation: atmen 2.6s ease-in-out infinite; }
+	.figur.mokka:not(.still)[data-stimmung='wartet'] .bein.rechts .schuh { animation: tippen 0.5s infinite; }
+	.figur.mokka:not(.still)[data-stimmung='wartet'] .blick { animation: m-lauern 5s infinite; }
+	.figur.mokka:not(.still)[data-stimmung='wartet'] .deckel { animation: m-klappern 4.2s infinite; }
+	.figur.mokka:not(.still)[data-stimmung='wartet'] .puff:is([style*='--nr:0'], [style*='--nr:1']) { animation: m-puff 4.2s infinite; }
+
+	/* laeuft: der Druck steigt, sie zittert und läuft rot an */
+	.figur.mokka:not(.still)[data-stimmung='laeuft'] .oberteil { animation: zittern 0.1s linear infinite; }
+	.figur.mokka:not(.still)[data-stimmung='laeuft'] { animation: m-gluehen 1.6s ease-in-out infinite alternate; }
+	.figur.mokka:not(.still)[data-stimmung='laeuft'] .deckel { animation: m-rasseln 0.18s linear infinite; }
+	.figur.mokka:not(.still)[data-stimmung='laeuft'] .spiel { animation: raufen 0.14s ease-in-out infinite alternate; }
+	.figur.mokka:not(.still)[data-stimmung='laeuft'] .puff:is([style*='--nr:0'], [style*='--nr:1']) { animation: m-puff 0.8s infinite; animation-delay: calc(var(--nr) * 0.4s); }
+	.figur.mokka:not(.still)[data-stimmung='laeuft'] .irr { animation: pulsieren 0.5s ease-in-out infinite alternate; }
+	.figur.mokka:not(.still)[data-stimmung='laeuft'] .m-laeuft { animation: wabern 0.12s linear infinite alternate; }
+
+	/* fragt: misstrauisch, ein Auge kneift, der Fuß klopft langsam */
+	.figur.mokka:not(.still)[data-stimmung='fragt'] .wipp { animation: neigen 4s ease-in-out infinite; }
+	.figur.mokka:not(.still)[data-stimmung='fragt'] .bein.links .schuh { animation: tippen 1s infinite; }
+	.figur.mokka:not(.still)[data-stimmung='fragt'] .braue.rechts { animation: brauehoch 2.2s ease-in-out infinite; }
+
+	/* sieg: Muskeln zeigen, „HA!“, der Deckel pfeift */
+	.figur.mokka:not(.still)[data-stimmung='sieg'] .sprung { animation: m-stampfhuepfen 1.5s cubic-bezier(0.3, 0.6, 0.4, 1) infinite; }
+	.figur.mokka:not(.still)[data-stimmung='sieg'] .bodenschatten { animation: m-schatten 1.5s infinite; }
+	.figur.mokka:not(.still)[data-stimmung='sieg'] .spiel { animation: m-protzen 0.75s ease-in-out infinite alternate; }
+	.figur.mokka:not(.still)[data-stimmung='sieg'] .deckel { animation: m-rasseln 0.2s linear infinite; }
+	.figur.mokka:not(.still)[data-stimmung='sieg'] .puff:is([style*='--nr:4'], [style*='--nr:5'], [style*='--nr:6']) { animation: m-pfiff 1.5s ease-out infinite; animation-delay: calc((var(--nr) - 4) * 0.12s); }
+	.figur.mokka:not(.still)[data-stimmung='sieg'] .stern { animation: funkeln 3s infinite; animation-delay: calc(var(--nr) * 0.05s); }
+	.figur.mokka:not(.still)[data-stimmung='sieg'] .m-sieg { animation: lachen 0.25s ease-in-out infinite alternate; }
+
+	/* pech: explodiert. Der Deckel fliegt hoch, Dampf überall, sie stampft */
+	.figur.mokka:not(.still)[data-stimmung='pech'] .wipp { animation: bibbern 0.09s linear infinite; }
+	.figur.mokka:not(.still)[data-stimmung='pech'] .deckel { animation: m-fliegen 0.5s ease-in-out infinite alternate; }
+	.figur.mokka:not(.still)[data-stimmung='pech'] .puff { animation: m-wolke 1.1s ease-out infinite; animation-delay: calc(var(--nr) * 0.16s); }
+	.figur.mokka:not(.still)[data-stimmung='pech'] .schuh { animation: tippen 0.3s infinite; }
+	.figur.mokka:not(.still)[data-stimmung='pech'] .bein.rechts .schuh { animation-delay: -0.15s; }
+	.figur.mokka:not(.still)[data-stimmung='pech'] .spiel { animation: pumpen 0.16s ease-in-out infinite alternate; }
+	.figur.mokka:not(.still)[data-stimmung='pech'] .ader { animation: m-pochen 0.4s ease-in-out infinite alternate; }
+	.figur.mokka:not(.still)[data-stimmung='pech'] .irr { animation: irren 0.6s steps(1) infinite; }
+	.figur.mokka:not(.still)[data-stimmung='pech'] .m-pech { animation: lachen 0.14s ease-in-out infinite alternate; }
+
+	/* schlaeft: schnarcht, der Deckel hebt sich bei jedem Atemzug */
+	.figur.mokka:not(.still)[data-stimmung='schlaeft'] .wipp { animation: atmen 3.6s ease-in-out infinite; }
+	.figur.mokka:not(.still)[data-stimmung='schlaeft'] .deckel { animation: m-schnarchen 3.6s ease-in-out infinite; }
+	.figur.mokka:not(.still)[data-stimmung='schlaeft'] .puff:is([style*='--nr:2']) { animation: m-puff 3.6s 1.5s infinite; }
+	.figur.mokka:not(.still)[data-stimmung='schlaeft'] .zett { animation-duration: 3.6s; }
+
+	/* Macken */
+	.figur.mokka:not(.still).macke-uhr { --ol: 35; --ul: -150; --bx: -6; --by: 5; --lid: 0.3; --bly: -5; --bry: -5; --neig: -4; }
+	.figur.mokka:not(.still).macke-uhr .arm.links .spiel { animation: m-ruetteln 0.3s 0.9s ease-in-out 2; }
+
+	.figur.mokka:not(.still).macke-dampfablassen { --haut: #ffb07a; --auf: 22; --lid: 0; --glubsch: 1.12; --ol: 25; --ul: -40; --or: 25; --ur: -40; }
+	.figur.mokka:not(.still).macke-dampfablassen .puff { animation: m-wolke 1.3s ease-out; animation-delay: calc(var(--nr) * 0.05s); }
+	.figur.mokka:not(.still).macke-dampfablassen .oberteil { animation: zittern 0.1s linear 6; }
+
+	.figur.mokka:not(.still).macke-stampfen { --ol: 60; --ul: -130; --or: 60; --ur: -130; --bly: 3; --bry: 3; --haut: #c9d98f; }
+	.figur.mokka:not(.still).macke-stampfen .bein.links { animation: m-stampf 0.4s 0.3s ease-in 3; }
+	.figur.mokka:not(.still).macke-stampfen .wipp { animation: m-beben 0.4s 0.3s linear 3; }
+	.figur.mokka:not(.still).macke-stampfen .bein.rechts .schuh { animation: none; }
+
+	.figur.mokka:not(.still).macke-augenrollen { --lid: 0.05; --bly: -4; --bry: -4; }
+	.figur.mokka:not(.still).macke-augenrollen .blick { animation: m-rollen 1.3s ease-in-out; }
+
+	.figur.mokka:not(.still).macke-grummeln .m-wartet { opacity: 0; scale: 0.3; }
+	.figur.mokka:not(.still).macke-grummeln .m-fragt { opacity: 1; scale: 1; animation: wabern 0.18s ease-in-out 8 alternate; }
+	.figur.mokka:not(.still).macke-grummeln .ader { opacity: 1; animation: m-pochen 0.3s ease-in-out 5 alternate; }
+	.figur.mokka:not(.still).macke-grummeln { --bly: 3; --bry: 3; --bx: -5; }
+}
+
+@keyframes m-lauern { 0%, 40%, 100% { transform: none; } 45%, 60% { transform: translate(-5px, 1px); } 65%, 85% { transform: translate(5px, 1px); } }
+@keyframes m-klappern { 0%, 78%, 100% { transform: none; } 82%, 90% { transform: rotate(7deg); } 86%, 94% { transform: rotate(1deg); } }
+@keyframes m-puff { 0%, 78% { opacity: 0; transform: scale(0.3); } 84% { opacity: 0.3; transform: translate(-4px, -4px) scale(1); } 100% { opacity: 0; transform: translate(-14px, -14px) scale(1.4); } }
+@keyframes m-gluehen { from { --haut: #8fdcae; } to { --haut: #ffcf6e; } }
+@keyframes m-rasseln { 0%, 100% { transform: none; } 50% { transform: rotate(5deg); } }
+@keyframes m-stampfhuepfen { 0%, 60%, 100% { transform: none; } 12% { transform: scale(1.05, 0.93); } 32% { transform: translateY(-15px) scale(0.98, 1.03); } 46% { transform: scale(1.1, 0.88); } 52% { transform: scale(0.97, 1.03); } }
+@keyframes m-schatten { 0%, 60%, 100% { transform: none; } 32% { transform: scale(0.8); } }
+@keyframes m-protzen { from { transform: rotate(-10deg); } to { transform: rotate(14deg); } }
+@keyframes m-pfiff { 0%, 20% { opacity: 0; transform: translateY(18px) scale(0.3); } 40% { opacity: 0.32; transform: none; } 100% { opacity: 0; transform: translateY(-14px) scale(1.3); } }
+@keyframes m-fliegen { from { transform: translateY(0) rotate(-4deg); } to { transform: translateY(-9px) rotate(6deg); } }
+@keyframes m-wolke { 0% { opacity: 0; transform: scale(0.3); } 30% { opacity: 0.34; transform: scale(1.1); } 100% { opacity: 0; transform: translateY(-12px) scale(1.7); } }
+@keyframes m-pochen { from { transform: scale(0.8); } to { transform: scale(1.3); } }
+@keyframes m-schnarchen { 0%, 30%, 100% { transform: none; } 55%, 70% { transform: rotate(9deg); } }
+@keyframes m-ruetteln { 0%, 100% { transform: none; } 50% { transform: rotate(-12deg); } }
+@keyframes m-stampf { 0%, 100% { transform: none; } 40% { transform: translateY(-12px) rotate(8deg); } 70% { transform: translateY(1px); } }
+@keyframes m-beben { 0%, 60%, 100% { transform: none; } 72% { transform: translateY(2px) scale(1.02, 0.98); } 84% { transform: translateX(-2px); } }
+@keyframes m-rollen { 0%, 100% { transform: none; } 20% { transform: translate(-6px, -3px); } 40% { transform: translate(0, -8px); } 60% { transform: translate(6px, -3px); } 80% { transform: translate(3px, 3px); } }

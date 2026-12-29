@@ -64,3 +64,13 @@ figcaption { margin-top: 0.25rem; }
 /* Für den Film: nur die Bühne, groß */
 .film .reihe.klein, .film #stand { display: none; }
 .film .buehne { padding-top: 1rem; }
+
+/* Alle fünf nebeneinander */
+.boden.breit { width: min(100%, 68rem); grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 1rem 0.5rem 0; background: linear-gradient(to bottom, transparent 70%, var(--boden) 70%); }
+.platz { background: none; padding: 0; --glieder: light-dark(#1c1340, #e9e2ff); }
+.platz figcaption { color: #fff6ea; padding-bottom: 0.6rem; font-size: 0.9375rem; }
+@media (max-width: 40rem) { .boden.breit { grid-template-columns: repeat(3, minmax(0, 1fr)); background: none; } .platz figcaption { color: var(--tinte); } }
+.raster.sechs { grid-template-columns: repeat(6, minmax(0, 11rem)); gap: 0.5rem; }
+.raster.sechs figure { padding: 0.5rem 0.25rem; border-radius: 1rem; font-size: 0.8125rem; }
+@media (max-width: 40rem) { .raster.sechs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.zeile { flex-wrap: wrap; }
