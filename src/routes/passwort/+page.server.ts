@@ -1,5 +1,5 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { freischalten, passwortPruefen, zielLesen } from '#lib/server/zugang/index.ts';
+import { freischalten, passwortPruefen, zielLesen } from '#lib/server/access/index.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 const STATUS = { falsch: 400, gesperrt: 429 };

@@ -50,7 +50,7 @@ import {
 	urteil,
 	verunglueckt
 } from '#lib/server/rezeptbuch/vorbereitung.ts';
-import { freischalten } from '#lib/server/zugang/index.ts';
+import { freischalten } from '#lib/server/access/index.ts';
 import { handle } from '../../hooks.server';
 import { kurveZuschneiden } from '#lib/shot/kurve.ts';
 import type { Messpunkt } from '#lib/waage/erkennung.ts';

@@ -12,7 +12,7 @@ import {
 	readPort,
 	requireFreePort
 } from '#lib/server/environment.ts';
-import { istFreigeschaltet, zielLesen } from '#lib/server/zugang/index.ts';
+import { istFreigeschaltet, zielLesen } from '#lib/server/access/index.ts';
 
 const HOECHSTENS_BYTE = 4096;
 

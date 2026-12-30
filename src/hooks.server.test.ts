@@ -1,6 +1,6 @@
 import { isRedirect } from '@sveltejs/kit';
 import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
-import { freischalten } from '#lib/server/zugang/index.ts';
+import { freischalten } from '#lib/server/access/index.ts';
 import { handle } from './hooks.server';
 
 type Anfrage = {
