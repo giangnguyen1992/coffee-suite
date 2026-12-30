@@ -136,7 +136,7 @@
 							Traumbohne von {aufzaehlung.format(traeumende.map(({ name }) => name))}
 						</span>
 						{#each traeumende as { kuerzel, figur } (kuerzel)}
-							<span class="figurbild"><Figur {figur} stimmung="sieg" still /></span>
+							<span class="figurbild"><Figur {figur} stimmung="sieg" klein /></span>
 						{/each}
 					</span>
 				{/if}

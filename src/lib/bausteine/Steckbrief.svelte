@@ -14,7 +14,7 @@
 
 <section aria-labelledby="{uid}-titel">
 	<header>
-		<span class="figurbild"><Figur figur={person.figur} still /></span>
+		<span class="figurbild"><Figur figur={person.figur} klein /></span>
 		<h2 id="{uid}-titel">Claude über {person.name}</h2>
 	</header>
 	<div class="blase">

@@ -22,7 +22,7 @@ pnpm umrisse                                          # Umrisse und Weltkarte ne
 
 ## Testpult
 
-Unter `/testpult` lädt `pnpm dev` fertige Beispielstände und zeigt alle Figuren in allen Stimmungen. Laden ersetzt ohne Nachfrage alles in der Datei aus `DATENBANK_PFAD`. Ohne eigene Angabe benutzt auch `pnpm start` diese Datei.
+Unter `/testpult` lädt `pnpm dev` fertige Beispielstände und zeigt alle Figuren in allen Stimmungen. Ein Knopf je Macke führt sie vor. Laden ersetzt ohne Nachfrage alles in der Datei aus `DATENBANK_PFAD`. Ohne eigene Angabe benutzt auch `pnpm start` diese Datei.
 
 Der Abschnitt „Waage“ spielt die Kurven aus `src/lib/waage/kurven/` ab, als kämen sie von einer echten Waage. „Anhalten“ schließt wieder die echte an.
 

@@ -71,7 +71,7 @@
 				href={verlaufsadresse({ kuerzel, bohneId: bohne?.id })}
 				aria-current={kuerzel === gewaehlte?.kuerzel ? 'page' : undefined}
 			>
-				{#if figur}<FigurBild {figur} />{/if}
+				{#if figur}<FigurBild {figur} klein />{/if}
 				{name}
 			</a>
 		{/each}
@@ -111,10 +111,6 @@
 
 		& :global(.figur) {
 			height: 2rem;
-		}
-
-		& :global(:is(.haltung, .lid)) {
-			animation: none;
 		}
 	}
 

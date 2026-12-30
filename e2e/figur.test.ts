@@ -27,5 +27,5 @@ test('Giang wählt im Stand „Leer“ eine Figur, die danach für Helena gesper
 		await expect(auswahl).toBeVisible({ timeout: 1000 });
 	}).toPass();
 	await expect(auswahl.getByRole('button', { name: 'Mokkakanne, gehört Giang' })).toBeDisabled();
-	await expect(auswahl.getByRole('button', { name: 'Keks' })).toBeEnabled();
+	await expect(auswahl.getByRole('button', { name: 'Tasse' })).toBeEnabled();
 });

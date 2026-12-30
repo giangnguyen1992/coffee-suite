@@ -19,13 +19,6 @@ const AUGENZUFALLEN = [
 	{ transform: 'scaleY(1)' }
 ];
 
-const ARMEHOCH = [
-	{ transform: 'scale(0.6, 0)' },
-	{ transform: 'scale(0.6, 0)', offset: 0.2 },
-	{ transform: 'scale(1, 1.15)', offset: 0.65 },
-	{ transform: 'none' }
-];
-
 const PERLEKOMMT = [{ transform: 'translateY(-14px) scale(0)' }, { transform: 'none' }];
 
 const EINSACKEN = [
@@ -74,7 +67,6 @@ export function wechselSpielen(bild: SVGSVGElement, { von, nach, lage }: Wechsel
 	return [
 		...spielen('.feder', federn, { duration }),
 		...spielen('.lid', AUGENBLINZELN, { duration: duration * 0.85 }),
-		...spielen('.arm', ARMEHOCH, { duration }),
 		...spielen('.perle', PERLEKOMMT, { duration: 300, delay: 160, fill: 'backwards' })
 	];
 }

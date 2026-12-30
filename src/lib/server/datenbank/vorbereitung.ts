@@ -22,7 +22,7 @@ export const AM = '2026-12-24T08:12:00.000Z';
 const WERTE = { dosis: 18, verhaeltnis: 2, temperatur: 93.5, druckverlauf: '{}' };
 
 export const GUELTIGE_ZEILEN: Record<string, Zeile> = {
-	person: { id: 3, name: 'Gast', kuerzel: 'X', figur: 'keks' },
+	person: { id: 3, name: 'Gast', kuerzel: 'X', figur: 'tasse' },
 	bohne: {
 		id: 1,
 		name: 'Sidamo',

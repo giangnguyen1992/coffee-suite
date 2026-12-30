@@ -1,12 +1,11 @@
 import { prefersReducedMotion } from 'svelte/motion';
 import { STIMMUNGEN, type Stimmung } from '#lib/figuren.ts';
 import { uebergang } from '#lib/uebergang.svelte.ts';
-import { lageLesen, wechselSpielen } from './figurwechsel.ts';
+import { federn, stimmungUebernehmen } from './figur/federn.ts';
 
 interface Platz {
 	bild: SVGSVGElement;
 	ort: DOMRect;
-	lage: DOMMatrix;
 	stimmung: Stimmung;
 	istHinterDerTheke: boolean;
 }
@@ -39,8 +38,7 @@ export function plaetzeMerken(buehne: Element): Plaetze {
 			{
 				bild,
 				ort: bild.getBoundingClientRect(),
-				lage: lageLesen(bild),
-				stimmung: STIMMUNGEN.find((eine) => bild.classList.contains(eine)) ?? 'wartet',
+				stimmung: STIMMUNGEN.find((eine) => eine === bild.dataset.stimmung) ?? 'wartet',
 				istHinterDerTheke: bild.style.zIndex === '-1'
 			}
 		])
@@ -67,7 +65,8 @@ function gleiten({ bild, ort, stimmung }: Platz, alter: Platz): void {
 	const duration = stimmung === 'schlaeft' ? ZUSAMMENRUECKEN : GLEITEN;
 	if (alter.istHinterDerTheke) hinterDieTheke(bild, duration);
 	imBogenBewegen(bild, { von: alter.ort, nach: ort, duration });
-	wechselSpielen(bild, { von: alter.stimmung, nach: stimmung, lage: alter.lage });
+	stimmungUebernehmen(bild, alter.stimmung);
+	if (alter.stimmung !== stimmung) federn(bild, stimmung);
 }
 
 export function huepfen(bild: Element, von: DOMRect): Animation | undefined {

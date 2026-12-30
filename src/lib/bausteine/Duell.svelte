@@ -7,6 +7,7 @@
 	import type { Getraenk } from '#lib/server/rezeptbuch/index.ts';
 	import { unterschied } from '#lib/tippsaetze.ts';
 	import Buehne from './Buehne.svelte';
+	import Duelltasse from './Duelltasse.svelte';
 	import FigurBild from './Figur.svelte';
 	import { kroneWerfen } from './gleiten.ts';
 	import Knopf from './Knopf.svelte';
@@ -134,7 +135,7 @@
 	>
 		<span class="inhalt">
 			<span class="gefaess" style:--rand="{TASSENRAND[getraenk]}%">
-				<FigurBild figur={getraenk} stimmung={stimmungVon(seite)} />
+				<Duelltasse {getraenk} stimmung={stimmungVon(seite)} />
 				{#if neuerHatKrone === (urteil === 'besser')}
 					<span class="krone"><Krone huepft={stimmungVon(seite) === 'sieg'} /></span>
 				{/if}
@@ -235,7 +236,7 @@
 		position: relative;
 		display: block;
 
-		& > :global(.figur) {
+		& > :global(.duelltasse) {
 			height: clamp(8.5rem, min(44vw, 32dvh), 19rem);
 		}
 	}
@@ -274,12 +275,8 @@
 	}
 
 	.fliegt .richter {
-		& :global(.haltung) {
+		& :global(.figur *) {
 			animation-play-state: paused;
-		}
-
-		& :global(.lid) {
-			animation: none;
 		}
 	}
 

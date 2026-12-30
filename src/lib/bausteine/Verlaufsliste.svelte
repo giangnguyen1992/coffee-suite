@@ -208,7 +208,11 @@
 		>
 			<span class="figurplatz">
 				{#if trinkende?.figur}
-					<FigurBild figur={trinkende.figur} stimmung={eintrag.verunglueckt ? 'pech' : 'wartet'} />
+					<FigurBild
+						figur={trinkende.figur}
+						stimmung={eintrag.verunglueckt ? 'pech' : 'wartet'}
+						klein
+					/>
 				{/if}
 			</span>
 			<span class="text">
@@ -268,10 +272,6 @@
 		align-content: start;
 		gap: 1.5rem;
 		min-width: 0;
-
-		& :global(:is(.haltung, .lid)) {
-			animation: none;
-		}
 	}
 
 	h2 {

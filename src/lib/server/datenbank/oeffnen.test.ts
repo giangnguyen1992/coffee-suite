@@ -173,7 +173,7 @@ async function umgestellt(fuellen: (stand: ReturnType<typeof alterStand>) => voi
 	const alt = await starten(bisStand(3));
 	fuellen(alterStand(alt, JETZT));
 	alt.close();
-	return starten();
+	return starten(bisStand(4));
 }
 
 function spalte(db: Database.Database, tabelle: string, wert: string) {
@@ -222,7 +222,7 @@ test.each([
 	const vorher = alleZeilen(neu);
 	neu.close();
 
-	const nochmal = await starten();
+	const nochmal = await starten(bisStand(4));
 	expect(alleZeilen(nochmal)).toEqual(vorher);
 	expect(nochmal.pragma('user_version', { simple: true })).toBe(4);
 });
@@ -322,6 +322,21 @@ function alleRegeln(db: Database.Database) {
 		])
 	);
 }
+
+test('Migration 5 nimmt jeder Person die Figur, auch eine, die es weiter gibt, und lässt Namen und Kürzel stehen', async () => {
+	const alt = await starten(bisStand(4));
+	alt.exec("UPDATE person SET figur = 'keks' WHERE kuerzel = 'G'");
+	alt.exec("UPDATE person SET figur = 'bohne' WHERE kuerzel = 'H'");
+	alt.close();
+
+	const personen = (await starten())
+		.prepare('SELECT name, kuerzel, figur FROM person ORDER BY kuerzel')
+		.all();
+	expect(personen).toEqual([
+		{ name: 'Giang', kuerzel: 'G', figur: null },
+		{ name: 'Helena', kuerzel: 'H', figur: null }
+	]);
+});
 
 test('jede Regel der Tabellen lehnt den verbotenen Eintrag ab und lässt den Nachbarn zu', async () => {
 	const db = await starten();
@@ -431,11 +446,11 @@ test('Giang und Helena sind genau einmal angelegt und behalten ihre Figur beim N
 		{ name: 'Giang', kuerzel: 'G', figur: null },
 		{ name: 'Helena', kuerzel: 'H', figur: null }
 	]);
-	erster.exec("UPDATE person SET figur = 'keks' WHERE kuerzel = 'G'");
+	erster.exec("UPDATE person SET figur = 'tasse' WHERE kuerzel = 'G'");
 	erster.close();
 
 	expect(personen(await starten())).toEqual([
-		{ name: 'Giang', kuerzel: 'G', figur: 'keks' },
+		{ name: 'Giang', kuerzel: 'G', figur: 'tasse' },
 		{ name: 'Helena', kuerzel: 'H', figur: null }
 	]);
 });

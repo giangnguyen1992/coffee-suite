@@ -11,7 +11,7 @@
 
 <a href="/zeugnis/{packungId}?person={kuerzel}">
 	<span class="figurbild">
-		<Figur {figur} stimmung={kaufurteil ? URTEILSSTIMMUNG[kaufurteil] : 'wartet'} still />
+		<Figur {figur} stimmung={kaufurteil ? URTEILSSTIMMUNG[kaufurteil] : 'wartet'} klein />
 	</span>
 	<span>
 		<span class="versteckt">{name}:</span>

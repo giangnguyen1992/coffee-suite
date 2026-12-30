@@ -24,7 +24,7 @@
 
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import FigurGesicht from './FigurGesicht.svelte';
+	import Gesicht from './Gesicht.svelte';
 
 	type Props = {
 		name: string;
@@ -69,7 +69,7 @@
 		<path d="M70 82H250L251 104H69Z" fill="#0002" />
 		<path d="M222 104H251L258 324A20 20 0 0 1 238 346H200C222 290 228 180 222 104Z" fill="#0002" />
 		<g transform="translate(160 150) scale(1.25)">
-			<FigurGesicht stimmung={schlaeft ? 'schlaeft' : 'wartet'} />
+			<Gesicht stimmung={schlaeft ? 'schlaeft' : 'wartet'} />
 		</g>
 	</svg>
 	<span class="etikett">

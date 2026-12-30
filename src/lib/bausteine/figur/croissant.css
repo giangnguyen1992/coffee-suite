@@ -1,0 +1,564 @@
+/* Das Croissant: eitel. Es zwirbelt den Schnurrbart, wirft Kusshände und fällt bei Pech in Ohnmacht. */
+
+svg.figur.croissant {
+	--koerperfarbe: #f9b54a;
+	--mitte: oklch(from var(--koerperfarbe) calc(l - 0.055) calc(c + 0.01) h);
+	--rand: #a85a17;
+	--akzent: #e63950;
+	--akzent-dunkel: #b3223a;
+	--ol: 50;
+	--ul: -105;
+	--or: -37;
+	--ur: -115;
+	--lid: 0.3;
+	--bx: 3;
+	--by: -2;
+	--bly: -1;
+	--bry: -3;
+	--brw: -6;
+	--neig: 3;
+	--bart: 0;
+}
+
+svg.figur.croissant :is(.braue, .strich) {
+	stroke-width: 4.5;
+}
+svg.figur.croissant .wimpern {
+	fill: none;
+	stroke: #1c1340;
+	stroke-width: 2.8;
+	stroke-linecap: round;
+}
+svg.figur.croissant .bart {
+	fill: none;
+	stroke: #4a2512;
+	stroke-width: 6.5;
+	stroke-linecap: round;
+	rotate: calc(var(--bart) * 1deg);
+}
+svg.figur.croissant .lippen {
+	fill: var(--akzent);
+}
+svg.figur.croissant .kruemel {
+	fill: #c47a2c;
+	opacity: 0;
+}
+svg.figur.croissant .traene {
+	fill: #4db8ea;
+	opacity: 0;
+}
+svg.figur.croissant .maske {
+	opacity: 0;
+}
+svg.figur.croissant .muetze {
+	transform-origin: 110px 40px;
+}
+svg.figur.croissant .stern {
+	opacity: 0;
+}
+
+svg.figur.croissant[data-stimmung='laeuft'] {
+	--or: -56;
+	--ur: -22;
+	--lidl: 0.45;
+	--lidr: 0.1;
+	--bx: 0;
+	--by: 3;
+	--bly: 1;
+	--bry: -8;
+	--brw: -12;
+	--neig: -3;
+}
+svg.figur.croissant[data-stimmung='fragt'] {
+	--or: -56;
+	--ur: -22;
+	--lid: 0.15;
+	--bx: -5;
+	--by: -6;
+	--bly: -5;
+	--blw: 6;
+	--bry: -8;
+	--brw: -10;
+	--neig: 6;
+}
+svg.figur.croissant[data-stimmung='sieg'] {
+	--ol: 135;
+	--ul: 15;
+	--or: 135;
+	--ur: 15;
+	--lid: 0;
+	--unten: 1;
+	--bly: -6;
+	--bry: -6;
+	--brw: 0;
+	--neig: 0;
+	--bart: -14;
+}
+svg.figur.croissant[data-stimmung='pech'] {
+	--ol: 180;
+	--ul: 69;
+	--or: 30;
+	--ur: 10;
+	--lid: 1;
+	--bly: -5;
+	--blw: -20;
+	--bry: -5;
+	--brw: 20;
+	--neig: -11;
+	--tief: 3;
+	--bart: 38;
+}
+svg.figur.croissant[data-stimmung='schlaeft'] {
+	--ol: 8;
+	--ul: 3;
+	--or: 8;
+	--ur: 3;
+	--lid: 1;
+	--bly: 2;
+	--bry: 2;
+	--brw: 0;
+	--neig: 4;
+	--tief: 6;
+	--bart: 10;
+}
+
+svg.figur.croissant[data-stimmung='sieg'] .finger {
+	scale: 1;
+}
+svg.figur.croissant[data-stimmung='pech'] .muetze {
+	translate: 16px 12px;
+	rotate: 24deg;
+}
+svg.figur.croissant[data-stimmung='pech'] .traene {
+	opacity: 1;
+}
+svg.figur.croissant[data-stimmung='schlaeft'] .maske {
+	opacity: 1;
+}
+svg.figur.croissant.still[data-stimmung='sieg'] .stern {
+	opacity: 1;
+}
+svg.figur.croissant.still[data-stimmung='pech'] .kruemel {
+	opacity: 1;
+	translate: 0 calc(var(--fall) * 1px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	/* wartet: steht auf einem Bein, zwirbelt den Schnurrbart, klimpert mit den Wimpern, ab und zu fällt ein Krümel */
+	svg.figur.croissant:not(.still)[data-stimmung='wartet'] .wipp {
+		animation: neigen 3.8s ease-in-out infinite;
+	}
+	svg.figur.croissant:not(.still)[data-stimmung='wartet'] .arm.rechts .spiel {
+		animation: c-zwirbeln 0.9s ease-in-out infinite;
+	}
+	svg.figur.croissant:not(.still)[data-stimmung='wartet'] .bart.rechts {
+		animation: c-bartzwirbeln 0.9s ease-in-out infinite;
+	}
+	svg.figur.croissant:not(.still)[data-stimmung='wartet'] .bein.links {
+		animation: c-standbein 3.8s ease-in-out infinite;
+	}
+	svg.figur.croissant:not(.still)[data-stimmung='wartet'] .kruemel.einzeln {
+		animation: c-kruemeln 5.2s ease-in infinite;
+		animation-delay: calc(var(--nr) * 1.1s);
+	}
+
+	/* laeuft: der Kenner schaut zu, Finger an der Lippe, nickt */
+	svg.figur.croissant:not(.still)[data-stimmung='laeuft'] .wipp {
+		animation: c-nicken 1.6s ease-in-out infinite;
+	}
+	svg.figur.croissant:not(.still)[data-stimmung='laeuft'] .blick {
+		animation: t-folgen 1.6s ease-in-out infinite;
+	}
+	svg.figur.croissant:not(.still)[data-stimmung='laeuft'] .arm.rechts .spiel {
+		animation: kinntippen 1.6s ease-in-out infinite;
+	}
+	svg.figur.croissant:not(.still)[data-stimmung='laeuft'] .bart {
+		animation: c-bartzucken 1.6s ease-in-out infinite;
+	}
+	svg.figur.croissant:not(.still)[data-stimmung='laeuft'] .braue.rechts {
+		animation: brauehoch 1.6s ease-in-out infinite;
+	}
+
+	/* fragt: Finger an der Lippe, Blick nach oben, ein Fuß klopft */
+	svg.figur.croissant:not(.still)[data-stimmung='fragt'] .wipp {
+		animation: neigen 4.2s ease-in-out infinite;
+	}
+	svg.figur.croissant:not(.still)[data-stimmung='fragt'] .arm.rechts .spiel {
+		animation: kinntippen 1.3s ease-in-out infinite;
+	}
+	svg.figur.croissant:not(.still)[data-stimmung='fragt'] .bein.links .schuh {
+		animation: tippen 1s infinite;
+	}
+
+	/* sieg: Pirouette im Sprung, „voilà“, Sterne und Krümel fliegen */
+	svg.figur.croissant:not(.still)[data-stimmung='sieg'] .sprung {
+		animation: c-pirouette 2.4s cubic-bezier(0.3, 0.6, 0.4, 1) infinite;
+	}
+	svg.figur.croissant:not(.still)[data-stimmung='sieg'] .bodenschatten {
+		animation: c-schatten 2.4s infinite;
+	}
+	svg.figur.croissant:not(.still)[data-stimmung='sieg'] .spiel {
+		animation: winken 0.5s ease-in-out infinite alternate;
+	}
+	svg.figur.croissant:not(.still)[data-stimmung='sieg'] .stern {
+		animation: funkeln 2.4s infinite;
+		animation-delay: calc(var(--nr) * 0.07s + 0.3s);
+	}
+	svg.figur.croissant:not(.still)[data-stimmung='sieg'] .kruemel {
+		animation: c-kruemeln 2.4s ease-in infinite;
+		animation-delay: calc(var(--nr) * 0.1s + 0.7s);
+	}
+	svg.figur.croissant:not(.still)[data-stimmung='sieg'] .muetze {
+		animation: c-muetze 2.4s ease-in-out infinite;
+	}
+	svg.figur.croissant:not(.still)[data-stimmung='sieg'] .bein {
+		animation: c-beine 2.4s ease-in-out infinite;
+	}
+
+	/* pech: fällt in Ohnmacht. Hand an der Schläfe, eine Träne, der Schnurrbart hängt, es bröselt */
+	svg.figur.croissant:not(.still)[data-stimmung='pech'] .wipp {
+		animation: c-taumeln 2.8s ease-in-out infinite;
+	}
+	svg.figur.croissant:not(.still)[data-stimmung='pech'] .traene {
+		animation: c-traene 2.2s ease-in infinite;
+	}
+	svg.figur.croissant:not(.still)[data-stimmung='pech'] .kruemel {
+		animation: c-kruemeln 1.5s ease-in infinite;
+		animation-delay: calc(var(--nr) * 0.28s);
+	}
+	svg.figur.croissant:not(.still)[data-stimmung='pech'] .bein {
+		animation: schlottern 0.5s ease-in-out infinite alternate;
+	}
+	svg.figur.croissant:not(.still)[data-stimmung='pech'] .arm.rechts .spiel {
+		animation: t-baumeln 2.8s ease-in-out infinite;
+	}
+	svg.figur.croissant:not(.still)[data-stimmung='pech'] .m-pech {
+		animation: lachen 1.4s ease-in-out infinite alternate;
+	}
+
+	/* schlaeft: Schönheitsschlaf mit Schlafmaske, der Schnurrbart flattert beim Ausatmen */
+	svg.figur.croissant:not(.still)[data-stimmung='schlaeft'] .wipp {
+		animation: atmen 4.2s ease-in-out infinite;
+	}
+	svg.figur.croissant:not(.still)[data-stimmung='schlaeft'] .bart {
+		animation: c-bartflattern 4.2s ease-in-out infinite;
+	}
+	svg.figur.croissant:not(.still)[data-stimmung='schlaeft'] .m-schlaeft {
+		animation: c-pusten 4.2s ease-in-out infinite;
+	}
+	svg.figur.croissant:not(.still)[data-stimmung='schlaeft'] .zett {
+		animation-duration: 4.2s;
+	}
+
+	/* Macken */
+	svg.figur.croissant:not(.still).macke-kusshand {
+		--lid: 0;
+		--unten: 1;
+		--bly: -5;
+		--bry: -5;
+		--neig: 0;
+	}
+	svg.figur.croissant:not(.still).macke-kusshand .arm.rechts {
+		animation: c-kuss-oben 2.2s ease-in-out;
+	}
+	svg.figur.croissant:not(.still).macke-kusshand .arm.rechts .unterarm {
+		animation: c-kuss-unten 2.2s ease-in-out;
+	}
+	svg.figur.croissant:not(.still).macke-kusshand .arm.rechts .finger {
+		scale: 1;
+	}
+	svg.figur.croissant:not(.still).macke-kusshand .m-wartet {
+		opacity: 0;
+		scale: 0.3;
+	}
+	svg.figur.croissant:not(.still).macke-kusshand .m-kuss {
+		opacity: 1;
+		scale: 1;
+	}
+	svg.figur.croissant:not(.still).macke-kusshand .herz {
+		animation: c-herzflug 1.3s 0.8s ease-out both;
+		animation-delay: calc(var(--nr) * 0.14s + 0.8s);
+	}
+	svg.figur.croissant:not(.still).macke-kusshand .arm.rechts .spiel,
+	svg.figur.croissant:not(.still).macke-kusshand .bart.rechts {
+		animation: none;
+	}
+
+	svg.figur.croissant:not(.still).macke-wimpern {
+		--lid: 0;
+		--bx: 0;
+		--by: 0;
+		--bly: -5;
+		--bry: -6;
+		--neig: 8;
+	}
+	svg.figur.croissant:not(.still).macke-wimpern .blinzel {
+		animation: c-klimpern 0.26s 0.2s ease-in-out 4;
+	}
+
+	svg.figur.croissant:not(.still).macke-abklopfen {
+		--ol: -40;
+		--ul: -100;
+		--bx: -7;
+		--by: 6;
+		--lid: 0.4;
+		--bly: 2;
+		--blw: 8;
+	}
+	svg.figur.croissant:not(.still).macke-abklopfen .arm.links .spiel {
+		animation: raufen 0.2s 0.4s ease-in-out 6 alternate;
+	}
+	svg.figur.croissant:not(.still).macke-abklopfen .kruemel {
+		animation: c-kruemeln 1.2s 0.5s ease-in;
+		animation-delay: calc(var(--nr) * 0.08s + 0.5s);
+	}
+
+	svg.figur.croissant:not(.still).macke-pose {
+		--ol: 135;
+		--ul: 15;
+		--or: 135;
+		--ur: 15;
+		--lid: 0;
+		--unten: 1;
+		--bly: -6;
+		--bry: -6;
+		--neig: 0;
+		--bart: -14;
+	}
+	svg.figur.croissant:not(.still).macke-pose .finger {
+		scale: 1;
+	}
+	svg.figur.croissant:not(.still).macke-pose .stern {
+		animation: funkeln 2.1s;
+		animation-delay: calc(var(--nr) * 0.05s);
+	}
+	svg.figur.croissant:not(.still).macke-pose .arm.rechts .spiel,
+	svg.figur.croissant:not(.still).macke-pose .bart.rechts {
+		animation: none;
+	}
+}
+
+@keyframes c-zwirbeln {
+	0%,
+	100% {
+		transform: none;
+	}
+	50% {
+		transform: rotate(9deg) translateY(-2px);
+	}
+}
+@keyframes c-bartzwirbeln {
+	0%,
+	100% {
+		transform: none;
+	}
+	50% {
+		transform: rotate(-9deg);
+	}
+}
+@keyframes c-standbein {
+	0%,
+	100% {
+		transform: rotate(4deg);
+	}
+	50% {
+		transform: rotate(8deg);
+	}
+}
+@keyframes c-kruemeln {
+	0% {
+		opacity: 0;
+		transform: translateY(-4px);
+	}
+	12% {
+		opacity: 1;
+	}
+	80% {
+		opacity: 1;
+	}
+	100% {
+		opacity: 0;
+		transform: translateY(calc(var(--fall) * 1px)) rotate(200deg);
+	}
+}
+@keyframes c-nicken {
+	0%,
+	100% {
+		transform: none;
+	}
+	50% {
+		transform: rotate(2.5deg) translateY(2px);
+	}
+}
+@keyframes c-bartzucken {
+	0%,
+	60%,
+	100% {
+		transform: none;
+	}
+	70%,
+	90% {
+		transform: rotate(-8deg);
+	}
+	80% {
+		transform: rotate(4deg);
+	}
+}
+@keyframes c-pirouette {
+	0%,
+	62%,
+	100% {
+		transform: none;
+	}
+	8% {
+		transform: scale(1.06, 0.93);
+	}
+	22% {
+		transform: translateY(-22px) scale(0.12, 1.04);
+	}
+	34% {
+		transform: translateY(-30px) scale(-1, 1.04);
+	}
+	46% {
+		transform: translateY(-20px) scale(0.12, 1.04);
+	}
+	56% {
+		transform: scale(1.06, 0.93);
+	}
+}
+@keyframes c-schatten {
+	0%,
+	62%,
+	100% {
+		transform: none;
+	}
+	34% {
+		transform: scale(0.7);
+	}
+}
+@keyframes c-muetze {
+	0%,
+	62%,
+	100% {
+		transform: none;
+	}
+	34% {
+		transform: translateY(-8px) rotate(-8deg);
+	}
+	56% {
+		transform: translateY(3px);
+	}
+}
+@keyframes c-beine {
+	0%,
+	62%,
+	100% {
+		transform: none;
+	}
+	34% {
+		transform: rotate(14deg);
+	}
+}
+@keyframes c-taumeln {
+	0%,
+	100% {
+		transform: rotate(-3deg);
+	}
+	50% {
+		transform: rotate(4deg) translateY(2px);
+	}
+}
+@keyframes c-traene {
+	0% {
+		opacity: 0;
+		transform: scale(0.3);
+	}
+	20% {
+		opacity: 1;
+		transform: none;
+	}
+	80% {
+		opacity: 1;
+	}
+	100% {
+		opacity: 0;
+		transform: translateY(30px);
+	}
+}
+@keyframes c-bartflattern {
+	0%,
+	45%,
+	100% {
+		transform: none;
+	}
+	55%,
+	65%,
+	75% {
+		transform: rotate(-10deg);
+	}
+	60%,
+	70% {
+		transform: rotate(6deg);
+	}
+}
+@keyframes c-pusten {
+	0%,
+	45%,
+	100% {
+		transform: none;
+	}
+	60% {
+		transform: scale(1.35);
+	}
+}
+@keyframes c-kuss-oben {
+	0%,
+	100% {
+		rotate: -37deg;
+	}
+	15%,
+	35% {
+		rotate: -56deg;
+	}
+	55%,
+	85% {
+		rotate: 100deg;
+	}
+}
+@keyframes c-kuss-unten {
+	0%,
+	100% {
+		rotate: -115deg;
+	}
+	15%,
+	35% {
+		rotate: -22deg;
+	}
+	55%,
+	85% {
+		rotate: 20deg;
+	}
+}
+@keyframes c-herzflug {
+	0% {
+		opacity: 0;
+		transform: translate(-40px, 20px) scale(0.2);
+	}
+	30% {
+		opacity: 1;
+		transform: scale(1.1);
+	}
+	100% {
+		opacity: 0;
+		transform: translate(14px, -26px) scale(0.9) rotate(14deg);
+	}
+}
+@keyframes c-klimpern {
+	0%,
+	100% {
+		transform: none;
+	}
+	50% {
+		transform: translateY(calc(var(--r) * 2px + 5px));
+	}
+}

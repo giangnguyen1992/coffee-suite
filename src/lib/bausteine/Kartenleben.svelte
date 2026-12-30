@@ -105,7 +105,9 @@
 					<div class="bug">
 						<div class="tasse">
 							<span class="mast">
-								{#each figuren as figur (figur)}<span><Figur {figur} /></span>{/each}
+								{#each figuren as figur (figur)}<span>
+										<Figur {figur} still={stehtStill} />
+									</span>{/each}
 							</span>
 							<svg viewBox="0 0 140 70">
 								<path class="henkel" d="M112 14h10a16 16 0 0 1 0 32h-16" />

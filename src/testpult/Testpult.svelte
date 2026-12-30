@@ -1,8 +1,15 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import Figur from '#lib/bausteine/Figur.svelte';
 	import Knopf from '#lib/bausteine/Knopf.svelte';
 	import Winkel from '#lib/bausteine/Winkel.svelte';
-	import { FIGUREN, STIMMUNGEN, type Stimmung } from '#lib/figuren.ts';
+	import {
+		FIGUREN,
+		MACKEN,
+		STIMMUNGEN,
+		type Figur as Figurname,
+		type Stimmung
+	} from '#lib/figuren.ts';
 	import { BEISPIELSTAENDE } from './beispielstaende';
 	import Fellowpult from './Fellowpult.svelte';
 	import { laden } from './testpult.remote';
@@ -22,6 +29,17 @@
 
 	let ladevorgang = $state<Ladevorgang>();
 	let stimmung = $state<Stimmung>('wartet');
+	let vorgefuehrt = $state<{ figur: Figurname; macke: string }>();
+	let vorfuehruhr: ReturnType<typeof setTimeout> | undefined;
+
+	async function vorfuehren(figur: Figurname, macke: string) {
+		clearTimeout(vorfuehruhr);
+		vorgefuehrt = undefined;
+		await tick();
+		stimmung = 'wartet';
+		vorgefuehrt = { figur, macke };
+		vorfuehruhr = setTimeout(() => (vorgefuehrt = undefined), MACKEN[figur][macke]);
+	}
 
 	async function standLaden({ stand, name }: (typeof BEISPIELSTAENDE)[number]) {
 		if (ladevorgang?.status === 'laeuft') return;
@@ -81,8 +99,17 @@
 		<ul class="schau">
 			{#each FIGUREN as { figur, name } (figur)}
 				<li>
-					<Figur {figur} {stimmung} />
+					<Figur
+						{figur}
+						{stimmung}
+						macke={vorgefuehrt?.figur === figur ? vorgefuehrt.macke : undefined}
+					/>
 					{name}
+					<span class="macken">
+						{#each Object.keys(MACKEN[figur]) as macke (macke)}
+							<Knopf leise klein onclick={() => vorfuehren(figur, macke)}>{macke}</Knopf>
+						{/each}
+					</span>
 				</li>
 			{/each}
 		</ul>
@@ -149,7 +176,15 @@
 
 		& li {
 			display: grid;
+			align-content: start;
 			gap: 0.75rem;
 		}
+	}
+
+	.macken {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 0.375rem;
 	}
 </style>

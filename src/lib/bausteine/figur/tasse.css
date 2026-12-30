@@ -1,0 +1,514 @@
+/* Die Tasse: gemütlich und verschlafen. Sie bewegt sich langsam und wird nur beim Shot richtig wach. */
+
+svg.figur.tasse {
+	--koerperfarbe: #ffd53d;
+	--rim: oklch(from var(--koerperfarbe) calc(l + 0.05) calc(c - 0.05) h);
+	--rand: #b47f12;
+	--akzent: #ff5f3c;
+	--ol: -17;
+	--ul: -59;
+	--or: -17;
+	--ur: -59;
+	--lid: 0.42;
+	--by: 2;
+	--bly: 1;
+	--bry: 1;
+}
+
+svg.figur.tasse .henkel {
+	fill: none;
+	stroke: var(--schatten);
+	stroke-width: 17;
+	stroke-linecap: round;
+}
+svg.figur.tasse :is(.braue, .strich) {
+	stroke-width: 6.5;
+}
+svg.figur.tasse .dampf {
+	fill: none;
+	stroke: var(--glieder);
+	stroke-width: 6;
+	stroke-linecap: round;
+	opacity: 0;
+	transform-box: fill-box;
+	transform-origin: 50% 100%;
+}
+svg.figur.tasse .schaum {
+	transform-origin: 110px 76px;
+}
+svg.figur.tasse .klecks {
+	transform-box: fill-box;
+	transform-origin: 50% 0;
+	scale: 1 0;
+	transition: scale 0.6s ease-in;
+}
+svg.figur.tasse .sabber {
+	transform-box: fill-box;
+	transform-origin: 50% 0;
+}
+svg.figur.tasse .tropf {
+	opacity: 0;
+}
+svg.figur.tasse[data-stimmung='pech'] .schweiss {
+	opacity: 0;
+}
+
+svg.figur.tasse[data-stimmung='laeuft'] {
+	--ol: 60;
+	--ul: 120;
+	--or: 60;
+	--ur: 120;
+	--lid: 0;
+	--glubsch: 1.14;
+	--pup: 1.15;
+	--by: -3;
+	--bly: -8;
+	--bry: -8;
+}
+svg.figur.tasse[data-stimmung='fragt'] {
+	--ol: 150;
+	--ul: 45;
+	--lidl: 0.55;
+	--lidr: 0.2;
+	--bx: 4;
+	--by: -4;
+	--bly: 3;
+	--blw: 6;
+	--bry: -8;
+	--brw: -8;
+	--neig: -5;
+}
+svg.figur.tasse[data-stimmung='sieg'] {
+	--ol: 140;
+	--ul: 10;
+	--or: 140;
+	--ur: 10;
+	--lid: 0;
+	--unten: 1;
+	--bly: -5;
+	--bry: -5;
+}
+svg.figur.tasse[data-stimmung='pech'] {
+	--ol: 6;
+	--ul: 2;
+	--or: 6;
+	--ur: 2;
+	--lid: 0.5;
+	--by: 5;
+	--bly: -2;
+	--blw: -16;
+	--bry: -2;
+	--brw: 16;
+	--tief: 5;
+	--toll: 50;
+}
+svg.figur.tasse[data-stimmung='schlaeft'] {
+	--ol: 6;
+	--ul: 2;
+	--or: 6;
+	--ur: 2;
+	--lid: 1;
+	--bly: 4;
+	--bry: 4;
+	--neig: 5;
+	--tief: 9;
+	--toll: 60;
+}
+
+svg.figur.tasse[data-stimmung='sieg'] .finger {
+	scale: 1;
+}
+svg.figur.tasse[data-stimmung='sieg'] .herz {
+	opacity: 1;
+}
+svg.figur.tasse[data-stimmung='pech'] .klecks {
+	scale: 1;
+}
+svg.figur.tasse[data-stimmung='pech'] .schaum {
+	rotate: 9deg;
+	translate: 7px 5px;
+}
+svg.figur.tasse[data-stimmung='schlaeft'] .schaum {
+	rotate: 5deg;
+	translate: 3px 4px;
+	scale: 1.04 0.9;
+}
+svg.figur.tasse[data-stimmung='laeuft'] .schaum {
+	scale: 1.03 1.1;
+}
+svg.figur.tasse.still:is(
+		[data-stimmung='wartet'],
+		[data-stimmung='laeuft'],
+		[data-stimmung='fragt']
+	)
+	.dampf {
+	opacity: 0.28;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	svg.figur.tasse:not(.still) .blinzel {
+		animation-duration: 5.6s;
+	}
+	svg.figur.tasse:not(.still) :is(.oberteil, .arm, .unterarm, .braue, .tolle, .schaum) {
+		transition-duration: 0.7s, 0.7s, 0.7s, 0.12s;
+	}
+
+	/* wartet: atmet langsam, Hände auf dem Bauch, der Dampf steigt gemächlich */
+	svg.figur.tasse:not(.still)[data-stimmung='wartet'] .wipp {
+		animation: atmen 4.4s ease-in-out infinite;
+	}
+	svg.figur.tasse:not(.still)[data-stimmung='wartet'] .schaum {
+		animation: t-wackeln 4.4s ease-in-out infinite;
+	}
+	svg.figur.tasse:not(.still)[data-stimmung='wartet'] .blick {
+		animation: t-daemmern 9s ease-in-out infinite;
+	}
+	svg.figur.tasse:not(.still):is([data-stimmung='wartet'], [data-stimmung='fragt']) .dampf {
+		animation: t-dampf 3.6s ease-out infinite;
+		animation-delay: calc(var(--nr) * 1.2s);
+	}
+
+	/* laeuft: plötzlich hellwach, der Dampf pufft schnell */
+	svg.figur.tasse:not(.still)[data-stimmung='laeuft'] .wipp {
+		animation: wippen 0.9s ease-in-out infinite;
+	}
+	svg.figur.tasse:not(.still)[data-stimmung='laeuft'] .dampf {
+		animation: t-dampf 1.1s ease-out infinite;
+		animation-delay: calc(var(--nr) * 0.37s);
+	}
+	svg.figur.tasse:not(.still)[data-stimmung='laeuft'] .schaum {
+		animation: t-wackeln 0.45s ease-in-out infinite;
+	}
+	svg.figur.tasse:not(.still)[data-stimmung='laeuft'] .spiel {
+		animation: trommeln 0.4s ease-in-out infinite alternate;
+	}
+	svg.figur.tasse:not(.still)[data-stimmung='laeuft'] .blick {
+		animation: t-folgen 1.8s ease-in-out infinite;
+	}
+	svg.figur.tasse:not(.still)[data-stimmung='laeuft'] .m-laeuft {
+		animation: staunen 0.9s ease-in-out infinite alternate;
+	}
+
+	/* fragt: kratzt sich im Schaum, ein Auge halb zu */
+	svg.figur.tasse:not(.still)[data-stimmung='fragt'] .wipp {
+		animation: neigen 4.6s ease-in-out infinite;
+	}
+	svg.figur.tasse:not(.still)[data-stimmung='fragt'] .arm.links .spiel {
+		animation: raufen 0.35s ease-in-out infinite alternate;
+	}
+	svg.figur.tasse:not(.still)[data-stimmung='fragt'] .schaum {
+		animation: t-wackeln 0.7s ease-in-out infinite;
+	}
+
+	/* sieg: ein fauler Hüpfer, Herzen statt Dampf */
+	svg.figur.tasse:not(.still)[data-stimmung='sieg'] .sprung {
+		animation: t-hopser 2.6s cubic-bezier(0.3, 0.6, 0.4, 1) infinite;
+	}
+	svg.figur.tasse:not(.still)[data-stimmung='sieg'] .bodenschatten {
+		animation: t-schatten 2.6s cubic-bezier(0.3, 0.6, 0.4, 1) infinite;
+	}
+	svg.figur.tasse:not(.still)[data-stimmung='sieg'] .wipp {
+		animation: t-schunkeln 2.6s ease-in-out infinite;
+	}
+	svg.figur.tasse:not(.still)[data-stimmung='sieg'] .spiel {
+		animation: winken 0.9s ease-in-out infinite alternate;
+	}
+	svg.figur.tasse:not(.still)[data-stimmung='sieg'] .schaum {
+		animation: t-schaumhuepfen 2.6s ease-in-out infinite;
+	}
+	svg.figur.tasse:not(.still)[data-stimmung='sieg'] .herz {
+		animation: t-herz 2.6s ease-out infinite;
+		animation-delay: calc(var(--nr) * 0.8s);
+	}
+
+	/* pech: seufzt, der Kaffee läuft über, der Schaum rutscht */
+	svg.figur.tasse:not(.still)[data-stimmung='pech'] .wipp {
+		animation: t-seufzen 3.4s ease-in-out infinite;
+	}
+	svg.figur.tasse:not(.still)[data-stimmung='pech'] .tropf {
+		animation: t-tropfen 1.7s 0.6s ease-in infinite;
+	}
+	svg.figur.tasse:not(.still)[data-stimmung='pech'] .spiel {
+		animation: t-baumeln 3.4s ease-in-out infinite;
+	}
+
+	/* schlaeft: tiefer Schlaf, Sabber am Mund */
+	svg.figur.tasse:not(.still)[data-stimmung='schlaeft'] .wipp {
+		animation: atmen 5.4s ease-in-out infinite;
+	}
+	svg.figur.tasse:not(.still)[data-stimmung='schlaeft'] .sabber {
+		animation: t-sabber 5.4s ease-in-out infinite;
+	}
+	svg.figur.tasse:not(.still)[data-stimmung='schlaeft'] .schaum {
+		animation: t-wackeln 5.4s ease-in-out infinite;
+	}
+	svg.figur.tasse:not(.still)[data-stimmung='schlaeft'] .zett {
+		animation-duration: 5.4s;
+	}
+
+	/* Macken */
+	svg.figur.tasse:not(.still).macke-gaehnen {
+		--ol: 155;
+		--ul: 25;
+		--or: 150;
+		--ur: 15;
+		--lid: 1;
+		--bly: -7;
+		--bry: -7;
+		--tief: -3;
+	}
+	svg.figur.tasse:not(.still).macke-gaehnen .m-wartet {
+		opacity: 0;
+		scale: 0.3;
+	}
+	svg.figur.tasse:not(.still).macke-gaehnen .m-gaehnen {
+		opacity: 1;
+		scale: 1;
+		animation: t-gaehnen 2.7s ease-in-out;
+	}
+	svg.figur.tasse:not(.still).macke-gaehnen .wipp {
+		animation: t-strecken 2.7s ease-in-out;
+	}
+
+	svg.figur.tasse:not(.still).macke-einnicken {
+		--lid: 1;
+		--tief: 8;
+		--neig: 8;
+		--ol: 6;
+		--ul: 2;
+		--or: 6;
+		--ur: 2;
+		--toll: 40;
+	}
+	svg.figur.tasse:not(.still).macke-einnicken :is(.oberteil, .arm, .unterarm) {
+		transition-duration: 1.8s, 1.8s, 1.8s, 0.12s;
+		transition-timing-function: ease-in;
+	}
+	svg.figur.tasse:not(.still).macke-einnicken .lid {
+		transition-duration: 1.6s;
+	}
+
+	svg.figur.tasse:not(.still).macke-schaumrichten {
+		--ol: 152;
+		--ul: 48;
+		--by: -6;
+		--bx: -3;
+		--lid: 0.2;
+		--bly: -5;
+		--bry: -4;
+	}
+	svg.figur.tasse:not(.still).macke-schaumrichten .arm.links .spiel {
+		animation: t-tupfen 0.4s 0.5s ease-in-out 3;
+	}
+	svg.figur.tasse:not(.still).macke-schaumrichten .schaum {
+		animation: t-druecken 0.4s 0.5s ease-in-out 3;
+	}
+
+	svg.figur.tasse:not(.still).macke-kratzen {
+		--unten: 0.5;
+		--lid: 0.3;
+		--or: -30;
+		--ur: -40;
+	}
+	svg.figur.tasse:not(.still).macke-kratzen .arm.rechts .spiel {
+		animation: raufen 0.16s 0.3s ease-in-out 8 alternate;
+	}
+}
+
+@keyframes t-wackeln {
+	0%,
+	100% {
+		transform: rotate(-1.5deg);
+	}
+	50% {
+		transform: rotate(2deg) scale(1.02, 0.97);
+	}
+}
+@keyframes t-daemmern {
+	0%,
+	40%,
+	100% {
+		transform: none;
+	}
+	50%,
+	70% {
+		transform: translate(-5px, 2px);
+	}
+	80%,
+	90% {
+		transform: translate(4px, 3px);
+	}
+}
+@keyframes t-dampf {
+	0% {
+		opacity: 0;
+		transform: translateY(10px) scale(0.7);
+	}
+	35% {
+		opacity: 0.3;
+	}
+	100% {
+		opacity: 0;
+		transform: translateY(-12px) scale(1.12);
+	}
+}
+@keyframes t-folgen {
+	0%,
+	100% {
+		transform: translateY(-4px);
+	}
+	50% {
+		transform: translateY(5px);
+	}
+}
+@keyframes t-hopser {
+	0%,
+	52%,
+	100% {
+		transform: none;
+	}
+	10% {
+		transform: scale(1.06, 0.92);
+	}
+	28% {
+		transform: translateY(-20px) scale(0.98, 1.04);
+	}
+	44% {
+		transform: scale(1.05, 0.94);
+	}
+}
+@keyframes t-schatten {
+	0%,
+	52%,
+	100% {
+		transform: none;
+	}
+	28% {
+		transform: scale(0.78);
+	}
+}
+@keyframes t-schunkeln {
+	0%,
+	50%,
+	100% {
+		transform: none;
+	}
+	65% {
+		transform: rotate(-5deg);
+	}
+	85% {
+		transform: rotate(5deg);
+	}
+}
+@keyframes t-schaumhuepfen {
+	0%,
+	52%,
+	100% {
+		transform: none;
+	}
+	28% {
+		transform: translateY(-7px) scale(0.97, 1.08);
+	}
+	44% {
+		transform: translateY(3px) scale(1.05, 0.86);
+	}
+}
+@keyframes t-herz {
+	0% {
+		opacity: 0;
+		transform: translateY(16px) scale(0.3);
+	}
+	30% {
+		opacity: 1;
+		transform: scale(1.1);
+	}
+	100% {
+		opacity: 0;
+		transform: translateY(-22px) scale(0.9) rotate(12deg);
+	}
+}
+@keyframes t-seufzen {
+	0%,
+	100% {
+		transform: none;
+	}
+	30% {
+		transform: translateY(-3px) scale(0.99, 1.02);
+	}
+	60% {
+		transform: translateY(3px) scale(1.03, 0.96);
+	}
+}
+@keyframes t-tropfen {
+	0% {
+		opacity: 0;
+		transform: translateY(-8px) scale(0.5);
+	}
+	20% {
+		opacity: 1;
+		transform: none;
+	}
+	100% {
+		opacity: 0;
+		transform: translateY(46px);
+	}
+}
+@keyframes t-baumeln {
+	0%,
+	100% {
+		transform: rotate(-4deg);
+	}
+	50% {
+		transform: rotate(5deg);
+	}
+}
+@keyframes t-sabber {
+	0%,
+	100% {
+		transform: scaleY(0.5);
+	}
+	50% {
+		transform: scaleY(1.25);
+	}
+}
+@keyframes t-gaehnen {
+	0%,
+	100% {
+		transform: scale(0.3);
+	}
+	25%,
+	75% {
+		transform: scale(1);
+	}
+	50% {
+		transform: scale(1.1, 1.15);
+	}
+}
+@keyframes t-strecken {
+	0%,
+	100% {
+		transform: none;
+	}
+	30%,
+	70% {
+		transform: translateY(-4px) scale(0.97, 1.05);
+	}
+}
+@keyframes t-tupfen {
+	0%,
+	100% {
+		transform: none;
+	}
+	50% {
+		transform: rotate(-14deg);
+	}
+}
+@keyframes t-druecken {
+	0%,
+	100% {
+		transform: none;
+	}
+	50% {
+		transform: scale(1.04, 0.9);
+	}
+}

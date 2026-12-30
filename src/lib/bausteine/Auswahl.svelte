@@ -214,7 +214,7 @@
 			border-radius: 1.875rem;
 
 			& > :global(.figur) {
-				height: clamp(4.5rem, 17dvh, 9.5rem);
+				height: clamp(5.5rem, 22dvh, 10.5rem);
 			}
 		}
 	}

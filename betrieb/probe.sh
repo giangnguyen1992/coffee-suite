@@ -314,14 +314,14 @@ fall_reihe() {
 	deploy "$GRUND"
 	laeuft "$GRUND"
 	gleich 'Das Passwort aus der .env' "$(docker exec "$APP" printenv HAUSHALTSPASSWORT)" "$PASSWORT"
-	figur_waehlen keks
+	figur_waehlen tasse
 
 	ausgabe=$(deploy "$MEHR" 2>&1) || verstoss "Der zweite Deploy scheitert: $ausgabe"
 	gleich 'Die erste Zeile des zweiten Deploys' "${ausgabe%%$'\n'*}" "Hole ${MEHR:0:7}."
 	[[ $ausgabe != *"Hole ${GRUND:0:7}"* ]] || verstoss "Der zweite Deploy zeigt das Log des ersten: $ausgabe"
 	gleich 'Die letzte Zeile des zweiten Deploys' "${ausgabe##*$'\n'}" "${MEHR:0:7} läuft."
 	laeuft "$MEHR"
-	gleich 'Die Figur nach dem Deploy' "$(figur)" keks
+	gleich 'Die Figur nach dem Deploy' "$(figur)" tasse
 	docker image inspect "$BOHNZO_IMAGE:$GRUND" &>/dev/null && verstoss 'Das alte Image liegt noch da'
 
 	vorher=$(start)
@@ -351,7 +351,7 @@ rueckkehr() {
 	local vorher ausgabe
 	server_aufsetzen "$1" "$GRUND" "$2"
 	deploy "$GRUND"
-	figur_waehlen keks
+	figur_waehlen tasse
 	vorher=$(daten)
 	ausgabe=$(scheitert "Kehre zu ${GRUND:0:7} zurück" deploy "$2")
 	log_abgelegt "$ausgabe" "$3"
@@ -385,7 +385,7 @@ fall_kopien() {
 	local vorher liste keks bohne
 	server_aufsetzen kopien "$GRUND"
 	deploy "$GRUND"
-	figur_waehlen keks
+	figur_waehlen tasse
 	deploy "$GRUND"
 	figur_waehlen bohne
 	keks=$(kopien_von vor-deploy)
@@ -399,7 +399,7 @@ fall_kopien() {
 
 	zurueckspielen "$keks"
 	laeuft "$GRUND"
-	gleich 'Die Figur aus der Kopie' "$(figur)" keks
+	gleich 'Die Figur aus der Kopie' "$(figur)" tasse
 	bohne=$(kopien_von vor-zurueckspielen)
 	zurueckspielen "$bohne"
 	gleich 'Die Figur von davor' "$(figur)" bohne
@@ -407,7 +407,7 @@ fall_kopien() {
 	docker stop "$APP" >/dev/null
 	im_volume 'rm -f bohnzo.sqlite-* && echo Kaffeefleck > bohnzo.sqlite'
 	zurueckspielen "$keks"
-	gleich 'Die Figur nach einer beschädigten Datenbank' "$(figur)" keks
+	gleich 'Die Figur nach einer beschädigten Datenbank' "$(figur)" tasse
 	gleich 'Die beschädigte Datei' "$(im_volume 'cat kopien/bohnzo.sqlite/beschaedigt-*.sqlite')" Kaffeefleck
 
 	docker stop "$APP" >/dev/null
@@ -422,7 +422,7 @@ fall_stand() {
 	local vorher ausgabe fremd=naechtlich-2026-01-01T02-00-00-000Z.sqlite
 	server_aufsetzen stand "$GRUND"
 	deploy "$GRUND"
-	figur_waehlen keks
+	figur_waehlen tasse
 	in_app "await db.backup('/app/daten/fremd'); new Database('/app/daten/fremd').pragma('user_version = 999')"
 	im_volume "mkdir -p kopien/bohnzo.sqlite && mv fremd kopien/bohnzo.sqlite/$fremd && rm -f fremd-* && chown -R node kopien"
 	vorher=$(daten)

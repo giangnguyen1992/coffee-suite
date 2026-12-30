@@ -47,7 +47,9 @@ const MILCHGETRAENK = `${GETRAENK}:has-text("Milchgetränk")`;
 const GEDRUECKT = { selektor: '.getraenke button[aria-pressed="true"]' };
 const AUSWAHL = { selektor: 'dialog[open]', text: 'Such dir eine Figur aus, Giang' };
 const FREIE_FIGUR = 'dialog button[aria-pressed="false"]:enabled';
-const GEWAEHLTE_FIGUR = { selektor: 'dialog button[aria-pressed="true"] .sieg' };
+const GEWAEHLTE_FIGUR = {
+	selektor: 'dialog button[aria-pressed="true"] [data-stimmung="sieg"]'
+};
 
 const REZEPTE = '/rezepte?person=G';
 const FIGURWAHL = '.figurwahl';

@@ -175,10 +175,13 @@
 					geist = element;
 				}}
 			>
-				<FigurBild {figur} />
-				<svg class="saum" viewBox="0 0 220 236">
-					<path d="M68 184Q78 220 90 204T110 206T130 204T152 184Z" />
-				</svg>
+				<FigurBild {figur} geist />
+				<!-- Das Croissant ist unten offen, ein Saum hinge dort in der Luft. -->
+				{#if figur !== 'croissant'}
+					<svg class="saum" viewBox="0 0 220 236">
+						<path d="M68 184Q78 220 90 204T110 206T130 204T152 184Z" />
+					</svg>
+				{/if}
 			</div>
 		{/if}
 	{/if}
@@ -273,16 +276,7 @@
 
 	.geist {
 		--figur: calc(clamp(6.25rem, min(27vw, 22dvh), 11.5rem) * 0.7);
-		--glieder: transparent;
 		opacity: 0.72;
-
-		& :global(.koerper) {
-			--haut: var(--milch) !important;
-		}
-
-		& :global(:is(.haltung, .lid)) {
-			animation: none;
-		}
 	}
 
 	.saum {

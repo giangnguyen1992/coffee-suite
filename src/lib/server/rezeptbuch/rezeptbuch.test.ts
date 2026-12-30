@@ -14,23 +14,26 @@ const mitFiguren = (giang: Figur | null, helena: Figur | null) => [
 test('eine Figur gehört höchstens einer Person und wird beim Wechsel wieder frei', () => {
 	expect(ueberblick()).toEqual(mitFiguren(null, null));
 
-	expect(figurWaehlen('H', 'keks')).toBe('gewaehlt');
-	expect(ueberblick()).toEqual(mitFiguren(null, 'keks'));
+	expect(figurWaehlen('H', 'croissant')).toBe('gewaehlt');
+	expect(ueberblick()).toEqual(mitFiguren(null, 'croissant'));
 
-	expect(figurWaehlen('G', 'keks')).toBe('vergeben');
-	expect(ueberblick()).toEqual(mitFiguren(null, 'keks'));
+	expect(figurWaehlen('G', 'croissant')).toBe('vergeben');
+	expect(ueberblick()).toEqual(mitFiguren(null, 'croissant'));
 
 	expect(figurWaehlen('G', 'bohne')).toBe('gewaehlt');
-	expect(figurWaehlen('G', 'keks')).toBe('vergeben');
+	expect(figurWaehlen('G', 'croissant')).toBe('vergeben');
 	expect(figurWaehlen('G', 'bohne')).toBe('gewaehlt');
-	expect(ueberblick()).toEqual(mitFiguren('bohne', 'keks'));
+	expect(ueberblick()).toEqual(mitFiguren('bohne', 'croissant'));
 
 	expect(figurWaehlen('H', 'tasse')).toBe('gewaehlt');
-	expect(figurWaehlen('G', 'keks')).toBe('gewaehlt');
-	expect(ueberblick()).toEqual(mitFiguren('keks', 'tasse'));
+	expect(figurWaehlen('G', 'croissant')).toBe('gewaehlt');
+	expect(ueberblick()).toEqual(mitFiguren('croissant', 'tasse'));
 
 	expect(() => figurWaehlen('G', 'drache' as Figur)).toThrow('Invalid option');
+	for (const gestrichen of ['wuerfel', 'kaennchen', 'siebtraeger', 'becher', 'keks']) {
+		expect(() => figurWaehlen('G', gestrichen as Figur)).toThrow('Invalid option');
+	}
 	expect(() => figurWaehlen('X', 'mokka')).toThrow('X');
-	expect(() => figurWaehlen('X', 'keks')).toThrow('X');
-	expect(ueberblick()).toEqual(mitFiguren('keks', 'tasse'));
+	expect(() => figurWaehlen('X', 'croissant')).toThrow('X');
+	expect(ueberblick()).toEqual(mitFiguren('croissant', 'tasse'));
 });

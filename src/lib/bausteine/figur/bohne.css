@@ -1,0 +1,290 @@
+/* Die Bohne: überdreht, zappelt, zittert vor Koffein. */
+
+svg.figur.bohne {
+	--koerperfarbe: #a34a24;
+	--rand: #6d2f1c;
+	--akzent: #7ed3f2;
+	--schiel: 1;
+	--rechts-faktor: 1.25;
+	--blw: -4;
+	--brw: 4;
+}
+
+svg.figur.bohne[data-stimmung='sieg'] .finger {
+	scale: 1;
+}
+
+svg.figur.bohne[data-stimmung='laeuft'] {
+	--ol: 70;
+	--ul: 125;
+	--or: 70;
+	--ur: 125;
+	--pup: 1.15;
+	--by: -5;
+	--bly: -7;
+	--bry: -8;
+	--glubsch: 1.08;
+}
+
+svg.figur.bohne[data-stimmung='fragt'] {
+	--ol: -20;
+	--ul: -55;
+	--or: 50;
+	--ur: -100;
+	--bx: -6;
+	--by: -6;
+	--bly: 4;
+	--blw: 8;
+	--bry: -9;
+	--brw: -10;
+	--neig: 6;
+}
+
+svg.figur.bohne[data-stimmung='sieg'] {
+	--ol: 150;
+	--ul: 12;
+	--or: 150;
+	--ur: 12;
+	--unten: 0.24;
+	--pup: 1.25;
+	--bly: -6;
+	--bry: -6;
+}
+
+svg.figur.bohne[data-stimmung='pech'] {
+	--ol: 140;
+	--ul: 73;
+	--or: 140;
+	--ur: 73;
+	--pup: 0.45;
+	--bly: -3;
+	--blw: -20;
+	--bry: -3;
+	--brw: 20;
+	--neig: -8;
+	--tief: 4;
+	--glubsch: 1.1;
+	--toll: -25;
+}
+
+svg.figur.bohne[data-stimmung='schlaeft'] {
+	--ol: 6;
+	--ul: 2;
+	--or: 6;
+	--ur: 2;
+	--lid: 1;
+	--bly: 5;
+	--blw: 10;
+	--bry: 5;
+	--brw: -10;
+	--neig: 6;
+	--tief: 9;
+	--toll: 45;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	/* wartet: wippt auf den Zehen, schaut sich um, trommelt mit den Fingern */
+	svg.figur.bohne:not(.still)[data-stimmung='wartet'] .wipp {
+		animation: wippen 1.15s ease-in-out infinite;
+	}
+	svg.figur.bohne:not(.still)[data-stimmung='wartet'] .blick {
+		animation: schauen 7.5s infinite;
+	}
+	svg.figur.bohne:not(.still)[data-stimmung='wartet'] .spiel {
+		animation: trommeln 0.5s ease-in-out infinite alternate;
+	}
+	svg.figur.bohne:not(.still)[data-stimmung='wartet'] .tolle {
+		animation: tollewippen 1.15s ease-in-out infinite;
+	}
+
+	/* laeuft: zittert vor Aufregung, pumpt die Fäuste, tippelt */
+	svg.figur.bohne:not(.still)[data-stimmung='laeuft'] .oberteil {
+		animation: zittern 0.14s linear infinite;
+	}
+	svg.figur.bohne:not(.still)[data-stimmung='laeuft'] .wipp {
+		animation: wippen 0.5s ease-in-out infinite;
+	}
+	svg.figur.bohne:not(.still)[data-stimmung='laeuft'] .spiel {
+		animation: pumpen 0.25s ease-in-out infinite alternate;
+	}
+	svg.figur.bohne:not(.still)[data-stimmung='laeuft'] .irr {
+		animation: pulsieren 0.6s ease-in-out infinite alternate;
+	}
+	svg.figur.bohne:not(.still)[data-stimmung='laeuft'] .m-laeuft {
+		animation: staunen 0.5s ease-in-out infinite alternate;
+	}
+	svg.figur.bohne:not(.still)[data-stimmung='laeuft'] .schuh {
+		animation: tippen 0.34s infinite;
+	}
+	svg.figur.bohne:not(.still)[data-stimmung='laeuft'] .bein.rechts .schuh {
+		animation-delay: -0.17s;
+	}
+	svg.figur.bohne:not(.still)[data-stimmung='laeuft'] .blitz {
+		animation: aufblitzen 1s infinite;
+		animation-delay: calc(var(--nr) * 0.23s);
+	}
+	svg.figur.bohne:not(.still)[data-stimmung='laeuft'] .tolle {
+		animation: tollewippen 0.25s ease-in-out infinite;
+	}
+
+	/* fragt: neigt sich, tippt ans Kinn, klopft mit dem Fuß */
+	svg.figur.bohne:not(.still)[data-stimmung='fragt'] .wipp {
+		animation: neigen 3.8s ease-in-out infinite;
+	}
+	svg.figur.bohne:not(.still)[data-stimmung='fragt'] .arm.links .spiel {
+		animation: kinntippen 1.1s ease-in-out infinite;
+	}
+	svg.figur.bohne:not(.still)[data-stimmung='fragt'] .bein.rechts .schuh {
+		animation: tippen 0.9s infinite;
+	}
+	svg.figur.bohne:not(.still)[data-stimmung='fragt'] .frage {
+		animation:
+			aufploppen 0.45s var(--kurve) backwards,
+			schweben 2.4s 0.45s ease-in-out infinite;
+	}
+	svg.figur.bohne:not(.still)[data-stimmung='fragt'] .blick {
+		animation: gruebeln 5s infinite;
+	}
+	svg.figur.bohne:not(.still)[data-stimmung='fragt'] .braue.rechts {
+		animation: brauehoch 2.6s ease-in-out infinite;
+	}
+
+	/* sieg: hüpft zweimal, spreizt die Beine, winkt, Sterne */
+	svg.figur.bohne:not(.still)[data-stimmung='sieg'] .sprung {
+		animation: huepfen 2.1s cubic-bezier(0.3, 0.6, 0.4, 1) infinite;
+	}
+	svg.figur.bohne:not(.still)[data-stimmung='sieg'] .bein {
+		animation: spreizen 2.1s cubic-bezier(0.3, 0.6, 0.4, 1) infinite;
+	}
+	svg.figur.bohne:not(.still)[data-stimmung='sieg'] .spiel {
+		animation: winken 0.3s ease-in-out infinite alternate;
+	}
+	svg.figur.bohne:not(.still)[data-stimmung='sieg'] .bodenschatten {
+		animation: schattenhuepfen 2.1s cubic-bezier(0.3, 0.6, 0.4, 1) infinite;
+	}
+	svg.figur.bohne:not(.still)[data-stimmung='sieg'] .stern {
+		animation: funkeln 2.1s infinite;
+		animation-delay: calc(var(--nr) * 0.05s);
+	}
+	svg.figur.bohne:not(.still)[data-stimmung='sieg'] .tolle {
+		animation: tolleflattern 2.1s infinite;
+	}
+	svg.figur.bohne:not(.still)[data-stimmung='sieg'] .m-sieg {
+		animation: lachen 0.3s ease-in-out infinite alternate;
+	}
+
+	/* pech: Hände am Kopf, bibbert, die Pupillen irren, Schweiß spritzt */
+	svg.figur.bohne:not(.still)[data-stimmung='pech'] .wipp {
+		animation: bibbern 0.11s linear infinite;
+	}
+	svg.figur.bohne:not(.still)[data-stimmung='pech'] .irr {
+		animation: irren 1.1s steps(1) infinite;
+	}
+	svg.figur.bohne:not(.still)[data-stimmung='pech'] .auge.rechts .irr {
+		animation-direction: reverse;
+	}
+	svg.figur.bohne:not(.still)[data-stimmung='pech'] .schweiss {
+		animation: spritzen 1.2s infinite;
+		animation-delay: calc(var(--nr) * 0.3s);
+	}
+	svg.figur.bohne:not(.still)[data-stimmung='pech'] .bein {
+		animation: schlottern 0.2s ease-in-out infinite alternate;
+	}
+	svg.figur.bohne:not(.still)[data-stimmung='pech'] .bein.rechts {
+		animation-delay: -0.1s;
+	}
+	svg.figur.bohne:not(.still)[data-stimmung='pech'] .m-pech {
+		animation: wabern 0.4s ease-in-out infinite alternate;
+	}
+	svg.figur.bohne:not(.still)[data-stimmung='pech'] .spiel {
+		animation: raufen 0.22s ease-in-out infinite alternate;
+	}
+	svg.figur.bohne:not(.still)[data-stimmung='pech'] .tolle {
+		animation: tollewippen 0.15s ease-in-out infinite;
+	}
+
+	/* schlaeft: atmet langsam, Blase am Mund, Z steigen auf */
+	svg.figur.bohne:not(.still)[data-stimmung='schlaeft'] .blinzel {
+		animation: none;
+	}
+	svg.figur.bohne:not(.still)[data-stimmung='schlaeft'] .wipp {
+		animation: atmen 4.6s ease-in-out infinite;
+	}
+	svg.figur.bohne:not(.still)[data-stimmung='schlaeft'] .blase {
+		animation: blase 4.6s ease-in-out infinite;
+	}
+	svg.figur.bohne:not(.still)[data-stimmung='schlaeft'] .zett {
+		animation: zett 4.6s linear infinite;
+		animation-delay: calc(var(--nr) * 0.9s);
+	}
+
+	/* Macken beim Warten. Figur.svelte setzt die Klasse für kurze Zeit. */
+	svg.figur.bohne:not(.still).macke-umschauen {
+		--bly: -6;
+		--bry: -7;
+	}
+	svg.figur.bohne:not(.still).macke-umschauen .blick {
+		animation: m-umschauen 1.8s ease-in-out;
+	}
+	svg.figur.bohne:not(.still).macke-umschauen .gesicht {
+		animation: m-kopf 1.8s ease-in-out;
+	}
+
+	svg.figur.bohne:not(.still).macke-zucken {
+		--pup: 0.55;
+		--glubsch: 1.12;
+		--toll: -20;
+		--bly: -8;
+		--bry: -9;
+	}
+	svg.figur.bohne:not(.still).macke-zucken .oberteil {
+		animation: m-zucken 0.1s linear 8;
+	}
+	svg.figur.bohne:not(.still).macke-zucken .blitz {
+		animation: aufblitzen 0.8s;
+		animation-delay: calc(var(--nr) * 0.06s - 0.5s);
+	}
+
+	svg.figur.bohne:not(.still).macke-tippeln {
+		--bx: -5;
+		--by: 8;
+		--ol: 60;
+		--ul: -130;
+		--or: 60;
+		--ur: -130;
+		--blw: 10;
+		--brw: -10;
+	}
+	svg.figur.bohne:not(.still).macke-tippeln .bein.links .schuh {
+		animation: tippen 0.26s 0.3s 6;
+	}
+
+	svg.figur.bohne:not(.still).macke-winken {
+		--or: 150;
+		--ur: 25;
+		--bly: -5;
+		--bry: -6;
+	}
+	svg.figur.bohne:not(.still).macke-winken .arm.rechts .spiel {
+		animation: winken 0.3s 0.2s ease-in-out 6 alternate;
+	}
+	svg.figur.bohne:not(.still).macke-winken .arm.rechts .finger {
+		scale: 1;
+	}
+
+	svg.figur.bohne:not(.still).macke-augenzucken {
+		--blw: -18;
+		--bry: -8;
+		--toll: 14;
+	}
+	svg.figur.bohne:not(.still).macke-augenzucken .auge.links .blinzel {
+		animation: m-lidzucken 0.9s;
+	}
+
+	svg.figur.bohne:not(.still).macke-huepfer .sprung {
+		animation: m-huepfer 0.6s cubic-bezier(0.3, 0.6, 0.4, 1);
+	}
+	svg.figur.bohne:not(.still).macke-huepfer .bein {
+		animation: m-spreizen 0.6s cubic-bezier(0.3, 0.6, 0.4, 1);
+	}
+}
