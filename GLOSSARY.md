@@ -8,6 +8,22 @@ Private Web-App für zu Hause, die nach jedem Espresso-Shot Messwerte und Geschm
 Jemand, der Kaffee trinkt und für den eigene **Rezepte** geführt werden. Eine Person hat kein Konto und keinen Login.
 _Avoid_: Profil, Nutzer, User, Account
 
+**Figur**:
+Die gezeichnete Kaffee-Figur, als die eine **Person** in der App auftritt, etwa die Bohne oder die Mokkakanne. Eine Figur gehört höchstens einer Person.
+_Avoid_: Avatar, Charakter, Emoji
+
+**Stimmung**:
+Wie eine **Figur** gerade dasteht, weil in der App etwas passiert ist: sie wartet, der **Shot** läuft, sie fragt, sie hat gewonnen, sie hatte Pech oder sie schläft.
+_Avoid_: Emotion, Laune, Zustand
+
+**Macke**:
+Eine kleine Bewegung, die eine **Figur** von selbst macht, während sie wartet, etwa gähnen oder winken. Sie ändert die **Stimmung** nicht.
+_Avoid_: Tick, Animation, Idle
+
+**Bohnzo**:
+Der Name der App und ihr Maskottchen, eine himbeerrote Bohne mit Maul. Bohnzo ist keine **Figur**: Keine **Person** kann ihn wählen, und er spricht nicht.
+_Avoid_: Bonzo, Avatar, Coach
+
 **Getränk**:
 Milchgetränk oder Espresso, mehr gibt es je **Person** und **Bohne** nicht. Ob ein Milchgetränk ein Flat White, ein Cappuccino oder ein Latte wird, entscheidet nur die Milchmenge, und die gehört nicht zum **Rezept**. **Shots** aus der Zeit, als das drei Getränke waren, behalten ihren Namen.
 _Avoid_: Flat White, Cappuccino und Latte als eigene Getränke
