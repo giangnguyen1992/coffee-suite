@@ -1,30 +1,30 @@
 import { liegenNahBeieinander } from '#lib/geschmackssaetze.ts';
-import type { Kaufurteil, Stelle } from './review';
+import type { Position, RebuyVerdict } from './review';
 
-type Bohne = { bohneId: number; stelle: Stelle; kaufurteil: Kaufurteil };
+type Bean = { beanId: number; position: Position; rebuyVerdict: RebuyVerdict };
 
-export function lieblingseckenFinden(bohnen: Bohne[]): number[][] {
-	const offene = new Set(
-		bohnen
-			.filter(({ kaufurteil }) => kaufurteil === 'immer-wieder')
-			.sort((a, b) => a.bohneId - b.bohneId)
+export function findFavoriteCorners(beans: Bean[]): number[][] {
+	const remaining = new Set(
+		beans
+			.filter(({ rebuyVerdict }) => rebuyVerdict === 'immer-wieder')
+			.sort((a, b) => a.beanId - b.beanId)
 	);
-	const ecken: number[][] = [];
-	for (const erste of offene) {
-		const ecke = new Set([erste]);
-		for (const eine of ecke) {
-			const nahe = [...offene].filter((andere) => andere !== eine && istNah(eine, andere));
-			for (const andere of nahe) {
-				if (nahe.some((dritte) => dritte !== andere && istNah(andere, dritte))) ecke.add(andere);
+	const corners: number[][] = [];
+	for (const first of remaining) {
+		const corner = new Set([first]);
+		for (const one of corner) {
+			const near = [...remaining].filter((other) => other !== one && isNear(one, other));
+			for (const other of near) {
+				if (near.some((third) => third !== other && isNear(other, third))) corner.add(other);
 			}
 		}
-		if (ecke.size < 3) continue;
-		ecken.push([...ecke].map(({ bohneId }) => bohneId).sort((a, b) => a - b));
-		for (const eine of ecke) offene.delete(eine);
+		if (corner.size < 3) continue;
+		corners.push([...corner].map(({ beanId }) => beanId).sort((a, b) => a - b));
+		for (const one of corner) remaining.delete(one);
 	}
-	return ecken.sort((a, b) => b.length - a.length);
+	return corners.sort((a, b) => b.length - a.length);
 }
 
-function istNah(eine: Bohne, andere: Bohne): boolean {
-	return liegenNahBeieinander(eine.stelle, andere.stelle);
+function isNear(one: Bean, other: Bean): boolean {
+	return liegenNahBeieinander(one.position, other.position);
 }

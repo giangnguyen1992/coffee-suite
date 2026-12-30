@@ -1,60 +1,56 @@
 import { database } from '../database';
 import { sourceSchema, type Source } from '../database/columns';
-import { darfAntworten } from './eligibility';
-import { frageBeenden } from './followUps';
+import { mayAnswer } from './eligibility';
+import { endQuestion } from './followUps';
 import {
-	hatGeantwortet,
-	istVollstaendig,
-	kaufurteilSchema,
-	packungLesen,
-	stelleSchema,
-	zeugnisLesen,
-	type Kaufurteil,
-	type Stelle,
-	type Zeugniswahl
+	hasAnswered,
+	isComplete,
+	positionSchema,
+	readBag,
+	readReview,
+	rebuyVerdictSchema,
+	type Position,
+	type RebuyVerdict,
+	type ReviewKey
 } from './review';
 
-type Antwort = { stelle?: Stelle; kaufurteil?: Kaufurteil; quelle: Source };
+type Answer = { position?: Position; rebuyVerdict?: RebuyVerdict; source: Source };
 
-export function zeugnisSpeichern({
-	kuerzel,
-	packungId,
-	jetzt,
-	...eingabe
-}: Zeugniswahl & Antwort & { jetzt: Date }): 'gespeichert' | 'geschlossen' {
-	const wahl = { kuerzel, packungId };
-	const antwort = {
-		stelle: stelleSchema.optional().parse(eingabe.stelle),
-		kaufurteil: kaufurteilSchema.optional().parse(eingabe.kaufurteil),
-		quelle: sourceSchema.parse(eingabe.quelle)
+export function saveReview({
+	initial,
+	bagId,
+	now,
+	...input
+}: ReviewKey & Answer & { now: Date }): 'saved' | 'closed' {
+	const key = { initial, bagId };
+	const answer = {
+		position: positionSchema.optional().parse(input.position),
+		rebuyVerdict: rebuyVerdictSchema.optional().parse(input.rebuyVerdict),
+		source: sourceSchema.parse(input.source)
 	};
-	const bestaetigtNur = !antwort.stelle && !antwort.kaufurteil;
+	const isConfirmation = !answer.position && !answer.rebuyVerdict;
 	return database()
 		.transaction(() => {
-			const packung = packungLesen(packungId);
-			const bisheriges = zeugnisLesen(wahl);
-			if (!packung || !darfAntworten(wahl, packung, hatGeantwortet(bisheriges))) {
-				return 'geschlossen';
+			const bag = readBag(bagId);
+			const existing = readReview(key);
+			if (!bag || !mayAnswer(key, bag, hasAnswered(existing))) {
+				return 'closed';
 			}
-			if (bestaetigtNur && !istVollstaendig(bisheriges)) return 'geschlossen';
-			if (!bestaetigtNur) antwortEintragen(wahl, antwort, jetzt);
-			if (packung.leerAm && istVollstaendig(zeugnisLesen(wahl))) frageBeenden(wahl);
-			return 'gespeichert';
+			if (isConfirmation && !isComplete(existing)) return 'closed';
+			if (!isConfirmation) insertAnswer(key, answer, now);
+			if (bag.emptyAt && isComplete(readReview(key))) endQuestion(key);
+			return 'saved';
 		})
 		.immediate();
 }
 
-function antwortEintragen(
-	wahl: Zeugniswahl,
-	{ stelle, kaufurteil, quelle }: Antwort,
-	jetzt: Date
-): void {
+function insertAnswer(key: ReviewKey, { position, rebuyVerdict, source }: Answer, now: Date): void {
 	database()
 		.prepare(
 			`INSERT INTO zeugnis (person_id, packung_id, schokoladig_fruchtig, mild_kraeftig, kaufurteil,
 				spaeter_gesagt, wird_gefragt, quelle, kaufurteil_quelle, geaendert_am)
-			SELECT id, @packungId, @fruchtig, @kraeftig, @kaufurteil, 0, 1, @quelle, @kaufurteilQuelle, @am
-			FROM person WHERE kuerzel = @kuerzel
+			SELECT id, @bagId, @fruity, @bold, @rebuyVerdict, 0, 1, @source, @rebuyVerdictSource, @at
+			FROM person WHERE kuerzel = @initial
 			ON CONFLICT DO UPDATE SET
 				schokoladig_fruchtig = coalesce(excluded.schokoladig_fruchtig, schokoladig_fruchtig),
 				mild_kraeftig = coalesce(excluded.mild_kraeftig, mild_kraeftig),
@@ -64,12 +60,12 @@ function antwortEintragen(
 				geaendert_am = excluded.geaendert_am`
 		)
 		.run({
-			...wahl,
-			fruchtig: stelle?.fruchtig ?? null,
-			kraeftig: stelle?.kraeftig ?? null,
-			kaufurteil: kaufurteil ?? null,
-			quelle,
-			kaufurteilQuelle: kaufurteil ? quelle : null,
-			am: jetzt.toISOString()
+			...key,
+			fruity: position?.fruity ?? null,
+			bold: position?.bold ?? null,
+			rebuyVerdict: rebuyVerdict ?? null,
+			source,
+			rebuyVerdictSource: rebuyVerdict ? source : null,
+			at: now.toISOString()
 		});
 }

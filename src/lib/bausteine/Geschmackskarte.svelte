@@ -12,7 +12,7 @@
 		type Seite
 	} from '#lib/kartenlage.ts';
 	import { flaechenZeichnen } from '#lib/lieblingsflaeche.ts';
-	import type { Kaufurteil, Stelle } from '#lib/server/taste/index.ts';
+	import type { Position, RebuyVerdict } from '#lib/server/taste/index.ts';
 	import type { Punkt } from '#lib/zeugnisweg.svelte.ts';
 	import Geschmackspunkt from './Geschmackspunkt.svelte';
 	import Lieblingsecken from './Lieblingsecken.svelte';
@@ -20,14 +20,14 @@
 	type Bohne = {
 		bohneId: number;
 		bohne: string;
-		stelle: Stelle;
-		kaufurteil: Kaufurteil;
+		stelle: Position;
+		kaufurteil: RebuyVerdict;
 		farbe?: string | null;
 		istBlass?: boolean;
 	};
 	type Props = {
 		bohnen: Bohne[];
-		ueber?: Stelle;
+		ueber?: Position;
 		gewaehlt?: number;
 		eigene?: { kuerzel: string; lieblingsecken: number[][] };
 		antippen: (zeiger: Punkt, naechste: number | undefined) => void;
@@ -72,7 +72,7 @@
 			return {
 				bohneId,
 				ort,
-				anteil: stelle.fruchtig,
+				anteil: stelle.fruity,
 				breite: Math.min(breite, NAME_IN_EM.hoechstens * em),
 				hoehe: NAME_IN_EM.hoch * em,
 				punkt: istGewaehlt ? punkt * VERGROESSERT : punkt
@@ -143,7 +143,7 @@
 		});
 	}
 
-	function versatz(i: number, stelle: Stelle): string {
+	function versatz(i: number, stelle: Position): string {
 		const ort = orte[i];
 		if (!masse || !ort) return '0 0';
 		const { x, y } = ortVon(stelle, masse);
@@ -230,8 +230,8 @@
 						blass: istBlass
 					}
 				]}
-				style:--x={stelle.fruchtig}
-				style:--y={stelle.kraeftig}
+				style:--x={stelle.fruity}
+				style:--y={stelle.bold}
 				style:translate={versatz(i, stelle)}
 			>
 				<span class="bild"><Geschmackspunkt {kaufurteil} {farbe} /></span>

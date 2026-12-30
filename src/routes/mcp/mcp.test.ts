@@ -5,12 +5,12 @@ import { MINUTE, STUNDE } from '#lib/dauer.ts';
 import { bean, save, startingSuggestionsFor } from '#lib/server/beanCatalog/index.ts';
 import { createStartingSuggestion } from '#lib/server/beanCatalog/testSetup.ts';
 import {
-	steckbriefLesen,
-	steckbriefSpeichern,
-	zeugnisSpeichern,
-	zeugnisseVon,
-	type Kaufurteil,
-	type Stelle
+	readTastePortrait,
+	reviewsFor,
+	saveReview,
+	saveTastePortrait,
+	type Position,
+	type RebuyVerdict
 } from '#lib/server/taste/index.ts';
 import { startDatabase } from '#lib/server/database/index.ts';
 import {
@@ -103,10 +103,20 @@ const verbinden = (mode: 'legacy' | 'auto' = 'auto') =>
 	mcpVerbinden(schicken, { schluessel: SCHLUESSEL, mode });
 
 const beurteilen = (kuerzel: string, packungId: number, ueberschrift: string) => {
-	const stelle = { fruchtig: 0.3, kraeftig: 0.7 };
-	const antwort = { stelle, kaufurteil: 'immer-wieder', quelle: 'app' } as const;
-	zeugnisSpeichern({ kuerzel, packungId, ...antwort, jetzt: spaeter() });
-	steckbriefSpeichern({ kuerzel, ueberschrift, saetze: ['Kakao.'], jetzt: spaeter() });
+	saveReview({
+		initial: kuerzel,
+		bagId: packungId,
+		position: { fruity: 0.3, bold: 0.7 },
+		rebuyVerdict: 'immer-wieder',
+		source: 'app',
+		now: spaeter()
+	});
+	saveTastePortrait({
+		initial: kuerzel,
+		headline: ueberschrift,
+		sentences: ['Kakao.'],
+		now: spaeter()
+	});
 };
 
 test.for([
@@ -510,31 +520,39 @@ test('geschmack zeigt immer den Steckbrief, dazu Zeugniszeilen ähnlicher Bohnen
 		for (let i = 0; i < shots; i++) giang.trinken();
 		return { bohneId, packungId, giang };
 	};
-	const antworten = (packungId: number, antwort: { stelle?: Stelle; kaufurteil?: Kaufurteil }) =>
+	const antworten = (
+		packungId: number,
+		antwort: { position?: Position; rebuyVerdict?: RebuyVerdict }
+	) =>
 		expect(
-			zeugnisSpeichern({ kuerzel: 'G', packungId, quelle: 'app', jetzt: spaeter(), ...antwort })
-		).toBe('gespeichert');
+			saveReview({ initial: 'G', bagId: packungId, source: 'app', now: spaeter(), ...antwort })
+		).toBe('saved');
 	const beurteilt = (roestgrad: Roestgrad, antwort: Parameters<typeof antworten>[1]) => {
 		const { bohneId, packungId } = trinken(roestgrad, 1);
 		packungLeer({ packungId, jetzt: spaeter() });
 		antworten(packungId, antwort);
 		return bohneId;
 	};
-	const kaufurteil = 'gern-mal';
-	const gleicherRoestgrad = beurteilt('hell', { stelle: { fruchtig: 0.9, kraeftig: 0.1 } });
-	const weitWeg = beurteilt('mittel', { stelle: { fruchtig: 0.9, kraeftig: 0.2 }, kaufurteil });
-	const nurKaufurteil = beurteilt('mittel', { kaufurteil });
+	const rebuyVerdict = 'gern-mal';
+	const gleicherRoestgrad = beurteilt('hell', { position: { fruity: 0.9, bold: 0.1 } });
+	const weitWeg = beurteilt('mittel', { position: { fruity: 0.9, bold: 0.2 }, rebuyVerdict });
+	const nurKaufurteil = beurteilt('mittel', { rebuyVerdict });
 
 	const nah = trinken('dunkel', 2);
 	verunglueckt(nah.giang.trinken());
 	const espresso = mitDuellen('G', nah.bohneId, { getraenk: 'espresso' });
 	espresso.trinken();
 	packungLeer({ packungId: nah.packungId, jetzt: spaeter() });
-	antworten(nah.packungId, { stelle: { fruchtig: 0.3, kraeftig: 0.8 }, kaufurteil });
+	antworten(nah.packungId, { position: { fruity: 0.3, bold: 0.8 }, rebuyVerdict });
 	const steckbrief = { ueberschrift: 'Kakao und Wumms.', saetze: ['Dunkel.', 'Kräftig.'] };
-	steckbriefSpeichern({ kuerzel: 'G', ...steckbrief, jetzt: spaeter() });
-	const nurStelle = { stelle: { fruchtig: 0.9, kraeftig: 0.1 } };
-	for (const antwort of [{ kaufurteil: 'nicht-nochmal' }, nurStelle] as const) {
+	saveTastePortrait({
+		initial: 'G',
+		headline: steckbrief.ueberschrift,
+		sentences: steckbrief.saetze,
+		now: spaeter()
+	});
+	const nurStelle = { position: { fruity: 0.9, bold: 0.1 } };
+	for (const antwort of [{ rebuyVerdict: 'nicht-nochmal' }, nurStelle] as const) {
 		const nachgekaufte = packungSpeichern({ bohneId: nah.bohneId, jetzt: spaeter() });
 		packungOeffnen({ packungId: nachgekaufte, jetzt: spaeter() });
 		nah.giang.trinken();
@@ -543,7 +561,7 @@ test('geschmack zeigt immer den Steckbrief, dazu Zeugniszeilen ähnlicher Bohnen
 	}
 
 	const offene = trinken('hell', 5);
-	antworten(offene.packungId, { stelle: { fruchtig: 0.2, kraeftig: 0.7 }, kaufurteil });
+	antworten(offene.packungId, { position: { fruity: 0.2, bold: 0.7 }, rebuyVerdict });
 	const { fragen } = await verbinden();
 	const geschmack = (eingabe?: object) => fragen('geschmack', { ...eingabe });
 	const ids = (gelesenes: { zeugnisse: { bohneId: number }[] }) =>
@@ -577,7 +595,11 @@ test('geschmack zeigt immer den Steckbrief, dazu Zeugniszeilen ähnlicher Bohnen
 	const alle = [...ids(gelesenes).slice(0, 2), nurKaufurteil, weitWeg, gleicherRoestgrad];
 	const vollstaendige = await geschmack({ alle: true });
 	expect(ids(vollstaendige)).toEqual(alle);
-	expect(vollstaendige.zeugnisse[2]).toMatchObject({ stelle: null, kaufurteil, shots: 1 });
+	expect(vollstaendige.zeugnisse[2]).toMatchObject({
+		stelle: null,
+		kaufurteil: rebuyVerdict,
+		shots: 1
+	});
 	const verglichen = await geschmack({ bohneId: weitWeg });
 	expect(verglichen.steckbrief).toMatchObject(steckbrief);
 	expect(ids(verglichen)).toEqual([nurKaufurteil, weitWeg, gleicherRoestgrad]);
@@ -1160,13 +1182,19 @@ test('zeugnisEintragen speichert Stelle, Kaufurteil oder beides, und jede Antwor
 		fehlt: ['stelle']
 	});
 	const herkunft = (kuerzel: string) => {
-		const zeugnis = zeugnisseVon(packungId)?.personen.find((eines) => eines.kuerzel === kuerzel);
-		return [zeugnis?.stelle && zeugnis.quelle, zeugnis?.kaufurteil && zeugnis.kaufurteilQuelle];
+		const zeugnis = reviewsFor(packungId)?.persons.find((eines) => eines.initial === kuerzel);
+		return [
+			zeugnis?.position && zeugnis.source,
+			zeugnis?.rebuyVerdict && zeugnis.rebuyVerdictSource
+		];
 	};
-	const inDerApp = (kuerzel: string, antwort: { stelle?: Stelle; kaufurteil?: Kaufurteil }) =>
-		zeugnisSpeichern({ kuerzel, packungId, ...antwort, quelle: 'app', jetzt: spaeter() });
+	const inDerApp = (
+		kuerzel: string,
+		antwort: { position?: Position; rebuyVerdict?: RebuyVerdict }
+	) =>
+		saveReview({ initial: kuerzel, bagId: packungId, ...antwort, source: 'app', now: spaeter() });
 	expect(herkunft('G')).toEqual([null, 'claude']);
-	inDerApp('G', { stelle });
+	inDerApp('G', { position: { fruity: 0.2, bold: 0.7 } });
 	expect(herkunft('G')).toEqual(['app', 'claude']);
 
 	packungLeer({ packungId, jetzt: spaeter() });
@@ -1176,12 +1204,12 @@ test('zeugnisEintragen speichert Stelle, Kaufurteil oder beides, und jede Antwor
 		kaufurteil: null,
 		fehlt: ['kaufurteil']
 	});
-	inDerApp('H', { kaufurteil: 'immer-wieder' });
+	inDerApp('H', { rebuyVerdict: 'immer-wieder' });
 	inDerApp('H', {});
 	expect(herkunft('H')).toEqual(['claude', 'app']);
 	expect(await eintragen({ stelle, kaufurteil: 'nicht-nochmal' })).toMatchObject({ fehlt: [] });
 	expect(herkunft('G')).toEqual(['claude', 'claude']);
-	inDerApp('G', { kaufurteil: 'gern-mal' });
+	inDerApp('G', { rebuyVerdict: 'gern-mal' });
 	expect(herkunft('G')).toEqual(['claude', 'app']);
 });
 
@@ -1200,8 +1228,8 @@ test('steckbriefSchreiben ersetzt den alten Steckbrief und lehnt mehr als zehn S
 		zahlDerBohnen: 1,
 		link: 'http://localhost/geschmack?person=G'
 	});
-	const neuer = { ueberschrift: 'Kakao und Wumms', saetze: zehn, zahlDerBohnen: 1 };
-	expect(steckbriefLesen('G')).toMatchObject(neuer);
+	const neuer = { headline: 'Kakao und Wumms', sentences: zehn, beanCount: 1 };
+	expect(readTastePortrait('G')).toMatchObject(neuer);
 	expect((await schreiben([...zehn, 'Einer zu viel.'])).fehler).toContain('Höchstens zehn Sätze');
 	for (const zwei of [
 		'Giang mag Kakao. 18 g passen gut.',
@@ -1216,7 +1244,7 @@ test('steckbriefSchreiben ersetzt den alten Steckbrief und lehnt mehr als zehn S
 			/genau ein Satz.*Abkürzungen.*Daten wie „am 3\. Mai“.*„…“ mitten im Satz/
 		);
 	}
-	expect(steckbriefLesen('G')).toMatchObject(neuer);
+	expect(readTastePortrait('G')).toMatchObject(neuer);
 });
 
 test('lehnt eins der vier Tools für Bohnen und Zeugnisse ab, ist nichts gespeichert, auch nicht der gültige Teil', async () => {

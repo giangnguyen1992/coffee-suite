@@ -54,7 +54,7 @@ export function claudesworte(eintrag: Claudeeintrag): {
 				href: bohnenadresse(eintrag)
 			};
 		case 'zeugnis': {
-			const { stelle, kaufurteil, packungId, kuerzel } = eintrag;
+			const { position: stelle, rebuyVerdict: kaufurteil, bagId: packungId, kuerzel } = eintrag;
 			const worte = [stelle && stelleInWorten(stelle), kaufurteil && KAUFURTEILE[kaufurteil]];
 			return {
 				titel: 'Zeugnis',

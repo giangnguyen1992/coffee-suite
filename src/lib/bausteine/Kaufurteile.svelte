@@ -1,12 +1,12 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { KAUFURTEILE, STUFEN } from '#lib/geschmackssaetze.ts';
-	import type { Kaufurteil } from '#lib/server/taste/index.ts';
+	import type { RebuyVerdict } from '#lib/server/taste/index.ts';
 
 	type Props = {
 		alsTreppe: boolean;
-		ueber: Kaufurteil | undefined;
-		antippen: (kaufurteil: Kaufurteil) => void;
+		ueber: RebuyVerdict | undefined;
+		antippen: (kaufurteil: RebuyVerdict) => void;
 		children: Snippet;
 	};
 

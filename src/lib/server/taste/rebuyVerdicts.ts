@@ -1,82 +1,78 @@
 import { z } from 'zod';
 import { database } from '../database';
 import { timestampFromText, yesNo } from '../database/columns';
-import { darfAntworten } from './eligibility';
-import { kaufurteilSchema } from './review';
+import { mayAnswer } from './eligibility';
+import { rebuyVerdictSchema } from './review';
 
-export const JUENGSTE_ZUERST = 'geoeffnet_am DESC, packung.id DESC';
+export const LATEST_FIRST = 'geoeffnet_am DESC, packung.id DESC';
 
-const beurteilbare = z.array(
+const answerable = z.array(
 	z.object({
-		bohneId: z.number(),
-		kuerzel: z.string(),
-		packungId: z.number(),
-		leerAm: timestampFromText.nullable(),
-		hatGeantwortet: yesNo,
-		kaufurteil: kaufurteilSchema.nullable()
+		beanId: z.number(),
+		initial: z.string(),
+		bagId: z.number(),
+		emptyAt: timestampFromText.nullable(),
+		hasAnswered: yesNo,
+		rebuyVerdict: rebuyVerdictSchema.nullable()
 	})
 );
 
-type Beurteilbare = z.infer<typeof beurteilbare>[number];
+type Answerable = z.infer<typeof answerable>[number];
 
-export function traumbohnen({ kuerzel }: { kuerzel: string }): number[] {
+export function dreamBeans({ initial }: { initial: string }): number[] {
 	return z.array(z.number()).parse(
 		database()
 			.prepare(
 				`SELECT bohne_id FROM (
 					SELECT bohne_id, kaufurteil, row_number() OVER (
-						PARTITION BY bohne_id ORDER BY ${JUENGSTE_ZUERST}
-					) AS wievielte
+						PARTITION BY bohne_id ORDER BY ${LATEST_FIRST}
+					) AS rank
 					FROM zeugnis
 					JOIN person ON person.id = person_id
 					JOIN packung ON packung.id = packung_id
 					WHERE kuerzel = ? AND kaufurteil IS NOT NULL
 				)
-				WHERE wievielte <= 2
+				WHERE rank <= 2
 				GROUP BY bohne_id HAVING sum(kaufurteil = 'immer-wieder') = 2`
 			)
 			.pluck()
-			.all(kuerzel)
+			.all(initial)
 	);
 }
 
-export function kaufurteile(bohneId: number | null = null) {
-	const zeilen = beurteilbare.parse(
+export function rebuyVerdicts(beanId: number | null = null) {
+	const rows = answerable.parse(
 		database()
 			.prepare(
-				`SELECT bohne_id AS bohneId, kuerzel, packung.id AS packungId, leer_am AS leerAm,
-					coalesce(schokoladig_fruchtig, kaufurteil) IS NOT NULL AS hatGeantwortet,
-					kaufurteil
+				`SELECT bohne_id AS beanId, kuerzel AS initial, packung.id AS bagId, leer_am AS emptyAt,
+					coalesce(schokoladig_fruchtig, kaufurteil) IS NOT NULL AS hasAnswered,
+					kaufurteil AS rebuyVerdict
 				FROM packung
 				CROSS JOIN person
 				LEFT JOIN zeugnis ON packung_id = packung.id AND person_id = person.id
 				WHERE geoeffnet_am IS NOT NULL AND bohne_id = coalesce(?, bohne_id)
-				ORDER BY person.id, ${JUENGSTE_ZUERST}`
+				ORDER BY person.id, ${LATEST_FIRST}`
 			)
-			.all(bohneId)
+			.all(beanId)
 	);
-	const jeBohne = Map.groupBy(zeilen, (zeile) => zeile.bohneId);
-	const personen = new Set(zeilen.map(({ kuerzel }) => kuerzel));
-	const traumbohnenVon = new Map(
-		[...personen].map((eine) => [eine, traumbohnen({ kuerzel: eine })])
-	);
-	return [...jeBohne].flatMap(([bohneId, packungen]) => {
-		const jePerson = Map.groupBy(packungen, ({ kuerzel }) => kuerzel);
-		const beurteilende = [...jePerson].flatMap(([kuerzel, ihre]) => {
-			const beurteilung = juengsteBeurteilen(ihre);
-			const istTraumbohne = traumbohnenVon.get(kuerzel)?.includes(bohneId) ?? false;
-			return beurteilung ? { kuerzel, ...beurteilung, istTraumbohne } : [];
+	const perBean = Map.groupBy(rows, (row) => row.beanId);
+	const initials = new Set(rows.map(({ initial }) => initial));
+	const dreamBeansOf = new Map([...initials].map((initial) => [initial, dreamBeans({ initial })]));
+	return [...perBean].flatMap(([beanId, bags]) => {
+		const perPerson = Map.groupBy(bags, ({ initial }) => initial);
+		const persons = [...perPerson].flatMap(([initial, own]) => {
+			const verdict = judgeLatest(own);
+			const isDreamBean = dreamBeansOf.get(initial)?.includes(beanId) ?? false;
+			return verdict ? { initial, ...verdict, isDreamBean } : [];
 		});
-		return beurteilende.length > 0 ? { bohneId, personen: beurteilende } : [];
+		return persons.length > 0 ? { beanId, persons } : [];
 	});
 }
 
-function juengsteBeurteilen(juengsteZuerst: Beurteilbare[]) {
-	const gezeigte = juengsteZuerst.find((packung) =>
-		darfAntworten(packung, packung, packung.hatGeantwortet)
-	);
-	if (!gezeigte) return null;
-	const { packungId, kaufurteil } = gezeigte;
-	const frueheres = juengsteZuerst.find((packung) => packung.kaufurteil)?.kaufurteil ?? null;
-	return { packungId, kaufurteil, zuletzt: kaufurteil ? null : frueheres };
+function judgeLatest(latestFirst: Answerable[]) {
+	const shown = latestFirst.find((bag) => mayAnswer(bag, bag, bag.hasAnswered));
+	if (!shown) return null;
+	const { bagId, rebuyVerdict } = shown;
+	const earlier = latestFirst.find((bag) => bag.rebuyVerdict)?.rebuyVerdict ?? null;
+	return { bagId, rebuyVerdict, previousVerdict: rebuyVerdict ? null : earlier };
 }

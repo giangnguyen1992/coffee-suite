@@ -1,6 +1,6 @@
 import { istErlaubterWert } from '#lib/shotwerte.ts';
 import { bean, beansFromClaude } from './beanCatalog';
-import { zeugnisseVonClaude } from './taste';
+import { reviewsFromClaude } from './taste';
 import {
 	duell,
 	herausgenommene,
@@ -75,6 +75,7 @@ function claudesEintraege(
 	jetzt: Date
 ) {
 	const { shots, rezeptversionen, duelle, mahlgrade, vorschlaege } = vonClaude(auswahl, jetzt);
+	const filter = { beanId: auswahl.bohneId, limit: auswahl.hoechstens };
 	const mitBohne = <Gelesenes extends { bohneId: number }>(gelesenes: Gelesenes) => ({
 		...gelesenes,
 		bohne: nameVon(gelesenes.bohneId)
@@ -111,21 +112,21 @@ function claudesEintraege(
 			...mitBohne(vorschlag),
 			zeitpunkt: angelegtAm
 		})),
-		...zeugnisseVonClaude(auswahl).map(({ geaendertAm, ...zeugnis }) => ({
-			art: 'zeugnis' as const,
-			id: `${zeugnis.kuerzel}-${zeugnis.packungId}`,
-			...mitBohne(zeugnis),
-			zeitpunkt: geaendertAm
-		})),
-		...beansFromClaude({ beanId: auswahl.bohneId, limit: auswahl.hoechstens }).map(
-			({ id, name, createdAt: angelegtAm }) => ({
-				art: 'bohne' as const,
-				id,
-				bohneId: id,
-				bohne: name,
-				zeitpunkt: angelegtAm
+		...reviewsFromClaude(filter).map(
+			({ beanId: bohneId, initial: kuerzel, changedAt: geaendertAm, ...zeugnis }) => ({
+				art: 'zeugnis' as const,
+				id: `${kuerzel}-${zeugnis.bagId}`,
+				...mitBohne({ bohneId, kuerzel, ...zeugnis }),
+				zeitpunkt: geaendertAm
 			})
-		)
+		),
+		...beansFromClaude(filter).map(({ id, name, createdAt: angelegtAm }) => ({
+			art: 'bohne' as const,
+			id,
+			bohneId: id,
+			bohne: name,
+			zeitpunkt: angelegtAm
+		}))
 	].sort((eines, anderes) => anderes.zeitpunkt.getTime() - eines.zeitpunkt.getTime());
 }
 

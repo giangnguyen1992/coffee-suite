@@ -687,7 +687,11 @@
 			href={nachfrageadresse(person.kuerzel, hinweis.shotId)}
 		/>
 	{:else if gezeigte?.art === 'zeugnis'}
-		{const { packungId, bohne, istVollstaendig } = $derived(gezeigte.zeugnis)}
+		{const {
+			bagId: packungId,
+			bean: bohne,
+			isComplete: istVollstaendig
+		} = $derived(gezeigte.zeugnis)}
 		<Sprechblase
 			titel={istVollstaendig ? `Bleibt’s bei ${bohne}?` : `Wie war ${bohne}?`}
 			{spalte}

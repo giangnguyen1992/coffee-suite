@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { MINUTE, STUNDE } from '#lib/dauer.ts';
 import { database, startDatabase } from '../database';
 import { insertFourDrinks, startMigrated } from '../database/testSetup';
-import { getrunkenes } from '../taste';
+import { drinkingSummary } from '../taste';
 import { mitNachfragen, nachfrage } from '../nachfrage';
 import { stand } from '../theke';
 import {
@@ -246,9 +246,9 @@ test('Zeugnis und Geschmack zählen alle Milch-Shots zusammen und nennen das bes
 		}
 	});
 	figurWaehlen('G', 'bohne');
-	expect(getrunkenes({ kuerzel: 'G', bohneId: 1 })).toMatchObject({
+	expect(drinkingSummary({ initial: 'G', beanId: 1 })).toMatchObject({
 		shots: 7,
-		getraenk: 'milchgetraenk',
-		beste: { id: 21 }
+		drink: 'milchgetraenk',
+		best: { id: 21 }
 	});
 });

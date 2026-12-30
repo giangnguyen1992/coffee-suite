@@ -1,4 +1,4 @@
-import type { Kaufurteil } from '#lib/server/taste/index.ts';
+import type { RebuyVerdict } from '#lib/server/taste/index.ts';
 import type { Roestgrad } from '#lib/server/rezeptbuch/index.ts';
 import { ausfuehren, GETRUNKEN, kaufen } from './vollesRegal';
 import { packungsleben, type Antwort } from './zeugnisse';
@@ -83,6 +83,6 @@ function spiegeln([x, y, kaufurteil]: Antwort): Antwort {
 	return stelle(1 - x, 1 - y, kaufurteil);
 }
 
-function stelle(x: number, y: number, kaufurteil: Kaufurteil): Antwort {
+function stelle(x: number, y: number, kaufurteil: RebuyVerdict): Antwort {
 	return [Math.round(x * 1000) / 1000, Math.round(y * 1000) / 1000, kaufurteil];
 }

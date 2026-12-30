@@ -2,8 +2,8 @@ import { expect, test } from 'vite-plus/test';
 import { ortssatz } from './geschmackssaetze.ts';
 
 const FRUEHERE = [
-	{ bohne: 'Flaschenpost', stelle: { fruchtig: 0.7, kraeftig: 0.36 } },
-	{ bohne: 'Leuchtturm', stelle: { fruchtig: 0.86, kraeftig: 0.26 } }
+	{ bohne: 'Flaschenpost', stelle: { fruity: 0.7, bold: 0.36 } },
+	{ bohne: 'Leuchtturm', stelle: { fruity: 0.86, bold: 0.26 } }
 ];
 
 test.each([
@@ -19,5 +19,5 @@ test.each([
 	[0.7, 0.53, 'eher fruchtig, neben Flaschenpost'],
 	[0.7, 0.56, 'eher fruchtig']
 ])('die Stelle %d schokoladig bis fruchtig, %d mild bis kräftig heißt „%s“', (x, y, worte) => {
-	expect(ortssatz({ fruchtig: x, kraeftig: y }, FRUEHERE)).toBe(worte);
+	expect(ortssatz({ fruity: x, bold: y }, FRUEHERE)).toBe(worte);
 });

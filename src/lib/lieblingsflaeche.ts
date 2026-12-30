@@ -7,9 +7,9 @@ import {
 	type Masse,
 	type Ort
 } from './kartenlage.ts';
-import type { Kaufurteil, Stelle } from './server/taste/index.ts';
+import type { Position, RebuyVerdict } from './server/taste/index.ts';
 
-type Bohne = { bohneId: number; stelle: Stelle; kaufurteil: Kaufurteil; ort: Ort };
+type Bohne = { bohneId: number; stelle: Position; kaufurteil: RebuyVerdict; ort: Ort };
 type Kante = { von: Ort; bis: Ort };
 export type Flaeche = { bohneIds: number[]; pfad: string; mitte: Ort; schild: Kasten | null };
 

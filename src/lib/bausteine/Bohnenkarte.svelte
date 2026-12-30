@@ -46,7 +46,7 @@
 	let zurueck: HTMLElement;
 	let selbstGewendet = false;
 
-	const traeumende = $derived(kaufzeilen.filter(({ istTraumbohne }) => istTraumbohne));
+	const traeumende = $derived(kaufzeilen.filter(({ isDreamBean: istTraumbohne }) => istTraumbohne));
 	const istOffen = $derived(bohne.state === 'open');
 	const nenntVorrat = $derived(bohne.unopenedBags > (istOffen ? 0 : 1));
 	const angaben = $derived(
@@ -138,7 +138,7 @@
 						<span class="versteckt">
 							Traumbohne von {aufzaehlung.format(traeumende.map(({ name }) => name))}
 						</span>
-						{#each traeumende as { kuerzel, figur } (kuerzel)}
+						{#each traeumende as { initial, figur } (initial)}
 							<span class="figurbild"><Figur {figur} stimmung="sieg" klein /></span>
 						{/each}
 					</span>
@@ -207,7 +207,7 @@
 			</dl>
 			{#if kaufzeilen.length > 0}
 				<div class="kaufzeilen">
-					{#each kaufzeilen as zeile (zeile.kuerzel)}<KaufzeileLink {zeile} />{/each}
+					{#each kaufzeilen as zeile (zeile.initial)}<KaufzeileLink {zeile} />{/each}
 				</div>
 			{/if}
 			<div class="knoepfe">

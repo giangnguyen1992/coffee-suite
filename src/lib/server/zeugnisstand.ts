@@ -2,13 +2,13 @@ import { heutigesGetraenk } from '#lib/getraenke.ts';
 import { card } from './beanCatalog';
 import { inTransaction } from './database';
 import {
-	geschmackskarte,
-	gueltigeShots,
-	kaufurteile,
-	spaeter,
-	traumbohnen,
-	zeugnisseVon,
-	zeugnisSpeichern
+	dreamBeans,
+	postpone,
+	rebuyVerdicts,
+	reviewsFor,
+	saveReview,
+	tasteMap,
+	validShots
 } from './taste';
 import { ueberblick } from './rezeptbuch';
 import { lesezeit } from './verlaufsstand';
@@ -31,31 +31,36 @@ export function zeugnisseite(
 }
 
 export function zeugnisstand(packungId: number, jetzt: Date) {
-	const gelesene = zeugnisseVon(packungId);
-	const bohne = gelesene && card(gelesene.bohneId);
+	const gelesene = reviewsFor(packungId);
+	const bohne = gelesene && card(gelesene.beanId);
 	if (!bohne) return null;
 	const personen = ueberblick(jetzt).flatMap(({ kuerzel, name, figur }) => {
-		const zeugnis = gelesene.personen.find((eines) => eines.kuerzel === kuerzel);
+		const zeugnis = gelesene.persons.find((eines) => eines.initial === kuerzel);
 		if (!figur || !zeugnis) return [];
-		const fruehere = geschmackskarte({ kuerzel, ohnePackungId: packungId });
+		const fruehere = tasteMap({ initial: kuerzel, withoutBagId: packungId }).map((review) => ({
+			bohneId: review.beanId,
+			bohne: review.bean,
+			stelle: review.position,
+			kaufurteil: review.rebuyVerdict
+		}));
 		const erinnerung = erinnern({ kuerzel, packungId });
-		const istTraumbohne = traumbohnen({ kuerzel }).includes(bohne.id);
+		const istTraumbohne = dreamBeans({ initial: kuerzel }).includes(bohne.id);
 		return { ...zeugnis, name, figur, fruehere, erinnerung, istTraumbohne };
 	});
 	if (personen.length === 0) return null;
-	const istLeer = gelesene.leerAm !== null;
+	const istLeer = gelesene.emptyAt !== null;
 	return { packungId, istLeer, bohne, personen, gelesenUm: lesezeit() };
 }
 
 export function kaufzeilen(bohneId?: number) {
 	const mitFigur = ueberblick().flatMap(({ kuerzel, name, figur }) =>
-		figur ? { kuerzel, name, figur } : []
+		figur ? { initial: kuerzel, name, figur } : []
 	);
 	return new Map(
-		kaufurteile(bohneId).map(({ bohneId, personen }) => [
+		rebuyVerdicts(bohneId).map(({ beanId: bohneId, persons: personen }) => [
 			bohneId,
 			mitFigur.flatMap((person) => {
-				const beurteilung = personen.find(({ kuerzel }) => kuerzel === person.kuerzel);
+				const beurteilung = personen.find(({ initial }) => initial === person.initial);
 				return beurteilung ? { ...beurteilung, ...person } : [];
 			})
 		])
@@ -68,20 +73,20 @@ export function kaufzeilenVon(bohneId: number) {
 
 export function alleBestaetigen({ packungId, kuerzel }: Gemeinsame, jetzt: Date) {
 	const ergebnisse = zusammen(kuerzel, (einer) =>
-		zeugnisSpeichern({ kuerzel: einer, packungId, quelle: 'app', jetzt })
+		saveReview({ initial: einer, bagId: packungId, source: 'app', now: jetzt })
 	);
-	return ergebnisse.includes('geschlossen') ? 'geschlossen' : 'gespeichert';
+	return ergebnisse.includes('closed') ? 'closed' : 'saved';
 }
 
 export function alleSpaeter(
 	{ packungId, kuerzel, weissNichtMehr }: Gemeinsame & { weissNichtMehr: boolean },
 	jetzt: Date
-): ReturnType<typeof spaeter> {
+): ReturnType<typeof postpone> {
 	const ergebnisse = zusammen(kuerzel, (einer) =>
-		spaeter({ kuerzel: einer, packungId, weissNichtMehr, jetzt })
+		postpone({ initial: einer, bagId: packungId, doesNotRemember: weissNichtMehr, now: jetzt })
 	);
-	if (ergebnisse.includes('fragt-nochmal')) return 'fragt-nochmal';
-	return ergebnisse.includes('beendet') ? 'beendet' : 'geschlossen';
+	if (ergebnisse.includes('asks-again')) return 'asks-again';
+	return ergebnisse.includes('ended') ? 'ended' : 'closed';
 }
 
 function zusammen<Ergebnis>(
@@ -95,21 +100,21 @@ function rundeBilden(
 	{ istLeer, personen }: Zeugnisstand,
 	kuerzel: string | null
 ): { runde: string[]; ansicht: Ansicht } {
-	const angefragte = personen.find((person) => person.kuerzel === kuerzel);
-	if (!istLeer && angefragte?.istVollstaendig) return { runde: [], ansicht: 'nachsehen' };
-	const gefragte = personen.filter(({ wirdGefragt }) => wirdGefragt || !istLeer);
-	const unvollstaendige = gefragte.filter((person) => !person.istVollstaendig);
-	const vollstaendige = gefragte.filter((person) => person.istVollstaendig && istLeer);
+	const angefragte = personen.find((person) => person.initial === kuerzel);
+	if (!istLeer && angefragte?.isComplete) return { runde: [], ansicht: 'nachsehen' };
+	const gefragte = personen.filter(({ isAsked: wirdGefragt }) => wirdGefragt || !istLeer);
+	const unvollstaendige = gefragte.filter((person) => !person.isComplete);
+	const vollstaendige = gefragte.filter((person) => person.isComplete && istLeer);
 	const oeffnet = (runde: Zeugnisperson[]) =>
-		runde.some((person) => !istLeer || kuerzel === null || person.kuerzel === kuerzel);
-	const alsRunde = (runde: Zeugnisperson[]) => runde.map((person) => person.kuerzel);
+		runde.some((person) => !istLeer || kuerzel === null || person.initial === kuerzel);
+	const alsRunde = (runde: Zeugnisperson[]) => runde.map((person) => person.initial);
 	if (oeffnet(unvollstaendige)) return { runde: alsRunde(unvollstaendige), ansicht: 'schritte' };
 	if (oeffnet(vollstaendige)) return { runde: alsRunde(vollstaendige), ansicht: 'bleibts-dabei' };
 	return { runde: [], ansicht: 'nachsehen' };
 }
 
 function erinnern(wahl: { kuerzel: string; packungId: number }) {
-	const shots = gueltigeShots(wahl);
+	const shots = validShots({ initial: wahl.kuerzel, bagId: wahl.packungId });
 	const zuletzt = shots.find((shot) => (shot.staerke ?? shot.geschmack) !== null) ?? shots[0];
 	if (!zuletzt) return null;
 	const { getraenk, staerke, geschmack, zeitpunkt } = zuletzt;

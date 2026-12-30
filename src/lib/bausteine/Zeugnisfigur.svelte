@@ -84,7 +84,7 @@
 		if (!zug) {
 			if (Math.hypot(strecke.x, strecke.y) < ZITTERN) return;
 			weg.verwerfen();
-			weg.antippen(person.kuerzel);
+			weg.antippen(person.initial);
 		}
 		const versatz = { x: strecke.x, y: strecke.y - lupfen };
 		const stehen = { x: fuesse.x + versatz.x, y: fuesse.y + versatz.y };
@@ -113,8 +113,8 @@
 	function tasten(ereignis: KeyboardEvent) {
 		if (ereignis.altKey || ereignis.ctrlKey || ereignis.metaKey) return;
 		const richtung = RICHTUNGEN[ereignis.key];
-		const istUnterwegs = weg.versuch?.kuerzel === person.kuerzel;
-		if (richtung) weg.bewegen(person.kuerzel, feld, richtung);
+		const istUnterwegs = weg.versuch?.kuerzel === person.initial;
+		if (richtung) weg.bewegen(person.initial, feld, richtung);
 		else if (ereignis.key === 'Enter' && istUnterwegs) weg.abstellen();
 		else if (ereignis.key === 'Escape' && istUnterwegs) weg.verwerfen();
 		else return;
@@ -123,11 +123,11 @@
 </script>
 
 <button
-	class={['zeugnisfigur', platz, { gezogen: zug, dran: weg.dran.kuerzel === person.kuerzel }]}
+	class={['zeugnisfigur', platz, { gezogen: zug, dran: weg.dran.initial === person.initial }]}
 	type="button"
-	data-platz="{platz} {person.kuerzel}"
+	data-platz="{platz} {person.initial}"
 	aria-label={name}
-	aria-pressed={weg.dran.kuerzel === person.kuerzel}
+	aria-pressed={weg.dran.initial === person.initial}
 	style:translate={zug && `${zug.weg.x}px ${zug.weg.y}px`}
 	onpointerdown={greifen}
 	onpointermove={ziehen}
@@ -137,7 +137,7 @@
 	onclick={() => antippen(person)}
 	onkeydown={tasten}
 	onblur={() => {
-		if (weg.versuch?.kuerzel === person.kuerzel) weg.verwerfen();
+		if (weg.versuch?.kuerzel === person.initial) weg.verwerfen();
 	}}
 	{@attach (element: HTMLElement) => {
 		knopf = element;

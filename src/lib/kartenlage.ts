@@ -1,4 +1,4 @@
-import type { Stelle } from './server/taste/index.ts';
+import type { Position } from './server/taste/index.ts';
 
 export type Ort = { x: number; y: number };
 export type Kasten = { links: number; oben: number; rechts: number; unten: number };
@@ -18,7 +18,10 @@ const SCHRITTE = 40;
 const HOCH_ZU_BREIT = 1.3;
 const LUFT = 1;
 
-export function ortVon({ fruchtig, kraeftig }: Stelle, { breite, hoehe }: Masse): Ort {
+export function ortVon(
+	{ fruity: fruchtig, bold: kraeftig }: Position,
+	{ breite, hoehe }: Masse
+): Ort {
 	return { x: fruchtig * breite, y: (1 - kraeftig) * hoehe };
 }
 

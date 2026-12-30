@@ -1,6 +1,6 @@
 import { STUNDE } from '#lib/dauer.ts';
 import { save, saveStartingSuggestion } from '#lib/server/beanCatalog/index.ts';
-import { zeugnisSpeichern } from '#lib/server/taste/index.ts';
+import { saveReview } from '#lib/server/taste/index.ts';
 import {
 	bestellen,
 	mahlgradAufAnsage,
@@ -78,20 +78,20 @@ function polarlichtTrinken(vor: (stunden: number) => Date): void {
 		shotAufAnsage({ nachtrag: vonHelena, ...gemessen, jetzt: vor(12 * STUNDEN_JE_TAG - 0.2) })
 	);
 	packungLeer({ packungId, jetzt: vor(9 * STUNDEN_JE_TAG) });
-	zeugnisSpeichern({
-		kuerzel: 'G',
-		packungId,
-		stelle: { fruchtig: 0.2, kraeftig: 0.65 },
-		kaufurteil: 'gern-mal',
-		quelle: 'claude',
-		jetzt: vor(9 * STUNDEN_JE_TAG - 1)
+	saveReview({
+		initial: 'G',
+		bagId: packungId,
+		position: { fruity: 0.2, bold: 0.65 },
+		rebuyVerdict: 'gern-mal',
+		source: 'claude',
+		now: vor(9 * STUNDEN_JE_TAG - 1)
 	});
-	zeugnisSpeichern({
-		kuerzel: 'H',
-		packungId,
-		kaufurteil: 'immer-wieder',
-		quelle: 'claude',
-		jetzt: vor(9 * STUNDEN_JE_TAG - 2)
+	saveReview({
+		initial: 'H',
+		bagId: packungId,
+		rebuyVerdict: 'immer-wieder',
+		source: 'claude',
+		now: vor(9 * STUNDEN_JE_TAG - 2)
 	});
 }
 

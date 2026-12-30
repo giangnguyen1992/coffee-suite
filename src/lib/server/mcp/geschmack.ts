@@ -3,13 +3,19 @@ import { z } from 'zod';
 import { liegenNahBeieinander, stelleInWorten } from '#lib/geschmackssaetze.ts';
 import { landname } from '#lib/laender.ts';
 import { search, type FoundBean } from '../beanCatalog';
-import { getrunkenes, steckbriefLesen, zeugniszeilen, type Zeugniszeile } from '../taste';
+import {
+	drinkingSummary,
+	readTastePortrait,
+	reviewRows,
+	type Position,
+	type ReviewRow
+} from '../taste';
 import { bohneVerlangen, lesend } from './lesend';
 import { personSchema, type Person } from './person';
 import { abSchema, seiteFuellen } from './seite';
 import { zeitpunktAlsText } from './zeit';
 
-type Eingeordnete = Zeugniszeile & { karte: FoundBean };
+type Eingeordnete = ReviewRow & { karte: FoundBean };
 
 export function geschmackAnbieten(server: McpServer): void {
 	server.registerTool(
@@ -39,12 +45,12 @@ export function geschmackAnbieten(server: McpServer): void {
 			if (bohneId !== undefined) bohneVerlangen(bohneId);
 			const katalog = search();
 			const karten = new Map(katalog.map((karte) => [karte.id, karte]));
-			const zeilen = zeugniszeilen(person).flatMap((zeile): Eingeordnete[] => {
-				const karte = karten.get(zeile.bohneId);
+			const zeilen = reviewRows({ initial: person.kuerzel }).flatMap((zeile): Eingeordnete[] => {
+				const karte = karten.get(zeile.beanId);
 				return karte ? [{ ...zeile, karte }] : [];
 			});
 			const verglichene = alle ? [] : vergleichsbohnenWaehlen(katalog, bohneId);
-			const steckbrief = steckbriefLesen(person.kuerzel);
+			const steckbrief = readTastePortrait(person.kuerzel);
 			return seiteFuellen(
 				{
 					eintraege: alle ? zeilen : aehnlicheFinden(zeilen, verglichene),
@@ -54,8 +60,11 @@ export function geschmackAnbieten(server: McpServer): void {
 				(zeugnisse, weitere) => ({
 					person: person.name,
 					steckbrief: steckbrief && {
-						...steckbrief,
-						geschriebenAm: zeitpunktAlsText(steckbrief.geschriebenAm)
+						ueberschrift: steckbrief.headline,
+						saetze: steckbrief.sentences,
+						zahlDerBohnen: steckbrief.beanCount,
+						geschriebenAm: zeitpunktAlsText(steckbrief.writtenAt),
+						neuereZeugnisse: steckbrief.newerReviews
 					},
 					verglichenMit: verglichene.map(({ id, name }) => ({ bohneId: id, bohne: name })),
 					zeugnisse,
@@ -73,8 +82,8 @@ function vergleichsbohnenWaehlen(katalog: FoundBean[], bohneId: number | undefin
 }
 
 function aehnlicheFinden(zeilen: Eingeordnete[], verglichene: FoundBean[]): Eingeordnete[] {
-	const stellen = new Map(zeilen.map(({ bohneId, stelle }) => [bohneId, stelle]));
-	return zeilen.filter(({ stelle, karte }) =>
+	const stellen = new Map(zeilen.map(({ beanId: bohneId, position: stelle }) => [bohneId, stelle]));
+	return zeilen.filter(({ position: stelle, karte }) =>
 		verglichene.some(({ id, roastLevel: roestgrad }) => {
 			const andere = stellen.get(id);
 			const istNah = stelle && andere && liegenNahBeieinander(stelle, andere);
@@ -83,8 +92,11 @@ function aehnlicheFinden(zeilen: Eingeordnete[], verglichene: FoundBean[]): Eing
 	);
 }
 
-function zeileLesen({ bohneId, stelle, kaufurteil, karte }: Eingeordnete, { kuerzel }: Person) {
-	const { shots, getraenk, beste } = getrunkenes({ kuerzel, bohneId });
+function zeileLesen(
+	{ beanId: bohneId, position: stelle, rebuyVerdict: kaufurteil, karte }: Eingeordnete,
+	{ kuerzel }: Person
+) {
+	const { shots, drink, best } = drinkingSummary({ initial: kuerzel, beanId: bohneId });
 	return {
 		bohneId,
 		bohne: karte.name,
@@ -93,14 +105,19 @@ function zeileLesen({ bohneId, stelle, kaufurteil, karte }: Eingeordnete, { kuer
 		herkunft: karte.origin.map(landname),
 		aufbereitung: karte.processing,
 		geschmackswoerter: karte.tastingNotes,
-		stelle: stelle && { ...stelle, worte: stelleInWorten(stelle) },
+		stelle: stelle && positionInGerman(stelle),
 		kaufurteil,
 		shots,
-		getraenk,
-		rezeptversion: beste && {
-			dosis: beste.dosis,
-			ertrag: beste.ertrag,
-			temperatur: beste.temperatur
+		getraenk: drink,
+		rezeptversion: best && {
+			dosis: best.dosis,
+			ertrag: best.ertrag,
+			temperatur: best.temperatur
 		}
 	};
+}
+
+export function positionInGerman(position: Position) {
+	const { fruity, bold } = position;
+	return { fruchtig: fruity, kraeftig: bold, worte: stelleInWorten(position) };
 }

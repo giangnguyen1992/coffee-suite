@@ -1,44 +1,45 @@
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
 import { command, query } from '$app/server';
-import * as geschmack from '#lib/server/taste/index.ts';
-import * as geschmacksseite from '#lib/server/geschmacksstand.ts';
-import * as stand from '#lib/server/zeugnisstand.ts';
+import * as tastePage from '#lib/server/geschmacksstand.ts';
+import * as taste from '#lib/server/taste/index.ts';
+import * as reviewPage from '#lib/server/zeugnisstand.ts';
 
-const einer = z.object({ packungId: z.int(), kuerzel: z.string() });
-const mehrere = einer.extend({ kuerzel: z.array(z.string()).min(1) });
+const single = z.object({ bagId: z.int(), initial: z.string() });
+const several = z.object({ bagId: z.int(), initials: z.array(z.string()).min(1) });
 
-export const geschmacksstand = query(
+export const tasteSnapshot = query(
 	z.string(),
-	(kuerzel) => geschmacksseite.geschmacksstand(kuerzel) ?? error(404)
+	(initial) => tastePage.geschmacksstand(initial) ?? error(404)
 );
 
-export const zeugnisstand = query(
+export const reviewSnapshot = query(
 	z.int(),
-	(packungId) => stand.zeugnisstand(packungId, new Date()) ?? error(404)
+	(bagId) => reviewPage.zeugnisstand(bagId, new Date()) ?? error(404)
 );
 
-export const zeugnisSpeichern = command(
-	einer.extend({
-		stelle: geschmack.stelleSchema.optional(),
-		kaufurteil: geschmack.kaufurteilSchema.optional()
+export const saveReview = command(
+	single.extend({
+		position: taste.positionSchema.optional(),
+		rebuyVerdict: taste.rebuyVerdictSchema.optional()
 	}),
-	(antwort) =>
-		geaendert(
-			antwort.packungId,
-			geschmack.zeugnisSpeichern({ ...antwort, quelle: 'app', jetzt: new Date() })
-		)
+	(answer) =>
+		refreshed(answer.bagId, taste.saveReview({ ...answer, source: 'app', now: new Date() }))
 );
 
-export const bestaetigen = command(mehrere, (runde) =>
-	geaendert(runde.packungId, stand.alleBestaetigen(runde, new Date()))
+export const confirm = command(several, ({ bagId, initials }) =>
+	refreshed(bagId, reviewPage.alleBestaetigen({ packungId: bagId, kuerzel: initials }, new Date()))
 );
 
-export const spaeter = command(mehrere.extend({ weissNichtMehr: z.boolean() }), (runde) =>
-	geaendert(runde.packungId, stand.alleSpaeter(runde, new Date()))
+export const postpone = command(
+	several.extend({ doesNotRemember: z.boolean() }),
+	({ bagId, initials, doesNotRemember }) => {
+		const round = { packungId: bagId, kuerzel: initials, weissNichtMehr: doesNotRemember };
+		return refreshed(bagId, reviewPage.alleSpaeter(round, new Date()));
+	}
 );
 
-function geaendert<Ergebnis>(packungId: number, ergebnis: Ergebnis): Ergebnis {
-	void zeugnisstand(packungId).refresh();
-	return ergebnis;
+function refreshed<Result>(bagId: number, result: Result): Result {
+	void reviewSnapshot(bagId).refresh();
+	return result;
 }

@@ -1,16 +1,16 @@
 import { tagImMonat } from './datum.ts';
 import type { Stimmung } from './figuren.ts';
 import { PASST, WORTE } from './reglerworte.ts';
-import type { Kaufurteil, Stelle } from './server/taste/index.ts';
+import type { Position, RebuyVerdict } from './server/taste/index.ts';
 import type { Erinnerung } from './server/zeugnisstand.ts';
 import { istPur } from './tippsaetze.ts';
 
-export const KAUFURTEILE: Record<Kaufurteil, string> = {
+export const KAUFURTEILE: Record<RebuyVerdict, string> = {
 	'nicht-nochmal': 'Nicht nochmal',
 	'gern-mal': 'Gern mal',
 	'immer-wieder': 'Immer wieder'
 };
-export const URTEILSSTIMMUNG: Record<Kaufurteil, Stimmung> = {
+export const URTEILSSTIMMUNG: Record<RebuyVerdict, Stimmung> = {
 	'nicht-nochmal': 'pech',
 	'gern-mal': 'wartet',
 	'immer-wieder': 'sieg'
@@ -22,7 +22,7 @@ const NEBENAN = 0.13;
 const NAH = 0.24;
 const RUNDUNG = 1e-9;
 
-export function stelleInWorten({ fruchtig, kraeftig }: Stelle): string {
+export function stelleInWorten({ fruity: fruchtig, bold: kraeftig }: Position): string {
 	const worte = [
 		richtung(fruchtig, 'schokoladig', 'fruchtig'),
 		richtung(kraeftig, 'mild', 'kräftig')
@@ -38,8 +38,8 @@ function richtung(anteil: number, wenig: string, viel: string): string {
 	return abstand < 0.38 ? wort : `sehr ${wort}`;
 }
 
-export function nachbar<Bohne extends { stelle: Stelle }>(
-	stelle: Stelle,
+export function nachbar<Bohne extends { stelle: Position }>(
+	stelle: Position,
 	fruehere: Bohne[]
 ): Bohne | undefined {
 	const weite = (bohne: Bohne) => entfernung(bohne.stelle, stelle);
@@ -47,16 +47,19 @@ export function nachbar<Bohne extends { stelle: Stelle }>(
 	return naechste && weite(naechste) < NEBENAN ? naechste : undefined;
 }
 
-export function liegenNahBeieinander(eine: Stelle, andere: Stelle): boolean {
+export function liegenNahBeieinander(eine: Position, andere: Position): boolean {
 	return entfernung(eine, andere) <= NAH + RUNDUNG;
 }
 
-function entfernung(eine: Stelle, andere: Stelle): number {
-	const hoehe = (eine.kraeftig - andere.kraeftig) * HOEHE_ZU_BREITE;
-	return Math.hypot(eine.fruchtig - andere.fruchtig, hoehe);
+function entfernung(eine: Position, andere: Position): number {
+	const hoehe = (eine.bold - andere.bold) * HOEHE_ZU_BREITE;
+	return Math.hypot(eine.fruity - andere.fruity, hoehe);
 }
 
-export function ortssatz(stelle: Stelle, fruehere: { bohne: string; stelle: Stelle }[]): string {
+export function ortssatz(
+	stelle: Position,
+	fruehere: { bohne: string; stelle: Position }[]
+): string {
 	const daneben = nachbar(stelle, fruehere);
 	return stelleInWorten(stelle) + (daneben ? `, neben ${daneben.bohne}` : '');
 }

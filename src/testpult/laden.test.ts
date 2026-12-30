@@ -5,12 +5,12 @@ import { istGrossregion, LAENDER } from '#lib/laender.ts';
 import { bean, search } from '#lib/server/beanCatalog/index.ts';
 import { database, startDatabase } from '#lib/server/database/index.ts';
 import {
-	geschmackskarte,
-	gueltigeShots,
-	kaufurteile,
-	meinGeschmack,
-	offeneZeugnisse,
-	zeugnisseVon
+	myTaste,
+	openReviews,
+	rebuyVerdicts,
+	reviewsFor,
+	tasteMap,
+	validShots
 } from '#lib/server/taste/index.ts';
 import { mitNachfragen } from '#lib/server/nachfrage.ts';
 import {
@@ -227,65 +227,71 @@ test('„Zeugnisse“ enthält zehn Bohnen und fragt nach Nordlicht, und jeder a
 	await beispielstandLaden('zeugnisse');
 	const jetzt = new Date();
 	const mitPackung = (name: string) =>
-		kaufurteile().find(({ bohneId }) => bean(bohneId)?.name === name);
+		rebuyVerdicts().find(({ beanId: bohneId }) => bean(bohneId)?.name === name);
 	const nordlicht = mitPackung('Nordlicht');
 	const kiruna = mitPackung('Kiruna');
-	const traumbohnen = kaufurteile().flatMap(({ bohneId, personen }) =>
-		personen.flatMap(({ kuerzel, istTraumbohne }) =>
+	const traumbohnen = rebuyVerdicts().flatMap(({ beanId: bohneId, persons: personen }) =>
+		personen.flatMap(({ initial: kuerzel, isDreamBean: istTraumbohne }) =>
 			istTraumbohne ? `${kuerzel}: ${bean(bohneId)?.name}` : []
 		)
 	);
 	expect(traumbohnen).toEqual(['H: Sternwarte']);
-	expect(nordlicht?.personen).toMatchObject([
-		{ kuerzel: 'G', kaufurteil: null, zuletzt: 'immer-wieder' },
-		{ kuerzel: 'H', kaufurteil: null, zuletzt: null }
+	expect(nordlicht?.persons).toMatchObject([
+		{ initial: 'G', rebuyVerdict: null, previousVerdict: 'immer-wieder' },
+		{ initial: 'H', rebuyVerdict: null, previousVerdict: null }
 	]);
 	expect(search()).toMatchObject([
 		{ name: 'Nordlicht', state: 'finished' },
 		{ name: 'Kiruna', state: 'open' },
 		...Array.from({ length: 8 }, () => ({ state: 'finished' }))
 	]);
-	const { packungId } = nordlicht?.personen[0] ?? {};
-	const kirunasPackung = kiruna?.personen[0]?.packungId ?? 0;
-	expect(zeugnisseVon(kirunasPackung)?.personen).toMatchObject([
-		{ kuerzel: 'G', quelle: 'claude', istVollstaendig: true },
-		{ kuerzel: 'H', stelle: null, kaufurteil: null }
+	const { bagId: packungId } = nordlicht?.persons[0] ?? {};
+	const kirunasPackung = kiruna?.persons[0]?.bagId ?? 0;
+	expect(reviewsFor(kirunasPackung)?.persons).toMatchObject([
+		{ initial: 'G', source: 'claude', isComplete: true },
+		{ initial: 'H', position: null, rebuyVerdict: null }
 	]);
-	expect(gueltigeShots({ kuerzel: 'G', packungId: kirunasPackung })).toHaveLength(6);
-	expect(gueltigeShots({ kuerzel: 'H', packungId: kirunasPackung })).toHaveLength(5);
+	expect(validShots({ initial: 'G', bagId: kirunasPackung })).toHaveLength(6);
+	expect(validShots({ initial: 'H', bagId: kirunasPackung })).toHaveLength(5);
 
 	for (const [kuerzel, fruehere] of [
 		['G', 10],
 		['H', 8]
 	] as const) {
-		expect(offeneZeugnisse({ kuerzel })).toMatchObject([{ packungId, istVollstaendig: false }]);
-		expect(geschmackskarte({ kuerzel, ohnePackungId: packungId })).toHaveLength(fruehere);
-		const vonClaude = kaufurteile()
-			.filter((eine) => eine.bohneId !== kiruna?.bohneId)
-			.flatMap(({ personen }) => personen.filter((person) => person.kuerzel === kuerzel))
-			.flatMap((person) => zeugnisseVon(person.packungId)?.personen ?? [])
-			.filter((person) => person.kuerzel === kuerzel && person.quelle === 'claude');
+		expect(openReviews({ initial: kuerzel })).toMatchObject([
+			{ bagId: packungId, isComplete: false }
+		]);
+		expect(tasteMap({ initial: kuerzel, withoutBagId: packungId })).toHaveLength(fruehere);
+		const vonClaude = rebuyVerdicts()
+			.filter((eine) => eine.beanId !== kiruna?.beanId)
+			.flatMap(({ persons: personen }) => personen.filter((person) => person.initial === kuerzel))
+			.flatMap((person) => reviewsFor(person.bagId)?.persons ?? [])
+			.filter((person) => person.initial === kuerzel && person.source === 'claude');
 		expect(vonClaude, kuerzel).toHaveLength(1);
 	}
-	const steckbriefe = ['G', 'H'].map((kuerzel) => meinGeschmack({ kuerzel }).steckbrief);
+	const steckbriefe = ['G', 'H'].map((kuerzel) => myTaste({ initial: kuerzel }).tastePortrait);
 	expect(steckbriefe).toMatchObject([
-		{ zahlDerBohnen: 9, neuereZeugnisse: 1 },
-		{ zahlDerBohnen: 8, neuereZeugnisse: 0 }
+		{ beanCount: 9, newerReviews: 1 },
+		{ beanCount: 8, newerReviews: 0 }
 	]);
-	expect(steckbriefe.map((einer) => einer?.saetze.length)).toEqual([6, 2]);
+	expect(steckbriefe.map((einer) => einer?.sentences.length)).toEqual([6, 2]);
 	expect(mitNachfragen(stand(jetzt), jetzt).personen).toMatchObject([
 		{ nachzutragende: [], nachfragen: { duell: null, regler: null, hinweis: null } },
 		{ nachzutragende: [], nachfragen: { duell: null, regler: null, hinweis: null } }
 	]);
-	const shotsVonGiang = gueltigeShots({ kuerzel: 'G', packungId: packungId ?? 0 });
+	const shotsVonGiang = validShots({ initial: 'G', bagId: packungId ?? 0 });
 	expect(shotsVonGiang.some(({ id }) => duell(id, jetzt)?.urteil === 'besser')).toBe(true);
 	expect(shotsVonGiang.some(({ staerke }) => staerke !== null)).toBe(true);
 });
 
 test('„Erster Geschmack“ und „Hundert Bohnen“ füllen die Geschmackskarte, und jeder andere Stand räumt sie ab', async () => {
 	const geschmackVon = (kuerzel: string) => {
-		const { bohnen, lieblingsecken, steckbrief } = meinGeschmack({ kuerzel });
-		const liebste = bohnen.filter(({ kaufurteil }) => kaufurteil === 'immer-wieder');
+		const {
+			beans: bohnen,
+			favoriteCorners: lieblingsecken,
+			tastePortrait: steckbrief
+		} = myTaste({ initial: kuerzel });
+		const liebste = bohnen.filter(({ rebuyVerdict: kaufurteil }) => kaufurteil === 'immer-wieder');
 		const ausreisser = liebste.length - lieblingsecken.flat().length;
 		return { bohnen: bohnen.length, ecken: lieblingsecken.length, ausreisser, steckbrief };
 	};
@@ -295,11 +301,13 @@ test('„Erster Geschmack“ und „Hundert Bohnen“ füllen die Geschmackskart
 			...inhalt(),
 			personen: ['G', 'H'].map(geschmackVon),
 			angaben: search(),
-			vonGiang: meinGeschmack({ kuerzel: 'G' }).bohnen.map(({ bohne, stelle, kaufurteil }) => ({
-				bohne,
-				stelle,
-				kaufurteil
-			}))
+			vonGiang: myTaste({ initial: 'G' }).beans.map(
+				({ bean: bohne, position: stelle, rebuyVerdict: kaufurteil }) => ({
+					bohne,
+					stelle,
+					kaufurteil
+				})
+			)
 		};
 	};
 	const geladene = [];

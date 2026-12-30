@@ -1,74 +1,75 @@
 import { z } from 'zod';
 import { database } from '../database';
 import { timestampFromText } from '../database/columns';
-import { geschmackskarte } from './review';
+import { tasteMap } from './review';
 
-const EINE_ZEILE = /^[^\n\v\f\r\u0085\u2028\u2029]*$/;
-const WEITERER_SATZ = /[.!?…][\p{Pi}\p{Pf}\p{Pe}"']*\s+\S/u;
-const zeile = (hoechstens: number) =>
+const ONE_LINE = /^[^\n\v\f\r\u0085\u2028\u2029]*$/;
+const FURTHER_SENTENCE = /[.!?…][\p{Pi}\p{Pf}\p{Pe}"']*\s+\S/u;
+const line = (limit: number) =>
 	z
 		.string()
 		.trim()
 		.min(1, 'Hier fehlt der Text.')
-		.max(hoechstens, `Höchstens ${hoechstens} Zeichen.`)
-		.regex(EINE_ZEILE, 'Kein Zeilenumbruch.');
-const satz = zeile(300).refine(
-	(text) => !WEITERER_SATZ.test(text),
+		.max(limit, `Höchstens ${limit} Zeichen.`)
+		.regex(ONE_LINE, 'Kein Zeilenumbruch.');
+const sentence = line(300).refine(
+	(text) => !FURTHER_SENTENCE.test(text),
 	'Jeder Eintrag ist genau ein Satz. Teil ihn auf, und schreib Abkürzungen wie „z. B.“ und Daten wie „am 3. Mai“ aus. Lass „…“ mitten im Satz weg.'
 );
 
-export const steckbriefSchema = z.object({
-	ueberschrift: zeile(80),
-	saetze: z.array(satz).min(1, 'Nenn mindestens einen Satz.').max(10, 'Höchstens zehn Sätze.')
+export const tastePortraitSchema = z.object({
+	headline: line(80),
+	sentences: z
+		.array(sentence)
+		.min(1, 'Nenn mindestens einen Satz.')
+		.max(10, 'Höchstens zehn Sätze.')
 });
 
-const gespeicherter = z.object({
-	ueberschrift: z.string(),
-	saetze: z.string().transform((text) => text.split('\n')),
-	zahlDerBohnen: z.number(),
-	geschriebenAm: timestampFromText,
-	neuereZeugnisse: z.number()
+const storedPortrait = z.object({
+	headline: z.string(),
+	sentences: z.string().transform((text) => text.split('\n')),
+	beanCount: z.number(),
+	writtenAt: timestampFromText,
+	newerReviews: z.number()
 });
 
-export type Steckbrief = z.infer<typeof gespeicherter>;
+export type TastePortrait = z.infer<typeof storedPortrait>;
 
-export function steckbriefLesen(kuerzel: string): Steckbrief | null {
-	const gelesener = database()
+export function readTastePortrait(initial: string): TastePortrait | null {
+	const stored = database()
 		.prepare(
-			`SELECT ueberschrift, text AS saetze, zahl_der_bohnen AS zahlDerBohnen,
-				geschrieben_am AS geschriebenAm, (
+			`SELECT ueberschrift AS headline, text AS sentences, zahl_der_bohnen AS beanCount,
+				geschrieben_am AS writtenAt, (
 					SELECT count(*) FROM zeugnis
 					WHERE person_id = person.id AND geaendert_am > geschrieben_am
 						AND coalesce(schokoladig_fruchtig, kaufurteil) IS NOT NULL
-				) AS neuereZeugnisse
+				) AS newerReviews
 			FROM steckbrief JOIN person ON person.id = person_id
 			WHERE kuerzel = ?`
 		)
-		.get(kuerzel);
-	return gelesener ? gespeicherter.parse(gelesener) : null;
+		.get(initial);
+	return stored ? storedPortrait.parse(stored) : null;
 }
 
-export function steckbriefSpeichern({
-	kuerzel,
-	jetzt,
-	...eingabe
-}: z.input<typeof steckbriefSchema> & { kuerzel: string; jetzt: Date }):
-	| 'gespeichert'
-	| 'ohne-bohnen' {
-	const { ueberschrift, saetze } = steckbriefSchema.parse(eingabe);
+export function saveTastePortrait({
+	initial,
+	now,
+	...input
+}: z.input<typeof tastePortraitSchema> & { initial: string; now: Date }): 'saved' | 'no-beans' {
+	const { headline, sentences } = tastePortraitSchema.parse(input);
 	return database()
 		.transaction(() => {
-			const zahl = geschmackskarte({ kuerzel }).length;
-			if (zahl === 0) return 'ohne-bohnen';
+			const count = tasteMap({ initial }).length;
+			if (count === 0) return 'no-beans';
 			database()
 				.prepare(
 					`INSERT INTO steckbrief (person_id, ueberschrift, text, zahl_der_bohnen, geschrieben_am)
-					SELECT id, @ueberschrift, @text, @zahl, @am FROM person WHERE kuerzel = @kuerzel
+					SELECT id, @headline, @text, @count, @at FROM person WHERE kuerzel = @initial
 					ON CONFLICT DO UPDATE SET ueberschrift = excluded.ueberschrift, text = excluded.text,
 						zahl_der_bohnen = excluded.zahl_der_bohnen, geschrieben_am = excluded.geschrieben_am`
 				)
-				.run({ kuerzel, ueberschrift, text: saetze.join('\n'), zahl, am: jetzt.toISOString() });
-			return 'gespeichert';
+				.run({ initial, headline, text: sentences.join('\n'), count, at: now.toISOString() });
+			return 'saved';
 		})
 		.immediate();
 }

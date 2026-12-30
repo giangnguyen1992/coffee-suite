@@ -1,12 +1,12 @@
-import { lieblingseckenFinden } from './favoriteCorners';
-import { steckbriefLesen } from './tastePortrait';
-import { geschmackskarte } from './review';
+import { findFavoriteCorners } from './favoriteCorners';
+import { tasteMap } from './review';
+import { readTastePortrait } from './tastePortrait';
 
-export function meinGeschmack({ kuerzel }: { kuerzel: string }) {
-	const bohnen = geschmackskarte({ kuerzel });
+export function myTaste({ initial }: { initial: string }) {
+	const beans = tasteMap({ initial });
 	return {
-		bohnen,
-		lieblingsecken: lieblingseckenFinden(bohnen),
-		steckbrief: steckbriefLesen(kuerzel)
+		beans,
+		favoriteCorners: findFavoriteCorners(beans),
+		tastePortrait: readTastePortrait(initial)
 	};
 }

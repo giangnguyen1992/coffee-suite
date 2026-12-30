@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { KAUFURTEILE, stelleInWorten } from '#lib/geschmackssaetze.ts';
-	import type { Kaufurteil } from '#lib/server/taste/index.ts';
+	import type { RebuyVerdict } from '#lib/server/taste/index.ts';
 	import type { Geschmacksbohne } from '#lib/server/geschmacksstand.ts';
 	import Bohnenbild from './Bohnenbild.svelte';
 	import Krone from './Krone.svelte';
 	import Winkel from './Winkel.svelte';
 
 	type Props = {
-		kaufurteil: Kaufurteil;
+		kaufurteil: RebuyVerdict;
 		bohnen: Geschmacksbohne[];
 		gewaehlt: number | undefined;
 		waehlen: (bohneId: number) => void;

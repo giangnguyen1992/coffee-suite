@@ -1,6 +1,6 @@
 import { KAUFURTEILE } from './geschmackssaetze.ts';
 import { LAENDER, type ERDTEILE } from './laender.ts';
-import type { Kaufurteil } from './server/taste/index.ts';
+import type { RebuyVerdict } from './server/taste/index.ts';
 import type { Geschmacksbohne } from './server/geschmacksstand.ts';
 import type { Roestgrad } from './server/rezeptbuch/index.ts';
 
@@ -16,7 +16,7 @@ export const EINFAERBUNGEN = [
 type Erdteil = (typeof ERDTEILE)[number];
 export type Einfaerbung = (typeof EINFAERBUNGEN)[number]['einfaerbung'];
 
-export const KAUFURTEILSFARBEN: Record<Kaufurteil, string> = {
+export const KAUFURTEILSFARBEN: Record<RebuyVerdict, string> = {
 	'immer-wieder': 'var(--haupt)',
 	'gern-mal': 'light-dark(#ff9d7e, #c65f49)',
 	'nicht-nochmal': 'var(--tafel)'

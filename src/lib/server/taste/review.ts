@@ -2,147 +2,142 @@ import { z } from 'zod';
 import { database } from '../database';
 import { sourceSchema, timestampFromText, yesNo } from '../database/columns';
 
-const anteil = z.number().min(0).max(1);
+const share = z.number().min(0).max(1);
 
-export const stelleSchema = z.object({ fruchtig: anteil, kraeftig: anteil });
-export const kaufurteilSchema = z.enum(['immer-wieder', 'gern-mal', 'nicht-nochmal']);
+export const positionSchema = z.object({ fruity: share, bold: share });
+export const rebuyVerdictSchema = z.enum(['immer-wieder', 'gern-mal', 'nicht-nochmal']);
 
-export type Stelle = z.infer<typeof stelleSchema>;
-export type Kaufurteil = z.infer<typeof kaufurteilSchema>;
-export type Zeugniswahl = { kuerzel: string; packungId: number };
-export type Zeugnis = z.infer<typeof gespeichertes>;
-export type Packung = z.infer<typeof packungen>;
+export type Position = z.infer<typeof positionSchema>;
+export type RebuyVerdict = z.infer<typeof rebuyVerdictSchema>;
+export type ReviewKey = { initial: string; bagId: number };
+export type Review = z.infer<typeof storedReview>;
+export type Bag = z.infer<typeof storedBag>;
 
-export const VOLLSTAENDIG = `(
+export const COMPLETE = `(
 	schokoladig_fruchtig IS NOT NULL AND mild_kraeftig IS NOT NULL AND kaufurteil IS NOT NULL
 )`;
 
-const STELLE_VON_CLAUDE = "(quelle = 'claude' AND schokoladig_fruchtig IS NOT NULL)";
-const KAUFURTEIL_VON_CLAUDE = "(kaufurteil_quelle IS 'claude')";
+const POSITION_FROM_CLAUDE = "(quelle = 'claude' AND schokoladig_fruchtig IS NOT NULL)";
+const VERDICT_FROM_CLAUDE = "(kaufurteil_quelle IS 'claude')";
 
-const gespeichertes = z
+const storedReview = z
 	.object({
-		fruchtig: anteil.nullable(),
-		kraeftig: anteil.nullable(),
-		kaufurteil: kaufurteilSchema.nullable(),
-		quelle: sourceSchema,
-		kaufurteilQuelle: sourceSchema.nullable(),
-		spaeterGesagt: yesNo,
-		wirdGefragt: yesNo
+		fruity: share.nullable(),
+		bold: share.nullable(),
+		rebuyVerdict: rebuyVerdictSchema.nullable(),
+		source: sourceSchema,
+		rebuyVerdictSource: sourceSchema.nullable(),
+		wasPostponed: yesNo,
+		isAsked: yesNo
 	})
-	.transform(mitStelle);
+	.transform(withPosition);
 
-const eingeordnete = z.array(
+const placedReviews = z.array(
 	z
 		.object({
-			packungId: z.number(),
-			bohneId: z.number(),
-			bohne: z.string(),
-			fruchtig: anteil,
-			kraeftig: anteil,
-			kaufurteil: kaufurteilSchema
+			bagId: z.number(),
+			beanId: z.number(),
+			bean: z.string(),
+			fruity: share,
+			bold: share,
+			rebuyVerdict: rebuyVerdictSchema
 		})
-		.transform(({ fruchtig, kraeftig, ...bohne }) => ({ ...bohne, stelle: { fruchtig, kraeftig } }))
+		.transform(({ fruity, bold, ...bean }) => ({ ...bean, position: { fruity, bold } }))
 );
 
-const claudes = z.array(
+const claudesReviews = z.array(
 	z
 		.object({
-			kuerzel: z.string(),
-			packungId: z.number(),
-			bohneId: z.number(),
-			fruchtig: anteil.nullable(),
-			kraeftig: anteil.nullable(),
-			kaufurteil: kaufurteilSchema.nullable(),
-			geaendertAm: timestampFromText
+			initial: z.string(),
+			bagId: z.number(),
+			beanId: z.number(),
+			fruity: share.nullable(),
+			bold: share.nullable(),
+			rebuyVerdict: rebuyVerdictSchema.nullable(),
+			changedAt: timestampFromText
 		})
-		.transform(mitStelle)
+		.transform(withPosition)
 );
 
-const packungen = z.object({ bohneId: z.number(), leerAm: timestampFromText.nullable() });
+const storedBag = z.object({ beanId: z.number(), emptyAt: timestampFromText.nullable() });
 
-function mitStelle<Antwort extends { fruchtig: number | null; kraeftig: number | null }>({
-	fruchtig,
-	kraeftig,
-	...antwort
-}: Antwort) {
-	const stelle = fruchtig === null || kraeftig === null ? null : { fruchtig, kraeftig };
-	return { stelle, ...antwort };
+function withPosition<Answer extends { fruity: number | null; bold: number | null }>({
+	fruity,
+	bold,
+	...answer
+}: Answer) {
+	const position = fruity === null || bold === null ? null : { fruity, bold };
+	return { position, ...answer };
 }
 
-export function zeugnisseVonClaude({
-	bohneId,
-	hoechstens
-}: {
-	bohneId?: number;
-	hoechstens: number;
-}) {
-	return claudes.parse(
+export function reviewsFromClaude({ beanId, limit }: { beanId?: number; limit: number }) {
+	return claudesReviews.parse(
 		database()
 			.prepare(
-				`SELECT kuerzel, packung_id AS packungId, bohne_id AS bohneId,
-					iif(${STELLE_VON_CLAUDE}, schokoladig_fruchtig, NULL) AS fruchtig,
-					iif(${STELLE_VON_CLAUDE}, mild_kraeftig, NULL) AS kraeftig,
-					iif(${KAUFURTEIL_VON_CLAUDE}, kaufurteil, NULL) AS kaufurteil,
-					geaendert_am AS geaendertAm
+				`SELECT kuerzel AS initial, packung_id AS bagId, bohne_id AS beanId,
+					iif(${POSITION_FROM_CLAUDE}, schokoladig_fruchtig, NULL) AS fruity,
+					iif(${POSITION_FROM_CLAUDE}, mild_kraeftig, NULL) AS bold,
+					iif(${VERDICT_FROM_CLAUDE}, kaufurteil, NULL) AS rebuyVerdict,
+					geaendert_am AS changedAt
 				FROM zeugnis
 				JOIN person ON person.id = person_id
 				JOIN packung ON packung.id = packung_id
-				WHERE (${STELLE_VON_CLAUDE} OR ${KAUFURTEIL_VON_CLAUDE}) AND bohne_id = coalesce(?, bohne_id)
+				WHERE (${POSITION_FROM_CLAUDE} OR ${VERDICT_FROM_CLAUDE}) AND bohne_id = coalesce(?, bohne_id)
 				ORDER BY geaendert_am DESC LIMIT ?`
 			)
-			.all(bohneId ?? null, hoechstens)
+			.all(beanId ?? null, limit)
 	);
 }
 
-export function zeugnisLesen({ kuerzel, packungId }: Zeugniswahl): Zeugnis | null {
-	const zeile = database()
+export function readReview({ initial, bagId }: ReviewKey): Review | null {
+	const row = database()
 		.prepare(
-			`SELECT schokoladig_fruchtig AS fruchtig, mild_kraeftig AS kraeftig, kaufurteil, quelle,
-				kaufurteil_quelle AS kaufurteilQuelle, spaeter_gesagt AS spaeterGesagt, wird_gefragt AS wirdGefragt
+			`SELECT schokoladig_fruchtig AS fruity, mild_kraeftig AS bold, kaufurteil AS rebuyVerdict,
+				quelle AS source, kaufurteil_quelle AS rebuyVerdictSource,
+				spaeter_gesagt AS wasPostponed, wird_gefragt AS isAsked
 			FROM zeugnis JOIN person ON person.id = person_id
 			WHERE kuerzel = ? AND packung_id = ?`
 		)
-		.get(kuerzel, packungId);
-	return zeile ? gespeichertes.parse(zeile) : null;
+		.get(initial, bagId);
+	return row ? storedReview.parse(row) : null;
 }
 
-export function packungLesen(packungId: number): Packung | null {
-	const zeile = database()
-		.prepare('SELECT bohne_id AS bohneId, leer_am AS leerAm FROM packung WHERE id = ?')
-		.get(packungId);
-	return zeile ? packungen.parse(zeile) : null;
+export function readBag(bagId: number): Bag | null {
+	const row = database()
+		.prepare('SELECT bohne_id AS beanId, leer_am AS emptyAt FROM packung WHERE id = ?')
+		.get(bagId);
+	return row ? storedBag.parse(row) : null;
 }
 
-export function hatGeantwortet(zeugnis: Zeugnis | null): boolean {
-	return zeugnis !== null && (zeugnis.stelle ?? zeugnis.kaufurteil) !== null;
+export function hasAnswered(review: Review | null): boolean {
+	return review !== null && (review.position ?? review.rebuyVerdict) !== null;
 }
 
-export function istVollstaendig(zeugnis: Pick<Zeugnis, 'stelle' | 'kaufurteil'> | null): boolean {
-	return zeugnis !== null && zeugnis.stelle !== null && zeugnis.kaufurteil !== null;
+export function isComplete(review: Pick<Review, 'position' | 'rebuyVerdict'> | null): boolean {
+	return review !== null && review.position !== null && review.rebuyVerdict !== null;
 }
 
-export function geschmackskarte({
-	kuerzel,
-	ohnePackungId = null
+export function tasteMap({
+	initial,
+	withoutBagId = null
 }: {
-	kuerzel: string;
-	ohnePackungId?: number | null;
+	initial: string;
+	withoutBagId?: number | null;
 }) {
-	const vollstaendige = eingeordnete.parse(
+	const completeReviews = placedReviews.parse(
 		database()
 			.prepare(
-				`SELECT packung.id AS packungId, bohne_id AS bohneId, bohne.name AS bohne,
-					schokoladig_fruchtig AS fruchtig, mild_kraeftig AS kraeftig, kaufurteil
+				`SELECT packung.id AS bagId, bohne_id AS beanId, bohne.name AS bean,
+					schokoladig_fruchtig AS fruity, mild_kraeftig AS bold, kaufurteil AS rebuyVerdict
 				FROM zeugnis
 				JOIN person ON person.id = person_id
 				JOIN packung ON packung.id = packung_id
 				JOIN bohne ON bohne.id = bohne_id
-				WHERE kuerzel = ? AND packung.id IS NOT ? AND ${VOLLSTAENDIG}
+				WHERE kuerzel = ? AND packung.id IS NOT ? AND ${COMPLETE}
 				ORDER BY geoeffnet_am DESC, packung.id DESC`
 			)
-			.all(kuerzel, ohnePackungId)
+			.all(initial, withoutBagId)
 	);
-	const juengste = new Map(vollstaendige.toReversed().map((eine) => [eine.bohneId, eine]));
-	return vollstaendige.filter((eine) => juengste.get(eine.bohneId) === eine);
+	const latest = new Map(completeReviews.toReversed().map((one) => [one.beanId, one]));
+	return completeReviews.filter((one) => latest.get(one.beanId) === one);
 }

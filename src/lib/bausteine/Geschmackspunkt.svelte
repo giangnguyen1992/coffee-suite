@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { KAUFURTEILSFARBEN } from '#lib/einfaerbung.ts';
-	import type { Kaufurteil } from '#lib/server/taste/index.ts';
+	import type { RebuyVerdict } from '#lib/server/taste/index.ts';
 
 	let {
 		kaufurteil,
 		farbe = KAUFURTEILSFARBEN[kaufurteil]
-	}: { kaufurteil: Kaufurteil; farbe?: string | null } = $props();
+	}: { kaufurteil: RebuyVerdict; farbe?: string | null } = $props();
 </script>
 
 <svg
