@@ -1,5 +1,5 @@
 import { MINUTE, STUNDE } from '#lib/dauer.ts';
-import { einmalMelden } from '../meldung';
+import { einmalMelden } from '../reporting';
 import { kopieAnlegen, kopienAuflisten } from './kopie';
 
 export function naechtlicheKopienPlanen(pfad: string): void {

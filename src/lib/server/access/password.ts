@@ -1,5 +1,5 @@
 import { MINUTE, TAG } from '#lib/dauer.ts';
-import { einmalMelden } from '../meldung';
+import { einmalMelden } from '../reporting';
 import { readHouseholdPassword } from '../environment';
 import { isEqual } from './compare';
 

@@ -72,7 +72,7 @@ test('gemeldet wird nur Unerwartetes, und nie steht ein Geheimnis im Umschlag od
 					value: expect.stringMatching(/^Shot kaputt: █ \| █/),
 					stacktrace: {
 						frames: expect.arrayContaining([
-							expect.objectContaining({ filename: expect.stringContaining('meldung.test.ts') })
+							expect.objectContaining({ filename: expect.stringContaining('reporting.test.ts') })
 						])
 					}
 				}
@@ -108,9 +108,9 @@ test('gemeldet wird nur Unerwartetes, und nie steht ein Geheimnis im Umschlag od
 	});
 
 	const imLog = geloggt().join('\n');
-	expect(imLog).toMatch(/^TypeError: Shot kaputt: █ \| █.*\n +at .*meldung\.test\.ts/);
+	expect(imLog).toMatch(/^TypeError: Shot kaputt: █ \| █.*\n +at .*reporting\.test\.ts/);
 	expect(imLog).toMatch(
-		/^Ursache: RangeError: Mahlgrad kaputt: █ \| █.*\n +at .*meldung\.test\.ts/m
+		/^Ursache: RangeError: Mahlgrad kaputt: █ \| █.*\n +at .*reporting\.test\.ts/m
 	);
 	for (const text of [...umschlaege, imLog]) {
 		for (const geheim of [...schreibweisen, 'opakes-Token']) {

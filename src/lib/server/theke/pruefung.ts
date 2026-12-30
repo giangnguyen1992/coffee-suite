@@ -1,5 +1,5 @@
 import { aktivesProfil, titelAmDisplay, type AktivesProfil } from '../maschine';
-import { einmalMelden } from '../meldung';
+import { einmalMelden } from '../reporting';
 import type { Bestellung } from '../rezeptbuch';
 import { istLoginUngueltig } from './uebertragung';
 

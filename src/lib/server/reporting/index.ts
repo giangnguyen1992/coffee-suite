@@ -5,7 +5,7 @@ import { version } from '$app/env';
 import { TAG } from '#lib/dauer.ts';
 import { FEHLERLAENGE } from '#lib/fehlerlaenge.ts';
 import { readSentryDsn } from '../environment';
-import { saeubern } from './saeubern';
+import { saeubern } from './sanitize';
 
 const URSACHEN = 5;
 const LETZTE_MELDUNG = 2_000;

@@ -11,7 +11,7 @@ import {
 import type { Schalter } from '../../../simulierte-fellow/steuerung';
 import { umbenennen } from '../bohnenkatalog/vorbereitung';
 import { datenbank, datenbankStarten } from '../datenbank';
-import { meldungenStarten } from '../meldung';
+import { meldungenStarten } from '../reporting';
 import { bestellungBeenden, shot, ueberblick } from '../rezeptbuch';
 import { nach, neueBeste, offeneBohne, rezeptAn, rezeptLesen } from '../rezeptbuch/vorbereitung';
 import {

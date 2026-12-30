@@ -1,4 +1,4 @@
-import { einmalMelden } from '../meldung';
+import { einmalMelden } from '../reporting';
 import { readFellowCredentials } from '../environment';
 import { fellowVerbinden, type Fellow, type Schreibwache, type Sitzungsspeicher } from './fellow';
 import { FellowFehler } from './fellowFehler';

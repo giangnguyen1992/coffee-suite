@@ -1,7 +1,7 @@
 import { createTransport } from '@sentry/node';
 import { isRedirect } from '@sveltejs/kit';
 import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
-import { meldungenStarten } from '#lib/server/meldung/index.ts';
+import { meldungenStarten } from '#lib/server/reporting/index.ts';
 import { actions } from './+page.server';
 
 beforeEach(() => {

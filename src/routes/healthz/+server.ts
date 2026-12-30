@@ -1,6 +1,6 @@
 import { json, type RequestHandler } from '@sveltejs/kit';
 import { datenbankPruefen } from '#lib/server/datenbank/index.ts';
-import { loggen, melden } from '#lib/server/meldung/index.ts';
+import { loggen, melden } from '#lib/server/reporting/index.ts';
 
 let ausfallGemeldet = false;
 

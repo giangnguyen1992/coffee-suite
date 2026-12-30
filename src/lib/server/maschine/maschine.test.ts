@@ -17,7 +17,7 @@ import {
 	zeitStellen
 } from '../../../simulierte-fellow/vorbereitung';
 import { datenbank, datenbankStarten } from '../datenbank';
-import { meldungenStarten } from '../meldung';
+import { meldungenStarten } from '../reporting';
 import type { Druckverlauf, Getraenk } from '../rezeptbuch';
 import {
 	erstesRezept,

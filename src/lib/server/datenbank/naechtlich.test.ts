@@ -3,7 +3,7 @@ import { mkdtempSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
-import { meldungenStarten } from '../meldung';
+import { meldungenStarten } from '../reporting';
 import { datenbank, datenbankStarten } from './index';
 import { naechtlichPruefen } from './naechtlich';
 

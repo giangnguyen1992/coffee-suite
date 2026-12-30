@@ -1,4 +1,4 @@
-import { einmalMelden } from '../meldung';
+import { einmalMelden } from '../reporting';
 
 export function gemeldet<Eingaben extends unknown[], Ergebnis>(
 	aufgabe: (...eingaben: Eingaben) => Ergebnis | Promise<Ergebnis>

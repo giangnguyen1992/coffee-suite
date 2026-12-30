@@ -2,7 +2,7 @@ import { redirect } from '@sveltejs/kit';
 import type { Handle, HandleServerError, ServerInit } from '@sveltejs/kit/hooks';
 import { dev } from '$app/env';
 import { datenbankStarten, naechtlicheKopienPlanen } from '#lib/server/datenbank/index.ts';
-import { einmalMelden, meldungenStarten, ungefangeneMelden } from '#lib/server/meldung/index.ts';
+import { einmalMelden, meldungenStarten, ungefangeneMelden } from '#lib/server/reporting/index.ts';
 import {
 	allowFellow,
 	readCookieKey,
