@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import * as bohnenkatalog from '#lib/server/bohnenkatalog/index.ts';
+import * as bohnenkatalog from '#lib/server/beanCatalog/index.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = ({ params }) => {

@@ -4,7 +4,7 @@
 	import type { Punkt } from '#lib/kartenblick.ts';
 	import { TREIBGUT } from '#lib/kartenflug.svelte.ts';
 	import { istGrossregion } from '#lib/laender.ts';
-	import type { Ort } from '#lib/server/bohnenkatalog/index.ts';
+	import type { Ort } from '#lib/server/beanCatalog/index.ts';
 	import Bohnenspritzer from './Bohnenspritzer.svelte';
 	import Tuete from './Tuete.svelte';
 

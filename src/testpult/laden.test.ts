@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
 import { tagesname } from '#lib/datum.ts';
 import { TAG } from '#lib/dauer.ts';
 import { istGrossregion, LAENDER } from '#lib/laender.ts';
-import { bohne, suchen } from '#lib/server/bohnenkatalog/index.ts';
+import { bohne, suchen } from '#lib/server/beanCatalog/index.ts';
 import { database, startDatabase } from '#lib/server/database/index.ts';
 import {
 	geschmackskarte,

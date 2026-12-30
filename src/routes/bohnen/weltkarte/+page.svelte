@@ -9,13 +9,13 @@
 	import Landtafel from '#lib/bausteine/Landtafel.svelte';
 	import type { Auftritt } from '#lib/bausteine/Postkarte.svelte';
 	import Weltkarte from '#lib/bausteine/Weltkarte.svelte';
-	import { weltkarte } from '#lib/bohnenkatalog.remote.ts';
+	import { weltkarte } from '#lib/beanCatalog.remote.ts';
 	import { frischHalten } from '#lib/frischerStand.svelte.ts';
 	import { herkunftsanker } from '#lib/herkunftsanker.ts';
 	import { kartenflugErzeugen, nachDemBild, TREIBGUT } from '#lib/kartenflug.svelte.ts';
 	import { ERDTEILE, landname } from '#lib/laender.ts';
 	import { beiRueckkehr } from '#lib/rueckkehr.svelte.ts';
-	import type { Ort } from '#lib/server/bohnenkatalog/index.ts';
+	import type { Ort } from '#lib/server/beanCatalog/index.ts';
 	import { uebergang } from '#lib/uebergang.svelte.ts';
 	import type { PageProps } from './$types';
 

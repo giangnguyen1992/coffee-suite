@@ -6,7 +6,7 @@
 	import Knopf from '#lib/bausteine/Knopf.svelte';
 	import Packungsfrage from '#lib/bausteine/Packungsfrage.svelte';
 	import Packungsknoepfe from '#lib/bausteine/Packungsknoepfe.svelte';
-	import { suchen } from '#lib/bohnenkatalog.remote.ts';
+	import { suchen } from '#lib/beanCatalog.remote.ts';
 	import { frischHalten, karteFokussieren } from '#lib/frischerStand.svelte.ts';
 	import { gesehenAbgleichen } from '#lib/gesehen.ts';
 	import { packungswegErzeugen } from '#lib/packungsweg.svelte.ts';

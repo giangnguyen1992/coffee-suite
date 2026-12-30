@@ -3,11 +3,11 @@
 	import type { HTMLInputAttributes } from 'svelte/elements';
 	import { goto } from '$app/navigation';
 	import { navigating } from '$app/state';
-	import { loeschen, packungSpeichern, speichern } from '#lib/bohnenkatalog.remote.ts';
+	import { loeschen, packungSpeichern, speichern } from '#lib/beanCatalog.remote.ts';
 	import { AUFBEREITUNGEN } from '#lib/einfaerbung.ts';
 	import { neuLadenWennGesperrt } from '#lib/gesperrt.ts';
 	import { PASTELLFARBEN } from '#lib/pastellfarben.ts';
-	import type { Bohne, Gefundene } from '#lib/server/bohnenkatalog/index.ts';
+	import type { Bohne, Gefundene } from '#lib/server/beanCatalog/index.ts';
 	import Knopf from './Knopf.svelte';
 	import Laenderwahl from './Laenderwahl.svelte';
 	import Roestgrad, { ROESTGRADE } from './Roestgrad.svelte';

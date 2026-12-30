@@ -1,5 +1,5 @@
 import { MINUTE, TAG } from '#lib/dauer.ts';
-import { speichern } from '#lib/server/bohnenkatalog/index.ts';
+import { speichern } from '#lib/server/beanCatalog/index.ts';
 import {
 	bestellen,
 	dosisAendern,

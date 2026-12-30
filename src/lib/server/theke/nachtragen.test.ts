@@ -10,7 +10,7 @@ import {
 	vorspulen,
 	zeitStellen
 } from '../../../simulierte-fellow/vorbereitung';
-import { loeschen } from '../bohnenkatalog';
+import { loeschen } from '../beanCatalog';
 import { database, startDatabase } from '../database';
 import {
 	bestellungBeenden,

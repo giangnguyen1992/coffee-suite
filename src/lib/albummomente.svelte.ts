@@ -1,7 +1,7 @@
 import { untrack } from 'svelte';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { alsGesehenEintragen, gesehenAbgleichen, type Moment as Feier } from './gesehen.ts';
-import type { Platz } from './server/bohnenkatalog/index.ts';
+import type { Platz } from './server/beanCatalog/index.ts';
 
 export type Moment = 'wartet' | 'laeuft' | 'gefeiert';
 type Kaffeeland = Pick<Platz, 'land' | 'bohnen'>;

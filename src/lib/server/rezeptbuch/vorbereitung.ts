@@ -1,5 +1,5 @@
 import { MINUTE } from '#lib/dauer.ts';
-import { bohneAnlegen } from '../bohnenkatalog/vorbereitung';
+import { bohneAnlegen } from '../beanCatalog/vorbereitung';
 import { database } from '../database';
 import {
 	besteWaehlen,

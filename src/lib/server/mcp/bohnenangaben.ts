@@ -1,5 +1,5 @@
 import { landname } from '#lib/laender.ts';
-import { angabenSchema, type Bohne } from '../bohnenkatalog';
+import { angabenSchema, type Bohne } from '../beanCatalog';
 
 const gezeigteAngaben = angabenSchema.omit({ pastellfarbe: true });
 

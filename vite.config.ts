@@ -78,7 +78,7 @@ export default defineConfig(({ command, mode }) => ({
 		overrides: [
 			{
 				// Diese Module sind mit „nur in den Modulen“ gemeint.
-				files: ['src/lib/server/{rezeptbuch,bohnenkatalog,geschmack,theke,maschine,database}/**'],
+				files: ['src/lib/server/{rezeptbuch,beanCatalog,geschmack,theke,maschine,database}/**'],
 				rules: {
 					'bohnzo/sql-nur-in-modulen': 'off',
 					'bohnzo/datenbank-nur-in-modulen': 'off'

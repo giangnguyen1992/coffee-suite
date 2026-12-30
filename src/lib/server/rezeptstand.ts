@@ -1,5 +1,5 @@
 import { istErlaubterWert } from '#lib/shotwerte.ts';
-import { suchen } from './bohnenkatalog';
+import { suchen } from './beanCatalog';
 import { claudesTippAus, istVormerkbar } from './nachfrage';
 import * as rezeptbuch from './rezeptbuch';
 import * as theke from './theke';

@@ -1,5 +1,5 @@
 <script module lang="ts">
-	import type { Netz } from '#lib/server/bohnenkatalog/index.ts';
+	import type { Netz } from '#lib/server/beanCatalog/index.ts';
 
 	const STUFEN = ['nicht', 'leise', 'deutlich', 'prägend'];
 	const ECKEN = [

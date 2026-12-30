@@ -1,5 +1,5 @@
 import { istErlaubterWert } from '#lib/shotwerte.ts';
-import { bohne, bohnenVonClaude } from './bohnenkatalog';
+import { bohne, bohnenVonClaude } from './beanCatalog';
 import { zeugnisseVonClaude } from './geschmack';
 import {
 	duell,

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { MINUTE } from '#lib/dauer.ts';
-import { suchen } from '../bohnenkatalog';
-import { bohneAnlegen } from '../bohnenkatalog/vorbereitung';
+import { suchen } from '../beanCatalog';
+import { bohneAnlegen } from '../beanCatalog/vorbereitung';
 import { database, startDatabase } from '../database';
 import { packungenLoeschen, packungenVon, packungOeffnen, packungSpeichern } from './index';
 import { JETZT, nach, offeneBohne } from './vorbereitung';

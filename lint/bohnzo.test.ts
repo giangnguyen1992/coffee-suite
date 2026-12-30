@@ -123,7 +123,7 @@ const HARMLOS = alsVariablen(`
 
 test('SQL wird außerhalb der Module gemeldet, in ihnen nicht und in Sätzen nie', async () => {
 	const seite = `<script lang="ts">\n${SQL}\n</script>`;
-	const module = ['rezeptbuch', 'bohnenkatalog', 'geschmack', 'theke', 'maschine', 'database'];
+	const module = ['rezeptbuch', 'beanCatalog', 'geschmack', 'theke', 'maschine', 'database'];
 	const imModul = module.map((modul) => `src/lib/server/${modul}/probe.ts`);
 
 	const gemeldet = await fehlerzeilen(['bohnzo(sql-nur-in-modulen)'], {
@@ -207,7 +207,7 @@ test('in fremde Tabellen schreibt kein Modul, in eigene und beim Lesen meldet de
 	`);
 	const eigene = {
 		rezeptbuch: 'shot',
-		bohnenkatalog: 'bohne',
+		beanCatalog: 'bohne',
 		geschmack: 'zeugnis',
 		maschine: 'fellow_profil'
 	};
@@ -263,7 +263,7 @@ import { scheduleNightlyBackups, inTransaction } from '../../lib/server/database
 import { closeDatabase, contentAsBase64, setReadOnly } from '#lib/server/database/testSetup.ts';
 import { startWithFourDrinks } from '#lib/server/database/testSetup.ts';
 export { startDatabase } from '#lib/server/database';
-import { speichern } from '#lib/server/bohnenkatalog/index.ts';`.trim();
+import { speichern } from '#lib/server/beanCatalog/index.ts';`.trim();
 	const imModul = 'src/lib/server/theke/probe.ts';
 
 	const gemeldet = await fehlerzeilen(['bohnzo(datenbank-nur-in-modulen)'], {

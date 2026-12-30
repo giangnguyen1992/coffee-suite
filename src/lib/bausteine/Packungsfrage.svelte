@@ -2,7 +2,7 @@
 	import { zeitpunktAlsDatum } from '#lib/datum.ts';
 	import { istGleichnamig } from '#lib/gleichnamig.ts';
 	import type { Packungsweg } from '#lib/packungsweg.svelte.ts';
-	import type { Gefundene } from '#lib/server/bohnenkatalog/index.ts';
+	import type { Gefundene } from '#lib/server/beanCatalog/index.ts';
 	import Knopf from './Knopf.svelte';
 	import Rueckfrage from './Rueckfrage.svelte';
 

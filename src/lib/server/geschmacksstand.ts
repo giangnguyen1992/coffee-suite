@@ -1,4 +1,4 @@
-import { suchen } from './bohnenkatalog';
+import { suchen } from './beanCatalog';
 import { meinGeschmack, traumbohnen } from './geschmack';
 import { ueberblick } from './rezeptbuch';
 import { lesezeit } from './verlaufsstand';

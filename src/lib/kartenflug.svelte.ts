@@ -15,7 +15,7 @@ import {
 	type Ziel
 } from './kartenblick.ts';
 import { istGrossregion } from './laender.ts';
-import type { Ort } from './server/bohnenkatalog/index.ts';
+import type { Ort } from './server/beanCatalog/index.ts';
 
 export const TREIBGUT = 'treibgut';
 

@@ -1,5 +1,5 @@
 import { STUNDE } from '#lib/dauer.ts';
-import { speichern, startvorschlagSpeichern } from '#lib/server/bohnenkatalog/index.ts';
+import { speichern, startvorschlagSpeichern } from '#lib/server/beanCatalog/index.ts';
 import { zeugnisSpeichern } from '#lib/server/geschmack/index.ts';
 import {
 	bestellen,

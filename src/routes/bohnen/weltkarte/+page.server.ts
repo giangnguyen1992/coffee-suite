@@ -1,4 +1,4 @@
-import { landmasse, postkarten } from '#lib/server/bohnenkatalog/index.ts';
+import { landmasse, postkarten } from '#lib/server/beanCatalog/index.ts';
 import * as rezeptbuch from '#lib/server/rezeptbuch/index.ts';
 import type { PageServerLoad } from './$types';
 

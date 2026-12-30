@@ -1,5 +1,5 @@
 import type { CallToolResult } from '@modelcontextprotocol/server';
-import { karte } from '../bohnenkatalog';
+import { karte } from '../beanCatalog';
 import { gemeldet } from './gemeldet';
 
 export const HOECHSTENS_ZEICHEN = 40_000;

@@ -5,7 +5,7 @@
 	import type { Figur } from '#lib/figuren.ts';
 	import { hatFlaeche, verwandte, type Kartenflug } from '#lib/kartenflug.svelte.ts';
 	import { grossregionVon, istGrossregion } from '#lib/laender.ts';
-	import type { Ort } from '#lib/server/bohnenkatalog/index.ts';
+	import type { Ort } from '#lib/server/beanCatalog/index.ts';
 	import { beetAnlegen } from '#lib/straeucher.ts';
 	import Kartenleben from './Kartenleben.svelte';
 	import Kartentuete from './Kartentuete.svelte';

@@ -1,4 +1,4 @@
-import * as bohnenkatalog from '#lib/server/bohnenkatalog/index.ts';
+import * as bohnenkatalog from '#lib/server/beanCatalog/index.ts';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = ({ params, request }) => {

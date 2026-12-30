@@ -10,8 +10,8 @@ import {
 	vorspulen,
 	zeitStellen
 } from '../../../simulierte-fellow/vorbereitung';
-import { loeschen } from '../bohnenkatalog';
-import { umbenennen } from '../bohnenkatalog/vorbereitung';
+import { loeschen } from '../beanCatalog';
+import { umbenennen } from '../beanCatalog/vorbereitung';
 import { database, startDatabase } from '../database';
 import { startMigrated } from '../database/testSetup';
 import { rezeptversionUnterschieben } from '../maschine/vorbereitung';

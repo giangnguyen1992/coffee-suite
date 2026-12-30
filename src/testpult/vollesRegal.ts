@@ -5,7 +5,7 @@ import {
 	speichern,
 	suchen,
 	type VorbereitetesBild
-} from '#lib/server/bohnenkatalog/index.ts';
+} from '#lib/server/beanCatalog/index.ts';
 import {
 	bestellen,
 	mahlgradEintragen,

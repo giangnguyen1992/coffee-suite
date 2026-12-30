@@ -2,7 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { FIGUREN } from '#lib/figuren.ts';
 import { istErlaubterWert } from '#lib/shotwerte.ts';
-import { suchen, type Gefundene } from '../bohnenkatalog';
+import { suchen, type Gefundene } from '../beanCatalog';
 import {
 	getraenkSchema,
 	naechsteVersion,

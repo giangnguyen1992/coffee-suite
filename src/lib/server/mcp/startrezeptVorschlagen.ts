@@ -1,6 +1,6 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
-import { startvorschlaegeVon, startvorschlagSpeichern } from '../bohnenkatalog';
+import { startvorschlaegeVon, startvorschlagSpeichern } from '../beanCatalog';
 import { druckverlaufAngabeSchema, ertragVon } from '../rezeptbuch';
 import { bohnenname } from '../verlaufsstand';
 import { bohnenlink } from './bohnenangaben';

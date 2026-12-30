@@ -1,5 +1,5 @@
 import type { Grenzverstoss } from '#lib/maschinengrenzen.ts';
-import type { Bohnenansageergebnis, Gefundene, Startvorschlagergebnis } from '../bohnenkatalog';
+import type { Bohnenansageergebnis, Gefundene, Startvorschlagergebnis } from '../beanCatalog';
 import {
 	BEGRUENDUNG_HOECHSTENS,
 	type Ablageergebnis,

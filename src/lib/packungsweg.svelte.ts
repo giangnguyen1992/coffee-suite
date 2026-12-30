@@ -1,9 +1,9 @@
 import { tick } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import type { RemoteQueryUpdate } from '$app/server';
-import { packungLeer, packungOeffnen, packungSpeichern } from './bohnenkatalog.remote.ts';
+import { packungLeer, packungOeffnen, packungSpeichern } from './beanCatalog.remote.ts';
 import { neuLadenWennGesperrt } from './gesperrt.ts';
-import type { Gefundene } from './server/bohnenkatalog/index.ts';
+import type { Gefundene } from './server/beanCatalog/index.ts';
 
 const KEINE_ANTWORT = 'Keine Antwort. Versuch es noch einmal.';
 const UNKLAR = 'Keine Antwort. Schau nach, ob die Packung schon im Schrank liegt.';

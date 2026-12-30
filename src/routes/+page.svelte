@@ -22,7 +22,7 @@
 	import Verwerffrage from '#lib/bausteine/Verwerffrage.svelte';
 	import Winkel from '#lib/bausteine/Winkel.svelte';
 	import Zurueck from '#lib/bausteine/Zurueck.svelte';
-	import { vorraetige } from '#lib/bohnenkatalog.remote.ts';
+	import { vorraetige } from '#lib/beanCatalog.remote.ts';
 	import { relativerTag, uhrzeit } from '#lib/datum.ts';
 	import type { Figur } from '#lib/figuren.ts';
 	import { frischHalten } from '#lib/frischerStand.svelte.ts';

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Packungsweg } from '#lib/packungsweg.svelte.ts';
-	import type { Gefundene } from '#lib/server/bohnenkatalog/index.ts';
+	import type { Gefundene } from '#lib/server/beanCatalog/index.ts';
 	import Knopf from './Knopf.svelte';
 
 	type Props = { bohne: Gefundene; weg: Packungsweg };

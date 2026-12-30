@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
 import { MINUTE, STUNDE } from '#lib/dauer.ts';
 import { simulierteFellowStarten, type SimulierteFellow } from '../../../simulierte-fellow';
 import { GERAET, imZeitraffer, zeitStellen } from '../../../simulierte-fellow/vorbereitung';
-import { loeschen } from '../bohnenkatalog';
+import { loeschen } from '../beanCatalog';
 import { database, startDatabase } from '../database';
 import { rezeptversion, shot, verlauf } from '../rezeptbuch';
 import { nach, neueBeste, offeneBohne, rezeptAn } from '../rezeptbuch/vorbereitung';

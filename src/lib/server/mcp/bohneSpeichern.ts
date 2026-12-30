@@ -1,7 +1,7 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { herkunftskennung } from '#lib/laender.ts';
-import { angabenSchema, bohne, bohneAufAnsage } from '../bohnenkatalog';
+import { angabenSchema, bohne, bohneAufAnsage } from '../beanCatalog';
 import { packungenVon, roestdatumSchema } from '../rezeptbuch';
 import { bohnenangaben, bohnenlink } from './bohnenangaben';
 import { schreibend, SCHREIBEND } from './schreibend';

@@ -6,7 +6,7 @@
 	import { GETRAENKE } from '#lib/getraenke.ts';
 	import { herkunftsanker } from '#lib/herkunftsanker.ts';
 	import { landname } from '#lib/laender.ts';
-	import type { Gefundene } from '#lib/server/bohnenkatalog/index.ts';
+	import type { Gefundene } from '#lib/server/beanCatalog/index.ts';
 	import type { Kaufzeile } from '#lib/server/zeugnisstand.ts';
 	import { verlaufsadresse } from '#lib/verlaufsadresse.ts';
 	import Bohnenbild from './Bohnenbild.svelte';

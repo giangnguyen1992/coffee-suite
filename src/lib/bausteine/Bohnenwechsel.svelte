@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
-	import type { vorraetige } from '#lib/bohnenkatalog.remote.ts';
+	import type { vorraetige } from '#lib/beanCatalog.remote.ts';
 	import type { FrischerStand } from '#lib/frischerStand.svelte.ts';
 	import { packungswegErzeugen } from '#lib/packungsweg.svelte.ts';
 	import Bohnensymbol from './Bohnensymbol.svelte';

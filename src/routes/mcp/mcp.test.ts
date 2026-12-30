@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { SkillsClient } from '@modelcontextprotocol/client/ext/skills';
 import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
 import { MINUTE, STUNDE } from '#lib/dauer.ts';
-import { bohne, speichern, startvorschlaegeVon } from '#lib/server/bohnenkatalog/index.ts';
-import { startvorschlagAnlegen } from '#lib/server/bohnenkatalog/vorbereitung.ts';
+import { bohne, speichern, startvorschlaegeVon } from '#lib/server/beanCatalog/index.ts';
+import { startvorschlagAnlegen } from '#lib/server/beanCatalog/vorbereitung.ts';
 import {
 	steckbriefLesen,
 	steckbriefSpeichern,

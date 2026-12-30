@@ -1,6 +1,6 @@
 <script module lang="ts">
 	import { aufzaehlung } from '#lib/aufzaehlung.ts';
-	import type { Postkarte } from '#lib/server/bohnenkatalog/index.ts';
+	import type { Postkarte } from '#lib/server/beanCatalog/index.ts';
 
 	type Anteile = NonNullable<Postkarte['arten']>;
 

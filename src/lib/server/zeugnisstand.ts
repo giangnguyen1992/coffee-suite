@@ -1,5 +1,5 @@
 import { heutigesGetraenk } from '#lib/getraenke.ts';
-import { karte } from './bohnenkatalog';
+import { karte } from './beanCatalog';
 import { inTransaction } from './database';
 import {
 	geschmackskarte,

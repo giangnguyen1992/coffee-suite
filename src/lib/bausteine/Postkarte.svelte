@@ -5,7 +5,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { istRuhig } from '#lib/albummomente.svelte.ts';
-	import type { Postkarte } from '#lib/server/bohnenkatalog/index.ts';
+	import type { Postkarte } from '#lib/server/beanCatalog/index.ts';
 	import Artenbalken, { artenInWorten } from './Artenbalken.svelte';
 	import Drehkarte from './Drehkarte.svelte';
 	import Netz, { netzInWorten } from './Netz.svelte';

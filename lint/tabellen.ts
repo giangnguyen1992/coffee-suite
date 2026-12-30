@@ -14,7 +14,7 @@ export const TABELLEN_JE_MODUL: Record<string, string[]> = {
 		'mahlgrad_vorschlag',
 		'uebliche_laufzeit'
 	],
-	bohnenkatalog: ['bohne', 'bohne_land', 'bohne_bild', 'startvorschlag'],
+	beanCatalog: ['bohne', 'bohne_land', 'bohne_bild', 'startvorschlag'],
 	geschmack: [
 		'zeugnis',
 		// Taste portrait

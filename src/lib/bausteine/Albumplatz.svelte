@@ -2,7 +2,7 @@
 	import type { Attachment } from 'svelte/attachments';
 	import type { Moment } from '#lib/albummomente.svelte.ts';
 	import { landname } from '#lib/laender.ts';
-	import type { Platz } from '#lib/server/bohnenkatalog/index.ts';
+	import type { Platz } from '#lib/server/beanCatalog/index.ts';
 	import Bohnenspritzer from './Bohnenspritzer.svelte';
 	import Tuete from './Tuete.svelte';
 	import Umriss from './Umriss.svelte';

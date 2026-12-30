@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { command, form, query, requested } from '$app/server';
-import * as bohnenkatalog from '#lib/server/bohnenkatalog/index.ts';
+import * as bohnenkatalog from '#lib/server/beanCatalog/index.ts';
 import * as rezeptbuch from '#lib/server/rezeptbuch/index.ts';
 import { kaufzeilen, kaufzeilenVon } from '#lib/server/zeugnisstand.ts';
 

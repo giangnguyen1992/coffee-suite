@@ -17,9 +17,9 @@ import { GROSSREGIONEN, LAENDER } from '../src/lib/laender.ts';
 type Punkt = [x: number, y: number];
 type Ring = Punkt[];
 
-const ZIEL = new URL('../src/lib/server/bohnenkatalog/umrisse.json', import.meta.url);
-const KARTENZIEL = new URL('../src/lib/server/bohnenkatalog/weltkarte.json', import.meta.url);
-const LANDESKUNDE = new URL('../src/lib/server/bohnenkatalog/landeskunde/', import.meta.url);
+const ZIEL = new URL('../src/lib/server/beanCatalog/umrisse.json', import.meta.url);
+const KARTENZIEL = new URL('../src/lib/server/beanCatalog/weltkarte.json', import.meta.url);
+const LANDESKUNDE = new URL('../src/lib/server/beanCatalog/landeskunde/', import.meta.url);
 const BLATT = 120;
 const RAND = 8;
 const PUNKTABSTAND = 2;

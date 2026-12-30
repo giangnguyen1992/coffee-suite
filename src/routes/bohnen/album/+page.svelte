@@ -7,11 +7,11 @@
 	import Katalogkopf from '#lib/bausteine/Katalogkopf.svelte';
 	import Landbohnen from '#lib/bausteine/Landbohnen.svelte';
 	import Zaehler from '#lib/bausteine/Zaehler.svelte';
-	import { album } from '#lib/bohnenkatalog.remote.ts';
+	import { album } from '#lib/beanCatalog.remote.ts';
 	import { frischHalten } from '#lib/frischerStand.svelte.ts';
 	import { ERDTEILE, landname } from '#lib/laender.ts';
 	import { beiRueckkehr } from '#lib/rueckkehr.svelte.ts';
-	import type { Platz } from '#lib/server/bohnenkatalog/index.ts';
+	import type { Platz } from '#lib/server/beanCatalog/index.ts';
 	import { uebergang } from '#lib/uebergang.svelte.ts';
 	import type { PageProps } from './$types';
 

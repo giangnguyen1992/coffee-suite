@@ -1,6 +1,6 @@
 import sharp from 'sharp';
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
-import { bildSpeichern, bildVorbereiten, speichern } from '#lib/server/bohnenkatalog/index.ts';
+import { bildSpeichern, bildVorbereiten, speichern } from '#lib/server/beanCatalog/index.ts';
 import { startDatabase } from '#lib/server/database/index.ts';
 import { closeDatabase } from '#lib/server/database/testSetup.ts';
 import { GET } from './+server';

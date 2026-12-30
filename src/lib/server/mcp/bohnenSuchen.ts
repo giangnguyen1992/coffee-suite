@@ -1,6 +1,6 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
-import { startvorschlaegeVon, suchen, type Gefundene } from '../bohnenkatalog';
+import { startvorschlaegeVon, suchen, type Gefundene } from '../beanCatalog';
 import {
 	getraenkSchema,
 	packungenVon,

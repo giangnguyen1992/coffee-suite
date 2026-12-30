@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import type { Gefundene, Postkarte as Landpostkarte } from '#lib/server/bohnenkatalog/index.ts';
+	import type { Gefundene, Postkarte as Landpostkarte } from '#lib/server/beanCatalog/index.ts';
 	import Bohnenkarte from './Bohnenkarte.svelte';
 	import Knopf from './Knopf.svelte';
 	import Schliessen from './Schliessen.svelte';

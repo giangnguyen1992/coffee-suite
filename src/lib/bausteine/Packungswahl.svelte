@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { istGleichnamig } from '#lib/gleichnamig.ts';
-	import type { Gefundene } from '#lib/server/bohnenkatalog/index.ts';
+	import type { Gefundene } from '#lib/server/beanCatalog/index.ts';
 	import Bohnenbild from './Bohnenbild.svelte';
 	import Knopf from './Knopf.svelte';
 	import Schliessen from './Schliessen.svelte';

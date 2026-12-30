@@ -2,13 +2,13 @@
 	import { aufzaehlung } from '#lib/aufzaehlung.ts';
 	import { tick, untrack } from 'svelte';
 	import { BILDFORMATE, HOECHSTENS_BYTES, ZU_GROSS } from '#lib/bildgrenzen.ts';
-	import { bildSpeichern, karte } from '#lib/bohnenkatalog.remote.ts';
+	import { bildSpeichern, karte } from '#lib/beanCatalog.remote.ts';
 	import { frischHalten, karteFokussieren } from '#lib/frischerStand.svelte.ts';
 	import { gesehenAbgleichen } from '#lib/gesehen.ts';
 	import { neuLadenWennGesperrt } from '#lib/gesperrt.ts';
 	import { landname } from '#lib/laender.ts';
 	import { packungswegErzeugen } from '#lib/packungsweg.svelte.ts';
-	import type { Gefundene, Kartenstand } from '#lib/server/bohnenkatalog/index.ts';
+	import type { Gefundene, Kartenstand } from '#lib/server/beanCatalog/index.ts';
 	import type { Kaufzeile } from '#lib/server/zeugnisstand.ts';
 	import { bildAusZwischenablage, eingefuegteDatei } from '#lib/zwischenablage.ts';
 	import Ankunft from './Ankunft.svelte';

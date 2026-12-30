@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import type { Gefundene } from '#lib/server/bohnenkatalog/index.ts';
+	import type { Gefundene } from '#lib/server/beanCatalog/index.ts';
 	import Tuete from './Tuete.svelte';
 
 	type Props = { bohne: Gefundene; laden?: 'lazy' | 'zuerst'; children?: Snippet };

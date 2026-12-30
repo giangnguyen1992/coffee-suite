@@ -1,4 +1,4 @@
-import { bohne } from '#lib/server/bohnenkatalog/index.ts';
+import { bohne } from '#lib/server/beanCatalog/index.ts';
 import { ueberblick } from '#lib/server/rezeptbuch/index.ts';
 import type { LayoutServerLoad } from './$types';
 
