@@ -4,7 +4,7 @@ import {
 	kopienAuflisten,
 	vorZurueckspielenSichern
 } from '../src/lib/server/datenbank/kopie.ts';
-import { datenbankPfadLesen } from '../src/lib/server/environment.ts';
+import { readDatabasePath } from '../src/lib/server/environment.ts';
 import { existsSync } from 'node:fs';
 
 const AUFRUF = `Aufruf:
@@ -16,7 +16,7 @@ const AUFRUF = `Aufruf:
 const [aufgabe, ...argumente] = process.argv.slice(2);
 
 try {
-	await erledigen(datenbankPfadLesen());
+	await erledigen(readDatabasePath());
 } catch (fehler) {
 	console.error(fehler instanceof Error ? fehler.message : fehler);
 	process.exitCode = 1;

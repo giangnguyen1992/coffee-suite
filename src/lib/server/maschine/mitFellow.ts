@@ -1,5 +1,5 @@
 import { einmalMelden } from '../meldung';
-import { fellowZugangLesen } from '../environment';
+import { readFellowCredentials } from '../environment';
 import { fellowVerbinden, type Fellow, type Schreibwache, type Sitzungsspeicher } from './fellow';
 import { FellowFehler } from './fellowFehler';
 import { mitFrist } from './frist';
@@ -15,7 +15,8 @@ export async function mitFellow<Ergebnis>(
 	arbeit: (fellow: Fellow) => Promise<Ergebnis>,
 	schreibwache?: Schreibwache
 ): Promise<Ergebnis | Fellowproblem> {
-	const zugang = fellowZugangLesen();
+	const { email, password } = readFellowCredentials();
+	const zugang = { email, passwort: password };
 	const speicher = speicherVon(host);
 	try {
 		return await mitFrist(GEDULD, async (signal) =>

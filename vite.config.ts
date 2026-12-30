@@ -3,15 +3,15 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig, type Plugin } from 'vite-plus';
 import { MASCHINENMODULE } from './lint/bohnzo';
 import {
-	cookieSchluesselLesen,
-	datenbankPfadLesen,
-	envDateiLaden,
-	fellowErlauben,
-	freienPortVerlangen,
-	haushaltspasswortLesen,
-	mcpSchluesselLesen,
-	portLesen,
-	sentryDsnLesen
+	allowFellow,
+	loadEnvFile,
+	readCookieKey,
+	readDatabasePath,
+	readHouseholdPassword,
+	readMcpKey,
+	readPort,
+	readSentryDsn,
+	requireFreePort
 } from './src/lib/server/environment';
 
 const umgebung: Plugin = {
@@ -19,21 +19,21 @@ const umgebung: Plugin = {
 	apply: 'serve',
 	config(config, { mode }) {
 		if (mode === 'test') return;
-		envDateiLaden();
-		haushaltspasswortLesen();
-		cookieSchluesselLesen();
-		mcpSchluesselLesen();
-		fellowErlauben();
-		sentryDsnLesen();
-		datenbankPfadLesen();
-		const port = config.server?.port ?? portLesen('PORT', 5173);
+		loadEnvFile();
+		readHouseholdPassword();
+		readCookieKey();
+		readMcpKey();
+		allowFellow();
+		readSentryDsn();
+		readDatabasePath();
+		const port = config.server?.port ?? readPort('PORT', 5173);
 		return { cacheDir: `node_modules/.vite/${port}`, server: { port, strictPort: true } };
 	},
 	configureServer(server) {
 		if (server.config.mode === 'test') return;
 		const lauschen = server.listen.bind(server);
 		server.listen = async (...argumente) => {
-			await freienPortVerlangen(server.config.server.port);
+			await requireFreePort(server.config.server.port);
 			return lauschen(...argumente);
 		};
 	}

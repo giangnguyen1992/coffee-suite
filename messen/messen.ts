@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
 import { PASSWORT, passwortAbsenden } from '../e2e/passwort.ts';
-import { envDateiLaden, freienPortVerlangen, portLesen } from '../src/lib/server/environment.ts';
+import { loadEnvFile, readPort, requireFreePort } from '../src/lib/server/environment.ts';
 import { stellenWaehlen } from './auswahl.ts';
 import {
 	DURCHGAENGE,
@@ -21,8 +21,8 @@ import { SPERRPORT, sperreNehmen } from './sperre.ts';
 
 const DROSSELUNG = 6;
 
-envDateiLaden();
-const port = portLesen('MESSEN_PORT', 4373);
+loadEnvFile();
+const port = readPort('MESSEN_PORT', 4373);
 const adresse = `http://localhost:${port}`;
 const fellowHost = `http://localhost:${port + 1}`;
 if ([port, port + 1].includes(SPERRPORT)) {
@@ -37,8 +37,8 @@ const abgebrochen = once(abbruch.signal, 'abort');
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => abbruch.abort());
 
 await bauen();
-await freienPortVerlangen(port);
-await freienPortVerlangen(port + 1);
+await requireFreePort(port);
+await requireFreePort(port + 1);
 const browser = await chromium.launch({
 	channel: 'chrome',
 	handleSIGINT: false,

@@ -4,29 +4,29 @@ import { dev } from '$app/env';
 import { datenbankStarten, naechtlicheKopienPlanen } from '#lib/server/datenbank/index.ts';
 import { einmalMelden, meldungenStarten, ungefangeneMelden } from '#lib/server/meldung/index.ts';
 import {
-	cookieSchluesselLesen,
-	datenbankPfadLesen,
-	fellowErlauben,
-	freienPortVerlangen,
-	haushaltspasswortLesen,
-	mcpSchluesselLesen,
-	portLesen
+	allowFellow,
+	readCookieKey,
+	readDatabasePath,
+	readHouseholdPassword,
+	readMcpKey,
+	readPort,
+	requireFreePort
 } from '#lib/server/environment.ts';
 import { istFreigeschaltet, zielLesen } from '#lib/server/zugang/index.ts';
 
 const HOECHSTENS_BYTE = 4096;
 
 export const init: ServerInit = async () => {
-	haushaltspasswortLesen();
-	cookieSchluesselLesen();
-	mcpSchluesselLesen();
-	fellowErlauben();
+	readHouseholdPassword();
+	readCookieKey();
+	readMcpKey();
+	allowFellow();
 	meldungenStarten();
-	const port = portLesen('PORT', 3000);
-	if (!dev) await freienPortVerlangen(port);
+	const port = readPort('PORT', 3000);
+	if (!dev) await requireFreePort(port);
 	await datenbankStarten();
 	ungefangeneMelden();
-	if (!dev) naechtlicheKopienPlanen(datenbankPfadLesen());
+	if (!dev) naechtlicheKopienPlanen(readDatabasePath());
 };
 
 export const handle: Handle = ({ event, resolve }) => {

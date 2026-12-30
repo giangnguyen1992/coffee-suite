@@ -2,51 +2,54 @@ import { existsSync, statSync } from 'node:fs';
 import { connect } from 'node:net';
 import { dirname, resolve } from 'node:path';
 
-export const ECHTE_FELLOW = 'https://l8qtmnc692.execute-api.us-west-2.amazonaws.com';
+export const REAL_FELLOW = 'https://l8qtmnc692.execute-api.us-west-2.amazonaws.com';
 
-export function envDateiLaden(): void {
+export function loadEnvFile(): void {
 	if (existsSync('.env')) process.loadEnvFile('.env');
 }
 
-export function portLesen(name: 'PORT' | 'PLAYWRIGHT_PORT' | 'MESSEN_PORT', sonst: number): number {
-	const wert = process.env[name];
-	if (wert === undefined) return sonst;
-	if (!istPort(wert)) {
-		throw new Error(`${name} muss ein Port von 1 bis 65535 sein, ist aber „${wert}“`);
+export function readPort(
+	name: 'PORT' | 'PLAYWRIGHT_PORT' | 'MESSEN_PORT',
+	fallback: number
+): number {
+	const value = process.env[name];
+	if (value === undefined) return fallback;
+	if (!isPort(value)) {
+		throw new Error(`${name} must be a port from 1 to 65535, but is "${value}"`);
 	}
-	return Number(wert);
+	return Number(value);
 }
 
-function istPort(text: string): boolean {
+function isPort(text: string): boolean {
 	return /^[1-9]\d*$/.test(text) && Number(text) <= 65535;
 }
 
-export function haushaltspasswortLesen(): string {
-	const passwort = geheimnisLesen('HAUSHALTSPASSWORT');
-	if (passwort.length < 12) throw new Error('HAUSHALTSPASSWORT braucht mindestens 12 Zeichen');
-	return passwort;
+export function readHouseholdPassword(): string {
+	const password = readSecret('HAUSHALTSPASSWORT');
+	if (password.length < 12) throw new Error('HAUSHALTSPASSWORT needs at least 12 characters');
+	return password;
 }
 
-export function cookieSchluesselLesen(): string {
-	const schluessel = geheimnisLesen('COOKIE_SCHLUESSEL');
-	if (schluessel.length < 32) throw new Error('COOKIE_SCHLUESSEL braucht mindestens 32 Zeichen');
-	return schluessel;
+export function readCookieKey(): string {
+	const key = readSecret('COOKIE_SCHLUESSEL');
+	if (key.length < 32) throw new Error('COOKIE_SCHLUESSEL needs at least 32 characters');
+	return key;
 }
 
-export function mcpSchluesselLesen(): string {
-	const schluessel = geheimnisLesen('MCP_SCHLUESSEL');
-	if (schluessel.length < 32 || !/^[A-Za-z0-9\-._~+/]+=*$/.test(schluessel)) {
+export function readMcpKey(): string {
+	const key = readSecret('MCP_SCHLUESSEL');
+	if (key.length < 32 || !/^[A-Za-z0-9\-._~+/]+=*$/.test(key)) {
 		throw new Error(
-			'MCP_SCHLUESSEL braucht mindestens 32 Zeichen aus A–Z a–z 0–9 - . _ ~ + /, am Ende auch ='
+			'MCP_SCHLUESSEL needs at least 32 characters from A–Z a–z 0–9 - . _ ~ + /, at the end also ='
 		);
 	}
-	if (schluessel === haushaltspasswortLesen()) {
-		throw new Error('MCP_SCHLUESSEL und HAUSHALTSPASSWORT müssen verschieden sein');
+	if (key === readHouseholdPassword()) {
+		throw new Error('MCP_SCHLUESSEL and HAUSHALTSPASSWORT must be different');
 	}
-	return schluessel;
+	return key;
 }
 
-function geheimnisLesen(
+function readSecret(
 	name:
 		| 'HAUSHALTSPASSWORT'
 		| 'COOKIE_SCHLUESSEL'
@@ -54,80 +57,82 @@ function geheimnisLesen(
 		| 'FELLOW_EMAIL'
 		| 'FELLOW_PASSWORT'
 ): string {
-	const wert = process.env[name];
-	if (!wert) throw new Error(`${name} fehlt oder ist leer`);
-	return wert;
+	const value = process.env[name];
+	if (!value) throw new Error(`${name} is missing or empty`);
+	return value;
 }
 
-export function fellowErlauben(): void {
-	fellowAdresseLesen();
+export function allowFellow(): void {
+	readFellowAddress();
 }
 
-export function fellowAdresseLesen(): string | null {
-	const { BOHNZO_ORT: ort, FELLOW_HOST: simulierte } = process.env;
-	if (ort === undefined) return simulierteFellowLesen();
-	if (ort !== 'server') throw new Error(`BOHNZO_ORT heißt „server“ oder fehlt, ist aber „${ort}“`);
-	if (simulierte !== undefined) {
-		throw new Error('FELLOW_HOST darf mit BOHNZO_ORT=server nicht gesetzt sein, auch nicht leer');
+export function readFellowAddress(): string | null {
+	const { BOHNZO_ORT: location, FELLOW_HOST: simulated } = process.env;
+	if (location === undefined) return readSimulatedFellow();
+	if (location !== 'server') {
+		throw new Error(`BOHNZO_ORT must be "server" or missing, but is "${location}"`);
 	}
-	return ECHTE_FELLOW;
+	if (simulated !== undefined) {
+		throw new Error('FELLOW_HOST must not be set with BOHNZO_ORT=server, not even empty');
+	}
+	return REAL_FELLOW;
 }
 
-export function simulierteFellowLesen(): string | null {
-	const adresse = process.env.FELLOW_HOST;
-	if (adresse === undefined) return null;
-	const port = /^http:\/\/(?:localhost|127\.0\.0\.1):(\d+)$/.exec(adresse)?.[1];
-	if (port === undefined || !istPort(port)) {
+export function readSimulatedFellow(): string | null {
+	const address = process.env.FELLOW_HOST;
+	if (address === undefined) return null;
+	const port = /^http:\/\/(?:localhost|127\.0\.0\.1):(\d+)$/.exec(address)?.[1];
+	if (port === undefined || !isPort(port)) {
 		throw new Error(
-			'FELLOW_HOST heißt http://localhost:<Port> oder http://127.0.0.1:<Port>, ohne Pfad, oder fehlt'
+			'FELLOW_HOST must be http://localhost:<port> or http://127.0.0.1:<port>, without a path, or missing'
 		);
 	}
-	return adresse;
+	return address;
 }
 
-export function fellowZugangLesen(): { email: string; passwort: string } {
-	return { email: geheimnisLesen('FELLOW_EMAIL'), passwort: geheimnisLesen('FELLOW_PASSWORT') };
+export function readFellowCredentials(): { email: string; password: string } {
+	return { email: readSecret('FELLOW_EMAIL'), password: readSecret('FELLOW_PASSWORT') };
 }
 
-export function sentryDsnLesen(): string | undefined {
+export function readSentryDsn(): string | undefined {
 	const dsn = process.env.SENTRY_DSN;
 	if (dsn !== undefined && !/^https?:\/\/\w+@[\w.-]+(:\d+)?\/\d+$/.test(dsn)) {
-		throw new Error('SENTRY_DSN ist gesetzt, aber keine DSN');
+		throw new Error('SENTRY_DSN is set but is not a DSN');
 	}
 	return dsn;
 }
 
-export async function freienPortVerlangen(port: number): Promise<void> {
-	const antworten = await Promise.all(['127.0.0.1', '::1'].map((host) => lauscht(host, port)));
-	if (antworten.includes(true)) throw new Error(`Port ${port} ist belegt`);
+export async function requireFreePort(port: number): Promise<void> {
+	const answers = await Promise.all(['127.0.0.1', '::1'].map((host) => isListening(host, port)));
+	if (answers.includes(true)) throw new Error(`Port ${port} is in use`);
 }
 
-function lauscht(host: string, port: number): Promise<boolean> {
-	return new Promise((fertig) => {
+function isListening(host: string, port: number): Promise<boolean> {
+	return new Promise((done) => {
 		const socket = connect({ host, port });
-		socket.once('error', () => fertig(false));
+		socket.once('error', () => done(false));
 		socket.once('connect', () => {
 			socket.destroy();
-			fertig(true);
+			done(true);
 		});
 	});
 }
 
-export function datenbankPfadLesen(): string {
-	const pfad = process.env.DATENBANK_PFAD ?? './daten/bohnzo.sqlite';
-	if (pfad !== pfad.trim() || pfad === ':memory:' || !kannDateiSein(pfad)) {
-		throw new Error(`DATENBANK_PFAD muss eine Datei nennen, ist aber „${pfad}“`);
+export function readDatabasePath(): string {
+	const path = process.env.DATENBANK_PFAD ?? './daten/bohnzo.sqlite';
+	if (path !== path.trim() || path === ':memory:' || !canBeFile(path)) {
+		throw new Error(`DATENBANK_PFAD muss eine Datei nennen, ist aber „${path}“`);
 	}
-	return pfad;
+	return path;
 }
 
-function kannDateiSein(pfad: string): boolean {
-	if (/(^|\/)\.{0,2}$/.test(pfad) || istVerzeichnis(pfad)) return false;
-	let ordner = dirname(resolve(pfad));
-	while (!existsSync(ordner)) ordner = dirname(ordner);
-	return istVerzeichnis(ordner);
+function canBeFile(path: string): boolean {
+	if (/(^|\/)\.{0,2}$/.test(path) || isFolder(path)) return false;
+	let folder = dirname(resolve(path));
+	while (!existsSync(folder)) folder = dirname(folder);
+	return isFolder(folder);
 }
 
-function istVerzeichnis(pfad: string): boolean {
-	return existsSync(pfad) && statSync(pfad).isDirectory();
+function isFolder(path: string): boolean {
+	return existsSync(path) && statSync(path).isDirectory();
 }

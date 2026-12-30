@@ -1,4 +1,4 @@
-import { simulierteFellowLesen } from '#lib/server/environment.ts';
+import { readSimulatedFellow } from '#lib/server/environment.ts';
 import {
 	steuerungsstandSchema,
 	type Steuerungsbefehl,
@@ -13,7 +13,7 @@ export type Fellowstand =
 	| ({ status: 'da' } & Steuerungsstand);
 
 export async function fellowstandLesen(vorher?: Steuerungsbefehl): Promise<Fellowstand> {
-	const adresse = simulierteFellowLesen();
+	const adresse = readSimulatedFellow();
 	if (adresse === null) return { status: 'host-fehlt' };
 	const rufen = (init?: RequestInit) =>
 		fetch(`${adresse}/steuerung`, {

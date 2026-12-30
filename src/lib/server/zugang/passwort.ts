@@ -1,6 +1,6 @@
 import { MINUTE, TAG } from '#lib/dauer.ts';
 import { einmalMelden } from '../meldung';
-import { haushaltspasswortLesen } from '../environment';
+import { readHouseholdPassword } from '../environment';
 import { gleich } from './vergleich';
 
 const VERSUCHE = 5;
@@ -21,7 +21,7 @@ export function passwortPruefen(eingabe: string, jetzt: number): Ergebnis {
 	if (jetzt - gesperrtBis >= TAG) sperren = 0;
 
 	versuche += 1;
-	if (gleich(eingabe, haushaltspasswortLesen())) {
+	if (gleich(eingabe, readHouseholdPassword())) {
 		versuche = 0;
 		sperren = 0;
 		return { urteil: 'richtig' };

@@ -1,12 +1,12 @@
 import Database from 'better-sqlite3';
-import { datenbankPfadLesen } from '../environment';
+import { readDatabasePath } from '../environment';
 import { datenbankOeffnen } from './oeffnen';
 
 export { naechtlicheKopienPlanen } from './naechtlich';
 
 let verbindung: Database.Database | undefined;
 
-export async function datenbankStarten(pfad = datenbankPfadLesen()): Promise<void> {
+export async function datenbankStarten(pfad = readDatabasePath()): Promise<void> {
 	const neue = await datenbankOeffnen(pfad);
 	verbindung?.close();
 	verbindung = neue;

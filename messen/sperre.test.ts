@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { setTimeout } from 'node:timers/promises';
 import { expect, test } from 'vite-plus/test';
-import { freienPortVerlangen } from '../src/lib/server/environment';
+import { requireFreePort } from '../src/lib/server/environment';
 import { sperreNehmen } from './sperre';
 
 const AUCH_UNTER_LAST = { timeout: 60_000 };
@@ -46,6 +46,6 @@ test.each(['abgeschossen', 'fertig'])(
 		if (ende === 'fertig') halter.stdin.end();
 		else halter.kill('SIGKILL');
 		await genommen;
-		await expect(freienPortVerlangen(sperrport)).rejects.toThrow('ist belegt');
+		await expect(requireFreePort(sperrport)).rejects.toThrow('is in use');
 	}
 );

@@ -1,7 +1,7 @@
 import { TAG } from '#lib/dauer.ts';
 import type { Cookies } from '@sveltejs/kit';
 import { createHmac } from 'node:crypto';
-import { cookieSchluesselLesen, haushaltspasswortLesen } from '../environment';
+import { readCookieKey, readHouseholdPassword } from '../environment';
 import { gleich } from './vergleich';
 
 const NAME = 'bohnzo_zugang';
@@ -29,8 +29,8 @@ export function istFreigeschaltet(cookies: Pick<Cookies, 'get' | 'set'>, jetzt: 
 }
 
 function signiert(zeitpunkt: string): string {
-	const signatur = createHmac('sha256', cookieSchluesselLesen())
-		.update(`${zeitpunkt}.${haushaltspasswortLesen()}`)
+	const signatur = createHmac('sha256', readCookieKey())
+		.update(`${zeitpunkt}.${readHouseholdPassword()}`)
 		.digest('base64url');
 	return `${zeitpunkt}.${signatur}`;
 }
