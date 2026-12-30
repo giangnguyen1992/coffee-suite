@@ -11,7 +11,7 @@ import {
 import type { Schalter } from '../../../simulierte-fellow/steuerung';
 import { umbenennen } from '../bohnenkatalog/vorbereitung';
 import { datenbank, datenbankStarten } from '../datenbank';
-import { meldungenStarten } from '../reporting';
+import { startReporting } from '../reporting';
 import { bestellungBeenden, shot, ueberblick } from '../rezeptbuch';
 import { nach, neueBeste, offeneBohne, rezeptAn, rezeptLesen } from '../rezeptbuch/vorbereitung';
 import {
@@ -39,7 +39,7 @@ afterEach(async () => {
 	vi.useRealTimers();
 	vi.restoreAllMocks();
 	vi.unstubAllEnvs();
-	meldungenStarten();
+	startReporting();
 	await ausziehen();
 });
 
@@ -378,7 +378,7 @@ test('eine Fellow, die nicht antwortet oder den Login ablehnt, geht nicht an Sen
 	vi.stubEnv('SENTRY_DSN', 'https://d8f9e1a597f811f841a68d9712a7064f@o1.ingest.de.sentry.io/2');
 	const imLog = vi.spyOn(console, 'error').mockImplementation(() => {});
 	const umschlaege: string[] = [];
-	meldungenStarten((optionen) =>
+	startReporting((optionen) =>
 		createTransport(optionen, async ({ body }) => {
 			umschlaege.push(String(body));
 			return { statusCode: 200 };

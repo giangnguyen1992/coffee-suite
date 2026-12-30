@@ -2,7 +2,7 @@ import { redirect } from '@sveltejs/kit';
 import type { Handle, HandleServerError, ServerInit } from '@sveltejs/kit/hooks';
 import { dev } from '$app/env';
 import { datenbankStarten, naechtlicheKopienPlanen } from '#lib/server/datenbank/index.ts';
-import { einmalMelden, meldungenStarten, ungefangeneMelden } from '#lib/server/reporting/index.ts';
+import { reportOnce, reportUncaught, startReporting } from '#lib/server/reporting/index.ts';
 import {
 	allowFellow,
 	readCookieKey,
@@ -21,11 +21,11 @@ export const init: ServerInit = async () => {
 	readCookieKey();
 	readMcpKey();
 	allowFellow();
-	meldungenStarten();
+	startReporting();
 	const port = readPort('PORT', 3000);
 	if (!dev) await requireFreePort(port);
 	await datenbankStarten();
-	ungefangeneMelden();
+	reportUncaught();
 	if (!dev) naechtlicheKopienPlanen(readDatabasePath());
 };
 
@@ -57,8 +57,8 @@ export const handle: Handle = ({ event, resolve }) => {
 
 export const handleError: HandleServerError = ({ kind, error, event }) => {
 	if (kind !== 'unknown') return;
-	const herkunft = { ort: event.route.id ?? event.url.pathname, methode: event.request.method };
-	einmalMelden(error, herkunft, Date.now());
+	const herkunft = { location: event.route.id ?? event.url.pathname, method: event.request.method };
+	reportOnce(error, herkunft, Date.now());
 };
 
 function istZuGross({ body, headers }: Request): boolean {

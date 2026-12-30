@@ -1,5 +1,5 @@
 import { aktivesProfil, titelAmDisplay, type AktivesProfil } from '../maschine';
-import { einmalMelden } from '../reporting';
+import { reportOnce } from '../reporting';
 import type { Bestellung } from '../rezeptbuch';
 import { istLoginUngueltig } from './uebertragung';
 
@@ -39,7 +39,7 @@ async function fragen(): Promise<AktivesProfil> {
 	try {
 		return await aktivesProfil();
 	} catch (fehler) {
-		einmalMelden(fehler, { ort: 'theke' }, Date.now());
+		reportOnce(fehler, { location: 'theke' }, Date.now());
 		return { ergebnis: 'nicht-erreichbar' };
 	}
 }

@@ -5,31 +5,31 @@ import { version } from '$app/env';
 import { TAG } from '#lib/dauer.ts';
 import { FEHLERLAENGE } from '#lib/fehlerlaenge.ts';
 import { readSentryDsn } from '../environment';
-import { saeubern } from './sanitize';
+import { sanitize } from './sanitize';
 
-const URSACHEN = 5;
-const LETZTE_MELDUNG = 2_000;
-const ZEITSTEMPEL = /\d{4}-\d\d-\d\dT\d\d[:-]\d\d[:-]\d\d[.-]\d{3}Z/g;
+const MAX_CAUSES = 5;
+const LAST_REPORT = 2_000;
+const TIMESTAMP = /\d{4}-\d\d-\d\dT\d\d[:-]\d\d[:-]\d\d[.-]\d{3}Z/g;
 
-type Fehlerteil = { art: string; text: string; stack: string };
-type Herkunft = { ort?: string; methode?: string };
+type ErrorPart = { kind: string; text: string; stack: string };
+type Context = { location?: string; method?: string };
 
-const begrenzt = z.string().max(FEHLERLAENGE);
+const limited = z.string().max(FEHLERLAENGE);
 
-export const browserfehlerSchema = z.strictObject({
-	art: begrenzt,
-	text: begrenzt,
-	stack: begrenzt,
-	pfad: begrenzt,
-	version: begrenzt
+export const browserErrorSchema = z.strictObject({
+	kind: limited,
+	text: limited,
+	stack: limited,
+	path: limited,
+	version: limited
 });
 
-const zuletztAufgetreten = new Map<string, number>();
+const lastSeen = new Map<string, number>();
 
 let client: NodeClient | undefined;
 
-export function meldungenStarten(transport = makeNodeTransport): void {
-	zuletztAufgetreten.clear();
+export function startReporting(transport = makeNodeTransport): void {
+	lastSeen.clear();
 	const dsn = readSentryDsn();
 	client = dsn
 		? new NodeClient({
@@ -43,104 +43,104 @@ export function meldungenStarten(transport = makeNodeTransport): void {
 			})
 		: undefined;
 	if (!dsn && process.env.BOHNZO_ORT === 'server') {
-		console.warn('SENTRY_DSN fehlt, Fehler stehen nur in diesem Log.');
+		console.warn('SENTRY_DSN is missing, errors only appear in this log.');
 	}
 }
 
-export function ungefangeneMelden(): void {
+export function reportUncaught(): void {
 	if (!client) return;
-	process.on('uncaughtException', (fehler) => {
-		loggen(fehler);
-		melden(fehler);
-		void Promise.resolve(client?.flush(LETZTE_MELDUNG)).finally(() => process.exit(1));
+	process.on('uncaughtException', (error) => {
+		logError(error);
+		report(error);
+		void Promise.resolve(client?.flush(LAST_REPORT)).finally(() => process.exit(1));
 	});
 }
 
-export function einmalMelden(fehler: unknown, herkunft: Herkunft, jetzt: number): void {
-	for (const [kennung, zuletzt] of zuletztAufgetreten) {
-		if (jetzt - zuletzt >= TAG) zuletztAufgetreten.delete(kennung);
+export function reportOnce(error: unknown, context: Context, now: number): void {
+	for (const [fingerprint, last] of lastSeen) {
+		if (now - last >= TAG) lastSeen.delete(fingerprint);
 	}
-	const kennung = kennungVon(fehler, herkunft);
-	const istNeu = !zuletztAufgetreten.has(kennung);
-	zuletztAufgetreten.set(kennung, jetzt);
-	if (!istNeu) return;
-	loggen(fehler);
-	melden(fehler, herkunft);
+	const fingerprint = fingerprintOf(error, context);
+	const isNew = !lastSeen.has(fingerprint);
+	lastSeen.set(fingerprint, now);
+	if (!isNew) return;
+	logError(error);
+	report(error, context);
 }
 
-function kennungVon(fehler: unknown, { ort, methode }: Herkunft): string {
-	const teile = mitUrsachen(fehler)
-		.map(teilSaeubern)
-		.map(({ art, text }) => [art, text.replace(ZEITSTEMPEL, '')]);
-	return JSON.stringify([ort, methode, teile]);
+function fingerprintOf(error: unknown, { location, method }: Context): string {
+	const parts = withCauses(error)
+		.map(sanitizePart)
+		.map(({ kind, text }) => [kind, text.replace(TIMESTAMP, '')]);
+	return JSON.stringify([location, method, parts]);
 }
 
-export function loggen(fehler: unknown): void {
-	const teile = mitUrsachen(fehler)
-		.map(teilSaeubern)
-		.map(({ art, text, stack }) => {
-			const aufrufzeilen = stack.split('\n').filter((zeile) => /^\s+at /.test(zeile));
-			return [`${art}: ${text}`, ...aufrufzeilen].join('\n');
+export function logError(error: unknown): void {
+	const parts = withCauses(error)
+		.map(sanitizePart)
+		.map(({ kind, text, stack }) => {
+			const callLines = stack.split('\n').filter((line) => /^\s+at /.test(line));
+			return [`${kind}: ${text}`, ...callLines].join('\n');
 		});
-	console.error(teile.join('\nUrsache: '));
+	console.error(parts.join('\nCause: '));
 }
 
-export function melden(fehler: unknown, { ort, methode }: Herkunft = {}): void {
-	senden({ teile: mitUrsachen(fehler), seite: 'server', version, ort, methode });
+export function report(error: unknown, { location, method }: Context = {}): void {
+	send({ parts: withCauses(error), side: 'server', version, location, method });
 }
 
-export function browserfehlerMelden(fehler: z.infer<typeof browserfehlerSchema>): void {
-	const { art, text, stack, pfad } = fehler;
-	const [ort] = pfad.split(/[?#]/);
-	senden({ teile: [{ art, text, stack }], seite: 'browser', version: fehler.version, ort });
+export function reportBrowserError(error: z.infer<typeof browserErrorSchema>): void {
+	const { kind, text, stack, path } = error;
+	const [location] = path.split(/[?#]/);
+	send({ parts: [{ kind, text, stack }], side: 'browser', version: error.version, location });
 }
 
-function senden(
-	meldung: { teile: Fehlerteil[]; seite: 'server' | 'browser'; version: string } & Herkunft
+function send(
+	outgoing: { parts: ErrorPart[]; side: 'server' | 'browser'; version: string } & Context
 ): void {
-	const { teile, seite, ort, methode } = meldung;
+	const { parts, side, location, method } = outgoing;
 	client?.sendEvent({
 		event_id: randomUUID().replaceAll('-', ''),
 		timestamp: Date.now() / 1000,
-		platform: seite === 'server' ? 'node' : 'javascript',
+		platform: side === 'server' ? 'node' : 'javascript',
 		level: 'error',
-		release: saeubern(meldung.version),
-		transaction: ort && saeubern(ort),
-		tags: { seite, methode: methode && saeubern(methode) },
+		release: sanitize(outgoing.version),
+		transaction: location && sanitize(location),
+		tags: { seite: side, methode: method && sanitize(method) },
 		exception: {
-			values: teile
+			values: parts
 				.toReversed()
-				.map(teilSaeubern)
-				.map(({ art, text, stack }) => ({
-					type: art,
+				.map(sanitizePart)
+				.map(({ kind, text, stack }) => ({
+					type: kind,
 					value: text,
-					stacktrace: { frames: aufrufe(stack) }
+					stacktrace: { frames: framesFrom(stack) }
 				}))
 		}
 	});
 }
 
-function teilSaeubern({ art, text, stack }: Fehlerteil): Fehlerteil {
-	return { art: saeubern(art), text: saeubern(text), stack: saeubern(stack) };
+function sanitizePart({ kind, text, stack }: ErrorPart): ErrorPart {
+	return { kind: sanitize(kind), text: sanitize(text), stack: sanitize(stack) };
 }
 
-function mitUrsachen(fehler: unknown, tiefe = 1): Fehlerteil[] {
-	if (!(fehler instanceof Error)) return [{ art: 'Error', text: String(fehler), stack: '' }];
-	const teil = { art: fehler.name, text: fehler.message, stack: fehler.stack ?? '' };
-	if (fehler.cause === undefined || tiefe === URSACHEN) return [teil];
-	return [teil, ...mitUrsachen(fehler.cause, tiefe + 1)];
+function withCauses(error: unknown, depth = 1): ErrorPart[] {
+	if (!(error instanceof Error)) return [{ kind: 'Error', text: String(error), stack: '' }];
+	const part = { kind: error.name, text: error.message, stack: error.stack ?? '' };
+	if (error.cause === undefined || depth === MAX_CAUSES) return [part];
+	return [part, ...withCauses(error.cause, depth + 1)];
 }
 
-function aufrufe(stack: string): StackFrame[] {
-	const ausChromium = defaultStackParser(stack);
-	return ausChromium.length > 0 ? ausChromium : aufrufeAusSafari(stack);
+function framesFrom(stack: string): StackFrame[] {
+	const fromChromium = defaultStackParser(stack);
+	return fromChromium.length > 0 ? fromChromium : framesFromSafari(stack);
 }
 
-function aufrufeAusSafari(stack: string): StackFrame[] {
+function framesFromSafari(stack: string): StackFrame[] {
 	return stack
 		.split('\n')
-		.flatMap((zeile) => {
-			const [, name, filename, lineno, colno] = /^(.*?)@(.+):(\d+):(\d+)$/.exec(zeile) ?? [];
+		.flatMap((line) => {
+			const [, name, filename, lineno, colno] = /^(.*?)@(.+):(\d+):(\d+)$/.exec(line) ?? [];
 			return filename
 				? [{ function: name || '?', filename, lineno: Number(lineno), colno: Number(colno) }]
 				: [];

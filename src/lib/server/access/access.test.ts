@@ -1,7 +1,7 @@
 import { MINUTE, TAG } from '#lib/dauer.ts';
 import { createTransport } from '@sentry/node';
 import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
-import { meldungenStarten } from '../reporting';
+import { startReporting } from '../reporting';
 import { checkPassword, isUnlocked, unlock } from './index';
 
 const START = Date.UTC(2026, 11, 24, 8);
@@ -13,7 +13,7 @@ beforeEach(() => {
 afterEach(() => {
 	vi.unstubAllEnvs();
 	vi.restoreAllMocks();
-	meldungenStarten();
+	startReporting();
 });
 
 test('every further lockout lasts longer, until the password is correct or 24 hours were quiet', () => {
@@ -53,7 +53,7 @@ test('of several lockouts in a row only the first is reported, without password 
 	vi.stubEnv('SENTRY_DSN', 'https://d8f9e1a597f8@o45116.ingest.de.sentry.io/45116255');
 	const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
 	const send = vi.fn(async (_request: { body: unknown }) => ({ statusCode: 200 }));
-	meldungenStarten((options) => createTransport(options, send));
+	startReporting((options) => createTransport(options, send));
 	let clock = START + 30 * TAG;
 	const lockOut = () => {
 		for (let attempt = 1; attempt <= 5; attempt++) checkPassword('Kräutertee', clock);

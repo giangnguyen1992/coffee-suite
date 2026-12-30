@@ -1,7 +1,7 @@
-const MARKE = '█';
-const SICHTBAR = 8_000;
+const MARK = '█';
+const VISIBLE = 8_000;
 
-const ZUGAENGE = new RegExp(
+const CREDENTIALS = new RegExp(
 	[
 		String.raw`(?<=bearer(?:\s|%20|\+)+)[\w\-.~+/=%█]+`,
 		String.raw`eyJ[\w\-█]*(?:\.[\w\-█]*){0,2}`,
@@ -11,80 +11,80 @@ const ZUGAENGE = new RegExp(
 	'gi'
 );
 
-export function saeubern(text: string): string {
-	return geheimnisseErsetzen(text).replace(ZUGAENGE, MARKE);
+export function sanitize(text: string): string {
+	return replaceSecrets(text).replace(CREDENTIALS, MARK);
 }
 
-function geheimnisseErsetzen(text: string): string {
-	const geheimnisse = geheimnisseLesen().map((wert) => Array.from(wert, schreibweisen));
-	let sauber = '';
-	let ab = 0;
-	for (let start = 0; start < Math.min(text.length, SICHTBAR); start++) {
-		const ende = Math.max(start, ...geheimnisse.map((wert) => endeFinden(text, start, wert)));
-		if (ende === start) continue;
-		if (start >= ab) sauber += text.slice(ab, start) + MARKE;
-		ab = Math.max(ab, ende);
+function replaceSecrets(text: string): string {
+	const secrets = readSecrets().map((value) => Array.from(value, spellings));
+	let clean = '';
+	let from = 0;
+	for (let start = 0; start < Math.min(text.length, VISIBLE); start++) {
+		const end = Math.max(start, ...secrets.map((value) => findEnd(text, start, value)));
+		if (end === start) continue;
+		if (start >= from) clean += text.slice(from, start) + MARK;
+		from = Math.max(from, end);
 	}
-	return sauber + text.slice(ab, Math.max(ab, SICHTBAR));
+	return clean + text.slice(from, Math.max(from, VISIBLE));
 }
 
-function geheimnisseLesen(): string[] {
-	return Object.entries(process.env).flatMap(([name, wert]) =>
-		wert && istGeheim(name) ? [wert] : []
+function readSecrets(): string[] {
+	return Object.entries(process.env).flatMap(([name, value]) =>
+		value && isSecret(name) ? [value] : []
 	);
 }
 
-function istGeheim(name: string): boolean {
+function isSecret(name: string): boolean {
 	return (
 		['HAUSHALTSPASSWORT', 'COOKIE_SCHLUESSEL', 'MCP_SCHLUESSEL'].includes(name) ||
 		name.startsWith('FELLOW_')
 	);
 }
 
-function endeFinden(text: string, start: number, geheimnis: string[][]): number {
-	let enden = new Set([start]);
-	for (const formen of geheimnis) {
-		const naechste = new Set<number>();
-		for (const ende of enden) {
-			for (const form of formen) {
-				if (text.startsWith(form, ende)) naechste.add(ende + form.length);
+function findEnd(text: string, start: number, secret: string[][]): number {
+	let ends = new Set([start]);
+	for (const forms of secret) {
+		const next = new Set<number>();
+		for (const end of ends) {
+			for (const form of forms) {
+				if (text.startsWith(form, end)) next.add(end + form.length);
 			}
 		}
-		if (naechste.size === 0) return start;
-		enden = naechste;
+		if (next.size === 0) return start;
+		ends = next;
 	}
-	return Math.max(...enden);
+	return Math.max(...ends);
 }
 
-function schreibweisen(zeichen: string): string[] {
-	const json = inJson(zeichen);
-	const nurAscii = Array.from(
-		{ length: zeichen.length },
-		(_, stelle) => String.raw`\u${hex(zeichen.charCodeAt(stelle), 4)}`
+function spellings(char: string): string[] {
+	const json = inJson(char);
+	const asciiOnly = Array.from(
+		{ length: char.length },
+		(_, index) => String.raw`\u${hex(char.charCodeAt(index), 4)}`
 	).join('');
-	const formen = [zeichen, json, inJson(json), nurAscii, inJson(nurAscii)];
-	if (zeichen === '/') formen.push('\\/', '\\\\/');
+	const forms = [char, json, inJson(json), asciiOnly, inJson(asciiOnly)];
+	if (char === '/') forms.push('\\/', '\\\\/');
 
-	const jedesByte = [...Buffer.from(zeichen)].map((byte) => `%${hex(byte, 2)}`).join('');
-	const inUrl = [...formen.map(encodeURIComponent), jedesByte.toUpperCase()];
-	const alle = [...formen, ...inUrl, ...inUrl.map(encodeURIComponent)];
-	if (zeichen === ' ') alle.push('+');
-	if (zeichen === '\\') alle.push('/');
-	if ('\t\n\r'.includes(zeichen)) alle.push('');
+	const everyByte = [...Buffer.from(char)].map((byte) => `%${hex(byte, 2)}`).join('');
+	const inUrl = [...forms.map(encodeURIComponent), everyByte.toUpperCase()];
+	const all = [...forms, ...inUrl, ...inUrl.map(encodeURIComponent)];
+	if (char === ' ') all.push('+');
+	if (char === '\\') all.push('/');
+	if ('\t\n\r'.includes(char)) all.push('');
 
-	const klein = alle.map((form) =>
+	const lower = all.map((form) =>
 		form.replace(/%(?:25)*[0-9A-F]{2}/g, (byte) => byte.toLowerCase())
 	);
-	const gross = alle.map((form) =>
-		form.replace(/(?<=\\u)[0-9a-f]{4}/g, (ziffern) => ziffern.toUpperCase())
+	const upper = all.map((form) =>
+		form.replace(/(?<=\\u)[0-9a-f]{4}/g, (digits) => digits.toUpperCase())
 	);
-	return [...new Set([...alle, ...klein, ...gross])];
+	return [...new Set([...all, ...lower, ...upper])];
 }
 
 function inJson(text: string): string {
 	return JSON.stringify(text).slice(1, -1);
 }
 
-function hex(zahl: number, stellen: number): string {
-	return zahl.toString(16).padStart(stellen, '0');
+function hex(number: number, length: number): string {
+	return number.toString(16).padStart(length, '0');
 }

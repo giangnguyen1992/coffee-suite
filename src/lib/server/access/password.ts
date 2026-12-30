@@ -1,5 +1,5 @@
 import { MINUTE, TAG } from '#lib/dauer.ts';
-import { einmalMelden } from '../reporting';
+import { reportOnce } from '../reporting';
 import { readHouseholdPassword } from '../environment';
 import { isEqual } from './compare';
 
@@ -27,7 +27,7 @@ export function checkPassword(input: string, now: number): Result {
 
 	if (lockouts === 0) {
 		const error = new Error('Five wrong attempts, the password page takes a break');
-		einmalMelden(error, { ort: '/passwort' }, now);
+		reportOnce(error, { location: '/passwort' }, now);
 	}
 	attempts = 0;
 	lockedUntil = now + (PAUSES[lockouts] ?? LONGEST_PAUSE);

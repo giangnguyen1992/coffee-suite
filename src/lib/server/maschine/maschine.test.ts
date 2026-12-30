@@ -17,7 +17,7 @@ import {
 	zeitStellen
 } from '../../../simulierte-fellow/vorbereitung';
 import { datenbank, datenbankStarten } from '../datenbank';
-import { meldungenStarten } from '../reporting';
+import { startReporting } from '../reporting';
 import type { Druckverlauf, Getraenk } from '../rezeptbuch';
 import {
 	erstesRezept,
@@ -57,7 +57,7 @@ afterEach(async () => {
 	vi.useRealTimers();
 	vi.restoreAllMocks();
 	vi.unstubAllEnvs();
-	meldungenStarten();
+	startReporting();
 	datenbank().close();
 	await fellow.beenden();
 });
@@ -708,7 +708,7 @@ test('nur was keine Störung ist, wird gemeldet, einmal und ohne Geheimnisse', a
 	const imLog = vi.spyOn(console, 'error').mockImplementation(() => {});
 	const umschlaege: string[] = [];
 	const aufnehmen = () =>
-		meldungenStarten((optionen) =>
+		startReporting((optionen) =>
 			createTransport(optionen, async ({ body }) => {
 				umschlaege.push(String(body));
 				return { statusCode: 200 };

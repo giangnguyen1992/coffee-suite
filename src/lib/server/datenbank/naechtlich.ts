@@ -1,5 +1,5 @@
 import { MINUTE, STUNDE } from '#lib/dauer.ts';
-import { einmalMelden } from '../reporting';
+import { reportOnce } from '../reporting';
 import { kopieAnlegen, kopienAuflisten } from './kopie';
 
 export function naechtlicheKopienPlanen(pfad: string): void {
@@ -15,7 +15,7 @@ export async function naechtlichPruefen(pfad: string, jetzt: Date): Promise<void
 		if (istFaellig(pfad, jetzt)) await kopieAnlegen(pfad, 'naechtlich', { jetzt });
 	} catch (ursache) {
 		const fehler = new Error('Die nächtliche Kopie ist misslungen', { cause: ursache });
-		einmalMelden(fehler, {}, jetzt.getTime());
+		reportOnce(fehler, {}, jetzt.getTime());
 	}
 }
 

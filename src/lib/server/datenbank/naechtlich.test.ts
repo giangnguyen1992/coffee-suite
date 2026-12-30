@@ -3,7 +3,7 @@ import { mkdtempSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
-import { meldungenStarten } from '../reporting';
+import { startReporting } from '../reporting';
 import { datenbank, datenbankStarten } from './index';
 import { naechtlichPruefen } from './naechtlich';
 
@@ -20,7 +20,7 @@ afterEach(() => {
 	datenbank().close();
 	vi.unstubAllEnvs();
 	vi.restoreAllMocks();
-	meldungenStarten();
+	startReporting();
 });
 
 test('zwischen zwei Mal 3 Uhr entsteht genau eine Kopie, 14 Tage bleiben sie liegen', async () => {
@@ -57,7 +57,7 @@ test('zwischen zwei Mal 3 Uhr entsteht genau eine Kopie, 14 Tage bleiben sie lie
 	vi.spyOn(console, 'error').mockImplementation(() => {});
 	const gemeldet: unknown[] = [];
 	vi.stubEnv('SENTRY_DSN', 'https://d8f9e1a597f8@o45116.ingest.de.sentry.io/45116255');
-	meldungenStarten((optionen) =>
+	startReporting((optionen) =>
 		createTransport(optionen, async ({ body }) => {
 			gemeldet.push(body);
 			return { statusCode: 200 };
