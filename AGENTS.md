@@ -10,11 +10,12 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 
 ## Code
 
-- **Namen** sind deutsch, ohne Umlaute und mit den Begriffen aus `GLOSSARY.md`: `getraenk`, `rezeptversion`, `packungSpeichern`. Das gilt auch für Dateien, Tabellen, CSS-Klassen und MCP-Tools. Tools heißen wie Funktionen, in camelCase: `shotAnsehen`, auch wo ein Ticket `shot_ansehen` schreibt. Technische Wörter bleiben englisch: `token`, `query`, `schema`.
-- **Testtitel und Kommentare** sind deutscher Text mit Umlauten.
-- **Tabellen:** In jede Tabelle schreibt nur ein Modul, lesen dürfen alle Module. Welches, steht in `lint/tabellen.ts`.
-- **SQL** steht nur in den Modulen, im Testpult auch in `leeren.ts` und `alteGetraenke.ts`. Seiten, Remote Functions und MCP-Tools rufen Module auf.
-- **MCP-Code** importiert nie `theke` oder `maschine`: Claude trägt nur ein und schlägt vor, auf die Maschine kommt erst, was jemand in der App antippt.
-- **`{@html}`** ist verboten. Kein Werkzeug meldet es, deshalb achtet das Review darauf.
-- **Abgleich mit der echten Fellow** (`pnpm abgleich --echt`) startet nur Giang, nie ein Agent.
-- **Deploy und Zurückspielen** startet ein Agent nur nach Giangs Ja. Wie es geht, steht in `betrieb/README.md`. Die Freigabe bei GitHub gibt nur Giang, nie ein Agent, auch nicht über die API.
+- **Names, comments and test titles** are English, with the terms from `GLOSSARY.md`: `drink`, `recipeVersion`, `saveBag`. This also applies to files, CSS classes and MCP tools. Tools are named like functions, in camelCase: `shotAnsehen`, even where a ticket writes `shot_ansehen`.
+- **What stays German** is what the person sees or what is stored outside the repo: app texts; tables, columns, stored values (also in code: `'immer-wieder'`) and migrations; fields in stored JSON and downloaded curves; addresses with the folders in `src/routes`, parameters, anchors and files in `static`; profile names on the Fellow; descriptions, skills and answers that Claude passes on; `betrieb/` with its file names, jobs, variables, volume and cookie; ticket texts. The full table is in #124, the reason in `docs/adr/0001-german-names-outside-the-code.md`. App texts are written with umlauts, tables and columns without, new ones too.
+- **Transition:** Existing German code stays until its ticket comes up, new code is English.
+- **Tables:** Only one module writes to each table, all modules may read. Which one is in `lint/tabellen.ts`.
+- **SQL** lives only in the modules, in `src/testpult` also in `leeren.ts` and `alteGetraenke.ts`. Pages, remote functions and MCP tools call modules.
+- **MCP code** never imports `theke` or `maschine`: Claude only records and suggests; only what someone taps in the app reaches the machine.
+- **`{@html}`** is forbidden. No tool reports it, so the review watches for it.
+- **The comparison with the real Fellow** (`pnpm abgleich --echt`) is started only by Giang, never by an agent.
+- **Deploy and restore:** An agent starts either one only after Giang's yes. How to do it is in `betrieb/README.md`. The approval on GitHub is given only by Giang, never by an agent, not even via the API.
