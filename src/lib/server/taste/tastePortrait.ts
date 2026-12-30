@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { database } from '../database';
 import { timestampFromText } from '../database/columns';
-import { geschmackskarte } from './zeugnis';
+import { geschmackskarte } from './review';
 
 const EINE_ZEILE = /^[^\n\v\f\r\u0085\u2028\u2029]*$/;
 const WEITERER_SATZ = /[.!?…][\p{Pi}\p{Pf}\p{Pe}"']*\s+\S/u;

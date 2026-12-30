@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { database } from '../database';
-import { darfAntworten, hatGueltigeShots } from './berechtigung';
-import { hatGeantwortet, istVollstaendig, packungLesen, zeugnisLesen } from './zeugnis';
+import { darfAntworten, hatGueltigeShots } from './eligibility';
+import { hatGeantwortet, istVollstaendig, packungLesen, zeugnisLesen } from './review';
 
 const NOCH_LEER = {
 	stelle: null,

@@ -1,6 +1,6 @@
-import { lieblingseckenFinden } from './lieblingsecken';
-import { steckbriefLesen } from './steckbrief';
-import { geschmackskarte } from './zeugnis';
+import { lieblingseckenFinden } from './favoriteCorners';
+import { steckbriefLesen } from './tastePortrait';
+import { geschmackskarte } from './review';
 
 export function meinGeschmack({ kuerzel }: { kuerzel: string }) {
 	const bohnen = geschmackskarte({ kuerzel });

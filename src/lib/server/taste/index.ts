@@ -1,9 +1,9 @@
-export { gueltigeShots } from './berechtigung';
-export { kaufurteile, traumbohnen } from './kaufurteile';
-export { meinGeschmack } from './meinGeschmack';
-export { offeneZeugnisse, spaeter, type OffenesZeugnis } from './nachfragen';
-export { zeugnisSpeichern } from './speichern';
-export { steckbriefLesen, steckbriefSchema, steckbriefSpeichern } from './steckbrief';
+export { gueltigeShots } from './eligibility';
+export { kaufurteile, traumbohnen } from './rebuyVerdicts';
+export { meinGeschmack } from './myTaste';
+export { offeneZeugnisse, spaeter, type OffenesZeugnis } from './followUps';
+export { zeugnisSpeichern } from './save';
+export { steckbriefLesen, steckbriefSchema, steckbriefSpeichern } from './tastePortrait';
 export {
 	geschmackskarte,
 	kaufurteilSchema,
@@ -12,6 +12,6 @@ export {
 	type Kaufurteil,
 	type Stelle,
 	type Zeugniswahl
-} from './zeugnis';
-export { getrunkenes, zeugniszeilen, type Zeugniszeile } from './zeugniszeilen';
-export { zeugnisseVon } from './zeugnisse';
+} from './review';
+export { getrunkenes, zeugniszeilen, type Zeugniszeile } from './reviewRows';
+export { zeugnisseVon } from './reviews';

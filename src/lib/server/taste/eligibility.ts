@@ -1,5 +1,5 @@
 import { bleibtAussenVor, eintraegeLesen, GUELTIG } from '../rezeptbuch';
-import type { Packung, Zeugniswahl } from './zeugnis';
+import type { Packung, Zeugniswahl } from './review';
 
 const SHOTS_VOR_DEM_LEERWERDEN = 5;
 

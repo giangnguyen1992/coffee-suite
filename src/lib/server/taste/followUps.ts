@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { database } from '../database';
 import { timestampFromText, yesNo } from '../database/columns';
-import { hatGueltigeShots } from './berechtigung';
-import { VOLLSTAENDIG, type Zeugniswahl } from './zeugnis';
+import { hatGueltigeShots } from './eligibility';
+import { VOLLSTAENDIG, type Zeugniswahl } from './review';
 
 const gefragte = z.array(
 	z.object({

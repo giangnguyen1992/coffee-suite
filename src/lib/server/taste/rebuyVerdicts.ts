@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { database } from '../database';
 import { timestampFromText, yesNo } from '../database/columns';
-import { darfAntworten } from './berechtigung';
-import { kaufurteilSchema } from './zeugnis';
+import { darfAntworten } from './eligibility';
+import { kaufurteilSchema } from './review';
 
 export const JUENGSTE_ZUERST = 'geoeffnet_am DESC, packung.id DESC';
 

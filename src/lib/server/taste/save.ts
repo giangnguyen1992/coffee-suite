@@ -1,7 +1,7 @@
 import { database } from '../database';
 import { sourceSchema, type Source } from '../database/columns';
-import { darfAntworten } from './berechtigung';
-import { frageBeenden } from './nachfragen';
+import { darfAntworten } from './eligibility';
+import { frageBeenden } from './followUps';
 import {
 	hatGeantwortet,
 	istVollstaendig,
@@ -12,7 +12,7 @@ import {
 	type Kaufurteil,
 	type Stelle,
 	type Zeugniswahl
-} from './zeugnis';
+} from './review';
 
 type Antwort = { stelle?: Stelle; kaufurteil?: Kaufurteil; quelle: Source };
 

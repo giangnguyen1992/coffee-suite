@@ -1,5 +1,5 @@
 import { liegenNahBeieinander } from '#lib/geschmackssaetze.ts';
-import type { Kaufurteil, Stelle } from './zeugnis';
+import type { Kaufurteil, Stelle } from './review';
 
 type Bohne = { bohneId: number; stelle: Stelle; kaufurteil: Kaufurteil };
 

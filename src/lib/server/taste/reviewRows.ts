@@ -2,9 +2,9 @@ import { z } from 'zod';
 import { heutigesGetraenk } from '#lib/getraenke.ts';
 import { database } from '../database';
 import { packungenVon, rezeptversionen, type Getraenk } from '../rezeptbuch';
-import { gueltigeShots } from './berechtigung';
-import { JUENGSTE_ZUERST } from './kaufurteile';
-import { geschmackskarte, kaufurteilSchema, stelleSchema } from './zeugnis';
+import { gueltigeShots } from './eligibility';
+import { JUENGSTE_ZUERST } from './rebuyVerdicts';
+import { geschmackskarte, kaufurteilSchema, stelleSchema } from './review';
 
 const gesagte = z.array(
 	z.object({
