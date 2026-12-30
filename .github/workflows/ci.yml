@@ -8,6 +8,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -18,11 +19,28 @@ jobs:
       - run: pnpm check
       - run: pnpm test
       - run: pnpm build
-      - run: pnpm exec playwright install --with-deps --only-shell chromium webkit
-      - run: pnpm test:e2e
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    # Bringt die Browser mit, die Version ist die von @playwright/test in der pnpm-lock.yaml.
+    container: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
+    strategy:
+      fail-fast: false
+      matrix:
+        teil: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: voidzero-dev/setup-vp@f73b5bad028718b08aaee25279c97aecd73644b3 # v1.23.2
+        with:
+          cache: true
+
+      - run: pnpm test:e2e --reporter=list --shard=${{ matrix.teil }}/4
 
   container:
     runs-on: ubuntu-latest
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

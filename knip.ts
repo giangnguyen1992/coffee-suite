@@ -4,7 +4,7 @@ const SKRIPTE = /<script[^>]*>([\s\S]*?)<\/script>/g;
 
 export default {
 	entry: [
-		// Die Seite des Testpults gibt es nur in pnpm dev und pnpm messen, deshalb endet sie auf .lokal.
+		// Die Seite des Testpults gibt es nur in pnpm dev, pnpm messen und pnpm test:e2e, deshalb endet sie auf .lokal.
 		'src/routes/testpult/+page.lokal',
 		// Läuft nur im Container, dort ruft betrieb/server.sh es auf.
 		'betrieb/kopien.ts'

@@ -10,7 +10,7 @@ pnpm fellow                                           # die simulierte Fellow st
 pnpm check                                            # prüfen: Formatierung, Linting, Typen, Svelte
 pnpm exec vp check --fix                              # Formatierung und Linting korrigieren
 pnpm test                                             # testen
-pnpm test:e2e                                         # im Browser testen, mit eigenem Server und frischer Datenbank
+pnpm test:e2e                                         # die App mit Testpult bauen und im Browser testen, mit frischen Datenbanken
 pnpm knip                                             # Code, Exporte und Pakete suchen, die niemand benutzt
 pnpm build                                            # bauen, nach build/
 pnpm start                                            # das gebaute Ergebnis starten, auf http://localhost:3000
@@ -41,7 +41,7 @@ grep -ril testpult build
 | Variable | Gilt für | Sonst |
 |---|---|---|
 | `PORT` | `pnpm dev` und `pnpm start` | 5173 und 3000 |
-| `PLAYWRIGHT_PORT` | den Server, den `pnpm test:e2e` startet, seine simulierte Fellow läuft auf dem Port danach | 4173 |
+| `PLAYWRIGHT_PORT` | den ersten von acht Ports für `pnpm test:e2e`: vier Server, die simulierte Fellow jeweils auf dem Port danach | 4173 |
 | `MESSEN_PORT` | den Server, den `pnpm messen` startet, seine simulierte Fellow läuft auf dem Port danach. 4369 und 4370 gehen nicht, 4370 ist die Sperre. | 4373 |
 | `DATENBANK_PFAD` | die SQLite-Datei von `pnpm dev` und `pnpm start` | `./daten/bohnzo.sqlite` |
 | `HAUSHALTSPASSWORT` | das Passwort, mit dem man ein Gerät freischaltet, mindestens 12 Zeichen | Pflicht |
@@ -77,6 +77,22 @@ PLAYWRIGHT_PORT=4273 pnpm test:e2e
 Die simulierte Fellow vergisst beim Beenden alles.
 
 Wird beim Rebase eine Migration umnummeriert, lösche die lokale Datenbank samt ihrer Dateien `-wal` und `-shm`.
+
+## Browsertests
+
+`pnpm test:e2e` baut die App mit Testpult nach `.svelte-kit/e2e` und testet sie mit vier Workern. Jeder hat einen eigenen Server, eine eigene Datenbank und eine eigene simulierte Fellow, denn ein Beispielstand ersetzt alles in der Datenbank. `pnpm exec playwright test` baut nicht und testet den letzten Build.
+
+```sh
+pnpm test:e2e shotende        # nur die Dateien, deren Name die Angabe enthält
+pnpm test:e2e --shard=1/4     # der erste von vier Teilen, wie in der CI
+```
+
+Die CI verteilt die Tests auf vier Runner. Jeder Job bricht nach 6 Minuten ab. So lange dauerten die letzten Läufe auf `main`, in Sekunden:
+
+```sh
+gh run list --workflow ci.yml --branch main --json createdAt,updatedAt,conclusion,displayTitle \
+	--jq '.[] | "\((.updatedAt | fromdate) - (.createdAt | fromdate))\t\(.conclusion)\t\(.displayTitle)"'
+```
 
 ## Messen
 

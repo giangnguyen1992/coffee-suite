@@ -369,6 +369,7 @@ fall_absturz() {
 }
 
 fall_stumm() {
+	export BOHNZO_FRIST=20
 	rueckkehr stumm "$STUMM" 'Listening on' 'Antwortet /healthz nie, läuft die alte Version, auch nach Schreiben in die Datenbank'
 }
 

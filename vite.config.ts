@@ -39,6 +39,8 @@ const umgebung: Plugin = {
 	}
 };
 
+const MODI_MIT_TESTPULT = ['messen', 'e2e'];
+
 export default defineConfig(({ command, mode }) => ({
 	plugins: [
 		umgebung,
@@ -49,9 +51,12 @@ export default defineConfig(({ command, mode }) => ({
 				experimental: { async: true }
 			},
 			experimental: { remoteFunctions: true },
-			extensions: command === 'serve' || mode === 'messen' ? ['.svelte', '.lokal'] : ['.svelte'],
+			extensions:
+				command === 'serve' || MODI_MIT_TESTPULT.includes(mode)
+					? ['.svelte', '.lokal']
+					: ['.svelte'],
 			version: { name: process.env.BOHNZO_COMMIT || undefined, pollInterval: 5 * 60 * 1000 },
-			adapter: adapter(mode === 'messen' ? { out: '.svelte-kit/messen' } : {})
+			adapter: adapter(MODI_MIT_TESTPULT.includes(mode) ? { out: `.svelte-kit/${mode}` } : {})
 		})
 	],
 	fmt: {

@@ -12,7 +12,7 @@
 		"start": "BODY_SIZE_LIMIT=20M node --env-file-if-exists=.env build",
 		"check": "svelte-kit sync && vp check && svelte-check",
 		"test": "vp test",
-		"test:e2e": "playwright test",
+		"test:e2e": "vp build --mode e2e && playwright test",
 		"knip": "svelte-kit sync && knip",
 		"fellow": "node src/simulierte-fellow/starten.ts",
 		"abgleich": "node src/abgleich/starten.ts",

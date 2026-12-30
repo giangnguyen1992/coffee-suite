@@ -1,7 +1,7 @@
 IMAGE=${BOHNZO_IMAGE:-ghcr.io/giangnguyen1992/bohnzo}
 CONTAINER=${BOHNZO_NAME:-bohnzo}-app
 LAEUFT=refs/bohnzo/laeuft
-FRIST=60
+FRIST=${BOHNZO_FRIST:-60}
 
 SKRIPT=$(realpath "$0")
 REPO=$(git rev-parse --show-toplevel)

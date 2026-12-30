@@ -311,5 +311,6 @@ curl -s https://hub.docker.com/v2/repositories/library/node/tags/24-bookworm-sli
 
 - **Actions:** Commit und Version ersetzen, in allen drei Dateien unter `.github/workflows/`. Für `actions/setup-node` und `voidzero-dev/setup-vp` gehen dieselben Befehle.
 - **Node-Image:** den Digest an beiden Stellen im `Dockerfile` ersetzen. Der Tag davor bleibt lesbar, es gilt aber nur der Digest.
+- **Playwright-Image:** in `ci.yml`, zusammen mit `@playwright/test`. Beide brauchen dieselbe Version, sonst findet Playwright seine Browser nicht. Den Digest zeigt `docker buildx imagetools inspect mcr.microsoft.com/playwright:v<Version>-noble`.
 
 Die CI prüft den neuen Stand beim Push, mit einer Ausnahme: `actions/setup-node` benutzt nur der Deploy.
