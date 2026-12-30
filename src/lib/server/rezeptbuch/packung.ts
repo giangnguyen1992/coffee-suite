@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { datenbank } from '../database';
-import { zeitpunktAusText } from '../database/columns';
+import { database } from '../database';
+import { timestampFromText } from '../database/columns';
 import { einmahlungLesen } from './einmahlung';
 import { grundwertUebernehmen } from './grundwert';
 import { roestdatumSchema } from './werte';
@@ -16,15 +16,15 @@ const packungenDerBohne = z.array(
 	z.object({
 		id: z.number(),
 		roestdatum: roestdatumSchema.nullable(),
-		geoeffnetAm: zeitpunktAusText.nullable(),
-		leerAm: zeitpunktAusText.nullable()
+		geoeffnetAm: timestampFromText.nullable(),
+		leerAm: timestampFromText.nullable()
 	})
 );
 
 const offenePackungenSchema = z.array(z.object({ id: z.number(), bohneId: z.number() }));
 
 export function packungLesen(id: number) {
-	const zeile = datenbank()
+	const zeile = database()
 		.prepare(
 			`SELECT bohne_id AS bohneId, roestdatum, geoeffnet_am AS geoeffnetAm, leer_am AS leerAm
 			FROM packung WHERE id = ?`
@@ -35,7 +35,7 @@ export function packungLesen(id: number) {
 }
 
 export function packungenVon(bohneId: number) {
-	const zeilen = datenbank()
+	const zeilen = database()
 		.prepare(
 			`SELECT id, roestdatum, geoeffnet_am AS geoeffnetAm, leer_am AS leerAm
 			FROM packung WHERE bohne_id = ? ORDER BY id DESC`
@@ -56,7 +56,7 @@ export function geoeffnetePackung(id: number, bohneId: number) {
 }
 
 export function offenePackung(bohneId: number): number | null {
-	const id = datenbank()
+	const id = database()
 		.prepare(
 			'SELECT id FROM packung WHERE bohne_id = ? AND geoeffnet_am IS NOT NULL AND leer_am IS NULL'
 		)
@@ -69,7 +69,7 @@ export function offenePackung(bohneId: number): number | null {
 }
 
 export function damalsOffenePackung(bohneId: number, von: Date, bis: Date): number | null {
-	const id = datenbank()
+	const id = database()
 		.prepare(
 			`SELECT id FROM packung
 			WHERE bohne_id = ? AND geoeffnet_am <= ? AND (leer_am IS NULL OR leer_am > ?)
@@ -85,7 +85,7 @@ export function damalsOffenePackung(bohneId: number, von: Date, bis: Date): numb
 
 function offenePackungen() {
 	return offenePackungenSchema.parse(
-		datenbank()
+		database()
 			.prepare(
 				`SELECT id, bohne_id AS bohneId FROM packung
 				WHERE geoeffnet_am IS NOT NULL AND leer_am IS NULL`
@@ -95,11 +95,11 @@ function offenePackungen() {
 }
 
 function gibtEs(packungId: number): boolean {
-	return datenbank().prepare('SELECT 1 FROM packung WHERE id = ?').get(packungId) !== undefined;
+	return database().prepare('SELECT 1 FROM packung WHERE id = ?').get(packungId) !== undefined;
 }
 
 export function bohneVerlangen(id: number): void {
-	if (!datenbank().prepare('SELECT 1 FROM bohne WHERE id = ?').get(id)) {
+	if (!database().prepare('SELECT 1 FROM bohne WHERE id = ?').get(id)) {
 		throw new Error(`Die Bohne ${id} gibt es nicht`);
 	}
 }
@@ -111,10 +111,10 @@ export function packungSpeichern(eingabe: {
 }): number {
 	const { bohneId, jetzt } = eingabe;
 	const roestdatum = roestdatumSchema.optional().parse(eingabe.roestdatum);
-	return datenbank()
+	return database()
 		.transaction(() => {
 			bohneVerlangen(bohneId);
-			const { lastInsertRowid } = datenbank()
+			const { lastInsertRowid } = database()
 				.prepare('INSERT INTO packung (bohne_id, roestdatum, angelegt_am) VALUES (?, ?, ?)')
 				.run(bohneId, roestdatum ?? null, jetzt.toISOString());
 			return Number(lastInsertRowid);
@@ -128,7 +128,7 @@ export function roestdatumBerichtigen(eingabe: {
 }): void {
 	const { packungId } = eingabe;
 	const roestdatum = roestdatumSchema.nullable().parse(eingabe.roestdatum);
-	const { changes } = datenbank()
+	const { changes } = database()
 		.prepare('UPDATE packung SET roestdatum = ? WHERE id = ?')
 		.run(roestdatum, packungId);
 	if (changes === 0) throw new Error(`Die Packung ${packungId} gibt es nicht`);
@@ -147,7 +147,7 @@ export function packungOeffnen({
 	if (leere.includes(packungId)) {
 		throw new Error(`Die Packung ${packungId} kann nicht zugleich leer und offen sein`);
 	}
-	return datenbank()
+	return database()
 		.transaction(() => {
 			const { bohneId, geoeffnetAm, leerAm } = packungLesen(packungId);
 			if (leerAm !== null) return 'ueberholt';
@@ -161,7 +161,7 @@ export function packungOeffnen({
 			}
 			for (const id of leere) if (gibtEs(id)) packungLeer({ packungId: id, jetzt });
 			if (!istZu) return 'geoeffnet';
-			datenbank()
+			database()
 				.prepare('UPDATE packung SET geoeffnet_am = ? WHERE id = ?')
 				.run(jetzt.toISOString(), packungId);
 			grundwertUebernehmen(bohneId, packungId, jetzt);
@@ -171,12 +171,12 @@ export function packungOeffnen({
 }
 
 export function packungLeer({ packungId, jetzt }: { packungId: number; jetzt: Date }): void {
-	datenbank()
+	database()
 		.transaction(() => {
 			const { geoeffnetAm, leerAm } = packungLesen(packungId);
 			if (geoeffnetAm === null) throw new Error(`Die Packung ${packungId} ist noch zu`);
 			if (leerAm !== null) return;
-			datenbank()
+			database()
 				.prepare('UPDATE packung SET leer_am = ? WHERE id = ?')
 				.run(jetzt.toISOString(), packungId);
 		})
@@ -189,7 +189,7 @@ export function einmahlen(eingemahlen: {
 	shotId: string | null;
 	jetzt: Date;
 }): void {
-	datenbank()
+	database()
 		.prepare(
 			`UPDATE packung SET eingemahlen_am = @am, eingemahlen_grund = @grund,
 				eingemahlen_shot_id = @shotId

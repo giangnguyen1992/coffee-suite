@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
-import { datenbank, datenbankStarten } from '../database';
+import { database, startDatabase } from '../database';
 import {
 	besteAufAnsage,
 	mahlgradAufAnsage,
@@ -18,12 +18,12 @@ import {
 	verunglueckt
 } from './vorbereitung';
 
-beforeEach(() => datenbankStarten(':memory:'));
-afterEach(() => datenbank().close());
+beforeEach(() => startDatabase(':memory:'));
+afterEach(() => database().close());
 
 type Lage = Pick<ReturnType<typeof mitTipps>, 'bohneId' | 'wahl' | 'vonClaude'>;
 
-const gespeichertes = () => datenbank().serialize().toString('base64');
+const gespeichertes = () => database().serialize().toString('base64');
 
 const eintragen = ({ wahl }: Pick<Lage, 'wahl'>, mahlgrad: number) =>
 	mahlgradAufAnsage({ ...wahl, mahlgrad, jetzt: spaeter() });

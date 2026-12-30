@@ -3,7 +3,7 @@ import { tagesname } from '#lib/datum.ts';
 import { TAG } from '#lib/dauer.ts';
 import { istGrossregion, LAENDER } from '#lib/laender.ts';
 import { bohne, suchen } from '#lib/server/bohnenkatalog/index.ts';
-import { datenbank, datenbankStarten } from '#lib/server/database/index.ts';
+import { database, startDatabase } from '#lib/server/database/index.ts';
 import {
 	geschmackskarte,
 	gueltigeShots,
@@ -30,9 +30,9 @@ import type { Beispielstand } from './beispielstaende';
 import { beispielstandLaden } from './laden';
 import { neuePackungAnlegen } from './neuePackung';
 
-beforeEach(() => datenbankStarten(':memory:'));
+beforeEach(() => startDatabase(':memory:'));
 afterEach(() => {
-	datenbank().close();
+	database().close();
 	vi.useRealTimers();
 });
 
@@ -86,7 +86,7 @@ test('jeder Beispielstand ersetzt alles, und scheitert er, bleibt der vorige unv
 			mahlgrad_vorschlag: 1
 		}
 	});
-	datenbank().exec(`
+	database().exec(`
 		CREATE TEMP TRIGGER helena_scheitert BEFORE UPDATE OF figur ON person
 		WHEN NEW.kuerzel = 'H' AND NEW.figur IS NOT NULL
 		BEGIN SELECT RAISE(ABORT, 'Kein Milchtropfen da'); END`);
@@ -353,14 +353,14 @@ async function vollStellen() {
 }
 
 function inhalt() {
-	const tabellen = datenbank()
+	const tabellen = database()
 		.prepare("SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT GLOB 'sqlite_*'")
 		.pluck()
 		.all()
 		.map(String);
 	const zeilen = tabellen.map((tabelle) => [
 		tabelle,
-		datenbank().prepare(`SELECT count(*) FROM ${tabelle}`).pluck().get()
+		database().prepare(`SELECT count(*) FROM ${tabelle}`).pluck().get()
 	]);
 	return {
 		figuren: Object.fromEntries(ueberblick().map(({ kuerzel, figur }) => [kuerzel, figur])),

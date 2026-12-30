@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { grenzenPruefen, type Grenzverstoss } from '#lib/maschinengrenzen.ts';
-import { datenbank } from '../database';
-import { jsonAusText } from '../database/columns';
+import { database } from '../database';
+import { jsonFromText } from '../database/columns';
 import {
 	artVon,
 	druckverlaufSchema,
@@ -21,7 +21,7 @@ const gespeicherte = z.array(
 		dosis: z.number(),
 		verhaeltnis: z.number(),
 		temperatur: z.number(),
-		druckverlauf: jsonAusText(druckverlaufSchema),
+		druckverlauf: jsonFromText(druckverlaufSchema),
 		begruendung: z.string()
 	})
 );
@@ -42,7 +42,7 @@ export type Startvorschlagergebnis =
 
 export function startvorschlaegeVon(bohneId: number) {
 	return gespeicherte.parse(
-		datenbank()
+		database()
 			.prepare(
 				`SELECT art, dosis, verhaeltnis, temperatur, druckverlauf, begruendung
 				FROM startvorschlag WHERE bohne_id = ? ORDER BY art DESC`
@@ -58,7 +58,7 @@ export function startvorschlagSpeichern({
 }: { bohneId: number; jetzt: Date } & Partial<
 	Record<Art, Vorgeschlagenes>
 >): Startvorschlagergebnis {
-	return datenbank()
+	return database()
 		.transaction((): Startvorschlagergebnis => {
 			const roestgrad = bohne(bohneId)?.roestgrad;
 			if (!roestgrad) return { ergebnis: 'unbekannte-bohne' };
@@ -91,7 +91,7 @@ export function startvorschlagSpeichern({
 }
 
 function vergebeneArten(bohneId: number): Art[] {
-	const getraenke = datenbank()
+	const getraenke = database()
 		.prepare('SELECT getraenk FROM rezept WHERE bohne_id = ?')
 		.pluck()
 		.all(bohneId);
@@ -103,7 +103,7 @@ function ersetzen(
 	{ druckverlauf, ...vorschlag }: Required<Vorgeschlagenes> & { art: Art },
 	jetzt: Date
 ): void {
-	datenbank()
+	database()
 		.prepare(
 			`INSERT INTO startvorschlag (bohne_id, art, dosis, verhaeltnis, temperatur, druckverlauf,
 				begruendung, angelegt_am)

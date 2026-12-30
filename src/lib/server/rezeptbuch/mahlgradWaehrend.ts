@@ -1,12 +1,12 @@
 import { z } from 'zod';
 import { istErlaubterWert } from '#lib/shotwerte.ts';
-import { datenbank } from '../database';
+import { database } from '../database';
 import type { Bestellung } from './bestellung';
 import { freiIn } from './fristen';
 
 export function mahlgradWaehrend({ id, angetipptAm }: Bestellung, jetzt: Date): number | null {
 	const ende = new Date(jetzt.getTime() + Math.min(0, freiIn(angetipptAm, jetzt)));
-	const zeile = datenbank()
+	const zeile = database()
 		.prepare(
 			`SELECT auf + mahlgrad_abstand
 			FROM bestellung

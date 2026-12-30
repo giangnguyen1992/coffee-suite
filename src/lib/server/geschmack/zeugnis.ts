@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { datenbank } from '../database';
-import { jaNein, quelleSchema, zeitpunktAusText } from '../database/columns';
+import { database } from '../database';
+import { sourceSchema, timestampFromText, yesNo } from '../database/columns';
 
 const anteil = z.number().min(0).max(1);
 
@@ -25,10 +25,10 @@ const gespeichertes = z
 		fruchtig: anteil.nullable(),
 		kraeftig: anteil.nullable(),
 		kaufurteil: kaufurteilSchema.nullable(),
-		quelle: quelleSchema,
-		kaufurteilQuelle: quelleSchema.nullable(),
-		spaeterGesagt: jaNein,
-		wirdGefragt: jaNein
+		quelle: sourceSchema,
+		kaufurteilQuelle: sourceSchema.nullable(),
+		spaeterGesagt: yesNo,
+		wirdGefragt: yesNo
 	})
 	.transform(mitStelle);
 
@@ -54,12 +54,12 @@ const claudes = z.array(
 			fruchtig: anteil.nullable(),
 			kraeftig: anteil.nullable(),
 			kaufurteil: kaufurteilSchema.nullable(),
-			geaendertAm: zeitpunktAusText
+			geaendertAm: timestampFromText
 		})
 		.transform(mitStelle)
 );
 
-const packungen = z.object({ bohneId: z.number(), leerAm: zeitpunktAusText.nullable() });
+const packungen = z.object({ bohneId: z.number(), leerAm: timestampFromText.nullable() });
 
 function mitStelle<Antwort extends { fruchtig: number | null; kraeftig: number | null }>({
 	fruchtig,
@@ -78,7 +78,7 @@ export function zeugnisseVonClaude({
 	hoechstens: number;
 }) {
 	return claudes.parse(
-		datenbank()
+		database()
 			.prepare(
 				`SELECT kuerzel, packung_id AS packungId, bohne_id AS bohneId,
 					iif(${STELLE_VON_CLAUDE}, schokoladig_fruchtig, NULL) AS fruchtig,
@@ -96,7 +96,7 @@ export function zeugnisseVonClaude({
 }
 
 export function zeugnisLesen({ kuerzel, packungId }: Zeugniswahl): Zeugnis | null {
-	const zeile = datenbank()
+	const zeile = database()
 		.prepare(
 			`SELECT schokoladig_fruchtig AS fruchtig, mild_kraeftig AS kraeftig, kaufurteil, quelle,
 				kaufurteil_quelle AS kaufurteilQuelle, spaeter_gesagt AS spaeterGesagt, wird_gefragt AS wirdGefragt
@@ -108,7 +108,7 @@ export function zeugnisLesen({ kuerzel, packungId }: Zeugniswahl): Zeugnis | nul
 }
 
 export function packungLesen(packungId: number): Packung | null {
-	const zeile = datenbank()
+	const zeile = database()
 		.prepare('SELECT bohne_id AS bohneId, leer_am AS leerAm FROM packung WHERE id = ?')
 		.get(packungId);
 	return zeile ? packungen.parse(zeile) : null;
@@ -130,7 +130,7 @@ export function geschmackskarte({
 	ohnePackungId?: number | null;
 }) {
 	const vollstaendige = eingeordnete.parse(
-		datenbank()
+		database()
 			.prepare(
 				`SELECT packung.id AS packungId, bohne_id AS bohneId, bohne.name AS bohne,
 					schokoladig_fruchtig AS fruchtig, mild_kraeftig AS kraeftig, kaufurteil

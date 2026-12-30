@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { istErlaubterWert } from '#lib/shotwerte.ts';
-import { datenbank } from '../database';
-import { zeitpunktAusText } from '../database/columns';
+import { database } from '../database';
+import { timestampFromText } from '../database/columns';
 import {
 	getraenkSchema,
 	HEUTIGES_GETRAENK,
@@ -76,7 +76,7 @@ function ersterVorschlag({ ersterMahlgrad }: Packung) {
 	if (!ersterMahlgrad || !istErlaubterWert('mahlgrad', ersterMahlgrad.mahlgrad)) return null;
 	const { mahlgrad, bohneId, gleicherRoestgrad } = ersterMahlgrad;
 	const { bohne, roestgrad } = vorlagen.parse(
-		datenbank().prepare('SELECT name AS bohne, roestgrad FROM bohne WHERE id = ?').get(bohneId)
+		database().prepare('SELECT name AS bohne, roestgrad FROM bohne WHERE id = ?').get(bohneId)
 	);
 	return { mahlgrad, bohne, roestgrad: gleicherRoestgrad ? roestgrad : null };
 }
@@ -88,7 +88,7 @@ function vorschlagLesen(vorschlag: Packung['vorschlag']) {
 		return { mahlgrad, herkunft: vorschlag.herkunft, begruendung: vorschlag.begruendung };
 	}
 	const { herkunft, begruendung, shotId } = vorschlag;
-	const zeile = datenbank()
+	const zeile = database()
 		.prepare(
 			`SELECT person.name AS person, ${HEUTIGES_GETRAENK} AS getraenk
 			FROM shot
@@ -103,7 +103,7 @@ function vorschlagLesen(vorschlag: Packung['vorschlag']) {
 
 function umstellenVon(eingetragener: number): number | null {
 	const letzter = zahl.parse(
-		datenbank()
+		database()
 			.prepare(
 				'SELECT mahlgrad FROM shot WHERE kein_shot = 0 ORDER BY zeitpunkt DESC, rowid DESC LIMIT 1'
 			)
@@ -122,7 +122,7 @@ function mitgerueckt({ id, angelegtAm }: Bestellte, packung: Packung, letzte: Ae
 
 function letzterUmgerechnet(rezeptversionId: number, auswahl: string, ...werte: number[]) {
 	return zahl.parse(
-		datenbank()
+		database()
 			.prepare(
 				`SELECT shot.mahlgrad + (bestellte.mahlgrad_abstand - getrunkene.mahlgrad_abstand)
 				FROM shot
@@ -147,10 +147,10 @@ function mitrueckgrund({ id, eingemahlen }: Packung, letzte: Aenderung): Mitruec
 		case 'einmahlen':
 			return 'beim-einmahlen';
 		case 'vorschlag': {
-			const eingemahlenAm = zeitpunktAusText
+			const eingemahlenAm = timestampFromText
 				.nullable()
 				.parse(
-					datenbank().prepare('SELECT eingemahlen_am FROM packung WHERE id = ?').pluck().get(id)
+					database().prepare('SELECT eingemahlen_am FROM packung WHERE id = ?').pluck().get(id)
 				);
 			if (!eingemahlen || !eingemahlenAm || letzte.geaendertAm <= eingemahlenAm)
 				return 'beim-einmahlen';

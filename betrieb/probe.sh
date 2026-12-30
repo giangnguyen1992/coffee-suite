@@ -428,7 +428,7 @@ fall_stand() {
 	im_volume "mkdir -p kopien/bohnzo.sqlite && mv fremd kopien/bohnzo.sqlite/$fremd && rm -f fremd-* && chown -R node kopien"
 	vorher=$(daten)
 	ausgabe=$(scheitert 'Der Stand von eben läuft wieder' zurueckspielen "$fremd")
-	log_abgelegt "$ausgabe" 'hat Stand 999'
+	log_abgelegt "$ausgabe" 'has version 999'
 	laeuft "$GRUND"
 	gleich 'Die Daten nach einer Kopie, die die App nicht kennt' "$(daten)" "$vorher"
 	echo 'Startet die App mit der Kopie nicht, kommt der Stand davor zurück'

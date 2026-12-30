@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { datenbank } from '../database';
-import { jaNein, zeitpunktAusText } from '../database/columns';
+import { database } from '../database';
+import { timestampFromText, yesNo } from '../database/columns';
 import { einmahlungLesen } from './einmahlung';
 import { OHNE_VERSUCHE } from './entdecker';
 import { GUELTIG, MIT_EINGESTELLTEM_MAHLGRAD } from './shot';
@@ -10,15 +10,15 @@ import { auffaelligkeitBeurteilen, type Auffaellig } from './zeitregel';
 const beurteilbare = z.object({
 	rezeptversionId: z.number(),
 	packungId: z.number(),
-	zeitpunkt: zeitpunktAusText,
+	zeitpunkt: timestampFromText,
 	laufzeit: z.number(),
 	ertrag: z.number()
 });
 
-const entschiedene = z.object({ warAuffaellig: jaNein, zaehltDoch: jaNein });
+const entschiedene = z.object({ warAuffaellig: yesNo, zaehltDoch: yesNo });
 
 export function auffaelligLesen(shotId: string): Auffaellig | null {
-	const zeile = datenbank()
+	const zeile = database()
 		.prepare(
 			`SELECT shot.rezeptversion_id AS rezeptversionId, packung_id AS packungId, zeitpunkt,
 				laufzeit, ertrag
@@ -41,7 +41,7 @@ export function auffaelligLesen(shotId: string): Auffaellig | null {
 }
 
 export function bleibtAussenVor(shotId: string): boolean {
-	const zeile = datenbank()
+	const zeile = database()
 		.prepare(
 			`SELECT zaehlt_grund = 'auffaellig' AS warAuffaellig, zaehlt_doch AS zaehltDoch
 			FROM duell WHERE shot_id = ?`

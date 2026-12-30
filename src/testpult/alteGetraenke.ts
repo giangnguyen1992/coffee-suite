@@ -1,5 +1,5 @@
 import { STUNDE } from '#lib/dauer.ts';
-import { datenbank } from '#lib/server/database/index.ts';
+import { database } from '#lib/server/database/index.ts';
 import { tippAblegen, urteilen } from '#lib/server/rezeptbuch/index.ts';
 import { kirunaTrinken } from './kirunaTrinken';
 
@@ -23,7 +23,7 @@ export function alteGetraenkeAnlegen(jetzt: Date): void {
 
 	trinken(bestellt('G', 'milchgetraenk', 10), 10, { quelle: 'claude' });
 	trinken(bestellt('H', 'milchgetraenk', 9), 9);
-	datenbank().exec(`
+	database().exec(`
 		UPDATE shot SET gezogen_als = 'latte' WHERE gezogen_als IS NULL;
 		UPDATE rezept SET herkunft = 'eigenes-milchgetraenk'
 		WHERE getraenk = 'milchgetraenk' AND herkunft = 'tabelle'`);
@@ -31,14 +31,14 @@ export function alteGetraenkeAnlegen(jetzt: Date): void {
 }
 
 function weglegen(kuerzel: string, name: 'flat-white' | 'cappuccino'): void {
-	datenbank()
+	database()
 		.prepare(
 			`UPDATE rezept SET getraenk = @name
 			WHERE getraenk = 'milchgetraenk'
 				AND person_id = (SELECT id FROM person WHERE kuerzel = @kuerzel)`
 		)
 		.run({ kuerzel, name });
-	datenbank()
+	database()
 		.prepare(
 			`UPDATE shot SET gezogen_als = @name
 			WHERE rezeptversion_id IN (

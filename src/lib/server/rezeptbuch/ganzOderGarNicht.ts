@@ -1,4 +1,4 @@
-import { datenbank } from '../database';
+import { database } from '../database';
 
 export function ganzOderGarNicht<Ergebnis extends { ergebnis: string }>(
 	ausfuehren: () => Ergebnis
@@ -6,7 +6,7 @@ export function ganzOderGarNicht<Ergebnis extends { ergebnis: string }>(
 	const abbruch = new Error('Abgelehnt, deshalb ist nichts gespeichert');
 	const abgelehntes: { ergebnis?: Ergebnis } = {};
 	try {
-		return datenbank()
+		return database()
 			.transaction(() => {
 				const ergebnis = ausfuehren();
 				if (ergebnis.ergebnis === 'gespeichert') return ergebnis;

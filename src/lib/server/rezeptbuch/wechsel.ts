@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { datenbank } from '../database';
-import { jaNein, zeitpunktAusText } from '../database/columns';
+import { database } from '../database';
+import { timestampFromText, yesNo } from '../database/columns';
 import { OHNE_VERSUCHE } from './entdecker';
 import { RUHT_NICHT, VERFALLEN, WECHSEL_GILT } from './wechselregel';
 
@@ -10,11 +10,11 @@ const ENTSCHIEDEN_AM = `iif(
 	gewechselt_am
 )`;
 
-const wechsel = z.object({ getrunkeneId: z.number().nullable(), gilt: jaNein });
+const wechsel = z.object({ getrunkeneId: z.number().nullable(), gilt: yesNo });
 
 export function ruhenderSieg(beste: { id: number; rezeptId: number }): number | null {
 	const { getrunkeneId, gilt } = wechsel.parse(
-		datenbank()
+		database()
 			.prepare(
 				`SELECT shot.rezeptversion_id AS getrunkeneId, ${WECHSEL_GILT} AS gilt
 				FROM beste_wechsel
@@ -30,8 +30,8 @@ export function ruhenderSieg(beste: { id: number; rezeptId: number }): number | 
 }
 
 export function wurdeSeitdemEntschieden(rezeptId: number, zeitpunkt: Date): boolean {
-	return jaNein.parse(
-		datenbank()
+	return yesNo.parse(
+		database()
 			.prepare(
 				`SELECT EXISTS (
 					SELECT 1
@@ -46,8 +46,8 @@ export function wurdeSeitdemEntschieden(rezeptId: number, zeitpunkt: Date): bool
 }
 
 export function zuletztVonHandGewaehlt(rezeptId: number): Date | null {
-	return zeitpunktAusText.nullable().parse(
-		datenbank()
+	return timestampFromText.nullable().parse(
+		database()
 			.prepare(
 				`SELECT max(${ENTSCHIEDEN_AM})
 				FROM beste_wechsel JOIN rezeptversion ON rezeptversion.id = beste_wechsel.rezeptversion_id
@@ -59,7 +59,7 @@ export function zuletztVonHandGewaehlt(rezeptId: number): Date | null {
 }
 
 export function ruhendeVerfallenLassen(rezeptversionId: number): void {
-	datenbank()
+	database()
 		.prepare(
 			`UPDATE beste_wechsel SET grund = '${VERFALLEN}'
 			WHERE NOT ${RUHT_NICHT} AND rezeptversion_id IN (

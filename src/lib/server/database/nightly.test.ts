@@ -4,83 +4,83 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
 import { startReporting } from '../reporting';
-import { datenbank, datenbankStarten } from './index';
-import { naechtlichPruefen } from './nightly';
+import { database, startDatabase } from './index';
+import { checkNightly } from './nightly';
 
-let ordner: string;
-let pfad: string;
+let folder: string;
+let path: string;
 
 beforeEach(async () => {
 	vi.stubEnv('TZ', 'Europe/Berlin');
-	ordner = mkdtempSync(join(tmpdir(), 'bohnzo-'));
-	pfad = join(ordner, 'bohnzo.sqlite');
-	await datenbankStarten(pfad);
+	folder = mkdtempSync(join(tmpdir(), 'bohnzo-'));
+	path = join(folder, 'bohnzo.sqlite');
+	await startDatabase(path);
 });
 afterEach(() => {
-	datenbank().close();
+	database().close();
 	vi.unstubAllEnvs();
 	vi.restoreAllMocks();
 	startReporting();
 });
 
-test('zwischen zwei Mal 3 Uhr entsteht genau eine Kopie, 14 Tage bleiben sie liegen', async () => {
-	const pruefen = async (tag: number, uhrzeit: string) => {
-		const [stunde, minute] = uhrzeit.split(':').map(Number);
-		await naechtlichPruefen(pfad, new Date(2026, 11, tag, stunde, minute));
-		return naechte();
+test('between two times 3 o’clock exactly one backup is created, they stay for 14 days', async () => {
+	const check = async (day: number, time: string) => {
+		const [hour, minute] = time.split(':').map(Number);
+		await checkNightly(path, new Date(2026, 11, day, hour, minute));
+		return nights();
 	};
 
-	expect(await pruefen(1, '14:00')).toEqual(['1.12. 14:00']);
-	expect(await pruefen(2, '02:59')).toEqual(['1.12. 14:00']);
-	expect(await pruefen(2, '03:00')).toEqual(['1.12. 14:00', '2.12. 03:00']);
-	await datenbankStarten(pfad);
-	expect(await pruefen(2, '03:02')).toHaveLength(2);
-	expect(await pruefen(3, '02:30')).toHaveLength(2);
-	expect(await pruefen(4, '09:12')).toEqual(['1.12. 14:00', '2.12. 03:00', '4.12. 09:12']);
+	expect(await check(1, '14:00')).toEqual(['1.12. 14:00']);
+	expect(await check(2, '02:59')).toEqual(['1.12. 14:00']);
+	expect(await check(2, '03:00')).toEqual(['1.12. 14:00', '2.12. 03:00']);
+	await startDatabase(path);
+	expect(await check(2, '03:02')).toHaveLength(2);
+	expect(await check(3, '02:30')).toHaveLength(2);
+	expect(await check(4, '09:12')).toEqual(['1.12. 14:00', '2.12. 03:00', '4.12. 09:12']);
 
-	const fremde = [
+	const others = [
 		'vor-deploy-2026-01-01T03-00-00-000Z.sqlite',
 		'vor-migration-1-2026-01-01T03-00-00-000Z.sqlite',
 		'vor-zurueckspielen-2026-01-01T03-00-00-000Z.sqlite',
 		'naechtlich-von-hand.sqlite',
 		'Notiz.txt'
 	];
-	for (const name of fremde) writeFileSync(join(kopienordner(), name), '');
-	for (let tag = 5; tag <= 20; tag++) await pruefen(tag, '03:20');
+	for (const name of others) writeFileSync(join(backupFolder(), name), '');
+	for (let day = 5; day <= 20; day++) await check(day, '03:20');
 
-	const naechte20 = (await pruefen(20, '23:00')).filter((nacht) => nacht.endsWith('03:20'));
-	expect(naechte20).toHaveLength(15);
-	expect(naechte20.at(0)).toBe('6.12. 03:20');
-	expect(naechte()).toHaveLength(15);
-	expect(readdirSync(kopienordner())).toEqual(expect.arrayContaining(fremde));
+	const nights20 = (await check(20, '23:00')).filter((night) => night.endsWith('03:20'));
+	expect(nights20).toHaveLength(15);
+	expect(nights20.at(0)).toBe('6.12. 03:20');
+	expect(nights()).toHaveLength(15);
+	expect(readdirSync(backupFolder())).toEqual(expect.arrayContaining(others));
 
 	vi.spyOn(console, 'error').mockImplementation(() => {});
-	const gemeldet: unknown[] = [];
+	const reported: unknown[] = [];
 	vi.stubEnv('SENTRY_DSN', 'https://d8f9e1a597f8@o45116.ingest.de.sentry.io/45116255');
-	startReporting((optionen) =>
-		createTransport(optionen, async ({ body }) => {
-			gemeldet.push(body);
+	startReporting((options) =>
+		createTransport(options, async ({ body }) => {
+			reported.push(body);
 			return { statusCode: 200 };
 		})
 	);
-	renameSync(pfad, `${pfad}.weg`);
-	const vorher = naechte();
-	expect(await pruefen(21, '03:20')).toEqual(vorher);
-	expect(gemeldet).toEqual([expect.stringContaining('Die nächtliche Kopie ist misslungen')]);
-	renameSync(`${pfad}.weg`, pfad);
-	expect(await pruefen(21, '04:20')).toEqual([...vorher.slice(2), '21.12. 04:20']);
+	renameSync(path, `${path}.weg`);
+	const before = nights();
+	expect(await check(21, '03:20')).toEqual(before);
+	expect(reported).toEqual([expect.stringContaining('The nightly backup failed')]);
+	renameSync(`${path}.weg`, path);
+	expect(await check(21, '04:20')).toEqual([...before.slice(2), '21.12. 04:20']);
 });
 
-const kopienordner = () => join(ordner, 'kopien', 'bohnzo.sqlite');
+const backupFolder = () => join(folder, 'kopien', 'bohnzo.sqlite');
 
-function naechte() {
-	return readdirSync(kopienordner())
+function nights() {
+	return readdirSync(backupFolder())
 		.map((name) => /^naechtlich-(.+T)(\d\d)-(\d\d)-(\d\d)-(\d{3}Z)\.sqlite$/.exec(name))
-		.filter((teile) => teile !== null)
-		.map(([, tag, h, m, s, ms]) => new Date(`${tag}${h}:${m}:${s}.${ms}`))
+		.filter((parts) => parts !== null)
+		.map(([, day, h, m, s, ms]) => new Date(`${day}${h}:${m}:${s}.${ms}`))
 		.sort((a, b) => a.getTime() - b.getTime())
-		.map((am) => {
-			const uhrzeit = am.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
-			return `${am.getDate()}.${am.getMonth() + 1}. ${uhrzeit}`;
+		.map((at) => {
+			const time = at.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+			return `${at.getDate()}.${at.getMonth() + 1}. ${time}`;
 		});
 }

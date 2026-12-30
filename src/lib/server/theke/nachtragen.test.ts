@@ -11,7 +11,7 @@ import {
 	zeitStellen
 } from '../../../simulierte-fellow/vorbereitung';
 import { loeschen } from '../bohnenkatalog';
-import { datenbank, datenbankStarten } from '../database';
+import { database, startDatabase } from '../database';
 import {
 	bestellungBeenden,
 	packungOeffnen,
@@ -38,7 +38,7 @@ let fellow: SimulierteFellow;
 let maschine: Awaited<ReturnType<typeof ansprechen>>;
 
 beforeEach(async () => {
-	await datenbankStarten(':memory:');
+	await startDatabase(':memory:');
 	zeitStellen();
 	const uhr = () => performance.now();
 	fellow = await simulierteFellowStarten({ port: 0, tempo: 'gemessen', uhr });
@@ -53,7 +53,7 @@ afterEach(async () => {
 	vi.useRealTimers();
 	vi.restoreAllMocks();
 	vi.unstubAllEnvs();
-	datenbank().close();
+	database().close();
 	await fellow.beenden();
 });
 
@@ -128,12 +128,12 @@ function wiegen(shotId: string, jetzt: Date) {
 async function neuGestartet() {
 	const ordner = mkdtempSync(join(tmpdir(), 'bohnzo-'));
 	const kopie = join(ordner, 'bohnzo.sqlite');
-	datenbank().prepare('VACUUM INTO ?').run(kopie);
+	database().prepare('VACUUM INTO ?').run(kopie);
 	vi.resetModules();
 	const neueDatenbank = await import('../database');
-	await neueDatenbank.datenbankStarten(kopie);
+	await neueDatenbank.startDatabase(kopie);
 	const beenden = () => {
-		neueDatenbank.datenbank().close();
+		neueDatenbank.database().close();
 		rmSync(ordner, { recursive: true });
 	};
 	return { theke: await import('./index'), beenden };

@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { datenbank } from '../database';
-import { zeitpunktAusText } from '../database/columns';
+import { database } from '../database';
+import { timestampFromText } from '../database/columns';
 import { geschmackskarte } from './zeugnis';
 
 const EINE_ZEILE = /^[^\n\v\f\r\u0085\u2028\u2029]*$/;
@@ -26,14 +26,14 @@ const gespeicherter = z.object({
 	ueberschrift: z.string(),
 	saetze: z.string().transform((text) => text.split('\n')),
 	zahlDerBohnen: z.number(),
-	geschriebenAm: zeitpunktAusText,
+	geschriebenAm: timestampFromText,
 	neuereZeugnisse: z.number()
 });
 
 export type Steckbrief = z.infer<typeof gespeicherter>;
 
 export function steckbriefLesen(kuerzel: string): Steckbrief | null {
-	const gelesener = datenbank()
+	const gelesener = database()
 		.prepare(
 			`SELECT ueberschrift, text AS saetze, zahl_der_bohnen AS zahlDerBohnen,
 				geschrieben_am AS geschriebenAm, (
@@ -56,11 +56,11 @@ export function steckbriefSpeichern({
 	| 'gespeichert'
 	| 'ohne-bohnen' {
 	const { ueberschrift, saetze } = steckbriefSchema.parse(eingabe);
-	return datenbank()
+	return database()
 		.transaction(() => {
 			const zahl = geschmackskarte({ kuerzel }).length;
 			if (zahl === 0) return 'ohne-bohnen';
-			datenbank()
+			database()
 				.prepare(
 					`INSERT INTO steckbrief (person_id, ueberschrift, text, zahl_der_bohnen, geschrieben_am)
 					SELECT id, @ueberschrift, @text, @zahl, @am FROM person WHERE kuerzel = @kuerzel

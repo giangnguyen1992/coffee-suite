@@ -1,7 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import type { Handle, HandleServerError, ServerInit } from '@sveltejs/kit/hooks';
 import { dev } from '$app/env';
-import { datenbankStarten, naechtlicheKopienPlanen } from '#lib/server/database/index.ts';
+import { scheduleNightlyBackups, startDatabase } from '#lib/server/database/index.ts';
 import { reportOnce, reportUncaught, startReporting } from '#lib/server/reporting/index.ts';
 import {
 	allowFellow,
@@ -24,9 +24,9 @@ export const init: ServerInit = async () => {
 	startReporting();
 	const port = readPort('PORT', 3000);
 	if (!dev) await requireFreePort(port);
-	await datenbankStarten();
+	await startDatabase();
 	reportUncaught();
-	if (!dev) naechtlicheKopienPlanen(readDatabasePath());
+	if (!dev) scheduleNightlyBackups(readDatabasePath());
 };
 
 export const handle: Handle = ({ event, resolve }) => {

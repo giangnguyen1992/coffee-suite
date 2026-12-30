@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { grenzenPruefen, type Grenzverstoss } from '#lib/maschinengrenzen.ts';
-import { datenbank } from '../database';
+import { database } from '../database';
 import { begruendungSchema, istZuLang } from './begruendung';
 import { fristbeginn } from './fristen';
 import { mitAbstand } from './grundwert';
@@ -53,7 +53,7 @@ export type Ablageergebnis =
 	| { ergebnis: 'wie-die-beste' | 'kein-mahlgrad' | 'begruendung-zu-lang' };
 
 export function tippAnnehmen({ kennung, jetzt, ...wahl }: Antwort): Annahmeergebnis {
-	return datenbank()
+	return database()
 		.transaction((): Annahmeergebnis => {
 			const { beste, tipp, entdecker } = angebotLesen(wahl, jetzt);
 			if (entdecker?.kennung === kennung && entdecker.wartet === null) {
@@ -78,12 +78,12 @@ export function tippAnnehmen({ kennung, jetzt, ...wahl }: Antwort): Annahmeergeb
 }
 
 export function tippAblehnen({ kennung, jetzt, ...wahl }: Antwort): 'abgelehnt' | 'ueberholt' {
-	return datenbank()
+	return database()
 		.transaction(() => {
 			const { tipp } = angebotLesen(wahl, jetzt);
 			if (tipp?.kennung !== kennung) return 'ueberholt';
 			if (tipp.von === 'claude') {
-				datenbank()
+				database()
 					.prepare('UPDATE rezeptversion SET abgelehnt_am = ? WHERE id = ?')
 					.run(jetzt.toISOString(), tipp.rezeptversionId);
 			}
@@ -110,7 +110,7 @@ export function tippAblegen({
 }): Ablageergebnis {
 	const { mahlgrad, entdecker, ...genannte } = claudesWerte.parse(eingabe);
 	if (istZuLang(genannte.begruendung)) return { ergebnis: 'begruendung-zu-lang' };
-	return datenbank()
+	return database()
 		.transaction((): Ablageergebnis => {
 			const { id } = rezeptVerlangen({ kuerzel, bohneId, getraenk }, jetzt).beste;
 			const beste = rezeptversionLesen(id);
@@ -162,7 +162,7 @@ export function versuchAbleiten(
 
 export function istNieProbierterVersuch(id: number): boolean {
 	return (
-		datenbank()
+		database()
 			.prepare(
 				`SELECT 1 FROM rezeptversion
 				WHERE id = @id AND herkunft IN ('tipp-claude', 'entdecker-claude', 'entdecker')
@@ -178,7 +178,7 @@ function wartendenErsetzen(
 ): number {
 	const alter = wartenderVersuch(rezept);
 	if (alter) {
-		datenbank()
+		database()
 			.prepare(`DELETE FROM rezeptversion WHERE id = @id AND ${NIE_PROBIERT}`)
 			.run({ id: alter.id });
 	}

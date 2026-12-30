@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import type { Figur } from '#lib/figuren.ts';
-import { datenbank, datenbankStarten } from '../database';
+import { database, startDatabase } from '../database';
 import { figurWaehlen, ueberblick } from './index';
 
-beforeEach(() => datenbankStarten(':memory:'));
-afterEach(() => datenbank().close());
+beforeEach(() => startDatabase(':memory:'));
+afterEach(() => database().close());
 
 const mitFiguren = (giang: Figur | null, helena: Figur | null) => [
 	{ kuerzel: 'G', name: 'Giang', figur: giang, bestellungen: [], duelle: [], reglerfragen: [] },

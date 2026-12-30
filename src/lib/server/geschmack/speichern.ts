@@ -1,5 +1,5 @@
-import { datenbank } from '../database';
-import { quelleSchema, type Quelle } from '../database/columns';
+import { database } from '../database';
+import { sourceSchema, type Source } from '../database/columns';
 import { darfAntworten } from './berechtigung';
 import { frageBeenden } from './nachfragen';
 import {
@@ -14,7 +14,7 @@ import {
 	type Zeugniswahl
 } from './zeugnis';
 
-type Antwort = { stelle?: Stelle; kaufurteil?: Kaufurteil; quelle: Quelle };
+type Antwort = { stelle?: Stelle; kaufurteil?: Kaufurteil; quelle: Source };
 
 export function zeugnisSpeichern({
 	kuerzel,
@@ -26,10 +26,10 @@ export function zeugnisSpeichern({
 	const antwort = {
 		stelle: stelleSchema.optional().parse(eingabe.stelle),
 		kaufurteil: kaufurteilSchema.optional().parse(eingabe.kaufurteil),
-		quelle: quelleSchema.parse(eingabe.quelle)
+		quelle: sourceSchema.parse(eingabe.quelle)
 	};
 	const bestaetigtNur = !antwort.stelle && !antwort.kaufurteil;
-	return datenbank()
+	return database()
 		.transaction(() => {
 			const packung = packungLesen(packungId);
 			const bisheriges = zeugnisLesen(wahl);
@@ -49,7 +49,7 @@ function antwortEintragen(
 	{ stelle, kaufurteil, quelle }: Antwort,
 	jetzt: Date
 ): void {
-	datenbank()
+	database()
 		.prepare(
 			`INSERT INTO zeugnis (person_id, packung_id, schokoladig_fruchtig, mild_kraeftig, kaufurteil,
 				spaeter_gesagt, wird_gefragt, quelle, kaufurteil_quelle, geaendert_am)

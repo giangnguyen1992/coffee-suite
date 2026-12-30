@@ -1,46 +1,48 @@
 export interface Migration {
-	datei: string;
+	file: string;
 	sql: string;
 }
 
-export interface NummerierteMigration extends Migration {
-	nummer: number;
+export interface NumberedMigration extends Migration {
+	number: number;
 }
 
-const dateien = import.meta.glob<string>('./migrations/*.sql', {
+const files = import.meta.glob<string>('./migrations/*.sql', {
 	eager: true,
 	query: '?raw',
 	import: 'default'
 });
 
-export const migrationenImRepo: Migration[] = Object.entries(dateien).map(([pfad, sql]) => ({
-	datei: pfad.slice('./migrations/'.length),
+export const repoMigrations: Migration[] = Object.entries(files).map(([path, sql]) => ({
+	file: path.slice('./migrations/'.length),
 	sql
 }));
 
-export function migrationenOrdnen(migrationen: Migration[]): NummerierteMigration[] {
-	const geordnet = migrationen
-		.map((migration) => ({ ...migration, nummer: nummerLesen(migration.datei) }))
-		.sort((a, b) => a.nummer - b.nummer);
+export function orderMigrations(migrations: Migration[]): NumberedMigration[] {
+	const ordered = migrations
+		.map((migration) => ({ ...migration, number: readNumber(migration.file) }))
+		.sort((a, b) => a.number - b.number);
 
-	let vorige: NummerierteMigration | undefined;
-	for (const migration of geordnet) {
-		if (migration.nummer === vorige?.nummer) {
-			const gleiche = geordnet.filter(({ nummer }) => nummer === migration.nummer);
-			throw new Error(`Doppelte Migrationsnummer: ${gleiche.map(({ datei }) => datei).join(', ')}`);
-		}
-		if (migration.nummer !== (vorige?.nummer ?? 0) + 1) {
+	let previous: NumberedMigration | undefined;
+	for (const migration of ordered) {
+		if (migration.number === previous?.number) {
+			const duplicates = ordered.filter(({ number }) => number === migration.number);
 			throw new Error(
-				`Lücke in den Migrationen zwischen ${vorige?.datei ?? 'dem Anfang'} und ${migration.datei}`
+				`Duplicate migration number: ${duplicates.map(({ file }) => file).join(', ')}`
 			);
 		}
-		vorige = migration;
+		if (migration.number !== (previous?.number ?? 0) + 1) {
+			throw new Error(
+				`Gap in the migrations between ${previous?.file ?? 'the start'} and ${migration.file}`
+			);
+		}
+		previous = migration;
 	}
-	return geordnet;
+	return ordered;
 }
 
-function nummerLesen(datei: string): number {
-	const nummer = /^(\d{4})-.+\.sql$/.exec(datei)?.[1];
-	if (!nummer) throw new Error(`Die Migration ${datei} heißt nicht 0001-<name>.sql`);
-	return Number(nummer);
+function readNumber(file: string): number {
+	const number = /^(\d{4})-.+\.sql$/.exec(file)?.[1];
+	if (!number) throw new Error(`The migration ${file} is not named 0001-<name>.sql`);
+	return Number(number);
 }

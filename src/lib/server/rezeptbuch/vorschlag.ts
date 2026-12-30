@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { datenbank } from '../database';
+import { database } from '../database';
 import { ohneMarke } from './shot';
 
 const angaben = z.object({ id: z.number(), striche: z.number() });
@@ -34,7 +34,7 @@ export function offenerOderRuhender(packungId: number): Vorschlag | null {
 }
 
 function vorschlagLesen(packungId: number, bedingung: string): Vorschlag | null {
-	const zeile = datenbank()
+	const zeile = database()
 		.prepare(
 			`SELECT id, striche, herkunft, begruendung, shot_id AS shotId
 			FROM mahlgrad_vorschlag WHERE packung_id = ? AND zustand = 'offen'
@@ -45,7 +45,7 @@ function vorschlagLesen(packungId: number, bedingung: string): Vorschlag | null 
 }
 
 export function vorschlagVerlangen(id: number): void {
-	if (!datenbank().prepare('SELECT 1 FROM mahlgrad_vorschlag WHERE id = ?').get(id)) {
+	if (!database().prepare('SELECT 1 FROM mahlgrad_vorschlag WHERE id = ?').get(id)) {
 		throw new Error(`Den Vorschlag ${id} gibt es nicht`);
 	}
 }
@@ -54,7 +54,7 @@ export function offenenBeenden(
 	packungId: number,
 	zustand: 'angenommen' | 'abgelehnt' | 'erledigt'
 ): void {
-	datenbank()
+	database()
 		.prepare("UPDATE mahlgrad_vorschlag SET zustand = ? WHERE packung_id = ? AND zustand = 'offen'")
 		.run(zustand, packungId);
 }
@@ -66,7 +66,7 @@ export function raetClaudeSchonDazu(packungId: number, zeit: Appvorschlag['begru
 }
 
 export function vorschlagSpeichern({ jetzt, ...neuer }: Neuer): void {
-	datenbank()
+	database()
 		.prepare(
 			`INSERT INTO mahlgrad_vorschlag (packung_id, striche, herkunft, begruendung, shot_id, zustand,
 				angelegt_am)

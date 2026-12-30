@@ -234,7 +234,7 @@ test('in fremde Tabellen schreibt kein Modul, in eigene und beim Lesen meldet de
 	});
 }, 60_000);
 
-test('außerhalb der Module importiert niemand better-sqlite3 oder datenbank(), die erlaubten Namen schon', async () => {
+test('außerhalb der Module importiert niemand better-sqlite3 oder database(), die erlaubten Namen schon', async () => {
 	const DATENBANK = '#lib/server/database/index.ts';
 	const verbotene = `
 import Database from 'better-sqlite3';
@@ -242,27 +242,27 @@ import type { Database as Typ } from 'better-sqlite3';
 export type A = import('better-sqlite3').Database;
 export const b = await import('better-sqlite3');
 export * from 'better-sqlite3';
-import { datenbank } from '${DATENBANK}';
-import { datenbankStarten, datenbank as c } from '${DATENBANK}';
-import type { datenbank as D } from '${DATENBANK}';
-import { 'datenbank' as e } from '${DATENBANK}';
+import { database } from '${DATENBANK}';
+import { startDatabase, database as c } from '${DATENBANK}';
+import type { database as D } from '${DATENBANK}';
+import { 'database' as e } from '${DATENBANK}';
 import * as f from '#lib/server/database';
 import g from '#lib/server/database/index.ts';
 export const h = await import('../../lib/server/' + 'database');
 export type I = typeof import('../../lib/server/database');
-export { datenbank as j } from '../../lib/server/database/index.js';
+export { database as j } from '../../lib/server/database/index.js';
 export * from '../../lib/server/database';
 export * as k from '../../lib/server/database';
-import { datenbankOeffnen } from '#lib/server/database/open.ts';
-import { kopieAnlegen } from '../../lib/server/database/backup';
-import { umgestelltStarten } from '#lib/server/database/testSetup.ts';
-import { vierGetraenkeAnlegen } from '#lib/server/database/testSetup.ts';`.trim();
+import { openDatabase } from '#lib/server/database/open.ts';
+import { createBackup } from '../../lib/server/database/backup';
+import { startMigrated } from '#lib/server/database/testSetup.ts';
+import { insertFourDrinks } from '#lib/server/database/testSetup.ts';`.trim();
 	const erlaubte = `
-import { datenbankStarten, datenbankPruefen as pruefen } from '${DATENBANK}';
-import { naechtlicheKopienPlanen, inEinerTransaktion } from '../../lib/server/database';
-import { datenbankSchliessen, inhaltInBase64, nurLesen } from '#lib/server/database/testSetup.ts';
-import { vierGetraenkeStarten } from '#lib/server/database/testSetup.ts';
-export { datenbankStarten } from '#lib/server/database';
+import { startDatabase, checkDatabase as pruefen } from '${DATENBANK}';
+import { scheduleNightlyBackups, inTransaction } from '../../lib/server/database';
+import { closeDatabase, contentAsBase64, setReadOnly } from '#lib/server/database/testSetup.ts';
+import { startWithFourDrinks } from '#lib/server/database/testSetup.ts';
+export { startDatabase } from '#lib/server/database';
 import { speichern } from '#lib/server/bohnenkatalog/index.ts';`.trim();
 	const imModul = 'src/lib/server/theke/probe.ts';
 

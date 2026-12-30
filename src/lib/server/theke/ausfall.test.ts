@@ -6,7 +6,7 @@ import { MINUTE, STUNDE } from '#lib/dauer.ts';
 import { simulierteFellowStarten, type SimulierteFellow } from '../../../simulierte-fellow';
 import { GERAET, imZeitraffer, zeitStellen } from '../../../simulierte-fellow/vorbereitung';
 import { loeschen } from '../bohnenkatalog';
-import { datenbank, datenbankStarten } from '../database';
+import { database, startDatabase } from '../database';
 import { rezeptversion, shot, verlauf } from '../rezeptbuch';
 import { nach, neueBeste, offeneBohne, rezeptAn } from '../rezeptbuch/vorbereitung';
 import {
@@ -25,7 +25,7 @@ import {
 let fellow: SimulierteFellow;
 
 beforeEach(async () => {
-	await datenbankStarten(':memory:');
+	await startDatabase(':memory:');
 	zeitStellen();
 	const uhr = () => performance.now();
 	fellow = await simulierteFellowStarten({ port: 0, tempo: 'gemessen', uhr });
@@ -39,7 +39,7 @@ afterEach(async () => {
 	vi.useRealTimers();
 	vi.restoreAllMocks();
 	vi.unstubAllEnvs();
-	datenbank().close();
+	database().close();
 	await fellow.beenden();
 });
 
@@ -158,12 +158,12 @@ function eingestellteBohne() {
 async function neuGestartet() {
 	const ordner = mkdtempSync(join(tmpdir(), 'bohnzo-'));
 	const kopie = join(ordner, 'bohnzo.sqlite');
-	datenbank().prepare('VACUUM INTO ?').run(kopie);
+	database().prepare('VACUUM INTO ?').run(kopie);
 	vi.resetModules();
 	const neueDatenbank = await import('../database');
-	await neueDatenbank.datenbankStarten(kopie);
+	await neueDatenbank.startDatabase(kopie);
 	const beenden = () => {
-		neueDatenbank.datenbank().close();
+		neueDatenbank.database().close();
 		rmSync(ordner, { recursive: true });
 	};
 	return { theke: await import('./index'), rezeptbuch: await import('../rezeptbuch'), beenden };
@@ -325,7 +325,7 @@ test('ohne Ablösung gelten Werte von Hand und „Gab keinen“, und nur zu Wert
 		expect(verworfen.ergebnis).toBe('verworfen');
 	}
 	expect(verlauf().map(({ id }) => id)).toEqual(['getippt']);
-	expect(datenbank().prepare('SELECT shot_id FROM kurve').pluck().all()).toEqual(['getippt']);
+	expect(database().prepare('SELECT shot_id FROM kurve').pluck().all()).toEqual(['getippt']);
 });
 
 test('ein verworfener Shot nennt den Grund, und ein Wechsel der Rezeptversion ist keiner', async () => {
@@ -403,7 +403,7 @@ test('scheitert das Speichern, ist der Shot trotzdem zu Ende und kommt beim Nach
 	const shotId = 'gescheitert';
 	expect(shotBegonnen({ shotId, tropfenVor: 0, jetzt: um(1) }).ergebnis).toBe('laeuft');
 	expect(stand(um(1)).shot).not.toBeNull();
-	datenbank().exec(`
+	database().exec(`
 		CREATE TEMP TRIGGER shot_scheitert BEFORE INSERT ON shot
 		BEGIN SELECT RAISE(ABORT, 'Die Platte ist voll'); END`);
 	const fertiger = { shotId, tropfen: 1, minute: 2 };
@@ -411,7 +411,7 @@ test('scheitert das Speichern, ist der Shot trotzdem zu Ende und kommt beim Nach
 	expect(stand(um(2)).shot).toBeNull();
 	expect((await getippt(bohneId, 2)).ergebnis).toBe('aktiv');
 
-	datenbank().exec('DROP TRIGGER shot_scheitert');
+	database().exec('DROP TRIGGER shot_scheitert');
 	expect((await nachreichen(angaben, { ...fertiger, minute: 3 })).ergebnis).toBe('gespeichert');
 	expect((await nachreichen(angaben, { ...fertiger, minute: 4 })).ergebnis).toBe('schon-da');
 	expect(verlauf().map(({ id }) => id)).toEqual([shotId]);

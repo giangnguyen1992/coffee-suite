@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { heutigesGetraenk } from '#lib/getraenke.ts';
-import { datenbank } from '../database';
+import { database } from '../database';
 import { packungenVon, rezeptversionen, type Getraenk } from '../rezeptbuch';
 import { gueltigeShots } from './berechtigung';
 import { JUENGSTE_ZUERST } from './kaufurteile';
@@ -19,7 +19,7 @@ export type Zeugniszeile = ReturnType<typeof zeugniszeilen>[number];
 
 export function zeugniszeilen({ kuerzel }: { kuerzel: string }) {
 	const zeilen = gesagte.parse(
-		datenbank()
+		database()
 			.prepare(
 				`SELECT bohne_id AS bohneId, schokoladig_fruchtig AS fruchtig, mild_kraeftig AS kraeftig,
 					kaufurteil

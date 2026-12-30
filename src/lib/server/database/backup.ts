@@ -10,173 +10,170 @@ import {
 } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 
-const KOPIENAME =
-	/^(?<vorsatz>(?<art>naechtlich|vor-deploy|vor-zurueckspielen)|vor-migration-\d+)-(?<zeitpunkt>\d{4}(-\d\d){2}T(\d\d-){3}\d{3}Z)\.sqlite$/;
-const KOPIEN_BEHALTEN = 5;
-const NAECHTE_BEHALTEN = 14 * 24 * 60 * 60 * 1000;
-const NEBENDATEIEN = ['-wal', '-shm', '-journal'];
+const BACKUP_NAME =
+	/^(?<prefix>(?<kind>naechtlich|vor-deploy|vor-zurueckspielen)|vor-migration-\d+)-(?<timestamp>\d{4}(-\d\d){2}T(\d\d-){3}\d{3}Z)\.sqlite$/;
+const BACKUPS_TO_KEEP = 5;
+const NIGHTS_TO_KEEP = 14 * 24 * 60 * 60 * 1000;
+const SIDE_FILES = ['-wal', '-shm', '-journal'];
 
-type EinfacheArt = 'naechtlich' | 'vor-deploy' | 'vor-zurueckspielen';
+type SimpleKind = 'naechtlich' | 'vor-deploy' | 'vor-zurueckspielen';
 
-export interface Kopie {
+export interface Backup {
 	name: string;
-	art: EinfacheArt | 'vor-migration';
-	vorsatz: string;
-	zeitpunkt: Date;
-	groesse: number;
+	kind: SimpleKind | 'vor-migration';
+	prefix: string;
+	timestamp: Date;
+	size: number;
 }
 
-export type Sicherung =
-	| { status: 'angelegt' | 'beschaedigt'; name: string }
-	| { status: 'keine-datenbank' };
+export type SafetyBackup =
+	| { status: 'created' | 'damaged'; name: string }
+	| { status: 'no-database' };
 
-export async function kopieAnlegen(
-	pfad: string,
-	vorsatz: EinfacheArt | `vor-migration-${number}`,
-	{ jetzt = new Date(), gewaehlt }: { jetzt?: Date; gewaehlt?: string } = {}
+export async function createBackup(
+	path: string,
+	prefix: SimpleKind | `vor-migration-${number}`,
+	{ now = new Date(), selected }: { now?: Date; selected?: string } = {}
 ): Promise<string> {
-	const ordner = kopienordner(pfad);
-	const name = `${vorsatz}-${zeitpunktSchreiben(jetzt)}.sqlite`;
-	await abziehen(pfad, join(ordner, '.unfertig'), (fertig) =>
-		renameSync(fertig, join(ordner, name))
+	const folder = backupFolder(path);
+	const name = `${prefix}-${formatTimestamp(now)}.sqlite`;
+	await copyDatabase(path, join(folder, '.unfertig'), (finished) =>
+		renameSync(finished, join(folder, name))
 	);
 
-	const kopien = kopienAuflisten(pfad);
-	const neue = kopien.find((kopie) => kopie.name === name);
-	if (!neue) throw new Error(`Die neue Kopie ${name} fehlt`);
-	const aeltere = kopien.filter(
-		(kopie) => kopie.art === neue.art && kopie !== neue && kopie.name !== gewaehlt
+	const backups = listBackups(path);
+	const created = backups.find((backup) => backup.name === name);
+	if (!created) throw new Error(`Die neue Kopie ${name} fehlt`);
+	const older = backups.filter(
+		(backup) => backup.kind === created.kind && backup !== created && backup.name !== selected
 	);
-	for (const kopie of ueberzaehlige(neue, aeltere)) rmSync(join(ordner, kopie.name));
+	for (const backup of surplus(created, older)) rmSync(join(folder, backup.name));
 	return name;
 }
 
-function ueberzaehlige(neue: Kopie, aeltere: Kopie[]): Kopie[] {
-	switch (neue.art) {
+function surplus(created: Backup, older: Backup[]): Backup[] {
+	switch (created.kind) {
 		case 'naechtlich':
-			return aeltere.filter(
-				({ zeitpunkt }) => neue.zeitpunkt.getTime() - zeitpunkt.getTime() > NAECHTE_BEHALTEN
+			return older.filter(
+				({ timestamp }) => created.timestamp.getTime() - timestamp.getTime() > NIGHTS_TO_KEEP
 			);
 		case 'vor-deploy':
 		case 'vor-zurueckspielen':
-			return aeltere.slice(KOPIEN_BEHALTEN - 1);
+			return older.slice(BACKUPS_TO_KEEP - 1);
 		case 'vor-migration': {
-			const andereStaende = aeltere.filter(({ vorsatz }) => vorsatz !== neue.vorsatz);
-			const behalten = andereStaende.slice(0, KOPIEN_BEHALTEN - 1);
-			return aeltere.filter((kopie) => !behalten.includes(kopie));
+			const otherVersions = older.filter(({ prefix }) => prefix !== created.prefix);
+			const kept = otherVersions.slice(0, BACKUPS_TO_KEEP - 1);
+			return older.filter((backup) => !kept.includes(backup));
 		}
 		default:
-			return neue.art satisfies never;
+			return created.kind satisfies never;
 	}
 }
 
-export function kopienAuflisten(pfad: string): Kopie[] {
-	const ordner = kopienordner(pfad);
-	if (!existsSync(ordner)) return [];
-	return readdirSync(ordner)
+export function listBackups(path: string): Backup[] {
+	const folder = backupFolder(path);
+	if (!existsSync(folder)) return [];
+	return readdirSync(folder)
 		.flatMap((name) => {
-			const { art, vorsatz = '', zeitpunkt = '' } = KOPIENAME.exec(name)?.groups ?? {};
-			const am = zeitpunktLesen(zeitpunkt);
-			if (Number.isNaN(am.getTime())) return [];
-			const groesse = statSync(join(ordner, name)).size;
-			return [{ name, art: artLesen(art), vorsatz, zeitpunkt: am, groesse }];
+			const { kind, prefix = '', timestamp = '' } = BACKUP_NAME.exec(name)?.groups ?? {};
+			const at = parseTimestamp(timestamp);
+			if (Number.isNaN(at.getTime())) return [];
+			const size = statSync(join(folder, name)).size;
+			return [{ name, kind: readKind(kind), prefix, timestamp: at, size }];
 		})
-		.sort((a, b) => b.zeitpunkt.getTime() - a.zeitpunkt.getTime());
+		.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
 }
 
-function artLesen(art: string | undefined): Kopie['art'] {
-	return art === 'naechtlich' || art === 'vor-deploy' || art === 'vor-zurueckspielen'
-		? art
+function readKind(kind: string | undefined): Backup['kind'] {
+	return kind === 'naechtlich' || kind === 'vor-deploy' || kind === 'vor-zurueckspielen'
+		? kind
 		: 'vor-migration';
 }
 
-export async function vorZurueckspielenSichern(
-	pfad: string,
-	gewaehlt?: string
-): Promise<Sicherung> {
-	if (!existsSync(pfad)) return { status: 'keine-datenbank' };
-	if (istLesbar(pfad)) {
-		const name = await kopieAnlegen(pfad, 'vor-zurueckspielen', { gewaehlt });
-		return { status: 'angelegt', name };
+export async function backUpBeforeRestore(path: string, selected?: string): Promise<SafetyBackup> {
+	if (!existsSync(path)) return { status: 'no-database' };
+	if (isReadable(path)) {
+		const name = await createBackup(path, 'vor-zurueckspielen', { selected });
+		return { status: 'created', name };
 	}
-	const name = `beschaedigt-${zeitpunktSchreiben(new Date())}.sqlite`;
-	mkdirSync(kopienordner(pfad), { recursive: true });
-	for (const endung of ['', ...NEBENDATEIEN]) {
-		if (existsSync(pfad + endung)) {
-			copyFileSync(pfad + endung, join(kopienordner(pfad), name + endung));
+	const name = `beschaedigt-${formatTimestamp(new Date())}.sqlite`;
+	mkdirSync(backupFolder(path), { recursive: true });
+	for (const suffix of ['', ...SIDE_FILES]) {
+		if (existsSync(path + suffix)) {
+			copyFileSync(path + suffix, join(backupFolder(path), name + suffix));
 		}
 	}
-	return { status: 'beschaedigt', name };
+	return { status: 'damaged', name };
 }
 
-export async function kopieEinspielen(pfad: string, name: string): Promise<void> {
-	if (!kopienAuflisten(pfad).some((kopie) => kopie.name === name)) {
+export async function restoreBackup(path: string, name: string): Promise<void> {
+	if (!listBackups(path).some((backup) => backup.name === name)) {
 		throw new Error(`Die Kopie „${name}“ gibt es nicht`);
 	}
-	const kopie = join(kopienordner(pfad), name);
+	const backup = join(backupFolder(path), name);
 	try {
-		if (!istLesbar(kopie)) throw new Error(`Die Kopie ${name} ist beschädigt oder leer`);
-		await abziehen(kopie, `${pfad}.unfertig`, (fertig) => {
-			nebendateienEntfernen(pfad);
-			renameSync(fertig, pfad);
+		if (!isReadable(backup)) throw new Error(`Die Kopie ${name} ist beschädigt oder leer`);
+		await copyDatabase(backup, `${path}.unfertig`, (finished) => {
+			removeSideFiles(path);
+			renameSync(finished, path);
 		});
 	} finally {
-		nebendateienEntfernen(kopie);
+		removeSideFiles(backup);
 	}
 }
 
-async function abziehen(
-	quelle: string,
-	unfertig: string,
-	uebernehmen: (fertig: string) => void
+async function copyDatabase(
+	source: string,
+	unfinished: string,
+	adopt: (finished: string) => void
 ): Promise<void> {
-	const fertig = join(unfertig, 'kopie.sqlite');
-	rmSync(unfertig, { recursive: true, force: true });
-	mkdirSync(unfertig, { recursive: true });
+	const finished = join(unfinished, 'kopie.sqlite');
+	rmSync(unfinished, { recursive: true, force: true });
+	mkdirSync(unfinished, { recursive: true });
 	try {
-		const db = new Database(quelle, { readonly: true });
+		const db = new Database(source, { readonly: true });
 		try {
-			await db.backup(fertig);
+			await db.backup(finished);
 		} finally {
 			db.close();
 		}
-		uebernehmen(fertig);
+		adopt(finished);
 	} finally {
-		rmSync(unfertig, { recursive: true, force: true });
+		rmSync(unfinished, { recursive: true, force: true });
 	}
 }
 
-function istLesbar(pfad: string): boolean {
-	const db = new Database(pfad, { readonly: true });
+function isReadable(path: string): boolean {
+	const db = new Database(path, { readonly: true });
 	try {
 		return (
 			db.pragma('integrity_check', { simple: true }) === 'ok' &&
 			Number(db.pragma('user_version', { simple: true })) >= 1
 		);
-	} catch (fehler) {
-		if (istBeschaedigung(fehler)) return false;
-		throw fehler;
+	} catch (error) {
+		if (isDamage(error)) return false;
+		throw error;
 	} finally {
 		db.close();
 	}
 }
 
-function istBeschaedigung(fehler: unknown): boolean {
-	return fehler instanceof Database.SqliteError && /^SQLITE_(NOTADB|CORRUPT)/.test(fehler.code);
+function isDamage(error: unknown): boolean {
+	return error instanceof Database.SqliteError && /^SQLITE_(NOTADB|CORRUPT)/.test(error.code);
 }
 
-function nebendateienEntfernen(pfad: string): void {
-	for (const endung of NEBENDATEIEN) rmSync(pfad + endung, { force: true });
+function removeSideFiles(path: string): void {
+	for (const suffix of SIDE_FILES) rmSync(path + suffix, { force: true });
 }
 
-function kopienordner(pfad: string): string {
-	return join(dirname(pfad), 'kopien', basename(pfad));
+function backupFolder(path: string): string {
+	return join(dirname(path), 'kopien', basename(path));
 }
 
-function zeitpunktSchreiben(zeitpunkt: Date): string {
-	return zeitpunkt.toISOString().replace(/[:.]/g, '-');
+function formatTimestamp(timestamp: Date): string {
+	return timestamp.toISOString().replace(/[:.]/g, '-');
 }
 
-function zeitpunktLesen(text: string): Date {
+function parseTimestamp(text: string): Date {
 	return new Date(text.replace(/T(\d\d)-(\d\d)-(\d\d)-/, 'T$1:$2:$3.'));
 }

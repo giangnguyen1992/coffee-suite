@@ -1,6 +1,6 @@
 import { MINUTE } from '#lib/dauer.ts';
 import { bohneAnlegen } from '../bohnenkatalog/vorbereitung';
-import { datenbank } from '../database';
+import { database } from '../database';
 import {
 	besteWaehlen,
 	bestellen,
@@ -60,7 +60,7 @@ export function neueBeste(
 	vorgaengerId: number,
 	{ druckverlauf, ...werte }: Werte & { abstand: number } = MUTIG
 ): number {
-	const { lastInsertRowid } = datenbank()
+	const { lastInsertRowid } = database()
 		.prepare(
 			`INSERT INTO rezeptversion (rezept_id, nummer, vorgaenger_id, dosis, verhaeltnis, temperatur,
 				druckverlauf, mahlgrad_abstand, herkunft, angelegt_am)
@@ -79,7 +79,7 @@ export function neueBeste(
 }
 
 export function besteWechseln(rezeptversionId: number): void {
-	datenbank()
+	database()
 		.prepare(
 			`INSERT INTO beste_wechsel (rezeptversion_id, grund, gewechselt_am) VALUES (?, 'duell', ?)`
 		)

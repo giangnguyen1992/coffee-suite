@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
-import { datenbank, datenbankStarten } from '../database';
+import { database, startDatabase } from '../database';
 import { packungOeffnen, packungSpeichern } from './index';
 import {
 	besteWechseln,
@@ -11,8 +11,8 @@ import {
 	spaeter
 } from './vorbereitung';
 
-beforeEach(() => datenbankStarten(':memory:'));
-afterEach(() => datenbank().close());
+beforeEach(() => startDatabase(':memory:'));
+afterEach(() => database().close());
 
 function dreiRezepte() {
 	const { bohneId } = offeneBohne();

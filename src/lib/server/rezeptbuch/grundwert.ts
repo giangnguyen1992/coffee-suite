@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { datenbank } from '../database';
-import { jaNein, quelleSchema, zeitpunktAusText, type Quelle } from '../database/columns';
+import { database } from '../database';
+import { sourceSchema, timestampFromText, yesNo, type Source } from '../database/columns';
 import { einmahlungLesen } from './einmahlung';
 import { offenenBeenden, offenerVorschlag } from './vorschlag';
 import { ohneRechenrest } from './werte';
@@ -14,15 +14,15 @@ const aenderungen = z.object({
 	auf: z.number(),
 	grund: z.enum(GRUENDE),
 	kuerzel: z.string().nullable(),
-	quelle: quelleSchema,
-	geaendertAm: zeitpunktAusText
+	quelle: sourceSchema,
+	geaendertAm: timestampFromText
 });
 
 const packungenMitGrundwert = z.array(
 	z.object({
 		packungId: z.number(),
 		bohneId: z.number(),
-		gleicherRoestgrad: jaNein,
+		gleicherRoestgrad: yesNo,
 		grundwert: z.number()
 	})
 );
@@ -49,7 +49,7 @@ export function aenderungVerlangen(id: number): Aenderung {
 }
 
 function aenderungLesen(bedingung: string, ...werte: (string | number)[]): Aenderung | null {
-	const zeile = datenbank()
+	const zeile = database()
 		.prepare(
 			`SELECT mahlgrad_aenderung.id, packung_id AS packungId, von, auf, grund, kuerzel, quelle,
 				geaendert_am AS geaendertAm
@@ -64,7 +64,7 @@ interface NeuerGrundwert {
 	packungId: number;
 	auf: number;
 	kuerzel: string | null;
-	quelle: Quelle;
+	quelle: Source;
 	grund: Aenderung['grund'];
 	shotId: string | null;
 	jetzt: Date;
@@ -80,7 +80,7 @@ export function grundwertAendern(neuer: NeuerGrundwert): void {
 }
 
 function aenderungSpeichern(von: number | null, { jetzt, ...neuer }: NeuerGrundwert): void {
-	datenbank()
+	database()
 		.prepare(
 			`INSERT INTO mahlgrad_aenderung (packung_id, von, auf, person_id, quelle, grund, shot_id,
 				geaendert_am)
@@ -113,7 +113,7 @@ export function zuletztGeoeffnete(bohneId: number) {
 
 export function grundwertBeimEinmahlen(packungId: number, eingemahlenAm: Date | null): number {
 	return z.number().parse(
-		datenbank()
+		database()
 			.prepare(
 				`SELECT auf FROM mahlgrad_aenderung WHERE packung_id = ?
 				ORDER BY geaendert_am <= ? DESC, geaendert_am DESC, id DESC LIMIT 1`
@@ -140,7 +140,7 @@ export function vorlageFinden(bohneId: number) {
 }
 
 function packungenMitGrundwertLesen(bohneId: number, auswahl: string) {
-	const zeilen = datenbank()
+	const zeilen = database()
 		.prepare(
 			`SELECT packung.id AS packungId, andere.id AS bohneId,
 				andere.roestgrad = eigene.roestgrad AS gleicherRoestgrad,

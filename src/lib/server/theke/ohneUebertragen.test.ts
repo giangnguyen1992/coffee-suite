@@ -10,7 +10,7 @@ import {
 } from '../../../simulierte-fellow/vorbereitung';
 import type { Schalter } from '../../../simulierte-fellow/steuerung';
 import { umbenennen } from '../bohnenkatalog/vorbereitung';
-import { datenbank, datenbankStarten } from '../database';
+import { database, startDatabase } from '../database';
 import { startReporting } from '../reporting';
 import { bestellungBeenden, shot, ueberblick } from '../rezeptbuch';
 import { nach, neueBeste, offeneBohne, rezeptAn, rezeptLesen } from '../rezeptbuch/vorbereitung';
@@ -44,14 +44,14 @@ afterEach(async () => {
 });
 
 async function einziehen() {
-	await datenbankStarten(':memory:');
+	await startDatabase(':memory:');
 	const uhr = () => performance.now();
 	fellow = await simulierteFellowStarten({ port: 0, tempo: 'gemessen', uhr });
 	vi.stubEnv('FELLOW_HOST', fellow.adresse);
 }
 
 async function ausziehen() {
-	datenbank().close();
+	database().close();
 	await fellow.beenden();
 }
 
@@ -201,7 +201,7 @@ test('liegt das Rezept nicht sicher im Profil, geht nur Kaffee ohne Aufzeichnung
 		},
 		'Profil verschwunden': async () => {
 			const { bohneId } = await mitAelterer();
-			const { activeProfileId } = datenbank()
+			const { activeProfileId } = database()
 				.prepare('SELECT fellow_id AS activeProfileId FROM fellow_profil')
 				.get() as { activeProfileId: string };
 			fellow.steuern({ ereignis: 'fellow-app-loeschen', profilId: activeProfileId });
@@ -250,7 +250,7 @@ test('liegt das Rezept nicht sicher im Profil, geht nur Kaffee ohne Aufzeichnung
 }, 30_000);
 
 const rezeptversionen = () =>
-	datenbank().prepare('SELECT id FROM rezeptversion').all() as { id: number }[];
+	database().prepare('SELECT id FROM rezeptversion').all() as { id: number }[];
 
 test('nach ungültigem Login wird Fellow bis zum nächsten Tipp nichts gefragt, sonst beim ersten Tropfen', async () => {
 	const { bohneId, aeltere } = await mitAelterer();
@@ -314,7 +314,7 @@ test('solange noch ein Versuch läuft, geht nichts ohne Übertragen, und danach 
 test('sicher liegt eine Rezeptversion im Profil, sobald Fellow sie als synced zeigt', async () => {
 	const { bohneId, aeltere, neuere, neue } = await mitAelterer(um(0.5));
 	const liegende = () => stand(um(1)).dran?.aufDerMaschine;
-	const eigenesProfil = datenbank().prepare('SELECT fellow_id FROM fellow_profil').pluck();
+	const eigenesProfil = database().prepare('SELECT fellow_id FROM fellow_profil').pluck();
 	const waehlen = async (profilId: string) => {
 		fellow.amDisplayWechseln(profilId);
 		await vorspulen(4000);

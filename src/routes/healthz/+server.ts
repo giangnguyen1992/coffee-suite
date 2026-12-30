@@ -1,12 +1,12 @@
 import { json, type RequestHandler } from '@sveltejs/kit';
-import { datenbankPruefen } from '#lib/server/database/index.ts';
+import { checkDatabase } from '#lib/server/database/index.ts';
 import { logError, report } from '#lib/server/reporting/index.ts';
 
 let ausfallGemeldet = false;
 
 export const GET: RequestHandler = () => {
 	try {
-		datenbankPruefen();
+		checkDatabase();
 	} catch (fehler) {
 		logError(fehler);
 		if (!ausfallGemeldet) report(fehler, { location: '/healthz' });

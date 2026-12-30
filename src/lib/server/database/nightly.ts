@@ -1,34 +1,34 @@
 import { MINUTE, STUNDE } from '#lib/dauer.ts';
 import { reportOnce } from '../reporting';
-import { kopieAnlegen, kopienAuflisten } from './backup';
+import { createBackup, listBackups } from './backup';
 
-export function naechtlicheKopienPlanen(pfad: string): void {
-	const pruefen = () => void naechtlichPruefen(pfad, new Date());
+export function scheduleNightlyBackups(path: string): void {
+	const check = () => void checkNightly(path, new Date());
 	setTimeout(() => {
-		pruefen();
-		setInterval(pruefen, STUNDE).unref();
+		check();
+		setInterval(check, STUNDE).unref();
 	}, 2 * MINUTE).unref();
 }
 
-export async function naechtlichPruefen(pfad: string, jetzt: Date): Promise<void> {
+export async function checkNightly(path: string, now: Date): Promise<void> {
 	try {
-		if (istFaellig(pfad, jetzt)) await kopieAnlegen(pfad, 'naechtlich', { jetzt });
-	} catch (ursache) {
-		const fehler = new Error('Die nächtliche Kopie ist misslungen', { cause: ursache });
-		reportOnce(fehler, {}, jetzt.getTime());
+		if (isDue(path, now)) await createBackup(path, 'naechtlich', { now });
+	} catch (cause) {
+		const error = new Error('The nightly backup failed', { cause });
+		reportOnce(error, {}, now.getTime());
 	}
 }
 
-function istFaellig(pfad: string, jetzt: Date): boolean {
-	const seit = letztesMalDreiUhr(jetzt);
-	return !kopienAuflisten(pfad).some(
-		({ art, zeitpunkt }) => art === 'naechtlich' && zeitpunkt >= seit && zeitpunkt <= jetzt
+function isDue(path: string, now: Date): boolean {
+	const since = lastThreeOClock(now);
+	return !listBackups(path).some(
+		({ kind, timestamp }) => kind === 'naechtlich' && timestamp >= since && timestamp <= now
 	);
 }
 
-function letztesMalDreiUhr(jetzt: Date): Date {
-	const drei = new Date(jetzt);
-	drei.setHours(3, 0, 0, 0);
-	if (drei > jetzt) drei.setDate(drei.getDate() - 1);
-	return drei;
+function lastThreeOClock(now: Date): Date {
+	const three = new Date(now);
+	three.setHours(3, 0, 0, 0);
+	if (three > now) three.setDate(three.getDate() - 1);
+	return three;
 }

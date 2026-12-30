@@ -1,5 +1,5 @@
 import { istErlaubterWert } from '#lib/shotwerte.ts';
-import { datenbank } from '../database';
+import { database } from '../database';
 import { duell, warumNochNichtProbieren } from './duell';
 import { mitAbstand } from './grundwert';
 import { ertragVon } from './mengenregel';
@@ -32,7 +32,7 @@ export function nochmalAnnehmen({
 	kennung: string;
 	jetzt: Date;
 }): Nochmalergebnis {
-	return datenbank()
+	return database()
 		.transaction((): Nochmalergebnis => {
 			const angebot = angebotLesen(shotId, jetzt);
 			if (angebot?.kennung !== kennung) return { ergebnis: 'ueberholt' };

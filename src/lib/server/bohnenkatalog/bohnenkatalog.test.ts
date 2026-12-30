@@ -7,7 +7,7 @@ import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { z } from 'zod';
 import { MINUTE, STUNDE } from '#lib/dauer.ts';
 import { LAENDER } from '#lib/laender.ts';
-import { datenbank, datenbankStarten } from '../database';
+import { database, startDatabase } from '../database';
 import { milchprofilAnlegen } from '../maschine/vorbereitung';
 import {
 	erstesRezept,
@@ -55,8 +55,8 @@ import amerika from './landeskunde/amerika.json';
 import asienUndPazifik from './landeskunde/asien-und-pazifik.json';
 import { startvorschlagAnlegen } from './vorbereitung';
 
-beforeEach(() => datenbankStarten(':memory:'));
-afterEach(() => datenbank().close());
+beforeEach(() => startDatabase(':memory:'));
+afterEach(() => database().close());
 
 type Eingabe = Parameters<typeof speichern>[0];
 
@@ -111,7 +111,7 @@ test('Name und Röstgrad genügen, und alle Angaben kommen genau so zurück', ()
 });
 
 const zeilen = (tabelle: 'bohne' | 'packung') =>
-	datenbank().prepare(`SELECT * FROM ${tabelle}`).all();
+	database().prepare(`SELECT * FROM ${tabelle}`).all();
 
 test.for<[string, { roestdatum?: string } & Record<string, unknown>]>([
 	['ein leerer Name', { name: '' }],
@@ -183,7 +183,7 @@ test('mit der Bohne entsteht eine Packung im Schrank, oder es entsteht keine von
 	expect(zeilen('packung')).toMatchObject([{ id: packungId, roestdatum: '2026-12-01' }]);
 	expect(packungOeffnen({ packungId, jetzt: JETZT })).toBe('geoeffnet');
 
-	datenbank().exec(`
+	database().exec(`
 		CREATE TEMP TRIGGER packung_scheitert BEFORE INSERT ON packung
 		BEGIN SELECT RAISE(ABORT, 'Der Schrank ist voll'); END`);
 	expect(() => anlegen({ ...NORDLICHT, name: 'Südlicht' })).toThrow('Der Schrank ist voll');
@@ -830,14 +830,14 @@ test('was kein Bild oder zu groß ist, wird abgelehnt, und ohne Bohne bleibt nic
 });
 
 function alleZeilen(): Record<string, unknown[]> {
-	const tabellen = datenbank()
+	const tabellen = database()
 		.prepare("SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT GLOB 'sqlite_*'")
 		.pluck()
 		.all();
 	return Object.fromEntries(
 		tabellen.map((tabelle) => [
 			String(tabelle),
-			datenbank()
+			database()
 				.prepare(`SELECT * FROM ${String(tabelle)}`)
 				.all()
 		])
@@ -861,7 +861,7 @@ function gefuellteBohne(name: string, fellowKuerzel: string) {
 		jetzt: JETZT
 	});
 	startvorschlagAnlegen(bohneId, 'espresso', beste, 'Mehr Süße');
-	datenbank()
+	database()
 		.prepare(`INSERT INTO bohne_bild VALUES (?, x'00', 'image/webp', ?)`)
 		.run(bohneId, JETZT.toISOString());
 	mitrueckenVorschlagen({ bohneId, striche: 1, begruendung: 'Gealtert', jetzt: JETZT });
@@ -899,7 +899,7 @@ test('Löschen nimmt alles einer Bohne ohne Shot mit und lässt jede andere Zeil
 
 	const alte = gefuellteBohne('Vertippt', 'H');
 	const zustaende = 'SELECT zustand FROM bestellung WHERE packung_id = ? ORDER BY id';
-	expect(datenbank().prepare(zustaende).pluck().all(alte.packungId)).toEqual([
+	expect(database().prepare(zustaende).pluck().all(alte.packungId)).toEqual([
 		'nachtragen',
 		'aktiv'
 	]);
@@ -909,7 +909,7 @@ test('Löschen nimmt alles einer Bohne ohne Shot mit und lässt jede andere Zeil
 	);
 	const hoechste = () =>
 		['bohne', 'packung', 'rezeptversion', 'bestellung'].map((tabelle) =>
-			Number(datenbank().prepare(`SELECT max(id) FROM ${tabelle}`).pluck().get())
+			Number(database().prepare(`SELECT max(id) FROM ${tabelle}`).pluck().get())
 		);
 	const alteKennungen = hoechste();
 

@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { datenbank } from '../database';
-import { jsonAusText, zeitpunktAusText, type Quelle } from '../database/columns';
+import { database } from '../database';
+import { jsonFromText, timestampFromText, type Source } from '../database/columns';
 import { auffaelligLesen, bleibtAussenVor } from './auffaellig';
 import {
 	eintraegeLesen,
@@ -22,11 +22,11 @@ export type Verlaufsfilter = {
 	bohneId?: number;
 	getraenk?: Getraenk;
 	seit?: Date;
-	quelle?: Quelle;
+	quelle?: Source;
 };
 export type Shot = Eintrag & { kurve: z.infer<typeof kurveSchema> | null };
 
-const aeltere = z.object({ anzahl: z.number(), juengster: zeitpunktAusText.nullable() });
+const aeltere = z.object({ anzahl: z.number(), juengster: timestampFromText.nullable() });
 
 export function shot(id: string): Shot | null {
 	return mitKurve(eintraegeLesen('shot.id = ?', id)[0]);
@@ -53,7 +53,7 @@ export function aeltereShots({
 }: Verlaufsfilter & { seit: Date }): { anzahl: number; juengster: Date } | null {
 	const { bedingung, werte } = bedingungAus(filter, 'shot.kein_shot = 0 AND zeitpunkt < ?');
 	const { anzahl, juengster } = aeltere.parse(
-		datenbank()
+		database()
 			.prepare(
 				`SELECT count(*) AS anzahl, max(zeitpunkt) AS juengster ${SHOTS_MIT_REZEPT}
 				WHERE ${bedingung}`
@@ -65,7 +65,7 @@ export function aeltereShots({
 
 export function juengsterVergleichbarer(besteRezeptversionId: number): GespeicherterShot | null {
 	const ids = z.array(z.string()).parse(
-		datenbank()
+		database()
 			.prepare(
 				`SELECT id FROM shot WHERE rezeptversion_id = ? AND ${GUELTIG}
 				ORDER BY zeitpunkt DESC, rowid DESC`
@@ -108,12 +108,12 @@ export function mitAuffaellig(gespeicherter: GespeicherterShot): Eintrag {
 
 export function mitKurve(gespeicherter: GespeicherterShot | null | undefined): Shot | null {
 	if (!gespeicherter) return null;
-	const punkte = datenbank()
+	const punkte = database()
 		.prepare('SELECT punkte FROM kurve WHERE shot_id = ?')
 		.pluck()
 		.get(gespeicherter.id);
 	return {
 		...mitAuffaellig(gespeicherter),
-		kurve: punkte === undefined ? null : jsonAusText(kurveSchema).parse(punkte)
+		kurve: punkte === undefined ? null : jsonFromText(kurveSchema).parse(punkte)
 	};
 }

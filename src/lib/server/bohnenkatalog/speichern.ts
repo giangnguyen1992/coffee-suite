@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { PASTELLFARBEN, type Pastellfarbe } from '#lib/pastellfarben.ts';
-import { datenbank } from '../database';
-import { quelleSchema, type Quelle } from '../database/columns';
+import { database } from '../database';
+import { sourceSchema, type Source } from '../database/columns';
 import { packungSpeichern, roestdatumSchema } from '../rezeptbuch';
 import { angabenSchema, vergleichbar, type Angaben } from './angaben';
 import { bohne } from './bohne';
@@ -16,14 +16,14 @@ export function speichern(eingabe: {
 	angaben: z.input<typeof angabenSchema>;
 	roestdatum?: string;
 	trotzdem?: boolean;
-	quelle: Quelle;
+	quelle: Source;
 	jetzt: Date;
 }): Speicherergebnis {
 	const { id, trotzdem = false, jetzt } = eingabe;
 	const angaben = angabenSchema.parse(eingabe.angaben);
 	const roestdatum = roestdatumSchema.optional().parse(eingabe.roestdatum);
-	const quelle = quelleSchema.parse(eingabe.quelle);
-	return datenbank()
+	const quelle = sourceSchema.parse(eingabe.quelle);
+	return database()
 		.transaction((): Speicherergebnis => {
 			const vorher = id === undefined ? null : bohne(id);
 			if (id !== undefined && !vorher) throw new Error(`Die Bohne ${id} gibt es nicht`);
@@ -71,7 +71,7 @@ function doppelteFinden(angaben: Angaben, eigeneId: number | undefined): Gefunde
 }
 
 function ersetzen(id: number, angaben: Angaben, bisherigeFarbe: Pastellfarbe): void {
-	datenbank()
+	database()
 		.prepare(
 			`UPDATE bohne SET name = @name, roestgrad = @roestgrad, roesterei = @roesterei,
 				arabica_anteil = @arabicaAnteil, entkoffeiniert = @entkoffeiniert,
@@ -84,8 +84,8 @@ function ersetzen(id: number, angaben: Angaben, bisherigeFarbe: Pastellfarbe): v
 	laenderSpeichern(id, angaben.herkunft);
 }
 
-function anlegen(angaben: Angaben, quelle: Quelle, jetzt: Date): number {
-	const { lastInsertRowid } = datenbank()
+function anlegen(angaben: Angaben, quelle: Source, jetzt: Date): number {
+	const { lastInsertRowid } = database()
 		.prepare(
 			`INSERT INTO bohne (name, roestgrad, roesterei, arabica_anteil, entkoffeiniert,
 				geschmackswoerter, shoplink, pastellfarbe, aufbereitung, region, varietaet, anbauhoehe,
@@ -110,13 +110,13 @@ function spalten(angaben: Angaben, farbeOhneAngabe: Pastellfarbe) {
 }
 
 function laenderSpeichern(bohneId: number, herkunft: string[]): void {
-	datenbank().prepare('DELETE FROM bohne_land WHERE bohne_id = ?').run(bohneId);
-	const eintragen = datenbank().prepare('INSERT INTO bohne_land (bohne_id, land) VALUES (?, ?)');
+	database().prepare('DELETE FROM bohne_land WHERE bohne_id = ?').run(bohneId);
+	const eintragen = database().prepare('INSERT INTO bohne_land (bohne_id, land) VALUES (?, ?)');
 	for (const land of herkunft) eintragen.run(bohneId, land);
 }
 
 function seltensteFarbe(): Pastellfarbe {
-	const benutzte = datenbank().prepare('SELECT pastellfarbe FROM bohne').pluck().all();
+	const benutzte = database().prepare('SELECT pastellfarbe FROM bohne').pluck().all();
 	const anzahl = (farbe: Pastellfarbe) => benutzte.filter((benutzt) => benutzt === farbe).length;
 	return PASTELLFARBEN.map(({ pastellfarbe }) => pastellfarbe).reduce((seltenste, farbe) =>
 		anzahl(farbe) < anzahl(seltenste) ? farbe : seltenste

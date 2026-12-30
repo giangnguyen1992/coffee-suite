@@ -1,36 +1,36 @@
 import Database from 'better-sqlite3';
 import { readDatabasePath } from '../environment';
-import { datenbankOeffnen } from './open';
+import { openDatabase } from './open';
 
-export { naechtlicheKopienPlanen } from './nightly';
+export { scheduleNightlyBackups } from './nightly';
 
-let verbindung: Database.Database | undefined;
+let connection: Database.Database | undefined;
 
-export async function datenbankStarten(pfad = readDatabasePath()): Promise<void> {
-	const neue = await datenbankOeffnen(pfad);
-	verbindung?.close();
-	verbindung = neue;
+export async function startDatabase(path = readDatabasePath()): Promise<void> {
+	const opened = await openDatabase(path);
+	connection?.close();
+	connection = opened;
 }
 
-export function datenbank(): Database.Database {
-	if (!verbindung) throw new Error('Die Datenbank ist noch nicht gestartet');
-	return verbindung;
+export function database(): Database.Database {
+	if (!connection) throw new Error('The database has not been started yet');
+	return connection;
 }
 
-export function inEinerTransaktion<Ergebnis>(ausfuehren: () => Ergebnis): Ergebnis {
-	return datenbank().transaction(ausfuehren).immediate();
+export function inTransaction<Result>(run: () => Result): Result {
+	return database().transaction(run).immediate();
 }
 
-export function datenbankPruefen(): void {
-	personenLesen(datenbank());
-	const ohneCache = new Database(datenbank().name, { readonly: true });
+export function checkDatabase(): void {
+	readPersons(database());
+	const uncached = new Database(database().name, { readonly: true });
 	try {
-		personenLesen(ohneCache);
+		readPersons(uncached);
 	} finally {
-		ohneCache.close();
+		uncached.close();
 	}
 }
 
-function personenLesen(db: Database.Database): void {
+function readPersons(db: Database.Database): void {
 	db.prepare('SELECT count(*) FROM person').get();
 }

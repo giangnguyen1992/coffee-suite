@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
-import { datenbank, datenbankStarten } from '../database';
+import { database, startDatabase } from '../database';
 import {
 	besteWaehlen,
 	type dosisAendern,
@@ -19,8 +19,8 @@ import {
 	verunglueckt
 } from './vorbereitung';
 
-beforeEach(() => datenbankStarten(':memory:'));
-afterEach(() => datenbank().close());
+beforeEach(() => startDatabase(':memory:'));
+afterEach(() => database().close());
 
 const ESPRESSO = { getraenk: 'espresso', abstand: 4 } as const;
 

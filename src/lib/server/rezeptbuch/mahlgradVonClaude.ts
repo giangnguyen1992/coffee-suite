@@ -1,13 +1,13 @@
 import { z } from 'zod';
-import { datenbank } from '../database';
-import { zeitpunktAusText } from '../database/columns';
+import { database } from '../database';
+import { timestampFromText } from '../database/columns';
 import { letzteAenderung } from './grundwert';
 import { offenePackung } from './packung';
 import { rezeptversionLesen } from './rezeptversion';
 import { herkunftSchema, type Herkunft } from './werte';
 
 const VON_CLAUDE: Herkunft[] = ['von-hand-claude', 'tipp-claude', 'entdecker-claude'];
-const verstellende = z.object({ herkunft: herkunftSchema, angelegtAm: zeitpunktAusText });
+const verstellende = z.object({ herkunft: herkunftSchema, angelegtAm: timestampFromText });
 
 export function mahlgradVonClaude(rezeptversionId: number): boolean {
 	const packungId = offenePackung(rezeptversionLesen(rezeptversionId).bohneId);
@@ -20,7 +20,7 @@ export function mahlgradVonClaude(rezeptversionId: number): boolean {
 }
 
 function zuletztVerstellende(rezeptversionId: number): z.infer<typeof verstellende> | null {
-	const zeile = datenbank()
+	const zeile = database()
 		.prepare(
 			`WITH RECURSIVE mit_gleichem_abstand AS (
 				SELECT id, vorgaenger_id, mahlgrad_abstand, herkunft, angelegt_am

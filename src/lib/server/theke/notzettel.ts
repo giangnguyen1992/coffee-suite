@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { istErlaubterWert } from '#lib/shotwerte.ts';
-import { datenbank } from '../database';
+import { database } from '../database';
 import { getraenkSchema, naechsteVersion, rezeptversion, type Person } from '../rezeptbuch';
 import type { OffeneBohne } from './bohnen';
 import { bohnenname } from './bohnen';
@@ -30,7 +30,7 @@ export function naechsteVersionen(personen: Person[], offene: OffeneBohne[], jet
 
 function bestaetigteLesen(kuerzel: string) {
 	return bestaetigte.parse(
-		datenbank()
+		database()
 			.prepare(
 				`SELECT rezeptversion_id AS rezeptversionId, getraenk, titel
 				FROM fellow_profil JOIN person ON person.id = person_id

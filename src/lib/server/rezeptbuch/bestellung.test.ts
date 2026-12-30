@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { MINUTE, STUNDE } from '#lib/dauer.ts';
-import { datenbank, datenbankStarten } from '../database';
+import { database, startDatabase } from '../database';
 import { bestellungBeenden, packungLeer, rezept, shotEintragen, ueberblick } from './index';
 import {
 	bestellt,
@@ -16,8 +16,8 @@ import {
 	VON_HAND
 } from './vorbereitung';
 
-beforeEach(() => datenbankStarten(':memory:'));
-afterEach(() => datenbank().close());
+beforeEach(() => startDatabase(':memory:'));
+afterEach(() => database().close());
 
 function offen(jetzt = JETZT) {
 	return Object.fromEntries(
@@ -87,16 +87,16 @@ test('nach einem Neustart ist die Bestellung noch aktiv und blockiert die andere
 	const ordner = mkdtempSync(join(tmpdir(), 'bohnzo-'));
 	try {
 		const pfad = join(ordner, 'bohnzo.sqlite');
-		await datenbankStarten(pfad);
+		await startDatabase(pfad);
 		const { bohneId } = offeneBohne();
 		const bestellung = bestellt('H', bohneId, 'espresso');
-		datenbank().close();
+		database().close();
 
-		await datenbankStarten(pfad);
+		await startDatabase(pfad);
 		expect(offen()).toEqual({ G: [], H: [[bestellung.id, 'aktiv']] });
 		expect(tippen('G', bohneId, 'espresso')).toEqual({ ergebnis: 'besetzt', bestellung });
 	} finally {
-		datenbank().close();
+		database().close();
 		rmSync(ordner, { recursive: true });
 	}
 });

@@ -1,63 +1,62 @@
 import Database from 'better-sqlite3';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { kopieAnlegen } from './backup';
+import { createBackup } from './backup';
 import {
-	migrationenImRepo,
-	migrationenOrdnen,
+	orderMigrations,
+	repoMigrations,
 	type Migration,
-	type NummerierteMigration
+	type NumberedMigration
 } from './migrations';
 
-export async function datenbankOeffnen(
-	pfad: string,
-	migrationen: Migration[] = migrationenImRepo
+export async function openDatabase(
+	path: string,
+	migrations: Migration[] = repoMigrations
 ): Promise<Database.Database> {
-	const geordnet = migrationenOrdnen(migrationen);
-	mkdirSync(dirname(pfad), { recursive: true });
-	const db = new Database(pfad);
+	const ordered = orderMigrations(migrations);
+	mkdirSync(dirname(path), { recursive: true });
+	const db = new Database(path);
 	try {
 		db.pragma('foreign_keys = OFF');
-		await migrieren(db, geordnet);
+		await migrate(db, ordered);
 		db.pragma('journal_mode = WAL');
 		db.pragma('foreign_keys = ON');
 		return db;
-	} catch (fehler) {
+	} catch (error) {
 		db.close();
-		throw fehler;
+		throw error;
 	}
 }
 
-async function migrieren(db: Database.Database, migrationen: NummerierteMigration[]) {
+async function migrate(db: Database.Database, migrations: NumberedMigration[]) {
 	db.exec('BEGIN IMMEDIATE');
-	const stand = Number(db.pragma('user_version', { simple: true }));
-	const bekannt = migrationen.at(-1)?.nummer ?? 0;
-	if (stand > bekannt) {
+	const version = Number(db.pragma('user_version', { simple: true }));
+	const known = migrations.at(-1)?.number ?? 0;
+	if (version > known) {
 		throw new Error(
-			`Die Datenbank ${db.name} hat Stand ${stand}, diese App kennt nur Stand ${bekannt}`
+			`The database ${db.name} has version ${version}, this app only knows version ${known}`
 		);
 	}
 
-	const anstehend = migrationen.filter(({ nummer }) => nummer > stand);
-	if (anstehend.length > 0 && hatTabellen(db))
-		await kopieAnlegen(db.name, `vor-migration-${stand}`);
-	for (const migration of anstehend) ausfuehren(db, migration);
+	const pending = migrations.filter(({ number }) => number > version);
+	if (pending.length > 0 && hasTables(db)) await createBackup(db.name, `vor-migration-${version}`);
+	for (const migration of pending) run(db, migration);
 	db.exec('COMMIT');
 }
 
-function hatTabellen(db: Database.Database): boolean {
+function hasTables(db: Database.Database): boolean {
 	return db.prepare("SELECT 1 FROM sqlite_schema WHERE type = 'table'").get() !== undefined;
 }
 
-function ausfuehren(db: Database.Database, { datei, nummer, sql }: NummerierteMigration): void {
+function run(db: Database.Database, { file, number, sql }: NumberedMigration): void {
 	try {
 		db.exec(sql);
-		if (!db.inTransaction) throw new Error('Sie hat die Transaktion beendet');
+		if (!db.inTransaction) throw new Error('It ended the transaction');
 		if (db.prepare('PRAGMA foreign_key_check').get()) {
-			throw new Error('Sie hinterlässt verwaiste Fremdschlüssel');
+			throw new Error('It leaves orphaned foreign keys');
 		}
-		db.pragma(`user_version = ${nummer}`);
-	} catch (ursache) {
-		throw new Error(`Migration ${datei} ist gescheitert: ${String(ursache)}`, { cause: ursache });
+		db.pragma(`user_version = ${number}`);
+	} catch (cause) {
+		throw new Error(`Migration ${file} failed: ${String(cause)}`, { cause });
 	}
 }

@@ -16,7 +16,7 @@ import {
 	vorspulen,
 	zeitStellen
 } from '../../../simulierte-fellow/vorbereitung';
-import { datenbank, datenbankStarten } from '../database';
+import { database, startDatabase } from '../database';
 import { startReporting } from '../reporting';
 import type { Druckverlauf, Getraenk } from '../rezeptbuch';
 import {
@@ -46,7 +46,7 @@ async function fellowStarten(
 }
 
 beforeEach(async () => {
-	await datenbankStarten(':memory:');
+	await startDatabase(':memory:');
 	vi.stubEnv('BOHNZO_ORT', undefined);
 	vi.stubEnv('FELLOW_EMAIL', 'erfunden@example.invalid');
 	vi.stubEnv('FELLOW_PASSWORT', 'erfunden');
@@ -58,7 +58,7 @@ afterEach(async () => {
 	vi.restoreAllMocks();
 	vi.unstubAllEnvs();
 	startReporting();
-	datenbank().close();
+	database().close();
 	await fellow.beenden();
 });
 

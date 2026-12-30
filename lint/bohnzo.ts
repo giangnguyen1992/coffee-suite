@@ -41,14 +41,14 @@ const MODUL_JE_TABELLE = new Map(
 const ZUGRIFF = /^better-sqlite3(\/|$)/;
 const DATENBANKMODUL = /(^|\/)database(\.[^/]+)?(\/|$)/;
 const AUSSERHALB_ERLAUBT = [
-	'datenbankStarten',
-	'datenbankPruefen',
-	'naechtlicheKopienPlanen',
-	'inEinerTransaktion',
-	'datenbankSchliessen',
-	'inhaltInBase64',
-	'nurLesen',
-	'vierGetraenkeStarten'
+	'startDatabase',
+	'checkDatabase',
+	'scheduleNightlyBackups',
+	'inTransaction',
+	'closeDatabase',
+	'contentAsBase64',
+	'setReadOnly',
+	'startWithFourDrinks'
 ];
 
 function textLesen(node: ESTree.Node): string {
@@ -102,7 +102,7 @@ const datenbankNurInModulen = defineRule({
 				namen.length > 0 && namen.every((name) => AUSSERHALB_ERLAUBT.includes(name));
 			if (ZUGRIFF.test(quelle) || (DATENBANKMODUL.test(quelle) && !istErlaubt)) {
 				const message =
-					'better-sqlite3 und datenbank() gibt es nur in den Modulen unter src/lib/server/.';
+					'better-sqlite3 und database() gibt es nur in den Modulen unter src/lib/server/.';
 				context.report({ node: source, message });
 			}
 		}

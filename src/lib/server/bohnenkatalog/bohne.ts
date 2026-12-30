@@ -1,25 +1,25 @@
 import { z } from 'zod';
-import { datenbank } from '../database';
-import { jaNein, jsonAusText, quelleSchema, zeitpunktAusText } from '../database/columns';
+import { database } from '../database';
+import { jsonFromText, sourceSchema, timestampFromText, yesNo } from '../database/columns';
 import { hatShots } from '../rezeptbuch';
 import { angabenSchema, pastellfarbeSchema } from './angaben';
 
 const { geschmackswoerter, herkunft } = angabenSchema.shape;
 
 export const gespeicherteAngaben = angabenSchema.extend({
-	entkoffeiniert: jaNein,
-	geschmackswoerter: jsonAusText(geschmackswoerter),
-	herkunft: jsonAusText(herkunft),
+	entkoffeiniert: yesNo,
+	geschmackswoerter: jsonFromText(geschmackswoerter),
+	herkunft: jsonFromText(herkunft),
 	pastellfarbe: pastellfarbeSchema
 });
 
 const gespeicherte = gespeicherteAngaben.extend({
-	quelle: quelleSchema,
-	angelegtAm: zeitpunktAusText
+	quelle: sourceSchema,
+	angelegtAm: timestampFromText
 });
 
 const angelegte = z.array(
-	z.object({ id: z.number(), name: z.string(), angelegtAm: zeitpunktAusText })
+	z.object({ id: z.number(), name: z.string(), angelegtAm: timestampFromText })
 );
 
 export const HERKUNFT = `(
@@ -29,7 +29,7 @@ export const HERKUNFT = `(
 export type Bohne = NonNullable<ReturnType<typeof bohne>>;
 
 export function bohne(id: number) {
-	const zeile = datenbank()
+	const zeile = database()
 		.prepare(
 			`SELECT name, roestgrad, roesterei, arabica_anteil AS arabicaAnteil, entkoffeiniert,
 				geschmackswoerter, shoplink, pastellfarbe, aufbereitung, region, varietaet, anbauhoehe,
@@ -42,7 +42,7 @@ export function bohne(id: number) {
 
 export function bohnenVonClaude({ bohneId, hoechstens }: { bohneId?: number; hoechstens: number }) {
 	return angelegte.parse(
-		datenbank()
+		database()
 			.prepare(
 				`SELECT id, name, angelegt_am AS angelegtAm FROM bohne
 				WHERE quelle = 'claude' AND id = coalesce(?, id)

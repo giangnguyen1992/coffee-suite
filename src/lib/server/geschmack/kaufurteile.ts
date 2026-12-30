@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { datenbank } from '../database';
-import { jaNein, zeitpunktAusText } from '../database/columns';
+import { database } from '../database';
+import { timestampFromText, yesNo } from '../database/columns';
 import { darfAntworten } from './berechtigung';
 import { kaufurteilSchema } from './zeugnis';
 
@@ -11,8 +11,8 @@ const beurteilbare = z.array(
 		bohneId: z.number(),
 		kuerzel: z.string(),
 		packungId: z.number(),
-		leerAm: zeitpunktAusText.nullable(),
-		hatGeantwortet: jaNein,
+		leerAm: timestampFromText.nullable(),
+		hatGeantwortet: yesNo,
 		kaufurteil: kaufurteilSchema.nullable()
 	})
 );
@@ -21,7 +21,7 @@ type Beurteilbare = z.infer<typeof beurteilbare>[number];
 
 export function traumbohnen({ kuerzel }: { kuerzel: string }): number[] {
 	return z.array(z.number()).parse(
-		datenbank()
+		database()
 			.prepare(
 				`SELECT bohne_id FROM (
 					SELECT bohne_id, kaufurteil, row_number() OVER (
@@ -42,7 +42,7 @@ export function traumbohnen({ kuerzel }: { kuerzel: string }): number[] {
 
 export function kaufurteile(bohneId: number | null = null) {
 	const zeilen = beurteilbare.parse(
-		datenbank()
+		database()
 			.prepare(
 				`SELECT bohne_id AS bohneId, kuerzel, packung.id AS packungId, leer_am AS leerAm,
 					coalesce(schokoladig_fruchtig, kaufurteil) IS NOT NULL AS hatGeantwortet,

@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { STUNDE } from '#lib/dauer.ts';
 import { bohneAnlegen } from '../bohnenkatalog/vorbereitung';
-import { datenbank, datenbankStarten } from '../database';
+import { database, startDatabase } from '../database';
 import { mahlgradverlauf, packungOeffnen, packungSpeichern } from './index';
 import { nach, offeneBohne, rezeptAn } from './vorbereitung';
 
-beforeEach(() => datenbankStarten(':memory:'));
-afterEach(() => datenbank().close());
+beforeEach(() => startDatabase(':memory:'));
+afterEach(() => database().close());
 
 const amTag = (tag: number, stunden = 0) => nach((tag * 24 + stunden) * STUNDE);
 

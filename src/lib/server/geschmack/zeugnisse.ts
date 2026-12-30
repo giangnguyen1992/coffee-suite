@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { datenbank } from '../database';
+import { database } from '../database';
 import { darfAntworten, hatGueltigeShots } from './berechtigung';
 import { hatGeantwortet, istVollstaendig, packungLesen, zeugnisLesen } from './zeugnis';
 
@@ -33,5 +33,5 @@ export function zeugnisseVon(packungId: number) {
 function personenLesen(): string[] {
 	return z
 		.array(z.string())
-		.parse(datenbank().prepare('SELECT kuerzel FROM person ORDER BY id').pluck().all());
+		.parse(database().prepare('SELECT kuerzel FROM person ORDER BY id').pluck().all());
 }

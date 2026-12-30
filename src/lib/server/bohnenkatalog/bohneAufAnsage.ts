@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { datenbank } from '../database';
+import { database } from '../database';
 import {
 	packungenVon,
 	packungSpeichern,
@@ -52,7 +52,7 @@ export type Bohnenansageergebnis =
 	  };
 
 export function bohneAufAnsage(ansage: Bohnenansage): Bohnenansageergebnis {
-	return datenbank()
+	return database()
 		.transaction(() => {
 			const { bohneId } = ansage;
 			return bohneId === undefined ? anlegen(ansage) : ergaenzen({ ...ansage, bohneId });
@@ -141,7 +141,7 @@ function wiederholtSeit(jetzt: Date): string {
 
 function geradeAngelegte(jetzt: Date) {
 	return juengste.parse(
-		datenbank()
+		database()
 			.prepare('SELECT id, name, roestgrad, roesterei FROM bohne WHERE angelegt_am >= ?')
 			.all(wiederholtSeit(jetzt))
 	);
@@ -156,7 +156,7 @@ function geradeAngelegtePackung(
 		.number()
 		.optional()
 		.parse(
-			datenbank()
+			database()
 				.prepare(
 					'SELECT id FROM packung WHERE bohne_id = ? AND roestdatum IS ? AND angelegt_am >= ?'
 				)

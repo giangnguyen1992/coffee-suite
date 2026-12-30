@@ -2,12 +2,12 @@ import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { MINUTE } from '#lib/dauer.ts';
 import { suchen } from '../bohnenkatalog';
 import { bohneAnlegen } from '../bohnenkatalog/vorbereitung';
-import { datenbank, datenbankStarten } from '../database';
+import { database, startDatabase } from '../database';
 import { packungenLoeschen, packungenVon, packungOeffnen, packungSpeichern } from './index';
 import { JETZT, nach, offeneBohne } from './vorbereitung';
 
-beforeEach(() => datenbankStarten(':memory:'));
-afterEach(() => datenbank().close());
+beforeEach(() => startDatabase(':memory:'));
+afterEach(() => database().close());
 
 type Antworten = Parameters<typeof packungOeffnen>[0]['andere'];
 

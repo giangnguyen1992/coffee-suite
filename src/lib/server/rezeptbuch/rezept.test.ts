@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { bohneAnlegen, startvorschlagAnlegen } from '../bohnenkatalog/vorbereitung';
-import { datenbank, datenbankStarten } from '../database';
+import { database, startDatabase } from '../database';
 import { mahlgradEintragen, packungOeffnen, packungSpeichern, rezept } from './index';
 import {
 	erstesRezept,
@@ -13,8 +13,8 @@ import {
 	type Werte
 } from './vorbereitung';
 
-beforeEach(() => datenbankStarten(':memory:'));
-afterEach(() => datenbank().close());
+beforeEach(() => startDatabase(':memory:'));
+afterEach(() => database().close());
 
 test('eine neue Bohne braucht nur eine geöffnete Packung, je Bohne ist höchstens eine offen', () => {
 	const { bohneId, packungId } = bohneAnlegen();

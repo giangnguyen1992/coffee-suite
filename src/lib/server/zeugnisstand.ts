@@ -1,6 +1,6 @@
 import { heutigesGetraenk } from '#lib/getraenke.ts';
 import { karte } from './bohnenkatalog';
-import { inEinerTransaktion } from './database';
+import { inTransaction } from './database';
 import {
 	geschmackskarte,
 	gueltigeShots,
@@ -88,7 +88,7 @@ function zusammen<Ergebnis>(
 	kuerzel: string[],
 	ausfuehren: (einer: string) => Ergebnis
 ): Ergebnis[] {
-	return inEinerTransaktion(() => kuerzel.map(ausfuehren));
+	return inTransaction(() => kuerzel.map(ausfuehren));
 }
 
 function rundeBilden(

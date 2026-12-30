@@ -1,11 +1,11 @@
-import { datenbank } from '#lib/server/database/index.ts';
+import { database } from '#lib/server/database/index.ts';
 import { laufendenShotBeenden } from '#lib/server/theke/index.ts';
 
 export function leerenUndFuellen(fuellen: () => void): void {
 	if (process.env.BOHNZO_ORT === 'server') {
 		throw new Error('Mit BOHNZO_ORT=server leert das Testpult keine Datenbank');
 	}
-	const db = datenbank();
+	const db = database();
 	const tabellen = db
 		.prepare("SELECT name FROM sqlite_schema WHERE type = 'table' AND name <> 'person'")
 		.pluck();

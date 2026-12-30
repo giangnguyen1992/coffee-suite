@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
-import { datenbankStarten } from './database';
-import { datenbankSchliessen } from './database/testSetup';
+import { startDatabase } from './database';
+import { closeDatabase } from './database/testSetup';
 import { mitNachfragen, nachfrage, shotAendernUndNaechstesNennen, vorgemerkt } from './nachfrage';
 import {
 	bestellen,
@@ -26,8 +26,8 @@ import {
 import { stand } from './theke';
 import { TAG } from '#lib/dauer.ts';
 
-beforeEach(() => datenbankStarten(':memory:'));
-afterEach(datenbankSchliessen);
+beforeEach(() => startDatabase(':memory:'));
+afterEach(closeDatabase);
 
 function mitVersuch(ertrag?: number) {
 	const { giang } = eingemahlen();

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { landname } from '#lib/laender.ts';
-import { datenbank } from '../database';
-import { quelleSchema, zeitpunktAusText } from '../database/columns';
+import { database } from '../database';
+import { sourceSchema, timestampFromText } from '../database/columns';
 import {
 	getraenkSchema,
 	rezept,
@@ -15,14 +15,14 @@ import { gespeicherteAngaben, HERKUNFT } from './bohne';
 const gefundene = z.array(
 	gespeicherteAngaben.extend({
 		id: z.number(),
-		quelle: quelleSchema,
+		quelle: sourceSchema,
 		zustand: z.enum(['offen', 'im-schrank', 'getrunken']),
 		imSchrank: z.number(),
 		roestdatum: roestdatumSchema.nullable(),
-		geoeffnetAm: zeitpunktAusText.nullable(),
+		geoeffnetAm: timestampFromText.nullable(),
 		offenePackungId: z.number().nullable(),
 		naechstePackungId: z.number().nullable(),
-		bildVom: zeitpunktAusText.nullable()
+		bildVom: timestampFromText.nullable()
 	})
 );
 
@@ -71,7 +71,7 @@ export function karte(id: number): Gefundene | null {
 }
 
 function lesen(bedingung: string, ...werte: (string | number | null)[]) {
-	const zeilen = datenbank()
+	const zeilen = database()
 		.prepare(
 			`SELECT bohne.id, name, roestgrad, roesterei, arabica_anteil AS arabicaAnteil, entkoffeiniert,
 				geschmackswoerter, shoplink, pastellfarbe, aufbereitung, region, varietaet, anbauhoehe,
@@ -108,7 +108,7 @@ function lesen(bedingung: string, ...werte: (string | number | null)[]) {
 function mahlgradeLesen(bohneId: number) {
 	const reihe = getraenkSchema.options;
 	const vorhandene = rezepte.parse(
-		datenbank()
+		database()
 			.prepare(
 				`SELECT person_id AS personId, kuerzel, name, getraenk
 				FROM rezept JOIN person ON person.id = person_id

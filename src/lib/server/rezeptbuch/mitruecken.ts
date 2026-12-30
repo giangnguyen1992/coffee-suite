@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { Grenzverstoss } from '#lib/maschinengrenzen.ts';
 import { SHOTWERTE } from '#lib/shotwerte.ts';
-import { datenbank } from '../database';
+import { database } from '../database';
 import { begruendungSchema, istZuLang } from './begruendung';
 import { letzteAenderung, mitAbstand } from './grundwert';
 import { bohneVerlangen, offenePackung } from './packung';
@@ -43,7 +43,7 @@ export function mitrueckenVorschlagen({
 	const striche = strichSchema.parse(eingabe.striche);
 	const begruendung = begruendungSchema.parse(eingabe.begruendung);
 	if (istZuLang(begruendung)) return { ergebnis: 'begruendung-zu-lang' };
-	return datenbank()
+	return database()
 		.transaction((): Mitrueckergebnis => {
 			bohneVerlangen(bohneId);
 			const packung = eingestelltePackung(bohneId);

@@ -1,4 +1,4 @@
-import { datenbank } from '../database';
+import { database } from '../database';
 import { rezeptversionLesen } from './rezeptversion';
 import { wirdAngeboten } from './weggefallen';
 import type { Wechselgrund } from './werte';
@@ -10,7 +10,7 @@ export function besteWaehlen({
 	rezeptversionId: number;
 	jetzt: Date;
 }): 'gewechselt' | 'unveraendert' | 'ueberholt' {
-	return datenbank()
+	return database()
 		.transaction(() => {
 			const gewaehlte = rezeptversionLesen(rezeptversionId);
 			if (!wirdAngeboten(gewaehlte)) return 'ueberholt';
@@ -27,7 +27,7 @@ export function besteWechseln(
 	jetzt: Date,
 	{ shotId = null, duellId = null }: { shotId?: string | null; duellId?: number | null } = {}
 ): void {
-	datenbank()
+	database()
 		.prepare(
 			`INSERT INTO beste_wechsel (rezeptversion_id, grund, shot_id, duell_id, gewechselt_am)
 			VALUES (?, ?, ?, ?, ?)`

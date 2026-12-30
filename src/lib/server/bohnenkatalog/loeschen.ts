@@ -1,8 +1,8 @@
-import { datenbank } from '../database';
+import { database } from '../database';
 import { packungenLoeschen } from '../rezeptbuch';
 
 export function loeschen({ bohneId }: { bohneId: number }): 'geloescht' | 'hat-shots' {
-	return datenbank()
+	return database()
 		.transaction(() => {
 			const urteil = packungenLoeschen({ bohneId });
 			if (urteil !== 'geloescht') return urteil;
@@ -12,7 +12,7 @@ export function loeschen({ bohneId }: { bohneId: number }): 'geloescht' | 'hat-s
 				'DELETE FROM startvorschlag WHERE bohne_id = ?',
 				'DELETE FROM bohne WHERE id = ?'
 			]) {
-				datenbank().prepare(befehl).run(bohneId);
+				database().prepare(befehl).run(bohneId);
 			}
 			return urteil;
 		})

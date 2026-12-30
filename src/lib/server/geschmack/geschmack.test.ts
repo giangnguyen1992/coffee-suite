@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
-import { datenbank, datenbankStarten } from '../database';
+import { database, startDatabase } from '../database';
 import {
 	packungLeer,
 	packungOeffnen,
@@ -20,8 +20,8 @@ import {
 	zeugnisseVon
 } from './index';
 
-beforeEach(() => datenbankStarten(':memory:'));
-afterEach(() => datenbank().close());
+beforeEach(() => startDatabase(':memory:'));
+afterEach(() => database().close());
 
 const HIER = { fruchtig: 0.2, kraeftig: 0.7 };
 const DORT = { fruchtig: 0.9, kraeftig: 0.1 };

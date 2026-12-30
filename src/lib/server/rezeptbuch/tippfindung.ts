@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { datenbank } from '../database';
+import { database } from '../database';
 import { juengstesDuell, type alsNaechstesTrinken, type Wartegrund } from './duell';
 import { DUELLURTEILE, ENTSCHIEDENE_FOLGEN } from './duellregel';
 import { gewannAlsVersuch, OHNE_VERSUCHE } from './entdecker';
@@ -50,7 +50,7 @@ export function wartenderVersuch(beste: Pick<Gespeicherte, 'rezeptId'>) {
 	if (!juengster || juengster.istBeste) return null;
 	const { herkunft, istVersuch } = juengster;
 	if (herkunft !== 'tipp-claude' && !istVersuch) return null;
-	const erledigt = datenbank()
+	const erledigt = database()
 		.prepare(
 			`SELECT 1 FROM rezeptversion AS tipp WHERE id = ? AND (
 				abgelehnt_am IS NOT NULL
@@ -142,7 +142,7 @@ function werteVon({ id: rezeptversionId, begruendung, ...version }: Wartender) {
 
 function siegLesen(besteId: number, versionen: Gespeicherte[]) {
 	const { wechselId, neueId, verglicheneId } = siege.parse(
-		datenbank()
+		database()
 			.prepare(
 				`SELECT beste_wechsel.id AS wechselId, neuer.rezeptversion_id AS neueId,
 					verglichener.rezeptversion_id AS verglicheneId
@@ -160,7 +160,7 @@ function siegLesen(besteId: number, versionen: Gespeicherte[]) {
 }
 
 function entschiedeneLesen(rezeptId: number, versionen: Gespeicherte[]): EntschiedenesDuell[] {
-	const zeilen = datenbank()
+	const zeilen = database()
 		.prepare(
 			`SELECT shot.rezeptversion_id AS neueId, verglichener.rezeptversion_id AS verglicheneId,
 				urteil, folge, shot.staerke, shot.geschmack

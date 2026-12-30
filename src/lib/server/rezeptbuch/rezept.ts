@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { datenbank } from '../database';
+import { database } from '../database';
 import { besteWechseln } from './beste';
 import { alsNaechstesTrinken, warumNochNichtProbieren } from './duell';
 import { OHNE_VERSUCHE } from './entdecker';
@@ -51,7 +51,7 @@ export function rezept(wahl: Rezeptwahl, jetzt = new Date()) {
 }
 
 export function startherkunft({ kuerzel, bohneId, getraenk }: Lesewahl) {
-	const zeile = datenbank()
+	const zeile = database()
 		.prepare(
 			`SELECT rezept.id, herkunft, start_rezeptversion_id AS startRezeptversionId
 			FROM rezept JOIN person ON person.id = person_id
@@ -81,14 +81,14 @@ export function rezeptstandLesen({ kuerzel, bohneId, getraenk }: Rezeptwahl, jet
 
 export function rezeptAnlegen({ kuerzel, bohneId, getraenk }: Rezeptwahl, jetzt: Date): number {
 	const { druckverlauf, ...start } = startFinden({ kuerzel, bohneId, getraenk });
-	const { lastInsertRowid: rezeptId } = datenbank()
+	const { lastInsertRowid: rezeptId } = database()
 		.prepare(
 			`INSERT INTO rezept (person_id, bohne_id, getraenk, herkunft, start_rezeptversion_id, angelegt_am)
 			SELECT id, @bohneId, @getraenk, @herkunft, @startRezeptversionId, @am
 			FROM person WHERE kuerzel = @kuerzel`
 		)
 		.run({ kuerzel, bohneId, getraenk, ...start, am: jetzt.toISOString() });
-	const { lastInsertRowid: rezeptversionId } = datenbank()
+	const { lastInsertRowid: rezeptversionId } = database()
 		.prepare(
 			`INSERT INTO rezeptversion (rezept_id, nummer, dosis, verhaeltnis, temperatur, druckverlauf,
 				mahlgrad_abstand, herkunft, begruendung, angelegt_am)
@@ -110,7 +110,7 @@ function startFinden(wahl: Rezeptwahl) {
 }
 
 function kopieFinden(wahl: Rezeptwahl) {
-	const rezeptId = datenbank()
+	const rezeptId = database()
 		.prepare(
 			`SELECT rezept.id
 			FROM rezept
@@ -141,7 +141,7 @@ function kopieFinden(wahl: Rezeptwahl) {
 }
 
 function startvorschlagFinden({ bohneId, getraenk }: Rezeptwahl) {
-	const zeile = datenbank()
+	const zeile = database()
 		.prepare(
 			`SELECT dosis, verhaeltnis, temperatur, druckverlauf, begruendung
 			FROM startvorschlag WHERE bohne_id = ? AND art = ?`
@@ -157,7 +157,7 @@ function startvorschlagFinden({ bohneId, getraenk }: Rezeptwahl) {
 
 function tabelleLesen({ bohneId, getraenk }: Rezeptwahl) {
 	const roestgrad = roestgradSchema.parse(
-		datenbank().prepare('SELECT roestgrad FROM bohne WHERE id = ?').pluck().get(bohneId)
+		database().prepare('SELECT roestgrad FROM bohne WHERE id = ?').pluck().get(bohneId)
 	);
 	return {
 		...startwerte(roestgrad, artVon(getraenk)),

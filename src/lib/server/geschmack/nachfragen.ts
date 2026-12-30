@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { datenbank } from '../database';
-import { jaNein, zeitpunktAusText } from '../database/columns';
+import { database } from '../database';
+import { timestampFromText, yesNo } from '../database/columns';
 import { hatGueltigeShots } from './berechtigung';
 import { VOLLSTAENDIG, type Zeugniswahl } from './zeugnis';
 
@@ -9,9 +9,9 @@ const gefragte = z.array(
 		packungId: z.number(),
 		bohneId: z.number(),
 		bohne: z.string(),
-		leerAm: zeitpunktAusText,
-		istVollstaendig: jaNein,
-		spaeterGesagt: jaNein
+		leerAm: timestampFromText,
+		istVollstaendig: yesNo,
+		spaeterGesagt: yesNo
 	})
 );
 
@@ -30,7 +30,7 @@ export function spaeter({
 	| 'fragt-nochmal'
 	| 'beendet'
 	| 'geschlossen' {
-	return datenbank()
+	return database()
 		.transaction(() => {
 			const [offenes] = gefragteLesen(kuerzel, packungId);
 			if (!offenes) return 'geschlossen';
@@ -38,7 +38,7 @@ export function spaeter({
 				frageBeenden({ kuerzel, packungId });
 				return 'beendet';
 			}
-			datenbank()
+			database()
 				.prepare(
 					`INSERT INTO zeugnis (person_id, packung_id, spaeter_gesagt, wird_gefragt, quelle,
 						geaendert_am)
@@ -52,7 +52,7 @@ export function spaeter({
 }
 
 export function frageBeenden({ kuerzel, packungId }: Zeugniswahl): void {
-	datenbank()
+	database()
 		.prepare(
 			`UPDATE zeugnis SET wird_gefragt = 0
 			WHERE packung_id = ? AND person_id = (SELECT id FROM person WHERE kuerzel = ?)`
@@ -61,7 +61,7 @@ export function frageBeenden({ kuerzel, packungId }: Zeugniswahl): void {
 }
 
 function gefragteLesen(kuerzel: string, packungId: number | null = null): OffenesZeugnis[] {
-	const zeilen = datenbank()
+	const zeilen = database()
 		.prepare(
 			`SELECT packung.id AS packungId, bohne_id AS bohneId, bohne.name AS bohne, leer_am AS leerAm,
 				${VOLLSTAENDIG} AS istVollstaendig, coalesce(spaeter_gesagt, 0) AS spaeterGesagt

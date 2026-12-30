@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { datenbank } from '../database';
-import { zeitpunktAusText } from '../database/columns';
+import { database } from '../database';
+import { timestampFromText } from '../database/columns';
 import type { VorbereitetesBild } from './bildVorbereiten';
 import { bohne } from './bohne';
 
@@ -9,11 +9,11 @@ const MEDIENTYP = 'image/webp';
 const gespeichertes = z.object({
 	bild: z.instanceof(Uint8Array<ArrayBuffer>),
 	medientyp: z.literal(MEDIENTYP),
-	geaendertAm: zeitpunktAusText
+	geaendertAm: timestampFromText
 });
 
 export function bild(bohneId: number) {
-	const zeile = datenbank()
+	const zeile = database()
 		.prepare(
 			'SELECT bild, medientyp, geaendert_am AS geaendertAm FROM bohne_bild WHERE bohne_id = ?'
 		)
@@ -30,12 +30,12 @@ export function bildSpeichern({
 	bild: VorbereitetesBild;
 	jetzt: Date;
 }): 'gespeichert' | 'gibt-es-nicht' {
-	return datenbank()
+	return database()
 		.transaction(() => {
 			if (!bohne(bohneId)) return 'gibt-es-nicht';
 			const ersetztes = bild(bohneId)?.geaendertAm.getTime() ?? -Infinity;
 			const geaendertAm = new Date(Math.max(jetzt.getTime(), ersetztes + 1));
-			datenbank()
+			database()
 				.prepare(
 					`INSERT INTO bohne_bild (bohne_id, bild, medientyp, geaendert_am) VALUES (?, ?, ?, ?)
 					ON CONFLICT (bohne_id) DO UPDATE SET

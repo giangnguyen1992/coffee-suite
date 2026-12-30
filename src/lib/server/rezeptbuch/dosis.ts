@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { grenzenPruefen, type Grenzverstoss } from '#lib/maschinengrenzen.ts';
-import { datenbank } from '../database';
+import { database } from '../database';
 import { rezeptversionLesen } from './rezeptversion';
 import type { Angelegte } from './rezeptversionAnlegen';
 import { istNieProbierterVersuch } from './tipp';
@@ -21,7 +21,7 @@ export function dosisAendern(eingabe: {
 }): Dosisergebnis {
 	const { rezeptversionId, jetzt } = eingabe;
 	const dosis = dosisSchema.parse(eingabe.dosis);
-	return datenbank()
+	return database()
 		.transaction((): Dosisergebnis => {
 			const bisherige = rezeptversionLesen(rezeptversionId);
 			if (!wirdAngeboten(bisherige) || istNieProbierterVersuch(rezeptversionId)) {

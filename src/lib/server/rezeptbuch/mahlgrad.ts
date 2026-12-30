@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { SHOTWERTE } from '#lib/shotwerte.ts';
-import { datenbank } from '../database';
-import { quelleSchema, type Quelle } from '../database/columns';
+import { database } from '../database';
+import { sourceSchema, type Source } from '../database/columns';
 import { aenderungVerlangen, grundwertAendern, letzteAenderung, mitAbstand } from './grundwert';
 import { einmahlen, geoeffnetePackung, packungLesen } from './packung';
 import { personVerlangen } from './person';
@@ -26,13 +26,13 @@ export function mahlgradEintragen(eingabe: {
 	vorschlagId: number | null;
 	kuerzel: string;
 	mahlgrad: number;
-	quelle: Quelle;
+	quelle: Source;
 	jetzt: Date;
 }): Mahlgradergebnis {
 	const { rezeptversionId, packungId, vorschlagId, kuerzel, jetzt } = eingabe;
 	const mahlgrad = mahlgradSchema.parse(eingabe.mahlgrad);
-	const quelle = quelleSchema.parse(eingabe.quelle);
-	return datenbank()
+	const quelle = sourceSchema.parse(eingabe.quelle);
+	return database()
 		.transaction((): Mahlgradergebnis => {
 			personVerlangen(kuerzel);
 			const eingestellte = rezeptversionLesen(rezeptversionId);
@@ -86,7 +86,7 @@ export function mahlgradZurueck({
 	kuerzel: string;
 	jetzt: Date;
 }): 'zurueckgestellt' | 'ueberholt' {
-	return datenbank()
+	return database()
 		.transaction(() => {
 			personVerlangen(kuerzel);
 			const { packungId, von, grund } = aenderungVerlangen(aenderungId);
@@ -117,7 +117,7 @@ export function mitrueckenBeantworten(eingabe: {
 }): 'beantwortet' | 'ueberholt' {
 	const { aenderungId, vorschlagId, kuerzel, jetzt } = eingabe;
 	const antwort = antwortSchema.parse(eingabe.antwort);
-	return datenbank()
+	return database()
 		.transaction(() => {
 			personVerlangen(kuerzel);
 			const { packungId, auf: grundwert } = aenderungVerlangen(aenderungId);

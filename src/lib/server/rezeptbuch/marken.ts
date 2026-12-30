@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-import { datenbank } from '../database';
+import { database } from '../database';
 import { duell } from './duell';
 import { istEntschieden } from './duellregel';
 import { einmahlungLesen } from './einmahlung';
@@ -40,13 +40,13 @@ export function shotAendern({
 	jetzt?: Date;
 } & Korrektur): Shotaenderung {
 	const korrektur = korrekturSchema.parse(werte);
-	return datenbank()
+	return database()
 		.transaction((): Shotaenderung => {
 			const bisheriger = shotVerlangen(id);
 			const vorher = standLesen(id, jetzt);
 			const einmahlungDavor = einmahlungLesen(bisheriger.packungId);
 			const warGueltig = istGueltig(id);
-			datenbank()
+			database()
 				.prepare('UPDATE shot SET kein_shot = ?, verunglueckt = ? WHERE id = ?')
 				.run(
 					Number(keinShot ?? bisheriger.keinShot),
