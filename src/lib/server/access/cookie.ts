@@ -2,7 +2,7 @@ import { TAG } from '#lib/dauer.ts';
 import type { Cookies } from '@sveltejs/kit';
 import { createHmac } from 'node:crypto';
 import { readCookieKey, readHouseholdPassword } from '../environment';
-import { gleich } from './vergleich';
+import { gleich } from './compare';
 
 const NAME = 'bohnzo_zugang';
 const GUELTIG = 365 * TAG;

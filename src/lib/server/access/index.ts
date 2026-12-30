@@ -1,4 +1,4 @@
 export { freischalten, istFreigeschaltet } from './cookie';
-export { hatMcpSchluessel } from './mcpSchluessel';
-export { passwortPruefen } from './passwort';
-export { zielLesen } from './ziel';
+export { hatMcpSchluessel } from './mcpKey';
+export { passwortPruefen } from './password';
+export { zielLesen } from './target';

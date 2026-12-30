@@ -1,7 +1,7 @@
 import { MINUTE, TAG } from '#lib/dauer.ts';
 import { einmalMelden } from '../meldung';
 import { readHouseholdPassword } from '../environment';
-import { gleich } from './vergleich';
+import { gleich } from './compare';
 
 const VERSUCHE = 5;
 const PAUSEN = [1 * MINUTE, 2 * MINUTE, 4 * MINUTE, 8 * MINUTE];
