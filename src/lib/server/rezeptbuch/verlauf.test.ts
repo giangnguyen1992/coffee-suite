@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
-import { datenbank, datenbankStarten } from '../datenbank';
+import { datenbank, datenbankStarten } from '../database';
 import { herausgenommene, shotAendern, verlauf } from './index';
 import { eingemahlen, spaeter } from './vorbereitung';
 

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { Grenzverstoss } from '#lib/maschinengrenzen.ts';
 import { istErlaubterWert, SHOTWERTE, type Shotwert } from '#lib/shotwerte.ts';
-import { datenbank } from '../datenbank';
+import { datenbank } from '../database';
 import { offenePackung } from './packung';
 import { shotVerlangen, type GespeicherterShot } from './shot';
 import { traegtVorschlag } from './shotAuswerten';

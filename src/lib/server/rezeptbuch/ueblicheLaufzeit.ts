@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { datenbank } from '../datenbank';
+import { datenbank } from '../database';
 import { OHNE_VERSUCHE } from './entdecker';
 import { GUELTIG } from './shot';
 import type { Messung } from './zeitregel';

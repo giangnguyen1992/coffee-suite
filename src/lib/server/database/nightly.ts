@@ -1,6 +1,6 @@
 import { MINUTE, STUNDE } from '#lib/dauer.ts';
 import { reportOnce } from '../reporting';
-import { kopieAnlegen, kopienAuflisten } from './kopie';
+import { kopieAnlegen, kopienAuflisten } from './backup';
 
 export function naechtlicheKopienPlanen(pfad: string): void {
 	const pruefen = () => void naechtlichPruefen(pfad, new Date());

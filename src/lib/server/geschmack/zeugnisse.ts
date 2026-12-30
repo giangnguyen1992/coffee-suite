@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { datenbank } from '../datenbank';
+import { datenbank } from '../database';
 import { darfAntworten, hatGueltigeShots } from './berechtigung';
 import { hatGeantwortet, istVollstaendig, packungLesen, zeugnisLesen } from './zeugnis';
 

@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { datenbank } from '../datenbank';
-import { jsonAusText, zeitpunktAusText, type Quelle } from '../datenbank/spalten';
+import { datenbank } from '../database';
+import { jsonAusText, zeitpunktAusText, type Quelle } from '../database/columns';
 import { auffaelligLesen, bleibtAussenVor } from './auffaellig';
 import {
 	eintraegeLesen,

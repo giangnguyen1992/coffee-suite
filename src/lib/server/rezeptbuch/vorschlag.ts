@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { datenbank } from '../datenbank';
+import { datenbank } from '../database';
 import { ohneMarke } from './shot';
 
 const angaben = z.object({ id: z.number(), striche: z.number() });

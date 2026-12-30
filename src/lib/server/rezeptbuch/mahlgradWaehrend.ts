@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { istErlaubterWert } from '#lib/shotwerte.ts';
-import { datenbank } from '../datenbank';
+import { datenbank } from '../database';
 import type { Bestellung } from './bestellung';
 import { freiIn } from './fristen';
 

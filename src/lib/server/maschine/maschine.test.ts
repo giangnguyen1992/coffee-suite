@@ -16,7 +16,7 @@ import {
 	vorspulen,
 	zeitStellen
 } from '../../../simulierte-fellow/vorbereitung';
-import { datenbank, datenbankStarten } from '../datenbank';
+import { datenbank, datenbankStarten } from '../database';
 import { startReporting } from '../reporting';
 import type { Druckverlauf, Getraenk } from '../rezeptbuch';
 import {

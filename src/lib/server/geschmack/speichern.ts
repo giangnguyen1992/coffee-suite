@@ -1,5 +1,5 @@
-import { datenbank } from '../datenbank';
-import { quelleSchema, type Quelle } from '../datenbank/spalten';
+import { datenbank } from '../database';
+import { quelleSchema, type Quelle } from '../database/columns';
 import { darfAntworten } from './berechtigung';
 import { frageBeenden } from './nachfragen';
 import {

@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { datenbank } from '../datenbank';
-import { jaNein, jsonAusText, zeitpunktAusText } from '../datenbank/spalten';
+import { datenbank } from '../database';
+import { jaNein, jsonAusText, zeitpunktAusText } from '../database/columns';
 import { IST_VERSUCH } from './entdecker';
 import { letzteAenderung, mitAbstand, vorlageFinden } from './grundwert';
 import { ertragVon } from './mengenregel';

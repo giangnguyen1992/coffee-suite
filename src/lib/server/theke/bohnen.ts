@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { datenbank } from '../datenbank';
+import { datenbank } from '../database';
 
 const offene = z.array(
 	z.object({ id: z.number(), name: z.string(), roesterei: z.string().nullable() })

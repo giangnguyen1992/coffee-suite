@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { grenzenPruefen, type Grenzverstoss } from '#lib/maschinengrenzen.ts';
-import { datenbank } from '../datenbank';
+import { datenbank } from '../database';
 import { besteWechseln } from './beste';
 import { duellVerlangen, laufzeitVomSieger } from './duell';
 import { rezeptversionLesen } from './rezeptversion';

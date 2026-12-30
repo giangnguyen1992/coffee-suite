@@ -3,7 +3,7 @@ import { tagesname } from '#lib/datum.ts';
 import { TAG } from '#lib/dauer.ts';
 import { istGrossregion, LAENDER } from '#lib/laender.ts';
 import { bohne, suchen } from '#lib/server/bohnenkatalog/index.ts';
-import { datenbank, datenbankStarten } from '#lib/server/datenbank/index.ts';
+import { datenbank, datenbankStarten } from '#lib/server/database/index.ts';
 import {
 	geschmackskarte,
 	gueltigeShots,

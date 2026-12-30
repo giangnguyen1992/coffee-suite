@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { FIGUREN, type Figur } from '#lib/figuren.ts';
-import { datenbank } from '../datenbank';
+import { datenbank } from '../database';
 
 export const figurSchema = z.enum(FIGUREN.map(({ figur }) => figur));
 

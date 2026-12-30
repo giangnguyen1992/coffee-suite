@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { datenbank } from '../datenbank';
-import { zeitpunktAusText } from '../datenbank/spalten';
+import { datenbank } from '../database';
+import { zeitpunktAusText } from '../database/columns';
 import { duelleVonClaude } from './duell';
 import { angabenVon, gespeicherteLesen } from './rezeptversion';
 import { verlauf } from './verlauf';

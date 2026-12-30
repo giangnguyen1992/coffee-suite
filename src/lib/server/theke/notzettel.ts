@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { istErlaubterWert } from '#lib/shotwerte.ts';
-import { datenbank } from '../datenbank';
+import { datenbank } from '../database';
 import { getraenkSchema, naechsteVersion, rezeptversion, type Person } from '../rezeptbuch';
 import type { OffeneBohne } from './bohnen';
 import { bohnenname } from './bohnen';

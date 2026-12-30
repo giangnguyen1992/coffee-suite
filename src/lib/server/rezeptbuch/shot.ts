@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { datenbank } from '../datenbank';
-import { jaNein, quelleSchema, zeitpunktAusText } from '../datenbank/spalten';
+import { datenbank } from '../database';
+import { jaNein, quelleSchema, zeitpunktAusText } from '../database/columns';
 import { WEGGEFALLEN } from './weggefallen';
 import { gespeichertesGetraenkSchema, RECHENREST } from './werte';
 

@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { TABELLEN_JE_MODUL } from '../../../../lint/tabellen';
-import type { Migration } from './migrationen';
-import { datenbankOeffnen } from './oeffnen';
+import type { Migration } from './migrations';
+import { datenbankOeffnen } from './open';
 import {
 	alterStand,
 	AM,
@@ -14,7 +14,7 @@ import {
 	GUELTIGE_ZEILEN,
 	vierGetraenkeAnlegen,
 	type Zeile
-} from './vorbereitung';
+} from './testSetup';
 
 let ordner: string;
 let pfad: string;
@@ -52,7 +52,7 @@ test('eine leere Datei bekommt genau die Tabellen aus lint/tabellen.ts und den h
 	const db = await starten();
 
 	expect(Object.values(TABELLEN_JE_MODUL).flat().sort()).toEqual(tabellen(db));
-	const nummern = readdirSync(join(import.meta.dirname, 'migrationen')).map((datei) =>
+	const nummern = readdirSync(join(import.meta.dirname, 'migrations')).map((datei) =>
 		Number(datei.slice(0, 4))
 	);
 	expect(db.pragma('user_version', { simple: true })).toBe(Math.max(...nummern));

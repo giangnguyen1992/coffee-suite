@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { datenbank } from '../datenbank';
+import { datenbank } from '../database';
 import { besteWechseln } from './beste';
 import { alsNaechstesTrinken, warumNochNichtProbieren } from './duell';
 import { OHNE_VERSUCHE } from './entdecker';

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
-import { datenbankStarten } from './datenbank';
-import { datenbankSchliessen, nurLesen } from './datenbank/vorbereitung';
+import { datenbankStarten } from './database';
+import { datenbankSchliessen, nurLesen } from './database/testSetup';
 import { mitNachfragen, nachfrage, vorgemerkt } from './nachfrage';
 import {
 	figurWaehlen,

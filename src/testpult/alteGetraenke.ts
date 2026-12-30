@@ -1,5 +1,5 @@
 import { STUNDE } from '#lib/dauer.ts';
-import { datenbank } from '#lib/server/datenbank/index.ts';
+import { datenbank } from '#lib/server/database/index.ts';
 import { tippAblegen, urteilen } from '#lib/server/rezeptbuch/index.ts';
 import { kirunaTrinken } from './kirunaTrinken';
 

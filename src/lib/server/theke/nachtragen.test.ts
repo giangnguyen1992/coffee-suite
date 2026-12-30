@@ -11,7 +11,7 @@ import {
 	zeitStellen
 } from '../../../simulierte-fellow/vorbereitung';
 import { loeschen } from '../bohnenkatalog';
-import { datenbank, datenbankStarten } from '../datenbank';
+import { datenbank, datenbankStarten } from '../database';
 import {
 	bestellungBeenden,
 	packungOeffnen,
@@ -130,7 +130,7 @@ async function neuGestartet() {
 	const kopie = join(ordner, 'bohnzo.sqlite');
 	datenbank().prepare('VACUUM INTO ?').run(kopie);
 	vi.resetModules();
-	const neueDatenbank = await import('../datenbank');
+	const neueDatenbank = await import('../database');
 	await neueDatenbank.datenbankStarten(kopie);
 	const beenden = () => {
 		neueDatenbank.datenbank().close();

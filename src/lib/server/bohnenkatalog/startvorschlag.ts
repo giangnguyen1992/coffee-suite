@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { grenzenPruefen, type Grenzverstoss } from '#lib/maschinengrenzen.ts';
-import { datenbank } from '../datenbank';
-import { jsonAusText } from '../datenbank/spalten';
+import { datenbank } from '../database';
+import { jsonAusText } from '../database/columns';
 import {
 	artVon,
 	druckverlaufSchema,

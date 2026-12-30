@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { landname } from '#lib/laender.ts';
-import { datenbank } from '../datenbank';
-import { quelleSchema, zeitpunktAusText } from '../datenbank/spalten';
+import { datenbank } from '../database';
+import { quelleSchema, zeitpunktAusText } from '../database/columns';
 import {
 	getraenkSchema,
 	rezept,

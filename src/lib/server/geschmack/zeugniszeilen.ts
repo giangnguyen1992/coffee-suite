@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { heutigesGetraenk } from '#lib/getraenke.ts';
-import { datenbank } from '../datenbank';
+import { datenbank } from '../database';
 import { packungenVon, rezeptversionen, type Getraenk } from '../rezeptbuch';
 import { gueltigeShots } from './berechtigung';
 import { JUENGSTE_ZUERST } from './kaufurteile';

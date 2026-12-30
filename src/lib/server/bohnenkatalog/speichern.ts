@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { PASTELLFARBEN, type Pastellfarbe } from '#lib/pastellfarben.ts';
-import { datenbank } from '../datenbank';
-import { quelleSchema, type Quelle } from '../datenbank/spalten';
+import { datenbank } from '../database';
+import { quelleSchema, type Quelle } from '../database/columns';
 import { packungSpeichern, roestdatumSchema } from '../rezeptbuch';
 import { angabenSchema, vergleichbar, type Angaben } from './angaben';
 import { bohne } from './bohne';

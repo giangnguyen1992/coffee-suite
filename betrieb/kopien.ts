@@ -3,7 +3,7 @@ import {
 	kopieEinspielen,
 	kopienAuflisten,
 	vorZurueckspielenSichern
-} from '../src/lib/server/datenbank/kopie.ts';
+} from '../src/lib/server/database/backup.ts';
 import { readDatabasePath } from '../src/lib/server/environment.ts';
 import { existsSync } from 'node:fs';
 

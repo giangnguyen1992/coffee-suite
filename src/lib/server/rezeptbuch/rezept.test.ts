@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { bohneAnlegen, startvorschlagAnlegen } from '../bohnenkatalog/vorbereitung';
-import { datenbank, datenbankStarten } from '../datenbank';
+import { datenbank, datenbankStarten } from '../database';
 import { mahlgradEintragen, packungOeffnen, packungSpeichern, rezept } from './index';
 import {
 	erstesRezept,

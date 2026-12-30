@@ -1,6 +1,6 @@
 import { heutigesGetraenk } from '#lib/getraenke.ts';
 import { karte } from './bohnenkatalog';
-import { inEinerTransaktion } from './datenbank';
+import { inEinerTransaktion } from './database';
 import {
 	geschmackskarte,
 	gueltigeShots,

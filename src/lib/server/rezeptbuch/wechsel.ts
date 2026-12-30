@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { datenbank } from '../datenbank';
-import { jaNein, zeitpunktAusText } from '../datenbank/spalten';
+import { datenbank } from '../database';
+import { jaNein, zeitpunktAusText } from '../database/columns';
 import { OHNE_VERSUCHE } from './entdecker';
 import { RUHT_NICHT, VERFALLEN, WECHSEL_GILT } from './wechselregel';
 

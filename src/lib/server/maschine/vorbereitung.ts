@@ -1,4 +1,4 @@
-import { datenbank } from '../datenbank';
+import { datenbank } from '../database';
 import { fellowIdMerken, personIdLesen } from './gemerkt';
 
 export function milchprofilAnlegen({

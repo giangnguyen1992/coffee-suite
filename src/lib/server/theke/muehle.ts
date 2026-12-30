@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { istErlaubterWert } from '#lib/shotwerte.ts';
-import { datenbank } from '../datenbank';
-import { zeitpunktAusText } from '../datenbank/spalten';
+import { datenbank } from '../database';
+import { zeitpunktAusText } from '../database/columns';
 import {
 	getraenkSchema,
 	HEUTIGES_GETRAENK,

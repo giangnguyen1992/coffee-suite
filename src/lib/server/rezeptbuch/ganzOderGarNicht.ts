@@ -1,4 +1,4 @@
-import { datenbank } from '../datenbank';
+import { datenbank } from '../database';
 
 export function ganzOderGarNicht<Ergebnis extends { ergebnis: string }>(
 	ausfuehren: () => Ergebnis

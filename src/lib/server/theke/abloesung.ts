@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { datenbank } from '../datenbank';
-import { zeitpunktAusText } from '../datenbank/spalten';
+import { datenbank } from '../database';
+import { zeitpunktAusText } from '../database/columns';
 import { zuletztAufgespielt } from '../maschine';
 import { getraenkSchema, HEUTIGES_GETRAENK } from '../rezeptbuch';
 import { istBestellungNieBestaetigt } from './uebertragung';

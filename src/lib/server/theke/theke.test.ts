@@ -12,8 +12,8 @@ import {
 } from '../../../simulierte-fellow/vorbereitung';
 import { loeschen } from '../bohnenkatalog';
 import { umbenennen } from '../bohnenkatalog/vorbereitung';
-import { datenbank, datenbankStarten } from '../datenbank';
-import { umgestelltStarten } from '../datenbank/vorbereitung';
+import { datenbank, datenbankStarten } from '../database';
+import { umgestelltStarten } from '../database/testSetup';
 import { rezeptversionUnterschieben } from '../maschine/vorbereitung';
 import { mcpBeantworten } from '../mcp';
 import { mcpVerbinden } from '../mcp/vorbereitung';
@@ -249,7 +249,7 @@ test('das beste Rezept gilt erst als aktiv, wenn Fellow es bestätigt, und höch
 	expect(stand(um(30)).dran).toBeNull();
 
 	vi.resetModules();
-	const neueDatenbank = await import('../datenbank');
+	const neueDatenbank = await import('../database');
 	await neueDatenbank.datenbankStarten(datenbank().name);
 	const neueTheke = await import('./index');
 	expect(neueTheke.stand(FRUEH).dran).toEqual({ ...dran, uebertragung: 'ungewiss' });
@@ -536,7 +536,7 @@ async function neuGestartet() {
 	const kopie = join(ordner, 'bohnzo.sqlite');
 	datenbank().prepare('VACUUM INTO ?').run(kopie);
 	vi.resetModules();
-	const neueDatenbank = await import('../datenbank');
+	const neueDatenbank = await import('../database');
 	await neueDatenbank.datenbankStarten(kopie);
 	const beenden = () => {
 		neueDatenbank.datenbank().close();

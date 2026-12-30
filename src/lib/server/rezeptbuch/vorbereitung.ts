@@ -1,6 +1,6 @@
 import { MINUTE } from '#lib/dauer.ts';
 import { bohneAnlegen } from '../bohnenkatalog/vorbereitung';
-import { datenbank } from '../datenbank';
+import { datenbank } from '../database';
 import {
 	besteWaehlen,
 	bestellen,

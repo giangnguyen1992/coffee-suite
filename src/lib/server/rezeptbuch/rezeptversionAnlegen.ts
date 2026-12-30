@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { datenbank } from '../datenbank';
+import { datenbank } from '../database';
 import { keinVersuch } from './entdecker';
 import { RECHENREST, type Druckverlauf, type Herkunft } from './werte';
 

@@ -1,4 +1,4 @@
-import { datenbank } from '../datenbank';
+import { datenbank } from '../database';
 import { duellVerlangen, type Urteilsergebnis } from './duell';
 import { alterBeurteilen, mengeBeruecksichtigen } from './duellregel';
 import { ertragVon, mengeBeurteilen } from './mengenregel';

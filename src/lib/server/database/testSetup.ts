@@ -5,8 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { onTestFinished } from 'vite-plus/test';
 import { datenbank, datenbankStarten } from './index';
-import { migrationenImRepo } from './migrationen';
-import { datenbankOeffnen } from './oeffnen';
+import { migrationenImRepo } from './migrations';
+import { datenbankOeffnen } from './open';
 
 export const datenbankSchliessen = () => void datenbank().close();
 export const inhaltInBase64 = () => datenbank().serialize().toString('base64');

@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { datenbank } from '../datenbank';
-import { jaNein, jsonAusText, quelleSchema, zeitpunktAusText } from '../datenbank/spalten';
+import { datenbank } from '../database';
+import { jaNein, jsonAusText, quelleSchema, zeitpunktAusText } from '../database/columns';
 import { hatShots } from '../rezeptbuch';
 import { angabenSchema, pastellfarbeSchema } from './angaben';
 

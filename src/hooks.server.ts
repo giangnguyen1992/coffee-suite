@@ -1,7 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import type { Handle, HandleServerError, ServerInit } from '@sveltejs/kit/hooks';
 import { dev } from '$app/env';
-import { datenbankStarten, naechtlicheKopienPlanen } from '#lib/server/datenbank/index.ts';
+import { datenbankStarten, naechtlicheKopienPlanen } from '#lib/server/database/index.ts';
 import { reportOnce, reportUncaught, startReporting } from '#lib/server/reporting/index.ts';
 import {
 	allowFellow,

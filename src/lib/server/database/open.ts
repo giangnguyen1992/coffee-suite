@@ -1,13 +1,13 @@
 import Database from 'better-sqlite3';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { kopieAnlegen } from './kopie';
+import { kopieAnlegen } from './backup';
 import {
 	migrationenImRepo,
 	migrationenOrdnen,
 	type Migration,
 	type NummerierteMigration
-} from './migrationen';
+} from './migrations';
 
 export async function datenbankOeffnen(
 	pfad: string,

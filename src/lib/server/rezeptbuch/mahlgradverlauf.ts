@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { kalendertagVon, tageZwischen } from '#lib/datum.ts';
-import { datenbank } from '../datenbank';
-import { zeitpunktAusText } from '../datenbank/spalten';
+import { datenbank } from '../database';
+import { zeitpunktAusText } from '../database/columns';
 import { mitAbstand, zuletztGeoeffnete } from './grundwert';
 import { packungLesen } from './packung';
 import { rezeptversionLesen } from './rezeptversion';

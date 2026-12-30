@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import type { Figur } from '#lib/figuren.ts';
-import { datenbank, datenbankStarten } from '../datenbank';
+import { datenbank, datenbankStarten } from '../database';
 import { figurWaehlen, ueberblick } from './index';
 
 beforeEach(() => datenbankStarten(':memory:'));

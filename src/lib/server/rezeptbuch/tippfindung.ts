@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { datenbank } from '../datenbank';
+import { datenbank } from '../database';
 import { juengstesDuell, type alsNaechstesTrinken, type Wartegrund } from './duell';
 import { DUELLURTEILE, ENTSCHIEDENE_FOLGEN } from './duellregel';
 import { gewannAlsVersuch, OHNE_VERSUCHE } from './entdecker';

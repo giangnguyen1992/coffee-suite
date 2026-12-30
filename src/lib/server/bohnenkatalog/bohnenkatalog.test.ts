@@ -7,7 +7,7 @@ import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { z } from 'zod';
 import { MINUTE, STUNDE } from '#lib/dauer.ts';
 import { LAENDER } from '#lib/laender.ts';
-import { datenbank, datenbankStarten } from '../datenbank';
+import { datenbank, datenbankStarten } from '../database';
 import { milchprofilAnlegen } from '../maschine/vorbereitung';
 import {
 	erstesRezept,

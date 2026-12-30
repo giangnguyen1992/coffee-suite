@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { datenbank } from '../datenbank';
-import { jaNein, zeitpunktAusText } from '../datenbank/spalten';
+import { datenbank } from '../database';
+import { jaNein, zeitpunktAusText } from '../database/columns';
 import { einmahlungLesen, type Einmahlung } from './einmahlung';
 import { OHNE_VERSUCHE } from './entdecker';
 import { grundwertBeimEinmahlen, letzteAenderung, mitAbstand, type Aenderung } from './grundwert';

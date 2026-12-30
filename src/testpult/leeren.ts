@@ -1,4 +1,4 @@
-import { datenbank } from '#lib/server/datenbank/index.ts';
+import { datenbank } from '#lib/server/database/index.ts';
 import { laufendenShotBeenden } from '#lib/server/theke/index.ts';
 
 export function leerenUndFuellen(fuellen: () => void): void {

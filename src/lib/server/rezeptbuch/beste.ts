@@ -1,4 +1,4 @@
-import { datenbank } from '../datenbank';
+import { datenbank } from '../database';
 import { rezeptversionLesen } from './rezeptversion';
 import { wirdAngeboten } from './weggefallen';
 import type { Wechselgrund } from './werte';

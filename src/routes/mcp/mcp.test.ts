@@ -12,13 +12,13 @@ import {
 	type Kaufurteil,
 	type Stelle
 } from '#lib/server/geschmack/index.ts';
-import { datenbankStarten } from '#lib/server/datenbank/index.ts';
+import { datenbankStarten } from '#lib/server/database/index.ts';
 import {
 	datenbankSchliessen,
 	inhaltInBase64,
 	nurLesen,
 	vierGetraenkeStarten
-} from '#lib/server/datenbank/vorbereitung.ts';
+} from '#lib/server/database/testSetup.ts';
 import { mcpVerbinden } from '#lib/server/mcp/vorbereitung.ts';
 import {
 	BEGRUENDUNG_HOECHSTENS,

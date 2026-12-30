@@ -10,7 +10,7 @@ import {
 } from '../../../simulierte-fellow/vorbereitung';
 import type { Schalter } from '../../../simulierte-fellow/steuerung';
 import { umbenennen } from '../bohnenkatalog/vorbereitung';
-import { datenbank, datenbankStarten } from '../datenbank';
+import { datenbank, datenbankStarten } from '../database';
 import { startReporting } from '../reporting';
 import { bestellungBeenden, shot, ueberblick } from '../rezeptbuch';
 import { nach, neueBeste, offeneBohne, rezeptAn, rezeptLesen } from '../rezeptbuch/vorbereitung';

@@ -39,7 +39,7 @@ const MODUL_JE_TABELLE = new Map(
 );
 
 const ZUGRIFF = /^better-sqlite3(\/|$)/;
-const DATENBANKMODUL = /(^|\/)datenbank(\.[^/]+)?(\/|$)/;
+const DATENBANKMODUL = /(^|\/)database(\.[^/]+)?(\/|$)/;
 const AUSSERHALB_ERLAUBT = [
 	'datenbankStarten',
 	'datenbankPruefen',

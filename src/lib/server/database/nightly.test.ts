@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
 import { startReporting } from '../reporting';
 import { datenbank, datenbankStarten } from './index';
-import { naechtlichPruefen } from './naechtlich';
+import { naechtlichPruefen } from './nightly';
 
 let ordner: string;
 let pfad: string;

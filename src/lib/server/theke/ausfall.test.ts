@@ -6,7 +6,7 @@ import { MINUTE, STUNDE } from '#lib/dauer.ts';
 import { simulierteFellowStarten, type SimulierteFellow } from '../../../simulierte-fellow';
 import { GERAET, imZeitraffer, zeitStellen } from '../../../simulierte-fellow/vorbereitung';
 import { loeschen } from '../bohnenkatalog';
-import { datenbank, datenbankStarten } from '../datenbank';
+import { datenbank, datenbankStarten } from '../database';
 import { rezeptversion, shot, verlauf } from '../rezeptbuch';
 import { nach, neueBeste, offeneBohne, rezeptAn } from '../rezeptbuch/vorbereitung';
 import {
@@ -160,7 +160,7 @@ async function neuGestartet() {
 	const kopie = join(ordner, 'bohnzo.sqlite');
 	datenbank().prepare('VACUUM INTO ?').run(kopie);
 	vi.resetModules();
-	const neueDatenbank = await import('../datenbank');
+	const neueDatenbank = await import('../database');
 	await neueDatenbank.datenbankStarten(kopie);
 	const beenden = () => {
 		neueDatenbank.datenbank().close();

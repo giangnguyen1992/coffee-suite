@@ -1,5 +1,5 @@
-import { datenbank } from '../datenbank';
-import { jaNein } from '../datenbank/spalten';
+import { datenbank } from '../database';
+import { jaNein } from '../database/columns';
 import { WECHSEL_GILT } from './wechselregel';
 import { type Herkunft } from './werte';
 

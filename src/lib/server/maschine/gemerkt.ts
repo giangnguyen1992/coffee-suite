@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { datenbank } from '../datenbank';
+import { datenbank } from '../database';
 import { getraenkSchema, type Getraenk } from '../rezeptbuch';
 import { schreibenErledigt, type Schreiben } from './offeneSchreiben';
 

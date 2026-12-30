@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
-import { datenbankStarten } from '#lib/server/datenbank/index.ts';
-import { datenbankSchliessen } from '#lib/server/datenbank/vorbereitung.ts';
+import { datenbankStarten } from '#lib/server/database/index.ts';
+import { datenbankSchliessen } from '#lib/server/database/testSetup.ts';
 import { shotAendern, shotEintragen } from '#lib/server/rezeptbuch/index.ts';
 import {
 	erstesRezept,

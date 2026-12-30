@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { SHOTWERTE } from '#lib/shotwerte.ts';
-import { datenbank } from '../datenbank';
-import { quelleSchema, type Quelle } from '../datenbank/spalten';
+import { datenbank } from '../database';
+import { quelleSchema, type Quelle } from '../database/columns';
 import { aenderungVerlangen, grundwertAendern, letzteAenderung, mitAbstand } from './grundwert';
 import { einmahlen, geoeffnetePackung, packungLesen } from './packung';
 import { personVerlangen } from './person';

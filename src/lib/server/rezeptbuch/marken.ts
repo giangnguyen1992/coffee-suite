@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-import { datenbank } from '../datenbank';
+import { datenbank } from '../database';
 import { duell } from './duell';
 import { istEntschieden } from './duellregel';
 import { einmahlungLesen } from './einmahlung';

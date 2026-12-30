@@ -101,8 +101,8 @@ fremdes() {
 variante() {
 	local ordner=$ORDNER/bau-$1 naechste
 	git -C "$ORIGIN" worktree add --quiet -b "probe-$1" "$ordner" "$GRUND"
-	naechste=$(find "$ordner/src/lib/server/datenbank/migrationen" -name '*.sql' | wc -l)
-	naechste=$ordner/src/lib/server/datenbank/migrationen/$(printf '%04d' $((naechste + 1)))-probe.sql
+	naechste=$(find "$ordner/src/lib/server/database/migrations" -name '*.sql' | wc -l)
+	naechste=$ordner/src/lib/server/database/migrations/$(printf '%04d' $((naechste + 1)))-probe.sql
 	case $1 in
 		mehr) echo 'CREATE TABLE probe (id INTEGER);' >"$naechste" ;;
 		migration) echo 'UPDATE person SET figur = NULL; KAPUTT;' >"$naechste" ;;

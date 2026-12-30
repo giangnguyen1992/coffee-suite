@@ -1,5 +1,5 @@
 import { istErlaubterWert } from '#lib/shotwerte.ts';
-import { datenbank } from '../datenbank';
+import { datenbank } from '../database';
 import { duell, warumNochNichtProbieren } from './duell';
 import { mitAbstand } from './grundwert';
 import { ertragVon } from './mengenregel';

@@ -1,4 +1,4 @@
-import { datenbank } from '../datenbank';
+import { datenbank } from '../database';
 import { packungenLoeschen } from '../rezeptbuch';
 
 export function loeschen({ bohneId }: { bohneId: number }): 'geloescht' | 'hat-shots' {

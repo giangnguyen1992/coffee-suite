@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { grenzenPruefen, type Grenzverstoss } from '#lib/maschinengrenzen.ts';
-import { datenbank } from '../datenbank';
+import { datenbank } from '../database';
 import { begruendungSchema, istZuLang } from './begruendung';
 import { fristbeginn } from './fristen';
 import { mitAbstand } from './grundwert';

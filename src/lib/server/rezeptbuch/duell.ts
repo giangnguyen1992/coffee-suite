@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { datenbank } from '../datenbank';
-import { jaNein, quelleSchema, zeitpunktAusText, type Quelle } from '../datenbank/spalten';
+import { datenbank } from '../database';
+import { jaNein, quelleSchema, zeitpunktAusText, type Quelle } from '../database/columns';
 import { bleibtAussenVor } from './auffaellig';
 import { besteWechseln } from './beste';
 import {

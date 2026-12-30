@@ -78,7 +78,7 @@ export default defineConfig(({ command, mode }) => ({
 		overrides: [
 			{
 				// Diese Module sind mit „nur in den Modulen“ gemeint.
-				files: ['src/lib/server/{rezeptbuch,bohnenkatalog,geschmack,theke,maschine,datenbank}/**'],
+				files: ['src/lib/server/{rezeptbuch,bohnenkatalog,geschmack,theke,maschine,database}/**'],
 				rules: {
 					'bohnzo/sql-nur-in-modulen': 'off',
 					'bohnzo/datenbank-nur-in-modulen': 'off'
@@ -86,7 +86,7 @@ export default defineConfig(({ command, mode }) => ({
 			},
 			{
 				// Migrationen lassen sich nur mit Zeilen in fremden Tabellen prüfen.
-				files: ['src/lib/server/datenbank/{*.test,vorbereitung}.ts'],
+				files: ['src/lib/server/database/{*.test,testSetup}.ts'],
 				rules: { 'bohnzo/nur-eigene-tabellen': 'off' }
 			},
 			{
@@ -106,7 +106,7 @@ export default defineConfig(({ command, mode }) => ({
 				}
 			},
 			{
-				// Kopiert die Datei im Container, wo die App nicht läuft, und importiert dafür kopie.ts.
+				// Kopiert die Datei im Container, wo die App nicht läuft, und importiert dafür backup.ts.
 				files: ['betrieb/kopien.ts'],
 				rules: { 'bohnzo/datenbank-nur-in-modulen': 'off' }
 			},

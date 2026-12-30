@@ -1,4 +1,4 @@
-import { datenbank } from '../datenbank';
+import { datenbank } from '../database';
 import { bohneVerlangen } from './packung';
 
 const PACKUNGEN = 'SELECT id FROM packung WHERE bohne_id = ?';

@@ -7,14 +7,14 @@ export interface NummerierteMigration extends Migration {
 	nummer: number;
 }
 
-const dateien = import.meta.glob<string>('./migrationen/*.sql', {
+const dateien = import.meta.glob<string>('./migrations/*.sql', {
 	eager: true,
 	query: '?raw',
 	import: 'default'
 });
 
 export const migrationenImRepo: Migration[] = Object.entries(dateien).map(([pfad, sql]) => ({
-	datei: pfad.slice('./migrationen/'.length),
+	datei: pfad.slice('./migrations/'.length),
 	sql
 }));
 

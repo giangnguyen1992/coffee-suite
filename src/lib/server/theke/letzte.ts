@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { datenbank } from '../datenbank';
+import { datenbank } from '../database';
 import { getraenkSchema, HEUTIGES_GETRAENK, type Getraenk } from '../rezeptbuch';
 import type { OffeneBohne } from './bohnen';
 

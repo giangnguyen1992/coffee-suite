@@ -1,8 +1,8 @@
 import Database from 'better-sqlite3';
 import { readDatabasePath } from '../environment';
-import { datenbankOeffnen } from './oeffnen';
+import { datenbankOeffnen } from './open';
 
-export { naechtlicheKopienPlanen } from './naechtlich';
+export { naechtlicheKopienPlanen } from './nightly';
 
 let verbindung: Database.Database | undefined;
 
