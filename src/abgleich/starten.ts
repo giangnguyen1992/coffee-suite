@@ -1,7 +1,7 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
-import { ECHTE_FELLOW } from '../lib/server/umgebung.ts';
+import { ECHTE_FELLOW } from '../lib/server/environment.ts';
 import { abgleichen } from './index.ts';
 
 const { argv, env, stdin, stdout } = process;

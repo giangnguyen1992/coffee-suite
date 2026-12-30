@@ -1,6 +1,6 @@
 import { defineConfig, devices, type PlaywrightTestConfig } from '@playwright/test';
 import { MCP_SCHLUESSEL, PASSWORT } from './e2e/passwort';
-import { envDateiLaden, portLesen } from './src/lib/server/umgebung';
+import { envDateiLaden, portLesen } from './src/lib/server/environment';
 
 envDateiLaden();
 const ersterPort = portLesen('PLAYWRIGHT_PORT', 4173);

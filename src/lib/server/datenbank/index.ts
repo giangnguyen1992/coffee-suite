@@ -1,5 +1,5 @@
 import Database from 'better-sqlite3';
-import { datenbankPfadLesen } from '../umgebung';
+import { datenbankPfadLesen } from '../environment';
 import { datenbankOeffnen } from './oeffnen';
 
 export { naechtlicheKopienPlanen } from './naechtlich';

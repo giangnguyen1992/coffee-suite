@@ -1,5 +1,5 @@
 import { einmalMelden } from '../meldung';
-import { fellowZugangLesen } from '../umgebung';
+import { fellowZugangLesen } from '../environment';
 import { fellowVerbinden, type Fellow, type Schreibwache, type Sitzungsspeicher } from './fellow';
 import { FellowFehler } from './fellowFehler';
 import { mitFrist } from './frist';

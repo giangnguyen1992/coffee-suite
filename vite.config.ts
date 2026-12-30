@@ -12,7 +12,7 @@ import {
 	mcpSchluesselLesen,
 	portLesen,
 	sentryDsnLesen
-} from './src/lib/server/umgebung';
+} from './src/lib/server/environment';
 
 const umgebung: Plugin = {
 	name: 'bohnzo:umgebung',

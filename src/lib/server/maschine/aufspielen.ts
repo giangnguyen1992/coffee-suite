@@ -1,6 +1,6 @@
 import { CUSTOM_FOLDER } from 'fellow-es1';
 import { bereichPruefen, grenzenPruefen, type Grenzverstoss } from '#lib/maschinengrenzen.ts';
-import { fellowAdresseLesen } from '../umgebung';
+import { fellowAdresseLesen } from '../environment';
 import { naechsteVersion, type Fellow, type Profil, type Schreibwache, type Stand } from './fellow';
 import {
 	antippenMerken,

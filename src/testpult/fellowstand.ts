@@ -1,4 +1,4 @@
-import { simulierteFellowLesen } from '#lib/server/umgebung.ts';
+import { simulierteFellowLesen } from '#lib/server/environment.ts';
 import {
 	steuerungsstandSchema,
 	type Steuerungsbefehl,

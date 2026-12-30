@@ -1,4 +1,4 @@
-import { mcpSchluesselLesen } from '../umgebung';
+import { mcpSchluesselLesen } from '../environment';
 import { gleich } from './vergleich';
 
 export function hatMcpSchluessel({ headers }: Request): boolean {

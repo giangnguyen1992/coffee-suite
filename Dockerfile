@@ -29,7 +29,7 @@ COPY --from=laufzeit /app/node_modules ./node_modules
 COPY --from=bau /app/build ./build
 COPY package.json ./
 COPY betrieb/kopien.ts ./betrieb/
-COPY src/lib/server/umgebung.ts ./src/lib/server/
+COPY src/lib/server/environment.ts ./src/lib/server/
 COPY src/lib/server/datenbank/kopie.ts ./src/lib/server/datenbank/
 RUN mkdir daten && chown node:node daten
 USER node

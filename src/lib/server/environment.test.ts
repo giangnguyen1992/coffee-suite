@@ -6,7 +6,7 @@ import {
 	haushaltspasswortLesen,
 	mcpSchluesselLesen,
 	sentryDsnLesen
-} from './umgebung';
+} from './environment';
 
 afterEach(() => vi.unstubAllEnvs());
 

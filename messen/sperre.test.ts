@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { setTimeout } from 'node:timers/promises';
 import { expect, test } from 'vite-plus/test';
-import { freienPortVerlangen } from '../src/lib/server/umgebung';
+import { freienPortVerlangen } from '../src/lib/server/environment';
 import { sperreNehmen } from './sperre';
 
 const AUCH_UNTER_LAST = { timeout: 60_000 };

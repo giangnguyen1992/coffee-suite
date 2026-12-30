@@ -11,7 +11,7 @@ import {
 	haushaltspasswortLesen,
 	mcpSchluesselLesen,
 	portLesen
-} from '#lib/server/umgebung.ts';
+} from '#lib/server/environment.ts';
 import { istFreigeschaltet, zielLesen } from '#lib/server/zugang/index.ts';
 
 const HOECHSTENS_BYTE = 4096;

@@ -1,7 +1,7 @@
 import { TAG } from '#lib/dauer.ts';
 import type { Cookies } from '@sveltejs/kit';
 import { createHmac } from 'node:crypto';
-import { cookieSchluesselLesen, haushaltspasswortLesen } from '../umgebung';
+import { cookieSchluesselLesen, haushaltspasswortLesen } from '../environment';
 import { gleich } from './vergleich';
 
 const NAME = 'bohnzo_zugang';

@@ -1,6 +1,6 @@
 import { MINUTE, TAG } from '#lib/dauer.ts';
 import { einmalMelden } from '../meldung';
-import { haushaltspasswortLesen } from '../umgebung';
+import { haushaltspasswortLesen } from '../environment';
 import { gleich } from './vergleich';
 
 const VERSUCHE = 5;

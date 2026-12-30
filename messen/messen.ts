@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
 import { PASSWORT, passwortAbsenden } from '../e2e/passwort.ts';
-import { envDateiLaden, freienPortVerlangen, portLesen } from '../src/lib/server/umgebung.ts';
+import { envDateiLaden, freienPortVerlangen, portLesen } from '../src/lib/server/environment.ts';
 import { stellenWaehlen } from './auswahl.ts';
 import {
 	DURCHGAENGE,

@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { version } from '$app/env';
 import { TAG } from '#lib/dauer.ts';
 import { FEHLERLAENGE } from '#lib/fehlerlaenge.ts';
-import { sentryDsnLesen } from '../umgebung';
+import { sentryDsnLesen } from '../environment';
 import { saeubern } from './saeubern';
 
 const URSACHEN = 5;

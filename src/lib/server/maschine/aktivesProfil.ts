@@ -1,5 +1,5 @@
 import type { Getraenk } from '../rezeptbuch';
-import { fellowAdresseLesen } from '../umgebung';
+import { fellowAdresseLesen } from '../environment';
 import type { Stand } from './fellow';
 import { gemerktesProfilLesen } from './gemerkt';
 import { mitFellow, type Fellowproblem } from './mitFellow';

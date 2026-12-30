@@ -2,7 +2,7 @@ import {
 	envDateiLaden,
 	freienPortVerlangen,
 	simulierteFellowLesen
-} from '../lib/server/umgebung.ts';
+} from '../lib/server/environment.ts';
 import { simulierteFellowStarten } from './index.ts';
 
 envDateiLaden();

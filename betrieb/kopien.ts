@@ -4,7 +4,7 @@ import {
 	kopienAuflisten,
 	vorZurueckspielenSichern
 } from '../src/lib/server/datenbank/kopie.ts';
-import { datenbankPfadLesen } from '../src/lib/server/umgebung.ts';
+import { datenbankPfadLesen } from '../src/lib/server/environment.ts';
 import { existsSync } from 'node:fs';
 
 const AUFRUF = `Aufruf:
