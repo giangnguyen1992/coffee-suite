@@ -4,6 +4,7 @@ import { passwortAbsenden } from './passwort';
 
 const HANDY = { width: 390, height: 844 };
 const ABBILD = '.abbild';
+const LADEANZEIGE = '.laden';
 
 test('ein Tipp während des Übergangs führt weiter und lässt kein Abbild liegen, in Chromium und WebKit', async ({
 	browser
@@ -112,7 +113,10 @@ async function geraeteOeffnen(browser: Browser) {
 			schliessen: () => safari.context().browser()?.close()
 		}
 	] as const;
-	for (const { page } of geraete) await page.addInitScript(abbilderZaehlenUndBremsen, ABBILD);
+	for (const { page } of geraete) {
+		await page.addInitScript(abbilderZaehlenUndBremsen, ABBILD);
+		await page.addInitScript(ladeanzeigeVerstecken, LADEANZEIGE);
+	}
 	return geraete;
 }
 
@@ -126,6 +130,13 @@ function abbilderZaehlenUndBremsen(selektor: string) {
 			for (const flug of knoten.getAnimations({ subtree: true })) flug.playbackRate = 0.01;
 		}
 	}).observe(document, { childList: true, subtree: true });
+}
+
+// Nach 0,5 s deckt sie die Seite zu, dann fliegt kein Abbild. So lange braucht ein voller Rechner.
+function ladeanzeigeVerstecken(selektor: string) {
+	const stil = new CSSStyleSheet();
+	stil.replaceSync(`${selektor} { animation: none !important; }`);
+	document.adoptedStyleSheets.push(stil);
 }
 
 async function zuEndeFliegenLassen(page: Page) {
