@@ -1,9 +1,9 @@
 import { istGrossregion, landname } from '#lib/laender.ts';
-import type { Anbauregion } from '../anbauregionen';
-import gezeichnete from '../umrisse.json';
-import afrika from './afrika.json';
-import amerika from './amerika.json';
-import asienUndPazifik from './asien-und-pazifik.json';
+import type { Anbauregion } from '../growingRegions';
+import gezeichnete from '../outlines.json';
+import afrika from './africa.json';
+import amerika from './america.json';
+import asienUndPazifik from './asia-and-pacific.json';
 
 type Belegt = { text: string; quellen: string[] };
 type Anteile = { arabica: number; robusta: number; andere?: number };

@@ -11,7 +11,7 @@ import {
 	zeitStellen
 } from '../../../simulierte-fellow/vorbereitung';
 import { loeschen } from '../beanCatalog';
-import { umbenennen } from '../beanCatalog/vorbereitung';
+import { umbenennen } from '../beanCatalog/testSetup';
 import { database, startDatabase } from '../database';
 import { startMigrated } from '../database/testSetup';
 import { rezeptversionUnterschieben } from '../maschine/vorbereitung';

@@ -9,7 +9,7 @@ import {
 	zeitStellen
 } from '../../../simulierte-fellow/vorbereitung';
 import type { Schalter } from '../../../simulierte-fellow/steuerung';
-import { umbenennen } from '../beanCatalog/vorbereitung';
+import { umbenennen } from '../beanCatalog/testSetup';
 import { database, startDatabase } from '../database';
 import { startReporting } from '../reporting';
 import { bestellungBeenden, shot, ueberblick } from '../rezeptbuch';

@@ -11,7 +11,7 @@ import {
 	type Art,
 	type Druckverlauf
 } from '../rezeptbuch';
-import { bohne } from './bohne';
+import { bohne } from './bean';
 
 const ARTEN = ['milch', 'espresso'] as const satisfies Art[];
 

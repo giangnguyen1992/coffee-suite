@@ -50,10 +50,10 @@ import {
 	vorraetige,
 	weltkarte
 } from './index';
-import afrika from './landeskunde/afrika.json';
-import amerika from './landeskunde/amerika.json';
-import asienUndPazifik from './landeskunde/asien-und-pazifik.json';
-import { startvorschlagAnlegen } from './vorbereitung';
+import afrika from './countryGuide/africa.json';
+import amerika from './countryGuide/america.json';
+import asienUndPazifik from './countryGuide/asia-and-pacific.json';
+import { startvorschlagAnlegen } from './testSetup';
 
 beforeEach(() => startDatabase(':memory:'));
 afterEach(() => database().close());

@@ -1,6 +1,6 @@
 import { LAENDER } from '#lib/laender.ts';
-import { karte, suchen, type Gefundene } from './suchen';
-import gezeichnete from './umrisse.json';
+import { karte, suchen, type Gefundene } from './search';
+import gezeichnete from './outlines.json';
 
 const umrisse: Partial<Record<string, string>> = gezeichnete;
 const RANG = { offen: 0, 'im-schrank': 1, getrunken: 2 };

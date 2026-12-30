@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
 import { MINUTE, STUNDE } from '#lib/dauer.ts';
 import { speichern } from './beanCatalog';
-import { startvorschlagAnlegen } from './beanCatalog/vorbereitung';
+import { startvorschlagAnlegen } from './beanCatalog/testSetup';
 import { startDatabase } from './database';
 import { closeDatabase } from './database/testSetup';
 import { zeugnisSpeichern } from './geschmack';

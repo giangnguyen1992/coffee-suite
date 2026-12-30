@@ -6,10 +6,10 @@ import {
 	roestdatumBerichtigen,
 	roestgradSchema
 } from '../rezeptbuch';
-import type { Angaben } from './angaben';
-import { bohne } from './bohne';
-import { istDieselbeBohne, speichern } from './speichern';
-import type { Gefundene } from './suchen';
+import type { Angaben } from './details';
+import { bohne } from './bean';
+import { istDieselbeBohne, speichern } from './save';
+import type { Gefundene } from './search';
 
 const HOECHSTENS_WIEDERHOLT = 2 * 60 * 1000;
 

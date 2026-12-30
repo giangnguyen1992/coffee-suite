@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { database } from '../database';
 import { timestampFromText } from '../database/columns';
-import type { VorbereitetesBild } from './bildVorbereiten';
-import { bohne } from './bohne';
+import type { VorbereitetesBild } from './prepareImage';
+import { bohne } from './bean';
 
 const MEDIENTYP = 'image/webp';
 

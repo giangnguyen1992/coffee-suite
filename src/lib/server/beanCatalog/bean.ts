@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { database } from '../database';
 import { jsonFromText, sourceSchema, timestampFromText, yesNo } from '../database/columns';
 import { hatShots } from '../rezeptbuch';
-import { angabenSchema, pastellfarbeSchema } from './angaben';
+import { angabenSchema, pastellfarbeSchema } from './details';
 
 const { geschmackswoerter, herkunft } = angabenSchema.shape;
 

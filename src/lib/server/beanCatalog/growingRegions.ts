@@ -1,4 +1,4 @@
-import { vergleichbar } from './angaben';
+import { vergleichbar } from './details';
 
 export type Anbauregion = {
 	name: string;

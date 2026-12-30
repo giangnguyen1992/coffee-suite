@@ -1,9 +1,9 @@
 import { GROSSREGIONEN, type Grossregion } from '#lib/laender.ts';
 import { kaffeelaender, offeneZuerst } from './album';
-import { anbauregionenErkennen } from './anbauregionen';
-import { landeskunde } from './landeskunde';
-import type { Gefundene } from './suchen';
-import gezeichnete from './weltkarte.json';
+import { anbauregionenErkennen } from './growingRegions';
+import { landeskunde } from './countryGuide';
+import type { Gefundene } from './search';
+import gezeichnete from './worldMap.json';
 
 type Stelle = { x: number; y: number };
 type Gezeichnet = {

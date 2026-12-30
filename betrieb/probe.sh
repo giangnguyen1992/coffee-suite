@@ -472,12 +472,12 @@ fall_haertung() {
 		const zahlen = 'WITH RECURSIVE zahl(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM zahl WHERE n < 300000)';
 		console.log(db.prepare(zahlen + ' SELECT n, randomblob(100) AS inhalt FROM zahl ORDER BY inhalt').all().length)")" 300000
 
-	tar -c package.json src/lib/bildgrenzen.ts src/lib/server/beanCatalog/bildVorbereiten.ts |
+	tar -c package.json src/lib/bildgrenzen.ts src/lib/server/beanCatalog/prepareImage.ts |
 		docker exec --interactive "$APP" tar -x -C /app/daten
 	gleich 'Ein gedrehtes Foto mit 50 Megapixeln' "$(in_app "
 		import sharp from 'sharp';
 		import { HOECHSTENS_PIXEL } from '/app/daten/src/lib/bildgrenzen.ts';
-		import { bildVorbereiten } from '/app/daten/src/lib/server/beanCatalog/bildVorbereiten.ts';
+		import { bildVorbereiten } from '/app/daten/src/lib/server/beanCatalog/prepareImage.ts';
 		const quer = { width: 10000, height: HOECHSTENS_PIXEL / 10000, channels: 3, background: 'sienna' };
 		const foto = await sharp({ create: quer }).withMetadata({ orientation: 6 }).png().toBuffer();
 		const { ergebnis, bild } = await bildVorbereiten(foto);

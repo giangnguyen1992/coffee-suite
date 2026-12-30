@@ -3,9 +3,9 @@ import { PASTELLFARBEN, type Pastellfarbe } from '#lib/pastellfarben.ts';
 import { database } from '../database';
 import { sourceSchema, type Source } from '../database/columns';
 import { packungSpeichern, roestdatumSchema } from '../rezeptbuch';
-import { angabenSchema, vergleichbar, type Angaben } from './angaben';
-import { bohne } from './bohne';
-import { suchen, type Gefundene } from './suchen';
+import { angabenSchema, vergleichbar, type Angaben } from './details';
+import { bohne } from './bean';
+import { suchen, type Gefundene } from './search';
 
 export type Speicherergebnis =
 	| { ergebnis: 'gespeichert'; bohneId: number; packungId?: number }

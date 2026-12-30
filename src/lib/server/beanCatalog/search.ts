@@ -9,8 +9,8 @@ import {
 	WEGGEFALLEN,
 	type Roestgrad
 } from '../rezeptbuch';
-import { vergleichbar } from './angaben';
-import { gespeicherteAngaben, HERKUNFT } from './bohne';
+import { vergleichbar } from './details';
+import { gespeicherteAngaben, HERKUNFT } from './bean';
 
 const gefundene = z.array(
 	gespeicherteAngaben.extend({
