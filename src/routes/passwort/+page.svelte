@@ -11,14 +11,14 @@
 	let laeuft = $state(false);
 
 	function meldung(ergebnis: NonNullable<PageProps['form']>): string {
-		switch (ergebnis.urteil) {
-			case 'falsch':
+		switch (ergebnis.result) {
+			case 'wrong':
 				return 'Das war es nicht. Versuch es noch einmal.';
-			case 'unlesbar':
+			case 'unreadable':
 				return 'Das kam nicht richtig an. Versuch es noch einmal.';
-			case 'gesperrt': {
-				const { minuten } = ergebnis;
-				const dauer = minuten === 1 ? 'einer Minute' : `${minuten} Minuten`;
+			case 'locked': {
+				const { minutes } = ergebnis;
+				const dauer = minutes === 1 ? 'einer Minute' : `${minutes} Minuten`;
 				return `Zu oft falsch. In spätestens ${dauer} geht es weiter.`;
 			}
 			default:
@@ -71,7 +71,7 @@
 			required
 			readonly={laeuft}
 			{...form ? { autofocus: true } : {}}
-			aria-invalid={form?.urteil === 'falsch'}
+			aria-invalid={form?.result === 'wrong'}
 			aria-describedby={form ? 'meldung' : undefined}
 		/>
 		<Knopf type="submit">Aufmachen</Knopf>

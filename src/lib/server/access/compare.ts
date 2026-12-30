@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 
-export function gleich(a: string, b: string): boolean {
+export function isEqual(a: string, b: string): boolean {
 	return timingSafeEqual(hash(a), hash(b));
 }
 

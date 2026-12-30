@@ -1,43 +1,40 @@
 import { MINUTE, TAG } from '#lib/dauer.ts';
 import { einmalMelden } from '../meldung';
 import { readHouseholdPassword } from '../environment';
-import { gleich } from './compare';
+import { isEqual } from './compare';
 
-const VERSUCHE = 5;
-const PAUSEN = [1 * MINUTE, 2 * MINUTE, 4 * MINUTE, 8 * MINUTE];
-const LAENGSTE_PAUSE = 15 * MINUTE;
+const ATTEMPTS = 5;
+const PAUSES = [1 * MINUTE, 2 * MINUTE, 4 * MINUTE, 8 * MINUTE];
+const LONGEST_PAUSE = 15 * MINUTE;
 
-type Ergebnis =
-	| { urteil: 'richtig' }
-	| { urteil: 'falsch' }
-	| { urteil: 'gesperrt'; minuten: number };
+type Result = { result: 'correct' } | { result: 'wrong' } | { result: 'locked'; minutes: number };
 
-let versuche = 0;
-let sperren = 0;
-let gesperrtBis = 0;
+let attempts = 0;
+let lockouts = 0;
+let lockedUntil = 0;
 
-export function passwortPruefen(eingabe: string, jetzt: number): Ergebnis {
-	if (jetzt < gesperrtBis) return gesperrt(jetzt);
-	if (jetzt - gesperrtBis >= TAG) sperren = 0;
+export function checkPassword(input: string, now: number): Result {
+	if (now < lockedUntil) return locked(now);
+	if (now - lockedUntil >= TAG) lockouts = 0;
 
-	versuche += 1;
-	if (gleich(eingabe, readHouseholdPassword())) {
-		versuche = 0;
-		sperren = 0;
-		return { urteil: 'richtig' };
+	attempts += 1;
+	if (isEqual(input, readHouseholdPassword())) {
+		attempts = 0;
+		lockouts = 0;
+		return { result: 'correct' };
 	}
-	if (versuche < VERSUCHE) return { urteil: 'falsch' };
+	if (attempts < ATTEMPTS) return { result: 'wrong' };
 
-	if (sperren === 0) {
-		const fehler = new Error('Fünf falsche Eingaben, die Passwortseite macht Pause');
-		einmalMelden(fehler, { ort: '/passwort' }, jetzt);
+	if (lockouts === 0) {
+		const error = new Error('Five wrong attempts, the password page takes a break');
+		einmalMelden(error, { ort: '/passwort' }, now);
 	}
-	versuche = 0;
-	gesperrtBis = jetzt + (PAUSEN[sperren] ?? LAENGSTE_PAUSE);
-	sperren += 1;
-	return gesperrt(jetzt);
+	attempts = 0;
+	lockedUntil = now + (PAUSES[lockouts] ?? LONGEST_PAUSE);
+	lockouts += 1;
+	return locked(now);
 }
 
-function gesperrt(jetzt: number): Ergebnis {
-	return { urteil: 'gesperrt', minuten: Math.ceil((gesperrtBis - jetzt) / MINUTE) };
+function locked(now: number): Result {
+	return { result: 'locked', minutes: Math.ceil((lockedUntil - now) / MINUTE) };
 }

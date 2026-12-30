@@ -2,35 +2,35 @@ import { TAG } from '#lib/dauer.ts';
 import type { Cookies } from '@sveltejs/kit';
 import { createHmac } from 'node:crypto';
 import { readCookieKey, readHouseholdPassword } from '../environment';
-import { gleich } from './compare';
+import { isEqual } from './compare';
 
 const NAME = 'bohnzo_zugang';
-const GUELTIG = 365 * TAG;
+const VALIDITY = 365 * TAG;
 
-export function freischalten(cookies: Pick<Cookies, 'set'>, jetzt: number): void {
-	cookies.set(NAME, signiert(String(jetzt)), {
+export function unlock(cookies: Pick<Cookies, 'set'>, now: number): void {
+	cookies.set(NAME, signed(String(now)), {
 		httpOnly: true,
 		secure: true,
 		sameSite: 'lax',
 		path: '/',
-		maxAge: GUELTIG / 1000
+		maxAge: VALIDITY / 1000
 	});
 }
 
-export function istFreigeschaltet(cookies: Pick<Cookies, 'get' | 'set'>, jetzt: number): boolean {
+export function isUnlocked(cookies: Pick<Cookies, 'get' | 'set'>, now: number): boolean {
 	const cookie = cookies.get(NAME) ?? '';
-	const [zeitpunkt = ''] = cookie.split('.');
-	if (!gleich(cookie, signiert(zeitpunkt))) return false;
+	const [timestamp = ''] = cookie.split('.');
+	if (!isEqual(cookie, signed(timestamp))) return false;
 
-	const alter = jetzt - Number(zeitpunkt);
-	if (alter > GUELTIG) return false;
-	if (alter > TAG) freischalten(cookies, jetzt);
+	const age = now - Number(timestamp);
+	if (age > VALIDITY) return false;
+	if (age > TAG) unlock(cookies, now);
 	return true;
 }
 
-function signiert(zeitpunkt: string): string {
-	const signatur = createHmac('sha256', readCookieKey())
-		.update(`${zeitpunkt}.${readHouseholdPassword()}`)
+function signed(timestamp: string): string {
+	const signature = createHmac('sha256', readCookieKey())
+		.update(`${timestamp}.${readHouseholdPassword()}`)
 		.digest('base64url');
-	return `${zeitpunkt}.${signatur}`;
+	return `${timestamp}.${signature}`;
 }

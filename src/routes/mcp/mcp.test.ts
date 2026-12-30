@@ -50,7 +50,7 @@ import {
 	urteil,
 	verunglueckt
 } from '#lib/server/rezeptbuch/vorbereitung.ts';
-import { freischalten } from '#lib/server/access/index.ts';
+import { unlock } from '#lib/server/access/index.ts';
 import { handle } from '../../hooks.server';
 import { kurveZuschneiden } from '#lib/shot/kurve.ts';
 import type { Messpunkt } from '#lib/waage/erkennung.ts';
@@ -1513,7 +1513,7 @@ async function schicken(request: Request, { mitCookie = false } = {}): Promise<R
 		get: (name: string) => kekse.get(name),
 		set: (name: string, wert: string) => void kekse.set(name, wert)
 	};
-	if (mitCookie) freischalten(cookies, Date.now());
+	if (mitCookie) unlock(cookies, Date.now());
 
 	const event = {
 		url: new URL(request.url),

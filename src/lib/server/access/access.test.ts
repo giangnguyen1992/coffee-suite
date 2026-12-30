@@ -2,7 +2,7 @@ import { MINUTE, TAG } from '#lib/dauer.ts';
 import { createTransport } from '@sentry/node';
 import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
 import { meldungenStarten } from '../meldung';
-import { freischalten, istFreigeschaltet, passwortPruefen } from './index';
+import { checkPassword, isUnlocked, unlock } from './index';
 
 const START = Date.UTC(2026, 11, 24, 8);
 
@@ -16,75 +16,75 @@ afterEach(() => {
 	meldungenStarten();
 });
 
-test('jede weitere Sperre dauert länger, bis das Passwort stimmt oder 24 Stunden Ruhe war', () => {
-	let uhr = START;
-	const falschEingeben = (anzahl: number) =>
-		Array.from({ length: anzahl }, () => passwortPruefen('Tee', uhr));
-	const viermalFalsch = Array(4).fill({ urteil: 'falsch' });
-	const sperren = (minuten: number) => {
-		expect(falschEingeben(5)).toEqual([...viermalFalsch, { urteil: 'gesperrt', minuten }]);
-		uhr += minuten * MINUTE;
+test('every further lockout lasts longer, until the password is correct or 24 hours were quiet', () => {
+	let clock = START;
+	const enterWrong = (count: number) =>
+		Array.from({ length: count }, () => checkPassword('Tee', clock));
+	const fourTimesWrong = Array(4).fill({ result: 'wrong' });
+	const lockOut = (minutes: number) => {
+		expect(enterWrong(5)).toEqual([...fourTimesWrong, { result: 'locked', minutes }]);
+		clock += minutes * MINUTE;
 	};
 
-	for (const minuten of [1, 2, 4, 8, 15, 15]) {
-		sperren(minuten);
-		expect(passwortPruefen('Bohnenkaffee', uhr - 1)).toEqual({ urteil: 'gesperrt', minuten: 1 });
+	for (const minutes of [1, 2, 4, 8, 15, 15]) {
+		lockOut(minutes);
+		expect(checkPassword('Bohnenkaffee', clock - 1)).toEqual({ result: 'locked', minutes: 1 });
 	}
-	uhr += TAG - 1;
-	sperren(15);
-	expect(falschEingeben(4)).toEqual(viermalFalsch);
-	uhr += TAG;
-	expect(falschEingeben(1)).toEqual([{ urteil: 'gesperrt', minuten: 1 }]);
-	uhr += MINUTE;
+	clock += TAG - 1;
+	lockOut(15);
+	expect(enterWrong(4)).toEqual(fourTimesWrong);
+	clock += TAG;
+	expect(enterWrong(1)).toEqual([{ result: 'locked', minutes: 1 }]);
+	clock += MINUTE;
 
-	sperren(2);
-	expect(falschEingeben(4)).toEqual(viermalFalsch);
-	expect(passwortPruefen('Bohnenkaffee', uhr)).toEqual({ urteil: 'richtig' });
-	sperren(1);
-	sperren(2);
-	sperren(4);
-	uhr -= 2 * MINUTE;
-	expect(falschEingeben(1)).toEqual([{ urteil: 'gesperrt', minuten: 2 }]);
-	uhr -= 1;
-	expect(falschEingeben(1)).toEqual([{ urteil: 'gesperrt', minuten: 3 }]);
+	lockOut(2);
+	expect(enterWrong(4)).toEqual(fourTimesWrong);
+	expect(checkPassword('Bohnenkaffee', clock)).toEqual({ result: 'correct' });
+	lockOut(1);
+	lockOut(2);
+	lockOut(4);
+	clock -= 2 * MINUTE;
+	expect(enterWrong(1)).toEqual([{ result: 'locked', minutes: 2 }]);
+	clock -= 1;
+	expect(enterWrong(1)).toEqual([{ result: 'locked', minutes: 3 }]);
 });
 
-test('von mehreren Sperren hintereinander wird nur die erste gemeldet, ohne Passwort und Eingabe', () => {
+test('of several lockouts in a row only the first is reported, without password and input', () => {
 	vi.stubEnv('SENTRY_DSN', 'https://d8f9e1a597f8@o45116.ingest.de.sentry.io/45116255');
-	const imLog = vi.spyOn(console, 'error').mockImplementation(() => {});
-	const senden = vi.fn(async (_anfrage: { body: unknown }) => ({ statusCode: 200 }));
-	meldungenStarten((optionen) => createTransport(optionen, senden));
-	let uhr = START + 30 * TAG;
-	const sperren = () => {
-		for (let versuch = 1; versuch <= 5; versuch++) passwortPruefen('Kräutertee', uhr);
-		uhr += 15 * MINUTE;
+	const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+	const send = vi.fn(async (_request: { body: unknown }) => ({ statusCode: 200 }));
+	meldungenStarten((options) => createTransport(options, send));
+	let clock = START + 30 * TAG;
+	const lockOut = () => {
+		for (let attempt = 1; attempt <= 5; attempt++) checkPassword('Kräutertee', clock);
+		clock += 15 * MINUTE;
 	};
 
-	for (let sperre = 1; sperre <= 3; sperre++) sperren();
-	expect(passwortPruefen('Bohnenkaffee', uhr)).toEqual({ urteil: 'richtig' });
-	sperren();
+	for (let lockout = 1; lockout <= 3; lockout++) lockOut();
+	expect(checkPassword('Bohnenkaffee', clock)).toEqual({ result: 'correct' });
+	lockOut();
 
-	expect(imLog).toHaveBeenCalledOnce();
-	expect(senden).toHaveBeenCalledOnce();
-	const gemeldet = `${String(imLog.mock.lastCall)} ${String(senden.mock.lastCall?.[0].body)}`;
-	expect(gemeldet).toMatch(/(Fünf falsche Eingaben.*){2}/s);
-	expect(gemeldet).not.toMatch(/Kräutertee|Bohnenkaffee/);
+	expect(logged).toHaveBeenCalledOnce();
+	expect(send).toHaveBeenCalledOnce();
+	const reported = `${String(logged.mock.lastCall)} ${String(send.mock.lastCall?.[0].body)}`;
+	expect(reported).toMatch(/(Five wrong attempts.*){2}/s);
+	expect(reported).not.toMatch(/Kräutertee|Bohnenkaffee/);
 });
 
-test('das Cookie gilt 365 Tage, wird nach 24 Stunden erneuert und lässt sich nicht fälschen', () => {
-	const geraet = new Geraet();
-	geraet.freischalten(START);
-	const erstes = geraet.cookie;
+test('the cookie is valid for 365 days, is renewed after 24 hours and cannot be forged', () => {
+	const device = new Device();
+	device.unlock(START);
+	const first = device.cookie;
 
-	expect(geraet.istFreigeschaltet(START + TAG)).toBe(true);
-	expect(geraet.cookie).toBe(erstes);
-	expect(geraet.istFreigeschaltet(START + TAG + 1)).toBe(true);
-	expect(geraet.cookie).not.toBe(erstes);
-	expect(geraet.istFreigeschaltet(START + TAG + 1 + 365 * TAG)).toBe(true);
+	expect(device.isUnlocked(START + TAG)).toBe(true);
+	expect(device.cookie).toBe(first);
+	expect(device.isUnlocked(START + TAG + 1)).toBe(true);
+	expect(device.cookie).not.toBe(first);
+	expect(device.isUnlocked(START + TAG + 1 + 365 * TAG)).toBe(true);
 
-	expect(geraet.optionen).toHaveLength(3);
-	for (const optionen of geraet.optionen) {
-		expect(optionen).toEqual({
+	expect(device.options).toHaveLength(3);
+	for (const options of device.options) {
+		expect(options).toEqual({
 			httpOnly: true,
 			secure: true,
 			sameSite: 'lax',
@@ -93,48 +93,56 @@ test('das Cookie gilt 365 Tage, wird nach 24 Stunden erneuert und lässt sich ni
 		});
 	}
 
-	const gilt = (cookie: string | undefined, jetzt = START) =>
-		new Geraet(cookie).istFreigeschaltet(jetzt);
-	expect(gilt(erstes, START + 365 * TAG)).toBe(true);
-	expect(gilt(erstes, START + 365 * TAG + 1)).toBe(false);
+	const isValid = (cookie: string | undefined, now = START) => new Device(cookie).isUnlocked(now);
+	expect(isValid(first, START + 365 * TAG)).toBe(true);
+	expect(isValid(first, START + 365 * TAG + 1)).toBe(false);
 
-	const [zeitpunkt = '', signatur = ''] = erstes?.split('.') ?? [];
-	const letztes = signatur.charCodeAt(signatur.length - 1);
-	const andereSignatur = signatur.slice(0, -1) + String.fromCharCode(letztes + 1);
-	expect(gilt(`${zeitpunkt}.${signatur}`)).toBe(true);
-	expect(gilt(`${Number(zeitpunkt) + 1}.${signatur}`)).toBe(false);
-	expect(gilt(`${zeitpunkt}.${andereSignatur}`)).toBe(false);
-	expect(gilt(`${zeitpunkt}.`)).toBe(false);
-	expect(gilt(zeitpunkt)).toBe(false);
-	expect(gilt('')).toBe(false);
-	expect(gilt(undefined)).toBe(false);
+	const [timestamp = '', signature = ''] = first?.split('.') ?? [];
+	const last = signature.charCodeAt(signature.length - 1);
+	const otherSignature = signature.slice(0, -1) + String.fromCharCode(last + 1);
+	expect(isValid(`${timestamp}.${signature}`)).toBe(true);
+	expect(isValid(`${Number(timestamp) + 1}.${signature}`)).toBe(false);
+	expect(isValid(`${timestamp}.${otherSignature}`)).toBe(false);
+	expect(isValid(`${timestamp}.`)).toBe(false);
+	expect(isValid(timestamp)).toBe(false);
+	expect(isValid('')).toBe(false);
+	expect(isValid(undefined)).toBe(false);
 
 	vi.stubEnv('HAUSHALTSPASSWORT', 'Neues Passwort');
-	expect(gilt(erstes)).toBe(false);
+	expect(isValid(first)).toBe(false);
 	vi.stubEnv('HAUSHALTSPASSWORT', 'Bohnenkaffee');
-	expect(gilt(erstes)).toBe(true);
+	expect(isValid(first)).toBe(true);
 	vi.stubEnv('COOKIE_SCHLUESSEL', 'ein-anderer-Schluessel-mit-ueber-32-Zeichen');
-	expect(gilt(erstes)).toBe(false);
+	expect(isValid(first)).toBe(false);
 });
 
-class Geraet {
-	optionen: object[] = [];
+test('a cookie issued before the code was named in English still unlocks the device', () => {
+	const issuedBefore = '1798099200000.39F4SXXbbcNcd60Hxk-eEM6WkYqsreXLjqiSG6ZQj9Q';
+	const device = new Device(issuedBefore);
+
+	expect(device.isUnlocked(START + TAG)).toBe(true);
+	expect(device.cookie).toBe(issuedBefore);
+	expect(device.isUnlocked(START + 365 * TAG)).toBe(true);
+});
+
+class Device {
+	options: object[] = [];
 
 	constructor(public cookie?: string) {}
 
-	freischalten(jetzt: number) {
-		freischalten(this.#cookies, jetzt);
+	unlock(now: number) {
+		unlock(this.#cookies, now);
 	}
 
-	istFreigeschaltet(jetzt: number) {
-		return istFreigeschaltet(this.#cookies, jetzt);
+	isUnlocked(now: number) {
+		return isUnlocked(this.#cookies, now);
 	}
 
 	#cookies = {
-		get: () => this.cookie,
-		set: (_name: string, wert: string, optionen: object = {}) => {
-			this.cookie = wert;
-			this.optionen.push(optionen);
+		get: (name: string) => (name === 'bohnzo_zugang' ? this.cookie : undefined),
+		set: (_name: string, value: string, options: object = {}) => {
+			this.cookie = value;
+			this.options.push(options);
 		}
 	};
 }

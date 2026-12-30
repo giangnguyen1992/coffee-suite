@@ -38,12 +38,12 @@ test('ein unlesbares Formular ergibt 400, zählt nicht als Versuch und wird nich
 		const init = { method: 'POST', headers: { 'content-type': art }, body, duplex: 'half' };
 		expect(await absenden('/', init), art).toMatchObject({
 			status: 400,
-			data: { urteil: 'unlesbar' }
+			data: { result: 'unreadable' }
 		});
 	}
 	expect(await absenden('/', { method: 'POST', body: new FormData() })).toMatchObject({
 		status: 400,
-		data: { urteil: 'falsch' }
+		data: { result: 'wrong' }
 	});
 	expect(imLog).not.toHaveBeenCalled();
 	expect(senden).not.toHaveBeenCalled();

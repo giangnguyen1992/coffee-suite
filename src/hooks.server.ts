@@ -12,7 +12,7 @@ import {
 	readPort,
 	requireFreePort
 } from '#lib/server/environment.ts';
-import { istFreigeschaltet, zielLesen } from '#lib/server/access/index.ts';
+import { isUnlocked, readTarget } from '#lib/server/access/index.ts';
 
 const HOECHSTENS_BYTE = 4096;
 
@@ -35,10 +35,10 @@ export const handle: Handle = ({ event, resolve }) => {
 	const istMcpAufruf = route.id === '/mcp' && !event.isRemoteRequest && !event.isDataRequest;
 	if (istMcpAufruf && !hatRemoteForm) return resolve(event);
 
-	if (istFreigeschaltet(event.cookies, Date.now())) {
+	if (isUnlocked(event.cookies, Date.now())) {
 		const ruftRemoteAuf = event.isRemoteRequest || (hatRemoteForm && request.method === 'POST');
 		if (route.id === '/passwort' && !ruftRemoteAuf) {
-			redirect(303, zielLesen(url.searchParams.get('ziel')));
+			redirect(303, readTarget(url.searchParams.get('ziel')));
 		}
 		return resolve(event);
 	}
