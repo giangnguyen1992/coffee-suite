@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { KAUFURTEILE, STUFEN } from '#lib/geschmackssaetze.ts';
-	import type { Kaufurteil } from '#lib/server/geschmack/index.ts';
+	import type { Kaufurteil } from '#lib/server/taste/index.ts';
 
 	type Props = {
 		alsTreppe: boolean;

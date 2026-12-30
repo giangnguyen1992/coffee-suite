@@ -1,5 +1,5 @@
 import { search } from './beanCatalog';
-import { meinGeschmack, traumbohnen } from './geschmack';
+import { meinGeschmack, traumbohnen } from './taste';
 import { ueberblick } from './rezeptbuch';
 import { lesezeit } from './verlaufsstand';
 

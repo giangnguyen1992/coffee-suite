@@ -11,7 +11,7 @@ import {
 	zeugnisseVon,
 	type Kaufurteil,
 	type Stelle
-} from '#lib/server/geschmack/index.ts';
+} from '#lib/server/taste/index.ts';
 import { startDatabase } from '#lib/server/database/index.ts';
 import {
 	closeDatabase,

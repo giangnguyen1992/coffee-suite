@@ -1,6 +1,6 @@
 import { istErlaubterWert } from '#lib/shotwerte.ts';
 import { bean, beansFromClaude } from './beanCatalog';
-import { zeugnisseVonClaude } from './geschmack';
+import { zeugnisseVonClaude } from './taste';
 import {
 	duell,
 	herausgenommene,

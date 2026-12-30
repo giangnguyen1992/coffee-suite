@@ -12,7 +12,7 @@
 		type Seite
 	} from '#lib/kartenlage.ts';
 	import { flaechenZeichnen } from '#lib/lieblingsflaeche.ts';
-	import type { Kaufurteil, Stelle } from '#lib/server/geschmack/index.ts';
+	import type { Kaufurteil, Stelle } from '#lib/server/taste/index.ts';
 	import type { Punkt } from '#lib/zeugnisweg.svelte.ts';
 	import Geschmackspunkt from './Geschmackspunkt.svelte';
 	import Lieblingsecken from './Lieblingsecken.svelte';

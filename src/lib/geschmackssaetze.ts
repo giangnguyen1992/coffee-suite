@@ -1,7 +1,7 @@
 import { tagImMonat } from './datum.ts';
 import type { Stimmung } from './figuren.ts';
 import { PASST, WORTE } from './reglerworte.ts';
-import type { Kaufurteil, Stelle } from './server/geschmack/index.ts';
+import type { Kaufurteil, Stelle } from './server/taste/index.ts';
 import type { Erinnerung } from './server/zeugnisstand.ts';
 import { istPur } from './tippsaetze.ts';
 

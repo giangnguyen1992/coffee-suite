@@ -11,7 +11,7 @@
 		type Einfaerbung
 	} from '#lib/einfaerbung.ts';
 	import { frischHalten } from '#lib/frischerStand.svelte.ts';
-	import { geschmacksstand } from '#lib/geschmack.remote.ts';
+	import { geschmacksstand } from '#lib/taste.remote.ts';
 	import { KAUFURTEILE, STUFEN } from '#lib/geschmackssaetze.ts';
 	import { landname } from '#lib/laender.ts';
 	import { beiRueckkehr } from '#lib/rueckkehr.svelte.ts';

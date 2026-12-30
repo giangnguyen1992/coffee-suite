@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { MINUTE, STUNDE } from '#lib/dauer.ts';
 import { database, startDatabase } from '../database';
 import { insertFourDrinks, startMigrated } from '../database/testSetup';
-import { getrunkenes } from '../geschmack';
+import { getrunkenes } from '../taste';
 import { mitNachfragen, nachfrage } from '../nachfrage';
 import { stand } from '../theke';
 import {

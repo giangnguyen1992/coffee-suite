@@ -4,7 +4,7 @@ import {
 	zeugnisSpeichern,
 	type Kaufurteil,
 	type Stelle
-} from '#lib/server/geschmack/index.ts';
+} from '#lib/server/taste/index.ts';
 import {
 	bestellen,
 	dosisAendern,

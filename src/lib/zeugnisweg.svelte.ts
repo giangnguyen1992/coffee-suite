@@ -1,10 +1,10 @@
 import type { FrischerStand } from './frischerStand.svelte.ts';
-import * as geschmack from './geschmack.remote.ts';
+import * as geschmack from './taste.remote.ts';
 import { STUFEN } from './geschmackssaetze.ts';
 import { neuLadenWennGesperrt } from './gesperrt.ts';
 import { KEINE_ANTWORT, UEBERHOLT } from './getraenkweg.svelte.ts';
 import { nachfrageweg } from './nachfrageweg.svelte.ts';
-import type { Kaufurteil, Stelle } from './server/geschmack/index.ts';
+import type { Kaufurteil, Stelle } from './server/taste/index.ts';
 import type { Zeugnisperson, Zeugnisseite, Zeugnisstand } from './server/zeugnisstand.ts';
 
 export type Antwort =

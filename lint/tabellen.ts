@@ -15,7 +15,7 @@ export const TABELLEN_JE_MODUL: Record<string, string[]> = {
 		'uebliche_laufzeit'
 	],
 	beanCatalog: ['bohne', 'bohne_land', 'bohne_bild', 'startvorschlag'],
-	geschmack: [
+	taste: [
 		'zeugnis',
 		// Taste portrait
 		'steckbrief'

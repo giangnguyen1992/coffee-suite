@@ -123,7 +123,7 @@ const HARMLOS = alsVariablen(`
 
 test('SQL wird außerhalb der Module gemeldet, in ihnen nicht und in Sätzen nie', async () => {
 	const seite = `<script lang="ts">\n${SQL}\n</script>`;
-	const module = ['rezeptbuch', 'beanCatalog', 'geschmack', 'theke', 'maschine', 'database'];
+	const module = ['rezeptbuch', 'beanCatalog', 'taste', 'theke', 'maschine', 'database'];
 	const imModul = module.map((modul) => `src/lib/server/${modul}/probe.ts`);
 
 	const gemeldet = await fehlerzeilen(['bohnzo(sql-nur-in-modulen)'], {
@@ -208,7 +208,7 @@ test('in fremde Tabellen schreibt kein Modul, in eigene und beim Lesen meldet de
 	const eigene = {
 		rezeptbuch: 'shot',
 		beanCatalog: 'bohne',
-		geschmack: 'zeugnis',
+		taste: 'zeugnis',
 		maschine: 'fellow_profil'
 	};
 	const datei = (modul: string, name: string) => `src/lib/server/${modul}/${name}.ts`;

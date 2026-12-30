@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { liegenNahBeieinander, stelleInWorten } from '#lib/geschmackssaetze.ts';
 import { landname } from '#lib/laender.ts';
 import { search, type FoundBean } from '../beanCatalog';
-import { getrunkenes, steckbriefLesen, zeugniszeilen, type Zeugniszeile } from '../geschmack';
+import { getrunkenes, steckbriefLesen, zeugniszeilen, type Zeugniszeile } from '../taste';
 import { bohneVerlangen, lesend } from './lesend';
 import { personSchema, type Person } from './person';
 import { abSchema, seiteFuellen } from './seite';

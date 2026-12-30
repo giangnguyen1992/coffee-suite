@@ -9,7 +9,7 @@ import {
 	traumbohnen,
 	zeugnisseVon,
 	zeugnisSpeichern
-} from './geschmack';
+} from './taste';
 import { ueberblick } from './rezeptbuch';
 import { lesezeit } from './verlaufsstand';
 

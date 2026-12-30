@@ -1,6 +1,6 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
-import { steckbriefLesen, steckbriefSchema, steckbriefSpeichern } from '../geschmack';
+import { steckbriefLesen, steckbriefSchema, steckbriefSpeichern } from '../taste';
 import { Abgelehnt } from './lesend';
 import { personSchema } from './person';
 import { schreibend, SCHREIBEND } from './schreibend';

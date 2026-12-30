@@ -1,4 +1,4 @@
-import type { Kaufurteil } from '#lib/server/geschmack/index.ts';
+import type { Kaufurteil } from '#lib/server/taste/index.ts';
 import type { Roestgrad } from '#lib/server/rezeptbuch/index.ts';
 import { ausfuehren, GETRUNKEN, kaufen } from './vollesRegal';
 import { packungsleben, type Antwort } from './zeugnisse';

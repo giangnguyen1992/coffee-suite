@@ -3,7 +3,7 @@
 	import { afterNavigate } from '$app/navigation';
 	import type { Stimmung } from '#lib/figuren.ts';
 	import { frischHalten } from '#lib/frischerStand.svelte.ts';
-	import { zeugnisstand } from '#lib/geschmack.remote.ts';
+	import { zeugnisstand } from '#lib/taste.remote.ts';
 	import {
 		KAUFURTEILE,
 		ortssatz,
@@ -14,7 +14,7 @@
 	} from '#lib/geschmackssaetze.ts';
 	import { kroneMerken } from '#lib/gesehen.ts';
 	import { beiRueckkehr } from '#lib/rueckkehr.svelte.ts';
-	import type { Stelle } from '#lib/server/geschmack/index.ts';
+	import type { Stelle } from '#lib/server/taste/index.ts';
 	import type { Zeugnisperson, Zeugnisseite } from '#lib/server/zeugnisstand.ts';
 	import { wessen } from '#lib/wessen.ts';
 	import {

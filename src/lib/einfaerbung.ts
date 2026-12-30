@@ -1,6 +1,6 @@
 import { KAUFURTEILE } from './geschmackssaetze.ts';
 import { LAENDER, type ERDTEILE } from './laender.ts';
-import type { Kaufurteil } from './server/geschmack/index.ts';
+import type { Kaufurteil } from './server/taste/index.ts';
 import type { Geschmacksbohne } from './server/geschmacksstand.ts';
 import type { Roestgrad } from './server/rezeptbuch/index.ts';
 

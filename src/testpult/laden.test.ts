@@ -11,7 +11,7 @@ import {
 	meinGeschmack,
 	offeneZeugnisse,
 	zeugnisseVon
-} from '#lib/server/geschmack/index.ts';
+} from '#lib/server/taste/index.ts';
 import { mitNachfragen } from '#lib/server/nachfrage.ts';
 import {
 	duell,

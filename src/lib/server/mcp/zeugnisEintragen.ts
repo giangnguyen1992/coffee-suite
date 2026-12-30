@@ -7,7 +7,7 @@ import {
 	zeugnisSpeichern,
 	zeugnisseVon,
 	type Zeugniswahl
-} from '../geschmack';
+} from '../taste';
 import { bohnenname } from '../verlaufsstand';
 import { Abgelehnt } from './lesend';
 import { personSchema } from './person';

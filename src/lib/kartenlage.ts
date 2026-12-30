@@ -1,4 +1,4 @@
-import type { Stelle } from './server/geschmack/index.ts';
+import type { Stelle } from './server/taste/index.ts';
 
 export type Ort = { x: number; y: number };
 export type Kasten = { links: number; oben: number; rechts: number; unten: number };

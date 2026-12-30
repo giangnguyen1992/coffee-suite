@@ -4,7 +4,7 @@ import { save } from './beanCatalog';
 import { createStartingSuggestion } from './beanCatalog/testSetup';
 import { startDatabase } from './database';
 import { closeDatabase } from './database/testSetup';
-import { zeugnisSpeichern } from './geschmack';
+import { zeugnisSpeichern } from './taste';
 import { mcpBeantworten } from './mcp';
 import { mcpVerbinden } from './mcp/vorbereitung';
 import {

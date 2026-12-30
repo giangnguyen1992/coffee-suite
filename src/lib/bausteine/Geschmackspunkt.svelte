@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { KAUFURTEILSFARBEN } from '#lib/einfaerbung.ts';
-	import type { Kaufurteil } from '#lib/server/geschmack/index.ts';
+	import type { Kaufurteil } from '#lib/server/taste/index.ts';
 
 	let {
 		kaufurteil,

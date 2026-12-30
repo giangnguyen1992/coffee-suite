@@ -1,6 +1,6 @@
 import { STUNDE } from '#lib/dauer.ts';
 import { save, saveStartingSuggestion } from '#lib/server/beanCatalog/index.ts';
-import { zeugnisSpeichern } from '#lib/server/geschmack/index.ts';
+import { zeugnisSpeichern } from '#lib/server/taste/index.ts';
 import {
 	bestellen,
 	mahlgradAufAnsage,

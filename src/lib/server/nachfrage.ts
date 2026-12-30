@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-import { offeneZeugnisse, type OffenesZeugnis } from './geschmack';
+import { offeneZeugnisse, type OffenesZeugnis } from './taste';
 import {
 	duell,
 	kannEtwasAendern,
