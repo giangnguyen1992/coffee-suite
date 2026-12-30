@@ -1,5 +1,5 @@
 import { istErlaubterWert } from '#lib/shotwerte.ts';
-import { suchen } from './beanCatalog';
+import { search } from './beanCatalog';
 import { claudesTippAus, istVormerkbar } from './nachfrage';
 import * as rezeptbuch from './rezeptbuch';
 import * as theke from './theke';
@@ -177,7 +177,7 @@ function naechsteVon(wahl: Rezeptwahl, jetzt: Date) {
 }
 
 function bohnenWaehlen(kuerzel: string, genannte: number | undefined, letzteOffene: number | null) {
-	const alle = suchen();
+	const alle = search();
 	const rezepte = alle.flatMap(({ id }) => {
 		const beginn = juengsterRezeptbeginn(kuerzel, id);
 		return beginn ? [{ bohneId: id, beginn }] : [];
@@ -189,7 +189,7 @@ function bohnenWaehlen(kuerzel: string, genannte: number | undefined, letzteOffe
 		alle.find(({ id }) => id === genannte) ?? alle.find(({ id }) => id === naheliegende);
 	const bohnen = alle
 		.filter((eine) => eine === gezeigte || hatRezept(eine.id))
-		.map(({ id, name, zustand }) => ({ id, name, istOffen: zustand === 'offen' }))
+		.map(({ id, name, state: zustand }) => ({ id, name, istOffen: zustand === 'open' }))
 		.sort((a, b) => Number(b.istOffen) - Number(a.istOffen));
 	return { bohne: bohnen.find(({ id }) => id === gezeigte?.id) ?? null, bohnen };
 }

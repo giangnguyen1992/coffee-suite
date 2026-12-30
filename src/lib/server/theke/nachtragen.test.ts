@@ -10,7 +10,7 @@ import {
 	vorspulen,
 	zeitStellen
 } from '../../../simulierte-fellow/vorbereitung';
-import { loeschen } from '../beanCatalog';
+import { remove } from '../beanCatalog';
 import { database, startDatabase } from '../database';
 import {
 	bestellungBeenden,
@@ -259,7 +259,7 @@ test('jede Bestellung wird höchstens einmal beantwortet, in welcher Reihenfolge
 
 	const { bohneId: geloeschte } = eingestellteBohne();
 	const mitBohneGeloescht = await bestellt(geloeschte, um(340));
-	loeschen({ bohneId: geloeschte });
+	remove({ beanId: geloeschte });
 	const ohneBohne = await eintippen(mitBohneGeloescht, 'ohne-bohne', um(341));
 	expect(ohneBohne.ergebnis).toBe('nicht-offen');
 	const absage = gabKeinen({ bestellungId: mitBohneGeloescht, jetzt: um(341) });

@@ -1,83 +1,78 @@
 import { istGrossregion, landname } from '#lib/laender.ts';
-import type { Anbauregion } from '../growingRegions';
-import gezeichnete from '../outlines.json';
-import afrika from './africa.json';
-import amerika from './america.json';
-import asienUndPazifik from './asia-and-pacific.json';
+import type { GrowingRegion } from '../growingRegions';
+import drawn from '../outlines.json';
+import africa from './africa.json';
+import america from './america.json';
+import asiaAndPacific from './asia-and-pacific.json';
 
-type Belegt = { text: string; quellen: string[] };
-type Anteile = { arabica: number; robusta: number; andere?: number };
-type Geschmack = { text: string; netz: Netz; nurGrob?: boolean };
-type Landeskunde = {
-	spruch: Belegt;
-	arten?: Anteile & { quellen: string[] };
-	geschmack: Geschmack & { quellen: string[] };
-	anbauregionen: { eintraege: Anbauregion[]; quellen: string[] };
-	fundstuecke: (Belegt & { ueberschrift: string })[];
+type Sourced = { text: string; sources: string[] };
+type Shares = { arabica: number; robusta: number; other?: number };
+type Taste = { text: string; radarChart: RadarChart; isRough?: boolean };
+type CountryGuide = {
+	tagline: Sourced;
+	species?: Shares & { sources: string[] };
+	taste: Taste & { sources: string[] };
+	growingRegions: { entries: GrowingRegion[]; sources: string[] };
+	curios: (Sourced & { headline: string })[];
 };
 
-export type Netz = {
-	schokoladig: number;
-	suesse: number;
-	fruchtig: number;
-	saeure: number;
-	herb: number;
-	koerper: number;
+export type RadarChart = {
+	chocolaty: number;
+	sweetness: number;
+	fruity: number;
+	acidity: number;
+	bitterness: number;
+	body: number;
 };
-export type Postkarte = {
+export type Postcard = {
 	name: string;
-	umriss: string | null;
-	spruch: string;
-	arten?: Anteile;
-	geschmack: Geschmack;
-	fundstuecke: { ueberschrift: string; text: string }[];
+	outline: string | null;
+	tagline: string;
+	species?: Shares;
+	taste: Taste;
+	curios: { headline: string; text: string }[];
 };
-type Postkarten = Partial<Record<string, Postkarte>>;
+type Postcards = Partial<Record<string, Postcard>>;
 
-const HAWAII = { name: 'Hawaii', umriss: gezeichnete['US-HI'] };
-const umrisse: Partial<Record<string, string>> = gezeichnete;
+const HAWAII = { name: 'Hawaii', outline: drawn['US-HI'] };
+const outlines: Partial<Record<string, string>> = drawn;
 
-export const landeskunde: Record<string, Landeskunde> = {
-	...amerika,
-	...afrika,
-	...asienUndPazifik
+export const countryGuide: Record<string, CountryGuide> = {
+	...america,
+	...africa,
+	...asiaAndPacific
 };
 
-export const postkarten: Postkarten = postkartenDrucken(
-	Object.keys(landeskunde),
-	(land) => umrisse[land] ?? null
+export const postcards: Postcards = printPostcards(
+	Object.keys(countryGuide),
+	(country) => outlines[country] ?? null
 );
 
-export const postkartenImAlbum: Postkarten = postkartenDrucken(
-	Object.keys(landeskunde).filter((kennung) => !istGrossregion(kennung)),
+export const albumPostcards: Postcards = printPostcards(
+	Object.keys(countryGuide).filter((id) => !istGrossregion(id)),
 	() => null
 );
 
-function postkartenDrucken(
-	kennungen: string[],
-	umrissVon: (kennung: string) => string | null
-): Postkarten {
+function printPostcards(ids: string[], outlineOf: (id: string) => string | null): Postcards {
 	return Object.fromEntries(
-		kennungen.map((kennung) => {
-			const { spruch, arten, geschmack, fundstuecke } = landeskunde[kennung];
-			const motiv = { name: landname(kennung), umriss: umrissVon(kennung) };
+		ids.map((id) => {
+			const { tagline, species, taste, curios } = countryGuide[id];
+			const motif = { name: landname(id), outline: outlineOf(id) };
 			return [
-				kennung,
+				id,
 				{
-					...(kennung === 'US' ? HAWAII : motiv),
-					spruch: spruch.text,
-					arten: arten && ohneQuellen(arten),
-					geschmack: ohneQuellen(geschmack),
-					fundstuecke: fundstuecke.map(ohneQuellen)
+					...(id === 'US' ? HAWAII : motif),
+					tagline: tagline.text,
+					species: species && withoutSources(species),
+					taste: withoutSources(taste),
+					curios: curios.map(withoutSources)
 				}
 			];
 		})
 	);
 }
 
-function ohneQuellen<Angabe extends { quellen: string[] }>(
-	angabe: Angabe
-): Omit<Angabe, 'quellen'> {
-	const { quellen: _, ...gezeigte } = angabe;
-	return gezeigte;
+function withoutSources<Entry extends { sources: string[] }>(entry: Entry): Omit<Entry, 'sources'> {
+	const { sources: _, ...shown } = entry;
+	return shown;
 }

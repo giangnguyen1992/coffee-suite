@@ -6,9 +6,9 @@
 	import { TREIBGUT } from '#lib/kartenflug.svelte.ts';
 	import { istGrossregion, landname } from '#lib/laender.ts';
 	import type {
-		Gefundene,
-		Ort,
-		Postkarte as Landpostkarte
+		FoundBean,
+		MapSpot,
+		Postcard as Landpostkarte
 	} from '#lib/server/beanCatalog/index.ts';
 	import Bohnenkarte from './Bohnenkarte.svelte';
 	import Knopf from './Knopf.svelte';
@@ -17,7 +17,7 @@
 	import Postkarte, { type Auftritt } from './Postkarte.svelte';
 
 	type Props = {
-		ort: Ort;
+		ort: MapSpot;
 		postkarte: Landpostkarte | undefined;
 		auftritt: Auftritt;
 		istSchmal: boolean;
@@ -40,7 +40,7 @@
 	let ueberschrift: HTMLHeadingElement;
 	let umgedrehte = $state<{ land: string; bohneId: number }>();
 
-	const land = $derived(ort.land);
+	const land = $derived(ort.country);
 	const istTreibgut = $derived(land === TREIBGUT);
 
 	$effect(obenAnfangen);
@@ -60,8 +60,8 @@
 			const { target, metaKey, ctrlKey, shiftKey } = ereignis;
 			const link = target instanceof Element && target.closest('a');
 			if (!link || metaKey || ctrlKey || shiftKey) return;
-			const ziel = ort.bohnen
-				.flatMap(({ herkunft }) => herkunft)
+			const ziel = ort.beans
+				.flatMap(({ origin: herkunft }) => herkunft)
 				.find((herkunft) => herkunftsanker(herkunft) === link.hash);
 			if (!ziel) return;
 			ereignis.preventDefault();
@@ -102,27 +102,27 @@
 		<p>Auf der Tüte steht keine Herkunft.</p>
 	{:else if istGrossregion(land)}
 		<p>Genauer steht es nicht auf der Tüte.</p>
-	{:else if ort.bohnen.length === 0}
+	{:else if ort.beans.length === 0}
 		<p>Von hier war noch keine Tüte da.</p>
 	{/if}
-	{#if ort.bohnen.length > 0 || postkarte}
+	{#if ort.beans.length > 0 || postkarte}
 		{#key land}
 			<ul>
-				{@render karten(ort.bohnen.slice(0, 1))}
+				{@render karten(ort.beans.slice(0, 1))}
 				{#if postkarte}
 					<li>
 						<div class="karte"><Postkarte {postkarte} {auftritt} /></div>
 					</li>
 				{/if}
-				{@render karten(ort.bohnen.slice(1))}
+				{@render karten(ort.beans.slice(1))}
 			</ul>
 		{/key}
 	{/if}
 </aside>
 
-{#snippet karten(gezeigte: Gefundene[])}
+{#snippet karten(gezeigte: FoundBean[])}
 	{#each gezeigte as bohne (bohne.id)}
-		{const andere = $derived(bohne.herkunft.filter((herkunft) => herkunft !== land))}
+		{const andere = $derived(bohne.origin.filter((herkunft) => herkunft !== land))}
 		<li>
 			<div class="karte">
 				<Bohnenkarte

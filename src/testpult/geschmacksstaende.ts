@@ -59,7 +59,7 @@ export function hundertBohnenAnlegen(jetzt: Date): void {
 			''
 		]);
 		const aufbereitung = AUFBEREITUNGEN[(i * 5 + Math.floor(i / 6)) % 6];
-		const packung = kaufen({ ...angaben, aufbereitung }, vor(tage));
+		const packung = kaufen({ ...angaben, processing: aufbereitung }, vor(tage));
 		const trinktHelena = i % JEDE_WIEVIELTE_VON_HELENA < 1;
 		austrinken(packung, trinktHelena ? { G: antwort, H: spiegeln(antwort) } : { G: antwort }, tage);
 	});

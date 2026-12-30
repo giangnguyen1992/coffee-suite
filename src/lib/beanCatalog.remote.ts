@@ -1,129 +1,131 @@
 import { z } from 'zod';
 import { command, form, query, requested } from '$app/server';
-import * as bohnenkatalog from '#lib/server/beanCatalog/index.ts';
-import * as rezeptbuch from '#lib/server/rezeptbuch/index.ts';
+import * as beanCatalog from '#lib/server/beanCatalog/index.ts';
+import * as recipeBook from '#lib/server/rezeptbuch/index.ts';
 import { kaufzeilen, kaufzeilenVon } from '#lib/server/zeugnisstand.ts';
 
-const angaben = bohnenkatalog.angabenSchema.shape;
-const eingabe = z.string().default('');
-const freitext = eingabe.pipe(angaben.region.removeDefault().unwrap());
+const details = beanCatalog.detailsSchema.shape;
+const input = z.string().default('');
+const freeText = input.pipe(details.region.removeDefault().unwrap());
 
-const formular = z.object({
-	bohneId: z.int().optional(),
-	trotzdem: z.boolean().default(false),
-	roestdatum: eingabe
+const beanForm = z.object({
+	beanId: z.int().optional(),
+	force: z.boolean().default(false),
+	roastDate: input
 		.transform((text) => text || undefined)
-		.pipe(rezeptbuch.roestdatumSchema.optional()),
-	angaben: bohnenkatalog.angabenSchema.extend({
-		roesterei: freitext,
-		region: freitext,
-		varietaet: freitext,
-		anbauhoehe: freitext,
-		aufbereitung: freitext,
-		arabicaAnteil: eingabe.transform(zahlLesen).pipe(angaben.arabicaAnteil.removeDefault()),
-		geschmackswoerter: eingabe
-			.transform(woerterLesen)
-			.pipe(angaben.geschmackswoerter.removeDefault()),
-		shoplink: eingabe.transform(schemaErgaenzen).pipe(angaben.shoplink.removeDefault().unwrap()),
-		pastellfarbe: bohnenkatalog.pastellfarbeSchema.optional()
+		.pipe(recipeBook.roestdatumSchema.optional()),
+	details: beanCatalog.detailsSchema.extend({
+		roaster: freeText,
+		region: freeText,
+		variety: freeText,
+		altitude: freeText,
+		processing: freeText,
+		arabicaShare: input.transform(readNumber).pipe(details.arabicaShare.removeDefault()),
+		tastingNotes: input.transform(readWords).pipe(details.tastingNotes.removeDefault()),
+		shopLink: input.transform(addProtocol).pipe(details.shopLink.removeDefault().unwrap()),
+		pastelColor: beanCatalog.pastelColorSchema.optional()
 	})
 });
 
-function zahlLesen(text: string): number | null {
-	const ziffern = text.trim();
-	if (ziffern === '') return null;
-	return /^\d+$/.test(ziffern) ? Number(ziffern) : NaN;
+function readNumber(text: string): number | null {
+	const digits = text.trim();
+	if (digits === '') return null;
+	return /^\d+$/.test(digits) ? Number(digits) : NaN;
 }
 
-function woerterLesen(text: string): string[] {
+function readWords(text: string): string[] {
 	return text
 		.split(',')
-		.map((wort) => wort.trim())
+		.map((word) => word.trim())
 		.filter(Boolean);
 }
 
-function schemaErgaenzen(text: string): string {
+function addProtocol(text: string): string {
 	const link = text.trim();
-	const hatSchema = /^[a-z][a-z\d+-]*:/i.test(link);
-	return link === '' || hatSchema ? link : `https://${link}`;
+	const hasProtocol = /^[a-z][a-z\d+-]*:/i.test(link);
+	return link === '' || hasProtocol ? link : `https://${link}`;
 }
 
-const mitLesezeit = <Stand extends object>(stand: Stand) => ({
-	...stand,
+const withReadTime = <Snapshot extends object>(snapshot: Snapshot) => ({
+	...snapshot,
 	gelesenUm: performance.timeOrigin + performance.now()
 });
 
-export const suchen = query(() =>
-	mitLesezeit({ bohnen: bohnenkatalog.suchen(), kaufzeilen: kaufzeilen() })
+export const search = query(() =>
+	withReadTime({ beans: beanCatalog.search(), rebuyRows: kaufzeilen() })
 );
 
-export const vorraetige = query(() => mitLesezeit({ bohnen: bohnenkatalog.vorraetige() }));
+export const beansInStock = query(() => withReadTime({ beans: beanCatalog.beansInStock() }));
 
-export const karte = query(z.int(), (id) =>
-	mitLesezeit({ ...bohnenkatalog.kartenstand(id), kaufzeilen: kaufzeilenVon(id) })
+export const card = query(z.int(), (id) =>
+	withReadTime({ ...beanCatalog.cardSnapshot(id), rebuyRows: kaufzeilenVon(id) })
 );
 
-export const album = query(() => mitLesezeit({ plaetze: bohnenkatalog.album() }));
+export const album = query(() => withReadTime({ slots: beanCatalog.album() }));
 
-export const weltkarte = query(() => mitLesezeit(bohnenkatalog.weltkarte()));
+export const worldMap = query(() => withReadTime(beanCatalog.worldMap()));
 
-const frischenStandMitschicken = () =>
+const sendFreshSnapshot = () =>
 	Promise.all([
-		requested(suchen, 1).refreshAll(),
-		requested(vorraetige, 1).refreshAll(),
-		requested(karte, 1).refreshAll()
+		requested(search, 1).refreshAll(),
+		requested(beansInStock, 1).refreshAll(),
+		requested(card, 1).refreshAll()
 	]);
 
-export const bildSpeichern = form(
-	z.object({ bohneId: z.int(), datei: z.instanceof(File) }),
-	async ({ bohneId, datei }) => {
-		const vorbereitung = await bohnenkatalog.bildVorbereiten(await datei.bytes());
-		if (vorbereitung.ergebnis !== 'bereit') return vorbereitung.ergebnis;
-		const { bild } = vorbereitung;
-		const ergebnis = bohnenkatalog.bildSpeichern({ bohneId, bild, jetzt: new Date() });
-		void karte(bohneId).refresh();
-		return ergebnis;
+export const saveImage = form(
+	z.object({ beanId: z.int(), file: z.instanceof(File) }),
+	async ({ beanId, file }) => {
+		const preparation = await beanCatalog.prepareImage(await file.bytes());
+		if (preparation.result !== 'ready') return preparation.result;
+		const { image } = preparation;
+		const result = beanCatalog.saveImage({ beanId, image, now: new Date() });
+		void card(beanId).refresh();
+		return result;
 	}
 );
 
-export const speichern = form(formular, ({ bohneId: id, ...eingegeben }) => {
-	if (id !== undefined && !bohnenkatalog.bohne(id)) return { ergebnis: 'gibt-es-nicht' as const };
-	return bohnenkatalog.speichern({ ...eingegeben, id, quelle: 'app', jetzt: new Date() });
+export const save = form(beanForm, ({ beanId: id, ...entered }) => {
+	if (id !== undefined && !beanCatalog.bean(id)) return { result: 'not-found' as const };
+	return beanCatalog.save({ ...entered, id, source: 'app', now: new Date() });
 });
 
-export const packungSpeichern = command(
-	z.object({ bohneId: z.int(), roestdatum: rezeptbuch.roestdatumSchema.optional() }),
-	async (packung) => {
-		await frischenStandMitschicken();
-		if (!bohnenkatalog.bohne(packung.bohneId)) return 'gibt-es-nicht';
-		rezeptbuch.packungSpeichern({ ...packung, jetzt: new Date() });
-		return 'gespeichert';
+export const saveBag = command(
+	z.object({ beanId: z.int(), roastDate: recipeBook.roestdatumSchema.optional() }),
+	async ({ beanId, roastDate }) => {
+		await sendFreshSnapshot();
+		if (!beanCatalog.bean(beanId)) return 'not-found';
+		recipeBook.packungSpeichern({ bohneId: beanId, roestdatum: roastDate, jetzt: new Date() });
+		return 'saved';
 	}
 );
 
-const packungEinerBohne = z.object({ bohneId: z.int(), packungId: z.int() });
+const bagOfBean = z.object({ beanId: z.int(), bagId: z.int() });
 
-export const packungOeffnen = command(
-	packungEinerBohne.extend({
-		andere: z.array(z.object({ packungId: z.int(), istLeer: z.boolean() }))
+export const openBag = command(
+	bagOfBean.extend({
+		others: z.array(z.object({ bagId: z.int(), isEmpty: z.boolean() }))
 	}),
-	async ({ bohneId, ...packung }) => {
-		await frischenStandMitschicken();
-		if (!bohnenkatalog.bohne(bohneId)) return { ergebnis: 'gibt-es-nicht' as const };
-		const ergebnis = rezeptbuch.packungOeffnen({ ...packung, jetzt: new Date() });
-		if (ergebnis !== 'andere-offen') return { ergebnis };
-		const vorraetige = bohnenkatalog.vorraetige();
-		return { ergebnis, offene: vorraetige.filter(({ zustand }) => zustand === 'offen') };
+	async ({ beanId, bagId, others }) => {
+		await sendFreshSnapshot();
+		if (!beanCatalog.bean(beanId)) return { result: 'not-found' as const };
+		const result = recipeBook.packungOeffnen({
+			packungId: bagId,
+			andere: others.map((other) => ({ packungId: other.bagId, istLeer: other.isEmpty })),
+			jetzt: new Date()
+		});
+		if (result !== 'andere-offen') return { result };
+		const beansInStock = beanCatalog.beansInStock();
+		return { result, openBeans: beansInStock.filter(({ state }) => state === 'open') };
 	}
 );
 
-export const packungLeer = command(packungEinerBohne, async ({ bohneId, packungId }) => {
-	await frischenStandMitschicken();
-	if (!bohnenkatalog.bohne(bohneId)) return 'gibt-es-nicht';
-	rezeptbuch.packungLeer({ packungId, jetzt: new Date() });
-	return 'leer';
+export const emptyBag = command(bagOfBean, async ({ beanId, bagId }) => {
+	await sendFreshSnapshot();
+	if (!beanCatalog.bean(beanId)) return 'not-found';
+	recipeBook.packungLeer({ packungId: bagId, jetzt: new Date() });
+	return 'empty';
 });
 
-export const loeschen = command(z.int(), (bohneId) =>
-	bohnenkatalog.bohne(bohneId) ? bohnenkatalog.loeschen({ bohneId }) : 'gibt-es-nicht'
+export const remove = command(z.int(), (beanId) =>
+	beanCatalog.bean(beanId) ? beanCatalog.remove({ beanId }) : 'not-found'
 );

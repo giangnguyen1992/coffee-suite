@@ -5,13 +5,13 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { istRuhig } from '#lib/albummomente.svelte.ts';
-	import type { Postkarte } from '#lib/server/beanCatalog/index.ts';
+	import type { Postcard } from '#lib/server/beanCatalog/index.ts';
 	import Artenbalken, { artenInWorten } from './Artenbalken.svelte';
 	import Drehkarte from './Drehkarte.svelte';
 	import Netz, { netzInWorten } from './Netz.svelte';
 	import Umriss from './Umriss.svelte';
 
-	type Props = { postkarte: Postkarte; auftritt: Auftritt };
+	type Props = { postkarte: Postcard; auftritt: Auftritt };
 	type Seite = { art: 'land' | 'arten' | 'geschmack' | 'fundstueck'; titel?: string; text: string };
 	type Richtung = 1 | -1;
 
@@ -28,17 +28,18 @@
 	let angesetzt: { zeiger: number; x: number; y: number } | undefined;
 	let hatGewischt = false;
 
-	const einordnung = $derived(postkarte.geschmack.nurGrob ? 'Nur grob' : 'Ungefähre Einordnung');
+	const einordnung = $derived(postkarte.taste.isRough ? 'Nur grob' : 'Ungefähre Einordnung');
 	const seiten = $derived.by((): Seite[] => {
-		const { spruch, arten, geschmack, fundstuecke } = postkarte;
+		const { tagline: spruch, species: arten, taste: geschmack, curios: fundstuecke } = postkarte;
 		const anteile = arten && `${ANTEIL}: ${artenInWorten(arten)}.`;
-		const netz = `${einordnung}: ${netzInWorten(geschmack.netz)}.`;
+		const netz = `${einordnung}: ${netzInWorten(geschmack.radarChart)}.`;
 		return [
 			{ art: 'land', text: spruch },
 			...(anteile ? [{ art: 'arten', titel: 'Arabica und Robusta', text: anteile } as const] : []),
 			{ art: 'geschmack', titel: 'So schmeckt’s', text: `${geschmack.text} ${netz}` },
 			...fundstuecke.map(
-				({ ueberschrift, text }) => ({ art: 'fundstueck', titel: ueberschrift, text }) as const
+				({ headline: ueberschrift, text }) =>
+					({ art: 'fundstueck', titel: ueberschrift, text }) as const
 			)
 		];
 	});
@@ -126,17 +127,17 @@
 				<div class={['seite', art, lageVon(i)]}>
 					{#if art === 'land'}
 						<span class="marke"><span>{postkarte.name}</span></span>
-						<span class="umriss"><Umriss umriss={postkarte.umriss} art="sticker" /></span>
+						<span class="umriss"><Umriss umriss={postkarte.outline} art="sticker" /></span>
 						<b>{text}</b>
 					{:else}
 						<b>{titel}</b>
-						{#if art === 'arten' && postkarte.arten}
-							<Artenbalken arten={postkarte.arten} />
+						{#if art === 'arten' && postkarte.species}
+							<Artenbalken arten={postkarte.species} />
 							<small>{ANTEIL}</small>
 						{:else if art === 'geschmack'}
-							<Netz netz={postkarte.geschmack.netz} nurGrob={postkarte.geschmack.nurGrob} />
+							<Netz netz={postkarte.taste.radarChart} nurGrob={postkarte.taste.isRough} />
 							<small>{einordnung}</small>
-							<p>{postkarte.geschmack.text}</p>
+							<p>{postkarte.taste.text}</p>
 						{:else}
 							<p>{text}</p>
 						{/if}

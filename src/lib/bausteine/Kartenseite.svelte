@@ -2,13 +2,13 @@
 	import { aufzaehlung } from '#lib/aufzaehlung.ts';
 	import { tick, untrack } from 'svelte';
 	import { BILDFORMATE, HOECHSTENS_BYTES, ZU_GROSS } from '#lib/bildgrenzen.ts';
-	import { bildSpeichern, karte } from '#lib/beanCatalog.remote.ts';
+	import { card, saveImage } from '#lib/beanCatalog.remote.ts';
 	import { frischHalten, karteFokussieren } from '#lib/frischerStand.svelte.ts';
 	import { gesehenAbgleichen } from '#lib/gesehen.ts';
 	import { neuLadenWennGesperrt } from '#lib/gesperrt.ts';
 	import { landname } from '#lib/laender.ts';
 	import { packungswegErzeugen } from '#lib/packungsweg.svelte.ts';
-	import type { Gefundene, Kartenstand } from '#lib/server/beanCatalog/index.ts';
+	import type { CardSnapshot, FoundBean } from '#lib/server/beanCatalog/index.ts';
 	import type { Kaufzeile } from '#lib/server/zeugnisstand.ts';
 	import { bildAusZwischenablage, eingefuegteDatei } from '#lib/zwischenablage.ts';
 	import Ankunft from './Ankunft.svelte';
@@ -28,14 +28,14 @@
 	const NICHTS_KOPIERT = 'In der Zwischenablage ist kein Bild.';
 	const VERBOTEN = 'Der Browser erlaubt das Einfügen nicht. Lade das Bild stattdessen hoch.';
 
-	type Geladen = Kartenstand & { bohne: Gefundene; kaufzeilen: Kaufzeile[] };
+	type Geladen = CardSnapshot & { bean: FoundBean; rebuyRows: Kaufzeile[] };
 
 	let { geladen }: { geladen: Geladen } = $props();
 
 	const uid = $props.id();
-	const formular = bildSpeichern.for(uid);
-	const { bohneId, datei } = formular.fields;
-	const frisch = untrack(() => frischHalten(karte(geladen.bohne.id), { ...geladen, gelesenUm: 0 }));
+	const formular = saveImage.for(uid);
+	const { beanId: bohneId, file: datei } = formular.fields;
+	const frisch = untrack(() => frischHalten(card(geladen.bean.id), { ...geladen, gelesenUm: 0 }));
 	const weg = packungswegErzeugen({
 		frisch,
 		onerledigt: (bohneId) => void vornZeigen(bohneId),
@@ -47,38 +47,38 @@
 	let albumlink: HTMLAnchorElement | undefined;
 	let umgedreht = $state(false);
 	let ankunft = $state<'unterwegs' | 'gelandet' | 'abgebrochen'>('unterwegs');
-	let neueLaender = $state.raw<Kartenstand['laender']>([]);
+	let neueLaender = $state.raw<CardSnapshot['countries']>([]);
 	let stand = $state.raw<Stand>({ status: 'offen' });
 
-	let zuletztVorhandene = untrack(() => geladen.bohne);
-	const bohne = $derived((zuletztVorhandene = frisch.stand.bohne ?? zuletztVorhandene));
+	let zuletztVorhandene = untrack(() => geladen.bean);
+	const bohne = $derived((zuletztVorhandene = frisch.stand.bean ?? zuletztVorhandene));
 	const beschaeftigt = $derived(stand.status !== 'offen');
 	const meldung = $derived.by(() => {
-		if (frisch.stand.bohne === null) return GIBT_ES_NICHT;
+		if (frisch.stand.bean === null) return GIBT_ES_NICHT;
 		return stand.status === 'offen' ? stand.meldung : undefined;
 	});
 	const ansage = $derived.by(() => {
-		switch (bohne.zustand) {
-			case 'offen':
+		switch (bohne.state) {
+			case 'open':
 				return { titel: `${bohne.name} ist offen` };
-			case 'im-schrank': {
-				const herkunft = bohne.quelle === 'claude' ? 'Claude hat die Bohne eingetragen. ' : '';
+			case 'unopened': {
+				const herkunft = bohne.source === 'claude' ? 'Claude hat die Bohne eingetragen. ' : '';
 				return { titel: `${bohne.name} ist da`, text: `${herkunft}Sie liegt im Schrank.` };
 			}
-			case 'getrunken':
+			case 'finished':
 				return { titel: `${bohne.name} ist schon getrunken` };
 			default:
-				return bohne.zustand satisfies never;
+				return bohne.state satisfies never;
 		}
 	});
 
 	$effect(gesehenPruefen);
 
 	function gesehenPruefen() {
-		const { bohne, laender, gesammelte } = frisch.stand;
+		const { bean: bohne, countries: laender, collected: gesammelte } = frisch.stand;
 		const ungesehen = gesehenAbgleichen('album', gesammelte);
 		const linkHatFokus = document.activeElement === albumlink;
-		neueLaender = bohne ? laender.filter(({ land }) => ungesehen.includes(land)) : [];
+		neueLaender = bohne ? laender.filter(({ country: land }) => ungesehen.includes(land)) : [];
 		if (linkHatFokus) void fokusHalten();
 	}
 
@@ -139,15 +139,15 @@
 
 	function auswerten(ergebnis: Einreichung['result']) {
 		switch (ergebnis) {
-			case 'gespeichert':
+			case 'saved':
 				stand = { status: 'offen' };
 				umgedreht = false;
 				return;
-			case 'zu-gross':
+			case 'too-large':
 				return melden(ZU_GROSS);
-			case 'kein-bild':
+			case 'not-an-image':
 				return melden(KEIN_BILD);
-			case 'gibt-es-nicht':
+			case 'not-found':
 				return melden(GIBT_ES_NICHT);
 			case undefined:
 				return melden(KEINE_ANTWORT);
@@ -191,7 +191,7 @@
 		>
 			<Bohnenkarte
 				{bohne}
-				kaufzeilen={frisch.stand.kaufzeilen}
+				kaufzeilen={frisch.stand.rebuyRows}
 				{umgedreht}
 				gross
 				onumdrehen={(gewendet) => {
@@ -202,7 +202,7 @@
 				{#snippet sticker()}
 					{#if neueLaender[0]}
 						<span class={['landsticker', ankunft]}>
-							<Umriss umriss={neueLaender[0].umriss} art="sticker" />
+							<Umriss umriss={neueLaender[0].outline} art="sticker" />
 						</span>
 					{/if}
 				{/snippet}
@@ -211,7 +211,7 @@
 	</div>
 
 	<div class="ansage">
-		<div class={['titel', { versteckt: bohne.zustand === 'offen' }]}>
+		<div class={['titel', { versteckt: bohne.state === 'open' }]}>
 			<h1
 				tabindex="-1"
 				{@attach (element: HTMLHeadingElement) => {
@@ -223,21 +223,27 @@
 			{#if ansage.text}<p>{ansage.text}</p>{/if}
 		</div>
 		<div class="knoepfe">
-			<Knopf leise={bohne.bildVom !== null} gesperrt={beschaeftigt} onclick={() => auswahl.click()}>
-				{bohne.bildVom ? 'Neues Bild hochladen' : 'Bild hochladen'}
+			<Knopf
+				leise={bohne.imageChangedAt !== null}
+				gesperrt={beschaeftigt}
+				onclick={() => auswahl.click()}
+			>
+				{bohne.imageChangedAt ? 'Neues Bild hochladen' : 'Bild hochladen'}
 			</Knopf>
 			<Knopf leise gesperrt={beschaeftigt} onclick={einfuegen}>Bild einfügen</Knopf>
 		</div>
 		<div class="darunter">
 			{#if neueLaender[0]}
 				<a
-					href="/bohnen/album#land-{neueLaender[0].land}"
+					href="/bohnen/album#land-{neueLaender[0].country}"
 					{@attach (element: HTMLAnchorElement) => {
 						albumlink = element;
 					}}
 				>
 					<span class="bild">
-						Neu im Album: {aufzaehlung.format(neueLaender.map(({ land }) => landname(land)))}
+						Neu im Album: {aufzaehlung.format(
+							neueLaender.map(({ country: land }) => landname(land))
+						)}
 						<Winkel />
 					</span>
 				</a>

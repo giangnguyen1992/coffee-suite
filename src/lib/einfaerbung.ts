@@ -57,13 +57,13 @@ export function gruppeVon(
 		case 'kaufurteil':
 			return kaufurteil;
 		case 'roestgrad':
-			return karte.roestgrad;
+			return karte.roastLevel;
 		case 'aufbereitung': {
-			const genannte = karte.aufbereitung?.toLowerCase();
+			const genannte = karte.processing?.toLowerCase();
 			return genannte ? (AUFBEREITUNGEN.find((eine) => eine === genannte) ?? 'andere') : null;
 		}
 		case 'erdteil':
-			return erdteilVon(karte.herkunft);
+			return erdteilVon(karte.origin);
 		default:
 			return einfaerbung satisfies never;
 	}

@@ -9,7 +9,7 @@ import {
 	zeitStellen
 } from '../../../simulierte-fellow/vorbereitung';
 import type { Schalter } from '../../../simulierte-fellow/steuerung';
-import { umbenennen } from '../beanCatalog/testSetup';
+import { rename } from '../beanCatalog/testSetup';
 import { database, startDatabase } from '../database';
 import { startReporting } from '../reporting';
 import { bestellungBeenden, shot, ueberblick } from '../rezeptbuch';
@@ -194,7 +194,7 @@ test('liegt das Rezept nicht sicher im Profil, geht nur Kaffee ohne Aufzeichnung
 		},
 		'andere Bohne': async () => {
 			const { bohneId } = await mitAelterer();
-			umbenennen(bohneId, 'Kiruna');
+			rename(bohneId, 'Kiruna');
 			schalten('nicht-erreichbar');
 			const aufDerMaschine = { art: 'andere-bohne', profil: 'G Milchgetraenk', bohne: 'Kiruna' };
 			return { ...giangsBohne(), aufDerMaschine };

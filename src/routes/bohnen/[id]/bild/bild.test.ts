@@ -1,6 +1,6 @@
 import sharp from 'sharp';
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
-import { bildSpeichern, bildVorbereiten, speichern } from '#lib/server/beanCatalog/index.ts';
+import { prepareImage, save, saveImage } from '#lib/server/beanCatalog/index.ts';
 import { startDatabase } from '#lib/server/database/index.ts';
 import { closeDatabase } from '#lib/server/database/testSetup.ts';
 import { GET } from './+server';
@@ -10,13 +10,13 @@ afterEach(closeDatabase);
 
 test('das Bild kommt als WebP, wird nur nach einem Wechsel neu geschickt und fehlt mit 404', async () => {
 	const jetzt = new Date();
-	const angelegt = speichern({
-		angaben: { name: 'Nordlicht', roestgrad: 'mittel' },
-		quelle: 'app',
-		jetzt
+	const angelegt = save({
+		details: { name: 'Nordlicht', roastLevel: 'mittel' },
+		source: 'app',
+		now: jetzt
 	});
-	if (angelegt.ergebnis !== 'gespeichert') throw new Error('Die Bohne gibt es schon');
-	const { bohneId } = angelegt;
+	if (angelegt.result !== 'saved') throw new Error('Die Bohne gibt es schon');
+	const { beanId: bohneId } = angelegt;
 	expect((await abrufen(bohneId)).status).toBe(404);
 	expect((await abrufen(99)).status).toBe(404);
 
@@ -24,9 +24,9 @@ test('das Bild kommt als WebP, wird nur nach einem Wechsel neu geschickt und feh
 		const png = await sharp({ create: { width: 8, height: 10, channels: 3, background } })
 			.png()
 			.toBuffer();
-		const versuch = await bildVorbereiten(png);
-		if (versuch.ergebnis !== 'bereit') throw new Error(`Es kam ${versuch.ergebnis}`);
-		bildSpeichern({ bohneId, bild: versuch.bild, jetzt });
+		const versuch = await prepareImage(png);
+		if (versuch.result !== 'ready') throw new Error(`Es kam ${versuch.result}`);
+		saveImage({ beanId: bohneId, image: versuch.image, now: jetzt });
 	};
 
 	await hochladen('red');

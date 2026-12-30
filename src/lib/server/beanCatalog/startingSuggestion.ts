@@ -3,119 +3,132 @@ import { grenzenPruefen, type Grenzverstoss } from '#lib/maschinengrenzen.ts';
 import { database } from '../database';
 import { jsonFromText } from '../database/columns';
 import {
+	pressureCurveFromStored,
+	pressureCurveToStored,
+	type PressureCurve
+} from '../database/pressureCurve';
+import {
 	artVon,
 	druckverlaufSchema,
 	gespeichertesGetraenkSchema,
 	istZuLang,
 	startwerte,
-	type Art,
-	type Druckverlauf
+	type Art
 } from '../rezeptbuch';
-import { bohne } from './bean';
+import { bean } from './bean';
 
-const ARTEN = ['milch', 'espresso'] as const satisfies Art[];
+const KINDS = ['milch', 'espresso'] as const satisfies Art[];
 
-const gespeicherte = z.array(
+const storedSuggestions = z.array(
 	z.object({
-		art: z.enum(ARTEN),
-		dosis: z.number(),
-		verhaeltnis: z.number(),
-		temperatur: z.number(),
-		druckverlauf: jsonFromText(druckverlaufSchema),
-		begruendung: z.string()
+		kind: z.enum(KINDS),
+		dose: z.number(),
+		ratio: z.number(),
+		temperature: z.number(),
+		pressureCurve: jsonFromText(druckverlaufSchema).transform(pressureCurveFromStored),
+		reason: z.string()
 	})
 );
 
-type Vorgeschlagenes = {
-	dosis?: number;
-	verhaeltnis?: number;
-	temperatur?: number;
-	druckverlauf?: Druckverlauf;
-	begruendung: string;
+type SuggestedValues = {
+	dose?: number;
+	ratio?: number;
+	temperature?: number;
+	pressureCurve?: PressureCurve;
+	reason: string;
 };
 
-export type Startvorschlagergebnis =
-	| { ergebnis: 'gespeichert' }
-	| { ergebnis: 'ausserhalb-der-grenzen'; verstoesse: Grenzverstoss[] }
-	| { ergebnis: 'hat-schon-rezept'; art: Art }
-	| { ergebnis: 'unbekannte-bohne' | 'begruendung-zu-lang' };
+export type StartingSuggestionResult =
+	| { result: 'saved' }
+	| { result: 'outside-limits'; violations: Grenzverstoss[] }
+	| { result: 'recipe-exists'; kind: Art }
+	| { result: 'unknown-bean' | 'reason-too-long' };
 
-export function startvorschlaegeVon(bohneId: number) {
-	return gespeicherte.parse(
+export function startingSuggestionsFor(beanId: number) {
+	return storedSuggestions.parse(
 		database()
 			.prepare(
-				`SELECT art, dosis, verhaeltnis, temperatur, druckverlauf, begruendung
+				`SELECT art AS kind, dosis AS dose, verhaeltnis AS ratio, temperatur AS temperature,
+					druckverlauf AS pressureCurve, begruendung AS reason
 				FROM startvorschlag WHERE bohne_id = ? ORDER BY art DESC`
 			)
-			.all(bohneId)
+			.all(beanId)
 	);
 }
 
-export function startvorschlagSpeichern({
-	bohneId,
-	jetzt,
-	...genannte
-}: { bohneId: number; jetzt: Date } & Partial<
-	Record<Art, Vorgeschlagenes>
->): Startvorschlagergebnis {
+export function saveStartingSuggestion({
+	beanId,
+	now,
+	...suggested
+}: { beanId: number; now: Date } & Partial<
+	Record<Art, SuggestedValues>
+>): StartingSuggestionResult {
 	return database()
-		.transaction((): Startvorschlagergebnis => {
-			const roestgrad = bohne(bohneId)?.roestgrad;
-			if (!roestgrad) return { ergebnis: 'unbekannte-bohne' };
-			const vorschlaege = ARTEN.flatMap((art) => {
-				const genannter = genannte[art];
-				if (!genannter) return [];
-				const start = startwerte(roestgrad, art);
+		.transaction((): StartingSuggestionResult => {
+			const roastLevel = bean(beanId)?.roastLevel;
+			if (!roastLevel) return { result: 'unknown-bean' };
+			const suggestions = KINDS.flatMap((kind) => {
+				const given = suggested[kind];
+				if (!given) return [];
+				const start = startwerte(roastLevel, kind);
 				return {
-					art,
-					dosis: genannter.dosis ?? start.dosis,
-					verhaeltnis: genannter.verhaeltnis ?? start.verhaeltnis,
-					temperatur: genannter.temperatur ?? start.temperatur,
-					druckverlauf: genannter.druckverlauf ?? start.druckverlauf,
-					begruendung: genannter.begruendung.trim()
+					kind,
+					dose: given.dose ?? start.dosis,
+					ratio: given.ratio ?? start.verhaeltnis,
+					temperature: given.temperature ?? start.temperatur,
+					pressureCurve: given.pressureCurve ?? pressureCurveFromStored(start.druckverlauf),
+					reason: given.reason.trim()
 				};
 			});
-			if (vorschlaege.some(({ begruendung }) => istZuLang(begruendung))) {
-				return { ergebnis: 'begruendung-zu-lang' };
+			if (suggestions.some(({ reason }) => istZuLang(reason))) {
+				return { result: 'reason-too-long' };
 			}
-			const verstoesse = vorschlaege.flatMap(({ art, ...werte }) =>
-				grenzenPruefen(werte).map((eine) => ({ ...eine, feld: `${art}.${eine.feld}` }))
+			const violations = suggestions.flatMap(({ kind, dose, ratio, temperature, pressureCurve }) =>
+				grenzenPruefen({
+					dosis: dose,
+					verhaeltnis: ratio,
+					temperatur: temperature,
+					druckverlauf: pressureCurveToStored(pressureCurve)
+				}).map((violation) => ({
+					...violation,
+					feld: `${kind}.${violation.feld}`
+				}))
 			);
-			if (verstoesse.length > 0) return { ergebnis: 'ausserhalb-der-grenzen', verstoesse };
-			const vergebener = vorschlaege.find(({ art }) => vergebeneArten(bohneId).includes(art));
-			if (vergebener) return { ergebnis: 'hat-schon-rezept', art: vergebener.art };
-			for (const vorschlag of vorschlaege) ersetzen(bohneId, vorschlag, jetzt);
-			return { ergebnis: 'gespeichert' };
+			if (violations.length > 0) return { result: 'outside-limits', violations };
+			const taken = suggestions.find(({ kind }) => takenKinds(beanId).includes(kind));
+			if (taken) return { result: 'recipe-exists', kind: taken.kind };
+			for (const suggestion of suggestions) replace(beanId, suggestion, now);
+			return { result: 'saved' };
 		})
 		.immediate();
 }
 
-function vergebeneArten(bohneId: number): Art[] {
-	const getraenke = database()
+function takenKinds(beanId: number): Art[] {
+	const drinks = database()
 		.prepare('SELECT getraenk FROM rezept WHERE bohne_id = ?')
 		.pluck()
-		.all(bohneId);
-	return z.array(gespeichertesGetraenkSchema).parse(getraenke).map(artVon);
+		.all(beanId);
+	return z.array(gespeichertesGetraenkSchema).parse(drinks).map(artVon);
 }
 
-function ersetzen(
-	bohneId: number,
-	{ druckverlauf, ...vorschlag }: Required<Vorgeschlagenes> & { art: Art },
-	jetzt: Date
+function replace(
+	beanId: number,
+	{ pressureCurve, ...suggestion }: Required<SuggestedValues> & { kind: Art },
+	now: Date
 ): void {
 	database()
 		.prepare(
 			`INSERT INTO startvorschlag (bohne_id, art, dosis, verhaeltnis, temperatur, druckverlauf,
 				begruendung, angelegt_am)
-			VALUES (@bohneId, @art, @dosis, @verhaeltnis, @temperatur, @druckverlauf, @begruendung, @am)
+			VALUES (@beanId, @kind, @dose, @ratio, @temperature, @pressureCurve, @reason, @at)
 			ON CONFLICT DO UPDATE SET dosis = excluded.dosis, verhaeltnis = excluded.verhaeltnis,
 				temperatur = excluded.temperatur, druckverlauf = excluded.druckverlauf,
 				begruendung = excluded.begruendung, angelegt_am = excluded.angelegt_am`
 		)
 		.run({
-			...vorschlag,
-			bohneId,
-			druckverlauf: JSON.stringify(druckverlauf),
-			am: jetzt.toISOString()
+			...suggestion,
+			beanId,
+			pressureCurve: JSON.stringify(pressureCurveToStored(pressureCurve)),
+			at: now.toISOString()
 		});
 }

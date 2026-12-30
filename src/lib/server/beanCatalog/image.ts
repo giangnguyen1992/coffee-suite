@@ -1,48 +1,49 @@
 import { z } from 'zod';
 import { database } from '../database';
 import { timestampFromText } from '../database/columns';
-import type { VorbereitetesBild } from './prepareImage';
-import { bohne } from './bean';
+import { bean } from './bean';
+import type { PreparedImage } from './prepareImage';
 
-const MEDIENTYP = 'image/webp';
+const MEDIA_TYPE = 'image/webp';
 
-const gespeichertes = z.object({
-	bild: z.instanceof(Uint8Array<ArrayBuffer>),
-	medientyp: z.literal(MEDIENTYP),
-	geaendertAm: timestampFromText
+const storedImage = z.object({
+	image: z.instanceof(Uint8Array<ArrayBuffer>),
+	mediaType: z.literal(MEDIA_TYPE),
+	changedAt: timestampFromText
 });
 
-export function bild(bohneId: number) {
-	const zeile = database()
+export function image(beanId: number) {
+	const row = database()
 		.prepare(
-			'SELECT bild, medientyp, geaendert_am AS geaendertAm FROM bohne_bild WHERE bohne_id = ?'
+			`SELECT bild AS image, medientyp AS mediaType, geaendert_am AS changedAt
+			FROM bohne_bild WHERE bohne_id = ?`
 		)
-		.get(bohneId);
-	return zeile ? gespeichertes.parse(zeile) : null;
+		.get(beanId);
+	return row ? storedImage.parse(row) : null;
 }
 
-export function bildSpeichern({
-	bohneId,
-	bild: { bytes },
-	jetzt
+export function saveImage({
+	beanId,
+	image: { bytes },
+	now
 }: {
-	bohneId: number;
-	bild: VorbereitetesBild;
-	jetzt: Date;
-}): 'gespeichert' | 'gibt-es-nicht' {
+	beanId: number;
+	image: PreparedImage;
+	now: Date;
+}): 'saved' | 'not-found' {
 	return database()
 		.transaction(() => {
-			if (!bohne(bohneId)) return 'gibt-es-nicht';
-			const ersetztes = bild(bohneId)?.geaendertAm.getTime() ?? -Infinity;
-			const geaendertAm = new Date(Math.max(jetzt.getTime(), ersetztes + 1));
+			if (!bean(beanId)) return 'not-found';
+			const previous = image(beanId)?.changedAt.getTime() ?? -Infinity;
+			const changedAt = new Date(Math.max(now.getTime(), previous + 1));
 			database()
 				.prepare(
 					`INSERT INTO bohne_bild (bohne_id, bild, medientyp, geaendert_am) VALUES (?, ?, ?, ?)
 					ON CONFLICT (bohne_id) DO UPDATE SET
 						bild = excluded.bild, medientyp = excluded.medientyp, geaendert_am = excluded.geaendert_am`
 				)
-				.run(bohneId, bytes, MEDIENTYP, geaendertAm.toISOString());
-			return 'gespeichert';
+				.run(beanId, bytes, MEDIA_TYPE, changedAt.toISOString());
+			return 'saved';
 		})
 		.immediate();
 }

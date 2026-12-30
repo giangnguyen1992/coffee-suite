@@ -3,122 +3,118 @@ import { PASTELLFARBEN, type Pastellfarbe } from '#lib/pastellfarben.ts';
 import { database } from '../database';
 import { sourceSchema, type Source } from '../database/columns';
 import { packungSpeichern, roestdatumSchema } from '../rezeptbuch';
-import { angabenSchema, vergleichbar, type Angaben } from './details';
-import { bohne } from './bean';
-import { suchen, type Gefundene } from './search';
+import { bean } from './bean';
+import { comparable, detailsSchema, type Details } from './details';
+import { search, type FoundBean } from './search';
 
-export type Speicherergebnis =
-	| { ergebnis: 'gespeichert'; bohneId: number; packungId?: number }
-	| { ergebnis: 'gibt-es-schon'; bohnen: Gefundene[] };
+export type SaveResult =
+	| { result: 'saved'; beanId: number; bagId?: number }
+	| { result: 'already-exists'; beans: FoundBean[] };
 
-export function speichern(eingabe: {
+export function save(input: {
 	id?: number;
-	angaben: z.input<typeof angabenSchema>;
-	roestdatum?: string;
-	trotzdem?: boolean;
-	quelle: Source;
-	jetzt: Date;
-}): Speicherergebnis {
-	const { id, trotzdem = false, jetzt } = eingabe;
-	const angaben = angabenSchema.parse(eingabe.angaben);
-	const roestdatum = roestdatumSchema.optional().parse(eingabe.roestdatum);
-	const quelle = sourceSchema.parse(eingabe.quelle);
+	details: z.input<typeof detailsSchema>;
+	roastDate?: string;
+	force?: boolean;
+	source: Source;
+	now: Date;
+}): SaveResult {
+	const { id, force = false, now } = input;
+	const details = detailsSchema.parse(input.details);
+	const roastDate = roestdatumSchema.optional().parse(input.roastDate);
+	const source = sourceSchema.parse(input.source);
 	return database()
-		.transaction((): Speicherergebnis => {
-			const vorher = id === undefined ? null : bohne(id);
-			if (id !== undefined && !vorher) throw new Error(`Die Bohne ${id} gibt es nicht`);
-			if (!trotzdem && !(vorher && istDieselbeBohne(vorher, angaben))) {
-				const bohnen = doppelteFinden(angaben, id);
-				if (bohnen.length > 0) return { ergebnis: 'gibt-es-schon', bohnen };
+		.transaction((): SaveResult => {
+			const before = id === undefined ? null : bean(id);
+			if (id !== undefined && !before) throw new Error(`Bean ${id} does not exist`);
+			if (!force && !(before && isSameBean(before, details))) {
+				const beans = findDuplicates(details, id);
+				if (beans.length > 0) return { result: 'already-exists', beans };
 			}
-			if (id !== undefined && vorher) {
-				ersetzen(id, angaben, vorher.pastellfarbe);
-				return { ergebnis: 'gespeichert', bohneId: id };
+			if (id !== undefined && before) {
+				replace(id, details, before.pastelColor);
+				return { result: 'saved', beanId: id };
 			}
-			const bohneId = anlegen(angaben, quelle, jetzt);
-			const packungId = packungSpeichern({ bohneId, roestdatum, jetzt });
-			return { ergebnis: 'gespeichert', bohneId, packungId };
+			const beanId = create(details, source, now);
+			const bagId = packungSpeichern({ bohneId: beanId, roestdatum: roastDate, jetzt: now });
+			return { result: 'saved', beanId, bagId };
 		})
 		.immediate();
 }
 
-type Kennzeichen = Pick<Angaben, 'name' | 'roestgrad' | 'roesterei'>;
+type Identity = Pick<Details, 'name' | 'roastLevel' | 'roaster'>;
 
-function heisstGleich(eine: Kennzeichen, andere: Kennzeichen): boolean {
-	return (
-		vergleichbar(eine.name) === vergleichbar(andere.name) && eine.roestgrad === andere.roestgrad
-	);
+function hasSameName(one: Identity, other: Identity): boolean {
+	return comparable(one.name) === comparable(other.name) && one.roastLevel === other.roastLevel;
 }
 
-function gleicheRoesterei(eine: Kennzeichen, andere: Kennzeichen): boolean {
-	return vergleichbar(eine.roesterei ?? '') === vergleichbar(andere.roesterei ?? '');
+function hasSameRoaster(one: Identity, other: Identity): boolean {
+	return comparable(one.roaster ?? '') === comparable(other.roaster ?? '');
 }
 
-export function istDieselbeBohne(vorher: Kennzeichen, nachher: Kennzeichen): boolean {
-	return heisstGleich(vorher, nachher) && gleicheRoesterei(vorher, nachher);
+export function isSameBean(before: Identity, after: Identity): boolean {
+	return hasSameName(before, after) && hasSameRoaster(before, after);
 }
 
-function doppelteFinden(angaben: Angaben, eigeneId: number | undefined): Gefundene[] {
-	const gleichnamige = suchen().filter(
-		(andere) => andere.id !== eigeneId && heisstGleich(andere, angaben)
-	);
-	const ohneRoesterei = (andere: Gefundene) =>
-		andere.roesterei === null || angaben.roesterei === null;
+function findDuplicates(details: Details, ownId: number | undefined): FoundBean[] {
+	const sameNamed = search().filter((other) => other.id !== ownId && hasSameName(other, details));
+	const lacksRoaster = (other: FoundBean) => other.roaster === null || details.roaster === null;
 	return [
-		...gleichnamige.filter((andere) => gleicheRoesterei(andere, angaben)),
-		...gleichnamige.filter((andere) => !gleicheRoesterei(andere, angaben) && ohneRoesterei(andere))
+		...sameNamed.filter((other) => hasSameRoaster(other, details)),
+		...sameNamed.filter((other) => !hasSameRoaster(other, details) && lacksRoaster(other))
 	];
 }
 
-function ersetzen(id: number, angaben: Angaben, bisherigeFarbe: Pastellfarbe): void {
+function replace(id: number, details: Details, previousColor: Pastellfarbe): void {
 	database()
 		.prepare(
-			`UPDATE bohne SET name = @name, roestgrad = @roestgrad, roesterei = @roesterei,
-				arabica_anteil = @arabicaAnteil, entkoffeiniert = @entkoffeiniert,
-				geschmackswoerter = @geschmackswoerter, shoplink = @shoplink, pastellfarbe = @pastellfarbe,
-				aufbereitung = @aufbereitung, region = @region, varietaet = @varietaet,
-				anbauhoehe = @anbauhoehe
+			`UPDATE bohne SET name = @name, roestgrad = @roastLevel, roesterei = @roaster,
+				arabica_anteil = @arabicaShare, entkoffeiniert = @isDecaf,
+				geschmackswoerter = @tastingNotes, shoplink = @shopLink, pastellfarbe = @pastelColor,
+				aufbereitung = @processing, region = @region, varietaet = @variety,
+				anbauhoehe = @altitude
 			WHERE id = @id`
 		)
-		.run({ ...spalten(angaben, bisherigeFarbe), id });
-	laenderSpeichern(id, angaben.herkunft);
+		.run({ ...columns(details, previousColor), id });
+	saveCountries(id, details.origin);
 }
 
-function anlegen(angaben: Angaben, quelle: Source, jetzt: Date): number {
+function create(details: Details, source: Source, now: Date): number {
 	const { lastInsertRowid } = database()
 		.prepare(
 			`INSERT INTO bohne (name, roestgrad, roesterei, arabica_anteil, entkoffeiniert,
 				geschmackswoerter, shoplink, pastellfarbe, aufbereitung, region, varietaet, anbauhoehe,
 				quelle, angelegt_am)
-			VALUES (@name, @roestgrad, @roesterei, @arabicaAnteil, @entkoffeiniert,
-				@geschmackswoerter, @shoplink, @pastellfarbe, @aufbereitung, @region, @varietaet, @anbauhoehe,
-				@quelle, @am)`
+			VALUES (@name, @roastLevel, @roaster, @arabicaShare, @isDecaf,
+				@tastingNotes, @shopLink, @pastelColor, @processing, @region, @variety, @altitude,
+				@source, @at)`
 		)
-		.run({ ...spalten(angaben, seltensteFarbe()), quelle, am: jetzt.toISOString() });
-	const bohneId = Number(lastInsertRowid);
-	laenderSpeichern(bohneId, angaben.herkunft);
-	return bohneId;
+		.run({ ...columns(details, rarestColor()), source, at: now.toISOString() });
+	const beanId = Number(lastInsertRowid);
+	saveCountries(beanId, details.origin);
+	return beanId;
 }
 
-function spalten(angaben: Angaben, farbeOhneAngabe: Pastellfarbe) {
+function columns(details: Details, fallbackColor: Pastellfarbe) {
 	return {
-		...angaben,
-		entkoffeiniert: Number(angaben.entkoffeiniert),
-		geschmackswoerter: JSON.stringify(angaben.geschmackswoerter),
-		pastellfarbe: angaben.pastellfarbe ?? farbeOhneAngabe
+		...details,
+		isDecaf: Number(details.isDecaf),
+		tastingNotes: JSON.stringify(details.tastingNotes),
+		pastelColor: details.pastelColor ?? fallbackColor
 	};
 }
 
-function laenderSpeichern(bohneId: number, herkunft: string[]): void {
-	database().prepare('DELETE FROM bohne_land WHERE bohne_id = ?').run(bohneId);
-	const eintragen = database().prepare('INSERT INTO bohne_land (bohne_id, land) VALUES (?, ?)');
-	for (const land of herkunft) eintragen.run(bohneId, land);
+function saveCountries(beanId: number, origin: string[]): void {
+	database().prepare('DELETE FROM bohne_land WHERE bohne_id = ?').run(beanId);
+	const insert = database().prepare('INSERT INTO bohne_land (bohne_id, land) VALUES (?, ?)');
+	for (const country of origin) insert.run(beanId, country);
 }
 
-function seltensteFarbe(): Pastellfarbe {
-	const benutzte = database().prepare('SELECT pastellfarbe FROM bohne').pluck().all();
-	const anzahl = (farbe: Pastellfarbe) => benutzte.filter((benutzt) => benutzt === farbe).length;
-	return PASTELLFARBEN.map(({ pastellfarbe }) => pastellfarbe).reduce((seltenste, farbe) =>
-		anzahl(farbe) < anzahl(seltenste) ? farbe : seltenste
+function rarestColor(): Pastellfarbe {
+	const usedColors = database().prepare('SELECT pastellfarbe FROM bohne').pluck().all();
+	const count = (color: Pastellfarbe) =>
+		usedColors.filter((usedColor) => usedColor === color).length;
+	return PASTELLFARBEN.map(({ pastellfarbe: pastelColor }) => pastelColor).reduce((rarest, color) =>
+		count(color) < count(rarest) ? color : rarest
 	);
 }

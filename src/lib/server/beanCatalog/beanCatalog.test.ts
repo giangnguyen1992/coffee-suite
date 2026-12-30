@@ -34,399 +34,441 @@ import {
 	ueberblick,
 	type Getraenk
 } from '../rezeptbuch';
+import africa from './countryGuide/africa.json';
+import america from './countryGuide/america.json';
+import asiaAndPacific from './countryGuide/asia-and-pacific.json';
 import {
 	album,
-	bild,
-	bildSpeichern,
-	bildVorbereiten,
-	bohne,
-	karte,
-	kartenstand,
-	loeschen,
-	postkarten,
-	postkartenImAlbum,
-	speichern,
-	suchen,
-	vorraetige,
-	weltkarte
+	albumPostcards,
+	bean,
+	beansInStock,
+	card,
+	cardSnapshot,
+	detailsSchema,
+	image,
+	postcards,
+	prepareImage,
+	remove,
+	save,
+	saveImage,
+	saveStartingSuggestion,
+	search,
+	startingSuggestionsFor,
+	worldMap
 } from './index';
-import afrika from './countryGuide/africa.json';
-import amerika from './countryGuide/america.json';
-import asienUndPazifik from './countryGuide/asia-and-pacific.json';
-import { startvorschlagAnlegen } from './testSetup';
+import { createStartingSuggestion } from './testSetup';
 
 beforeEach(() => startDatabase(':memory:'));
 afterEach(() => database().close());
 
-type Eingabe = Parameters<typeof speichern>[0];
+type Input = Parameters<typeof save>[0];
 
-const NORDLICHT: Eingabe['angaben'] = { name: 'Nordlicht', roestgrad: 'mittel' };
-const OHNE_ANGABEN = {
-	roesterei: null,
-	arabicaAnteil: null,
-	entkoffeiniert: false,
-	herkunft: [],
-	geschmackswoerter: [],
-	shoplink: null,
-	aufbereitung: null,
+const NORDLICHT: Input['details'] = { name: 'Nordlicht', roastLevel: 'mittel' };
+const WITHOUT_DETAILS = {
+	roaster: null,
+	arabicaShare: null,
+	isDecaf: false,
+	origin: [],
+	tastingNotes: [],
+	shopLink: null,
+	processing: null,
 	region: null,
-	varietaet: null,
-	anbauhoehe: null
+	variety: null,
+	altitude: null
 };
-const ALLES: Eingabe['angaben'] = {
+const EVERYTHING: Input['details'] = {
 	name: 'Doppelpass',
-	roestgrad: 'hell',
-	roesterei: 'Kutterkaffee',
-	arabicaAnteil: 80,
-	entkoffeiniert: true,
-	herkunft: ['KE', 'BR'],
-	geschmackswoerter: ['Kakao', 'Haselnuss', 'Kirsche', 'Honig', 'Jasmin'],
-	shoplink: 'https://kutterkaffee.de/doppelpass',
-	pastellfarbe: 'minze',
-	aufbereitung: 'gewaschen',
+	roastLevel: 'hell',
+	roaster: 'Kutterkaffee',
+	arabicaShare: 80,
+	isDecaf: true,
+	origin: ['KE', 'BR'],
+	tastingNotes: ['Kakao', 'Haselnuss', 'Kirsche', 'Honig', 'Jasmin'],
+	shopLink: 'https://kutterkaffee.de/doppelpass',
+	pastelColor: 'minze',
+	processing: 'gewaschen',
 	region: 'Nyeri',
-	varietaet: 'SL28',
-	anbauhoehe: '1.700 m'
+	variety: 'SL28',
+	altitude: '1.700 m'
 };
 
-function neueBohne(angaben: Eingabe['angaben'], weiteres: Partial<Eingabe> = {}) {
-	const versuch = speichern({ angaben, quelle: 'app', jetzt: JETZT, ...weiteres });
-	if (versuch.ergebnis !== 'gespeichert') throw new Error('Die Bohne gibt es schon');
-	const { bohneId, packungId = 0 } = versuch;
-	return { bohneId, packungId };
+function newBean(details: Input['details'], more: Partial<Input> = {}) {
+	const attempt = save({ details, source: 'app', now: JETZT, ...more });
+	if (attempt.result !== 'saved') throw new Error('The bean already exists');
+	const { beanId, bagId = 0 } = attempt;
+	return { beanId, bagId };
 }
 
-const anlegen = (...eingabe: Parameters<typeof neueBohne>) => neueBohne(...eingabe).bohneId;
+const create = (...input: Parameters<typeof newBean>) => newBean(...input).beanId;
 
-test('Name und Röstgrad genügen, und alle Angaben kommen genau so zurück', () => {
-	const angelegt = { quelle: 'app', angelegtAm: JETZT, hatShots: false };
-	expect(bohne(anlegen(NORDLICHT))).toEqual({
+test('name and roast level are enough, and all details come back exactly as given', () => {
+	const created = { source: 'app', createdAt: JETZT, hasShots: false };
+	expect(bean(create(NORDLICHT))).toEqual({
 		...NORDLICHT,
-		...OHNE_ANGABEN,
-		pastellfarbe: 'himmel',
-		...angelegt
+		...WITHOUT_DETAILS,
+		pastelColor: 'himmel',
+		...created
 	});
-	expect(bohne(anlegen(ALLES))).toEqual({ ...ALLES, ...angelegt });
-	expect(bohne(99)).toBeNull();
+	expect(bean(create(EVERYTHING))).toEqual({ ...EVERYTHING, ...created });
+	expect(bean(99)).toBeNull();
 });
 
-const zeilen = (tabelle: 'bohne' | 'packung') =>
-	database().prepare(`SELECT * FROM ${tabelle}`).all();
-
-test.for<[string, { roestdatum?: string } & Record<string, unknown>]>([
-	['ein leerer Name', { name: '' }],
-	['ein Name nur aus Leerraum', { name: ' \t ' }],
-	['ein unbekannter Röstgrad', { roestgrad: 'blond' }],
-	['sechs Geschmackswörter', { geschmackswoerter: ['a', 'b', 'c', 'd', 'e', 'f'] }],
-	['dasselbe Geschmackswort zweimal', { geschmackswoerter: ['Öl', 'öl '] }],
-	['dasselbe Land zweimal', { herkunft: ['KE', 'KE'] }],
-	['ein unbekanntes Land', { herkunft: ['XX'] }],
-	['101 % Arabica', { arabicaAnteil: 101 }],
-	['ein Shoplink mit javascript:', { shoplink: 'javascript:alert(1)' }],
-	['ein ungültiges Röstdatum', { roestdatum: '2026-02-30' }]
-])('%s speichert weder Bohne noch Packung', ([, { roestdatum, ...falsch }]) => {
-	expect(() => anlegen({ ...NORDLICHT, ...falsch }, { roestdatum })).toThrow();
-	expect([zeilen('bohne'), zeilen('packung')]).toEqual([[], []]);
+test('the messages of the bean form stay German', () => {
+	const messages = (shopLink: string) =>
+		detailsSchema
+			.safeParse({ name: ' ', shopLink })
+			.error?.issues.map(({ path, message }) => [path.join('.'), message]);
+	expect(messages('kutterkaffee')).toContainEqual(['shopLink', 'Das ist kein gültiger Link.']);
+	expect(messages('ftp://kutterkaffee.de')).toEqual([
+		['name', 'Der Name fehlt.'],
+		['roastLevel', 'Wähle einen Röstgrad.'],
+		['shopLink', 'Der Link muss mit http:// oder https:// anfangen.']
+	]);
 });
 
-const MISCHUNG = ['suedamerika', 'KE', 'asien-pazifik'];
+const rows = (table: 'bohne' | 'packung') => database().prepare(`SELECT * FROM ${table}`).all();
 
-test.for<[string, string[], string[] | 'abgelehnt']>([
-	['Großregion vor ihrem Land', ['suedamerika', 'afrika', 'BR'], ['afrika', 'BR']],
-	['Großregion nach ihrem Land', ['BR', 'suedamerika', 'afrika'], ['BR', 'afrika']],
-	['ein Land außerhalb der festen 26', ['mittelamerika', 'CU'], ['CU']],
-	['ein Land ohne Großregion', ['US', 'mittelamerika'], ['US', 'mittelamerika']],
-	['eine Mischung', MISCHUNG, MISCHUNG],
+test.for<[string, { roastDate?: string } & Record<string, unknown>]>([
+	['an empty name', { name: '' }],
+	['a name of whitespace only', { name: ' \t ' }],
+	['an unknown roast level', { roastLevel: 'blond' }],
+	['six tasting notes', { tastingNotes: ['a', 'b', 'c', 'd', 'e', 'f'] }],
+	['the same tasting note twice', { tastingNotes: ['Öl', 'öl '] }],
+	['the same country twice', { origin: ['KE', 'KE'] }],
+	['an unknown country', { origin: ['XX'] }],
+	['101 % arabica', { arabicaShare: 101 }],
+	['a shop link with javascript:', { shopLink: 'javascript:alert(1)' }],
+	['an invalid roast date', { roastDate: '2026-02-30' }]
+])('%s saves neither bean nor bag', ([, { roastDate, ...wrong }]) => {
+	expect(() => create({ ...NORDLICHT, ...wrong }, { roastDate })).toThrow();
+	expect([rows('bohne'), rows('packung')]).toEqual([[], []]);
+});
+
+const BLEND = ['suedamerika', 'KE', 'asien-pazifik'];
+
+test.for<[string, string[], string[] | 'rejected']>([
+	['macro-region before its country', ['suedamerika', 'afrika', 'BR'], ['afrika', 'BR']],
+	['macro-region after its country', ['BR', 'suedamerika', 'afrika'], ['BR', 'afrika']],
+	['a country outside the fixed 26', ['mittelamerika', 'CU'], ['CU']],
+	['a country without a macro-region', ['US', 'mittelamerika'], ['US', 'mittelamerika']],
+	['a blend', BLEND, BLEND],
 	[
-		'nur Großregionen',
+		'only macro-regions',
 		['mittelamerika', 'suedamerika', 'afrika', 'asien-pazifik'],
 		['mittelamerika', 'suedamerika', 'afrika', 'asien-pazifik']
 	],
-	['dieselbe Großregion zweimal', ['afrika', 'afrika'], 'abgelehnt'],
-	['eine unbekannte Großregion', ['europa'], 'abgelehnt']
-])('ein Land ersetzt nur seine eigene Großregion: %s', ([, eingegeben, erwartet]) => {
-	const angaben = { ...NORDLICHT, herkunft: eingegeben };
-	const korrigierte = anlegen({ ...NORDLICHT, name: 'Korrigierte' });
-	const korrigieren = () => neueBohne({ ...angaben, name: 'Korrigierte' }, { id: korrigierte });
-	if (erwartet === 'abgelehnt') {
-		expect(() => anlegen(angaben)).toThrow();
-		expect(korrigieren).toThrow();
+	['the same macro-region twice', ['afrika', 'afrika'], 'rejected'],
+	['an unknown macro-region', ['europa'], 'rejected']
+])('a country replaces only its own macro-region: %s', ([, entered, expected]) => {
+	const details = { ...NORDLICHT, origin: entered };
+	const corrected = create({ ...NORDLICHT, name: 'Korrigierte' });
+	const correct = () => newBean({ ...details, name: 'Korrigierte' }, { id: corrected });
+	if (expected === 'rejected') {
+		expect(() => create(details)).toThrow();
+		expect(correct).toThrow();
 		return;
 	}
-	const angelegte = anlegen(angaben);
-	korrigieren();
-	for (const id of [angelegte, korrigierte]) {
-		expect(bohne(id)?.herkunft).toEqual(erwartet);
-		expect(karte(id)?.herkunft).toEqual(erwartet);
+	const created = create(details);
+	correct();
+	for (const id of [created, corrected]) {
+		expect(bean(id)?.origin).toEqual(expected);
+		expect(card(id)?.origin).toEqual(expected);
 	}
 });
 
-test('mit der Bohne entsteht eine Packung im Schrank, oder es entsteht keine von beiden', () => {
-	const { bohneId, packungId } = neueBohne(NORDLICHT, { roestdatum: '2026-12-01' });
-	expect(suchen()).toEqual([
+test('an unopened bag is created together with the bean, or neither of them', () => {
+	const { beanId, bagId } = newBean(NORDLICHT, { roastDate: '2026-12-01' });
+	expect(search()).toEqual([
 		{
-			id: bohneId,
+			id: beanId,
 			...NORDLICHT,
-			...OHNE_ANGABEN,
-			pastellfarbe: 'himmel',
-			quelle: 'app',
-			zustand: 'im-schrank',
-			imSchrank: 1,
-			roestdatum: '2026-12-01',
-			geoeffnetAm: null,
-			offenePackungId: null,
-			naechstePackungId: packungId,
-			bildVom: null,
-			mahlgrade: []
+			...WITHOUT_DETAILS,
+			pastelColor: 'himmel',
+			source: 'app',
+			state: 'unopened',
+			unopenedBags: 1,
+			roastDate: '2026-12-01',
+			openedAt: null,
+			openBagId: null,
+			nextBagId: bagId,
+			imageChangedAt: null,
+			grindSettings: []
 		}
 	]);
-	expect(zeilen('packung')).toMatchObject([{ id: packungId, roestdatum: '2026-12-01' }]);
-	expect(packungOeffnen({ packungId, jetzt: JETZT })).toBe('geoeffnet');
+	expect(rows('packung')).toMatchObject([{ id: bagId, roestdatum: '2026-12-01' }]);
+	expect(packungOeffnen({ packungId: bagId, jetzt: JETZT })).toBe('geoeffnet');
 
 	database().exec(`
-		CREATE TEMP TRIGGER packung_scheitert BEFORE INSERT ON packung
-		BEGIN SELECT RAISE(ABORT, 'Der Schrank ist voll'); END`);
-	expect(() => anlegen({ ...NORDLICHT, name: 'Südlicht' })).toThrow('Der Schrank ist voll');
-	expect(suchen()).toHaveLength(1);
+		CREATE TEMP TRIGGER bag_fails BEFORE INSERT ON packung
+		BEGIN SELECT RAISE(ABORT, 'The cupboard is full'); END`);
+	expect(() => create({ ...NORDLICHT, name: 'Südlicht' })).toThrow('The cupboard is full');
+	expect(search()).toHaveLength(1);
 });
 
-function doppelte(angaben: Eingabe['angaben'], id?: number) {
-	const vorher = [zeilen('bohne'), zeilen('packung')];
-	const versuch = speichern({ id, angaben, quelle: 'app', jetzt: JETZT });
-	if (versuch.ergebnis === 'gespeichert') return [];
-	expect([zeilen('bohne'), zeilen('packung')]).toEqual(vorher);
-	return versuch.bohnen.map((eine) => eine.id);
+function duplicates(details: Input['details'], id?: number) {
+	const before = [rows('bohne'), rows('packung')];
+	const attempt = save({ id, details, source: 'app', now: JETZT });
+	if (attempt.result === 'saved') return [];
+	expect([rows('bohne'), rows('packung')]).toEqual(before);
+	return attempt.beans.map((one) => one.id);
 }
 
-test('die App warnt vor Doppelten, bis man es besser weiß', () => {
-	const muehle = { name: 'Gustav Gans', roestgrad: 'dunkel', roesterei: 'ÖL  Mühle' } as const;
-	const gustav = anlegen(muehle);
-	const gleiche = { ...muehle, name: 'gustav  GANS', roesterei: 'öl mühle' };
-	expect(doppelte(gleiche)).toEqual([gustav]);
-	expect(doppelte({ ...muehle, roesterei: null })).toEqual([gustav]);
-	const andere = anlegen({ ...muehle, roesterei: 'Halbmond' });
-	const hellere = anlegen({ ...muehle, roestgrad: 'hell' });
+test('the app warns about duplicates until someone knows better', () => {
+	const mill = { name: 'Gustav Gans', roastLevel: 'dunkel', roaster: 'ÖL  Mühle' } as const;
+	const gustav = create(mill);
+	const same = { ...mill, name: 'gustav  GANS', roaster: 'öl mühle' };
+	expect(duplicates(same)).toEqual([gustav]);
+	expect(duplicates({ ...mill, roaster: null })).toEqual([gustav]);
+	const other = create({ ...mill, roaster: 'Halbmond' });
+	const lighter = create({ ...mill, roastLevel: 'hell' });
 
-	const ohneRoesterei = anlegen({ ...muehle, roesterei: null }, { trotzdem: true });
-	expect(doppelte(gleiche)).toEqual([gustav, ohneRoesterei]);
-	expect(doppelte({ ...muehle, roesterei: null })).toEqual([ohneRoesterei, andere, gustav]);
-	expect(anlegen(gleiche, { trotzdem: true })).toBeGreaterThan(ohneRoesterei);
+	const withoutRoaster = create({ ...mill, roaster: null }, { force: true });
+	expect(duplicates(same)).toEqual([gustav, withoutRoaster]);
+	expect(duplicates({ ...mill, roaster: null })).toEqual([withoutRoaster, other, gustav]);
+	expect(create(same, { force: true })).toBeGreaterThan(withoutRoaster);
 
-	const kiruna = anlegen({ name: 'Kiruna', roestgrad: 'hell', roesterei: 'Fjordlabor' });
-	expect(doppelte({ name: 'Kiruna', roestgrad: 'hell' }, kiruna)).toEqual([]);
-	expect(doppelte({ ...gleiche, region: 'Sidamo' }, gustav)).toEqual([]);
-	expect(doppelte({ ...muehle, roestgrad: 'hell', name: 'Gustav' }, hellere)).toEqual([]);
-	expect(doppelte({ ...muehle, roesterei: 'Halbmond', region: 'Sidamo' }, andere)).toEqual([]);
-	expect(doppelte({ ...muehle, roesterei: 'Halbmond' }, hellere)).toEqual([andere, ohneRoesterei]);
-	expect(anlegen({ ...muehle, roesterei: 'Halbmond' }, { id: hellere, trotzdem: true })).toBe(
-		hellere
-	);
+	const kiruna = create({ name: 'Kiruna', roastLevel: 'hell', roaster: 'Fjordlabor' });
+	expect(duplicates({ name: 'Kiruna', roastLevel: 'hell' }, kiruna)).toEqual([]);
+	expect(duplicates({ ...same, region: 'Sidamo' }, gustav)).toEqual([]);
+	expect(duplicates({ ...mill, roastLevel: 'hell', name: 'Gustav' }, lighter)).toEqual([]);
+	expect(duplicates({ ...mill, roaster: 'Halbmond', region: 'Sidamo' }, other)).toEqual([]);
+	expect(duplicates({ ...mill, roaster: 'Halbmond' }, lighter)).toEqual([other, withoutRoaster]);
+	expect(create({ ...mill, roaster: 'Halbmond' }, { id: lighter, force: true })).toBe(lighter);
 });
 
-test('eine Korrektur ersetzt alle Angaben, aber weder Packungen noch Rezepte', () => {
-	const { bohneId, packungId } = neueBohne(ALLES, { quelle: 'claude' });
-	packungOeffnen({ packungId, jetzt: JETZT });
-	const packungen = zeilen('packung');
-	const erste = erstesRezept('G', bohneId, 'milchgetraenk').beste;
-	neueBeste(erste.id, { ...erste, dosis: 20, abstand: 1 });
-	erstesRezept('H', bohneId, 'milchgetraenk');
-	const rezepte = () =>
+test('a correction replaces all details, but neither bags nor recipes', () => {
+	const { beanId, bagId } = newBean(EVERYTHING, { source: 'claude' });
+	packungOeffnen({ packungId: bagId, jetzt: JETZT });
+	const bags = rows('packung');
+	const first = erstesRezept('G', beanId, 'milchgetraenk').beste;
+	neueBeste(first.id, { ...first, dosis: 20, abstand: 1 });
+	erstesRezept('H', beanId, 'milchgetraenk');
+	const recipes = () =>
 		[
 			['G', 'milchgetraenk'],
 			['H', 'milchgetraenk']
-		].map(([kuerzel = '', getraenk]) => [
-			rezeptLesen(kuerzel, bohneId, getraenk as Getraenk),
-			rezeptversionen({ kuerzel, bohneId, getraenk: getraenk as Getraenk })
+		].map(([initial = '', drink]) => [
+			rezeptLesen(initial, beanId, drink as Getraenk),
+			rezeptversionen({ kuerzel: initial, bohneId: beanId, getraenk: drink as Getraenk })
 		]);
-	const vorher = rezepte();
+	const before = recipes();
 
-	const korrigiert = { name: 'Doppelpass 2', roestgrad: 'dunkel' } as const;
-	expect(speichern({ id: bohneId, angaben: korrigiert, quelle: 'app', jetzt: spaeter() })).toEqual({
-		ergebnis: 'gespeichert',
-		bohneId
+	const corrected = { name: 'Doppelpass 2', roastLevel: 'dunkel' } as const;
+	expect(save({ id: beanId, details: corrected, source: 'app', now: spaeter() })).toEqual({
+		result: 'saved',
+		beanId
 	});
-	expect(bohne(bohneId)).toEqual({
-		...korrigiert,
-		...OHNE_ANGABEN,
-		pastellfarbe: 'minze',
-		quelle: 'claude',
-		angelegtAm: JETZT,
-		hatShots: false
+	expect(bean(beanId)).toEqual({
+		...corrected,
+		...WITHOUT_DETAILS,
+		pastelColor: 'minze',
+		source: 'claude',
+		createdAt: JETZT,
+		hasShots: false
 	});
-	speichern({
-		id: bohneId,
-		angaben: { ...ALLES, roestgrad: 'dunkel' },
-		quelle: 'app',
-		jetzt: JETZT
+	save({
+		id: beanId,
+		details: { ...EVERYTHING, roastLevel: 'dunkel' },
+		source: 'app',
+		now: JETZT
 	});
-	expect(bohne(bohneId)).toMatchObject({ ...ALLES, roestgrad: 'dunkel' });
-	expect(zeilen('packung')).toEqual(packungen);
-	expect(rezepte()).toEqual(vorher);
+	expect(bean(beanId)).toMatchObject({ ...EVERYTHING, roastLevel: 'dunkel' });
+	expect(rows('packung')).toEqual(bags);
+	expect(recipes()).toEqual(before);
 
-	expect(erstesRezept('G', bohneId, 'espresso').beste).toMatchObject({
+	expect(erstesRezept('G', beanId, 'espresso').beste).toMatchObject({
 		temperatur: 90,
 		verhaeltnis: 2,
 		druckverlauf: { vorbruehen: null }
 	});
-	expect(() => anlegen(NORDLICHT, { id: 99 })).toThrow('99');
+	expect(() => create(NORDLICHT, { id: 99 })).toThrow('99');
 });
 
-test('das Regal nennt den Zustand jeder Bohne, und vorn steht, was zuletzt hineinkam', () => {
-	const nummer = (name: string, minuten: number) =>
-		neueBohne({ ...NORDLICHT, name }, { jetzt: nach(minuten * MINUTE) });
-	const oeffnen = (packungId: number, minuten: number) =>
-		packungOeffnen({ packungId, jetzt: nach(minuten * MINUTE) });
-	const leeren = (packungId: number, minuten: number) =>
-		packungLeer({ packungId, jetzt: nach(minuten * MINUTE) });
-	const nachkaufen = (bohneId: number, minuten: number) =>
-		packungSpeichern({ bohneId, jetzt: nach(minuten * MINUTE) });
+test('a stored pressure curve is read with English fields and written back character for character', () => {
+	const stored =
+		'{"vorbruehen":{"dauer":8,"druck":3,"durchfluss":4},"stufen":[{"druck":9,"dauer":10},{"druck":7,"dauer":12}],"abfall":{"dauer":5,"druck":2}}';
+	const beanId = create(NORDLICHT);
+	database()
+		.prepare(`INSERT INTO startvorschlag VALUES (?, 'espresso', 18, 2, 92, ?, 'Süßer', ?)`)
+		.run(beanId, stored, JETZT.toISOString());
 
-	const spaetOffen = nummer('Spät offen', 0);
-	const frueherOffen = nummer('Früher offen', 1);
-	const nachgekauft = nummer('Nachgekauft', 2);
-	const imSchrank = nummer('Im Schrank', 3);
-	const gleichzeitig = nummer('Gleichzeitig', 3);
-	const zuletztLeer = nummer('Zuletzt leer', 4);
-	const frueherLeer = nummer('Früher leer', 5);
+	const [{ kind, ...suggestion } = expect.fail()] = startingSuggestionsFor(beanId);
+	expect(kind).toBe('espresso');
+	expect(suggestion.pressureCurve).toEqual({
+		preinfusion: { duration: 8, pressure: 3, flow: 4 },
+		stages: [
+			{ pressure: 9, duration: 10 },
+			{ pressure: 7, duration: 12 }
+		],
+		decline: { duration: 5, pressure: 2 }
+	});
+	expect(saveStartingSuggestion({ beanId, milch: suggestion, now: JETZT })).toEqual({
+		result: 'saved'
+	});
+	expect(database().prepare('SELECT druckverlauf FROM startvorschlag').pluck().all()).toEqual([
+		stored,
+		stored
+	]);
+});
 
-	oeffnen(frueherOffen.packungId, 20);
-	nachkaufen(frueherOffen.bohneId, 50);
-	oeffnen(spaetOffen.packungId, 21);
-	oeffnen(nachgekauft.packungId, 22);
-	expect(() => leeren(nachkaufen(nachgekauft.bohneId, 30), 31)).toThrow('noch zu');
-	leeren(nachgekauft.packungId, 40);
-	oeffnen(zuletztLeer.packungId, 23);
-	oeffnen(frueherLeer.packungId, 24);
-	leeren(frueherLeer.packungId, 41);
-	leeren(zuletztLeer.packungId, 42);
-	leeren(frueherLeer.packungId, 60);
+test('the shelf names the state of every bean, and what came in last is in front', () => {
+	const add = (name: string, minutes: number) =>
+		newBean({ ...NORDLICHT, name }, { now: nach(minutes * MINUTE) });
+	const open = (bagId: number, minutes: number) =>
+		packungOeffnen({ packungId: bagId, jetzt: nach(minutes * MINUTE) });
+	const finish = (bagId: number, minutes: number) =>
+		packungLeer({ packungId: bagId, jetzt: nach(minutes * MINUTE) });
+	const rebuy = (beanId: number, minutes: number) =>
+		packungSpeichern({ bohneId: beanId, jetzt: nach(minutes * MINUTE) });
 
-	const fach = (zustand: string) =>
-		suchen()
-			.filter((eine) => eine.zustand === zustand)
-			.map((eine) => [eine.name, eine.imSchrank]);
-	expect(fach('offen')).toEqual([
+	const openedLate = add('Spät offen', 0);
+	const openedEarlier = add('Früher offen', 1);
+	const rebought = add('Nachgekauft', 2);
+	const unopened = add('Im Schrank', 3);
+	const simultaneous = add('Gleichzeitig', 3);
+	const emptiedLast = add('Zuletzt leer', 4);
+	const emptiedEarlier = add('Früher leer', 5);
+
+	open(openedEarlier.bagId, 20);
+	rebuy(openedEarlier.beanId, 50);
+	open(openedLate.bagId, 21);
+	open(rebought.bagId, 22);
+	expect(() => finish(rebuy(rebought.beanId, 30), 31)).toThrow('noch zu');
+	finish(rebought.bagId, 40);
+	open(emptiedLast.bagId, 23);
+	open(emptiedEarlier.bagId, 24);
+	finish(emptiedEarlier.bagId, 41);
+	finish(emptiedLast.bagId, 42);
+	finish(emptiedEarlier.bagId, 60);
+
+	const shelf = (state: string) =>
+		search()
+			.filter((one) => one.state === state)
+			.map((one) => [one.name, one.unopenedBags]);
+	expect(shelf('open')).toEqual([
 		['Spät offen', 0],
 		['Früher offen', 1]
 	]);
-	expect(fach('im-schrank')).toEqual([
+	expect(shelf('unopened')).toEqual([
 		['Nachgekauft', 1],
 		['Gleichzeitig', 1],
 		['Im Schrank', 1]
 	]);
-	expect(gleichzeitig.bohneId).toBeGreaterThan(imSchrank.bohneId);
-	expect(fach('getrunken')).toEqual([
+	expect(simultaneous.beanId).toBeGreaterThan(unopened.beanId);
+	expect(shelf('finished')).toEqual([
 		['Zuletzt leer', 0],
 		['Früher leer', 0]
 	]);
 });
 
-test('Regal und Karte zeigen dieselbe Packung und die fertigen Mahlgrade beider Personen', () => {
-	const { bohneId, packungId } = neueBohne(ALLES, { quelle: 'claude', roestdatum: '2026-12-01' });
-	const nachkaufen = (roestdatum: string, jetzt: Date) =>
-		packungSpeichern({ bohneId, roestdatum, jetzt });
-	const erwarten = (
-		zustand: string,
-		roestdatum: string,
-		geoeffnetAm: Date | null,
-		packungen: { offene?: number; naechste?: number; imSchrank?: number } = {}
+test('shelf and card show the same bag and the known grind settings of both persons', () => {
+	const { beanId, bagId } = newBean(EVERYTHING, { source: 'claude', roastDate: '2026-12-01' });
+	const rebuy = (roastDate: string, now: Date) =>
+		packungSpeichern({ bohneId: beanId, roestdatum: roastDate, jetzt: now });
+	const expectBean = (
+		state: string,
+		roastDate: string,
+		openedAt: Date | null,
+		bags: { opened?: number; next?: number; unopenedBags?: number } = {}
 	) => {
-		const { offene = null, naechste = null, imSchrank = 0 } = packungen;
-		expect(karte(bohneId)).toMatchObject({
-			zustand,
-			roestdatum,
-			geoeffnetAm,
-			imSchrank,
-			offenePackungId: offene,
-			naechstePackungId: naechste
+		const { opened = null, next = null, unopenedBags: unopened = 0 } = bags;
+		expect(card(beanId)).toMatchObject({
+			state,
+			roastDate,
+			openedAt,
+			unopenedBags: unopened,
+			openBagId: opened,
+			nextBagId: next
 		});
-		expect(suchen()).toContainEqual(karte(bohneId));
-		expect(vorraetige()).toEqual(suchen().filter((eine) => eine.zustand !== 'getrunken'));
-		return expect(karte(bohneId)?.mahlgrade);
+		expect(search()).toContainEqual(card(beanId));
+		expect(beansInStock()).toEqual(search().filter((one) => one.state !== 'finished'));
+		return expect(card(beanId)?.grindSettings);
 	};
-	const zwischendurch = anlegen(NORDLICHT, { jetzt: nach(MINUTE / 2) });
+	const inBetween = create(NORDLICHT, { now: nach(MINUTE / 2) });
 
-	const zweite = nachkaufen('2026-12-10', nach(MINUTE));
-	const dritte = nachkaufen('2026-12-20', nach(-MINUTE));
-	const vierte = nachkaufen('2026-12-15', JETZT);
-	erwarten('im-schrank', '2026-12-20', null, { naechste: dritte, imSchrank: 4 }).toEqual([]);
-	expect(suchen().map(({ id }) => id)).toEqual([bohneId, zwischendurch]);
+	const second = rebuy('2026-12-10', nach(MINUTE));
+	const third = rebuy('2026-12-20', nach(-MINUTE));
+	const fourth = rebuy('2026-12-15', JETZT);
+	expectBean('unopened', '2026-12-20', null, { next: third, unopenedBags: 4 }).toEqual([]);
+	expect(search().map(({ id }) => id)).toEqual([beanId, inBetween]);
 
-	packungOeffnen({ packungId, jetzt: JETZT });
-	const offen = { offene: packungId, naechste: dritte, imSchrank: 3 };
-	rezeptAn('H', bohneId, { getraenk: 'espresso', abstand: -0.5 });
-	rezeptAn('G', bohneId, { getraenk: 'espresso' });
-	const milchgetraenk = rezeptAn('G', bohneId, { abstand: 1 });
-	erwarten('offen', '2026-12-01', JETZT, offen).toEqual([]);
-	milchgetraenk.eintragen(21.5);
-	erwarten('offen', '2026-12-01', JETZT, offen).toEqual([
-		{ kuerzel: 'G', name: 'Giang', getraenk: 'milchgetraenk', mahlgrad: 21.5 },
-		{ kuerzel: 'G', name: 'Giang', getraenk: 'espresso', mahlgrad: 20.5 },
-		{ kuerzel: 'H', name: 'Helena', getraenk: 'espresso', mahlgrad: 20 }
+	packungOeffnen({ packungId: bagId, jetzt: JETZT });
+	const open = { opened: bagId, next: third, unopenedBags: 3 };
+	rezeptAn('H', beanId, { getraenk: 'espresso', abstand: -0.5 });
+	rezeptAn('G', beanId, { getraenk: 'espresso' });
+	const milkDrink = rezeptAn('G', beanId, { abstand: 1 });
+	expectBean('open', '2026-12-01', JETZT, open).toEqual([]);
+	milkDrink.eintragen(21.5);
+	expectBean('open', '2026-12-01', JETZT, open).toEqual([
+		{ initial: 'G', name: 'Giang', drink: 'milchgetraenk', grindSetting: 21.5 },
+		{ initial: 'G', name: 'Giang', drink: 'espresso', grindSetting: 20.5 },
+		{ initial: 'H', name: 'Helena', drink: 'espresso', grindSetting: 20 }
 	]);
-	expect(karte(bohneId)).toEqual({
-		...ALLES,
-		id: bohneId,
-		quelle: 'claude',
-		zustand: 'offen',
-		imSchrank: 3,
-		roestdatum: '2026-12-01',
-		geoeffnetAm: JETZT,
-		offenePackungId: packungId,
-		naechstePackungId: dritte,
-		bildVom: null,
-		mahlgrade: karte(bohneId)?.mahlgrade
+	expect(card(beanId)).toEqual({
+		...EVERYTHING,
+		id: beanId,
+		source: 'claude',
+		state: 'open',
+		unopenedBags: 3,
+		roastDate: '2026-12-01',
+		openedAt: JETZT,
+		openBagId: bagId,
+		nextBagId: third,
+		imageChangedAt: null,
+		grindSettings: card(beanId)?.grindSettings
 	});
 
-	const leeren = (leere: number, minuten: number) => {
-		packungOeffnen({ packungId: leere, jetzt: nach(MINUTE) });
-		packungLeer({ packungId: leere, jetzt: nach(minuten * MINUTE) });
+	const finish = (emptied: number, minutes: number) => {
+		packungOeffnen({ packungId: emptied, jetzt: nach(MINUTE) });
+		packungLeer({ packungId: emptied, jetzt: nach(minutes * MINUTE) });
 	};
-	leeren(packungId, 5);
-	erwarten('im-schrank', '2026-12-20', null, { naechste: dritte, imSchrank: 3 }).toEqual([]);
-	leeren(dritte, 7);
-	erwarten('im-schrank', '2026-12-15', null, { naechste: vierte, imSchrank: 2 }).toEqual([]);
-	leeren(zweite, 9);
-	leeren(vierte, 8);
-	erwarten('getrunken', '2026-12-10', nach(MINUTE)).toEqual([]);
+	finish(bagId, 5);
+	expectBean('unopened', '2026-12-20', null, { next: third, unopenedBags: 3 }).toEqual([]);
+	finish(third, 7);
+	expectBean('unopened', '2026-12-15', null, { next: fourth, unopenedBags: 2 }).toEqual([]);
+	finish(second, 9);
+	finish(fourth, 8);
+	expectBean('finished', '2026-12-10', nach(MINUTE)).toEqual([]);
 
-	expect(karte(99)).toBeNull();
+	expect(card(99)).toBeNull();
 });
 
-const flaeche = (width: number, height: number, background = '#d33') =>
+const shape = (width: number, height: number, background = '#d33') =>
 	sharp({ create: { width, height, channels: 4, background } });
 
-test('das Album zählt jedes Land, aus dem eine Bohne im Katalog steht, und weitere kommen dazu', () => {
-	const gesammelte = () =>
-		album().flatMap(({ land, bohnen }) =>
-			bohnen.length > 0 ? [`${land}: ${bohnen.map(({ name }) => name).join(', ')}`] : []
+test('the album counts every country with a bean in the catalog, and further ones are added', () => {
+	const collected = () =>
+		album().flatMap(({ country, beans }) =>
+			beans.length > 0 ? [`${country}: ${beans.map(({ name }) => name).join(', ')}`] : []
 		);
-	const erdteile = Object.groupBy(album(), ({ erdteil }) => erdteil ?? 'keiner');
-	expect(Object.entries(erdteile).map(([erdteil, plaetze]) => [erdteil, plaetze?.length])).toEqual([
+	const countryGroups = Object.groupBy(album(), ({ countryGroup }) => countryGroup ?? 'none');
+	expect(
+		Object.entries(countryGroups).map(([countryGroup, slots]) => [countryGroup, slots?.length])
+	).toEqual([
 		['Amerika', 13],
 		['Afrika', 7],
 		['Asien und Pazifik', 6]
 	]);
-	expect(album().filter(({ umriss }) => !umriss?.startsWith('M'))).toEqual([]);
-	expect(gesammelte()).toEqual([]);
+	expect(album().filter(({ outline }) => !outline?.startsWith('M'))).toEqual([]);
+	expect(collected()).toEqual([]);
 
-	const kaufen = (name: string, herkunft: string[]) =>
-		neueBohne({ ...NORDLICHT, name, herkunft }, { jetzt: spaeter() });
-	const leere = kaufen('Leere', ['BR', 'JM']);
-	const mischung = kaufen('Mischung', ['KE', 'BR']);
-	packungOeffnen({ packungId: leere.packungId, jetzt: spaeter() });
+	const buy = (name: string, origin: string[]) =>
+		newBean({ ...NORDLICHT, name, origin }, { now: spaeter() });
+	const emptied = buy('Leere', ['BR', 'JM']);
+	const blend = buy('Mischung', ['KE', 'BR']);
+	packungOeffnen({ packungId: emptied.bagId, jetzt: spaeter() });
 	packungOeffnen({
-		packungId: mischung.packungId,
-		andere: [{ packungId: leere.packungId, istLeer: false }],
+		packungId: blend.bagId,
+		andere: [{ packungId: emptied.bagId, istLeer: false }],
 		jetzt: spaeter()
 	});
-	const imSchrank = kaufen('Im Schrank', ['BR']);
-	packungLeer({ packungId: leere.packungId, jetzt: spaeter() });
-	kaufen('Ohne Herkunft', []);
-	const hawaii = kaufen('Hawaii', ['US']);
-	kaufen('Vulkan', ['RE']);
+	const unopened = buy('Im Schrank', ['BR']);
+	packungLeer({ packungId: emptied.bagId, jetzt: spaeter() });
+	buy('Ohne Herkunft', []);
+	const hawaii = buy('Hawaii', ['US']);
+	buy('Vulkan', ['RE']);
 
-	expect(gesammelte()).toEqual([
+	expect(collected()).toEqual([
 		'JM: Leere',
 		'BR: Mischung, Im Schrank, Leere',
 		'KE: Mischung',
@@ -435,76 +477,79 @@ test('das Album zählt jedes Land, aus dem eine Bohne im Katalog steht, und weit
 	]);
 	expect(album().slice(26)).toEqual([
 		{
-			land: 'RE',
-			erdteil: null,
-			umriss: null,
-			bohnen: [expect.objectContaining({ name: 'Vulkan' })]
+			country: 'RE',
+			countryGroup: null,
+			outline: null,
+			beans: [expect.objectContaining({ name: 'Vulkan' })]
 		},
 		{
-			land: 'US',
-			erdteil: null,
-			umriss: expect.stringMatching(/^M/),
-			bohnen: [karte(hawaii.bohneId)]
+			country: 'US',
+			countryGroup: null,
+			outline: expect.stringMatching(/^M/),
+			beans: [card(hawaii.beanId)]
 		}
 	]);
 
-	for (const { bohneId } of [mischung, imSchrank, hawaii]) loeschen({ bohneId });
-	expect(gesammelte()).toEqual(['JM: Leere', 'BR: Leere', 'RE: Vulkan']);
+	for (const { beanId } of [blend, unopened, hawaii]) remove({ beanId });
+	expect(collected()).toEqual(['JM: Leere', 'BR: Leere', 'RE: Vulkan']);
 	expect(album()).toHaveLength(27);
 });
 
-test('auf der Weltkarte hat jede Herkunft einen Ort, und Bohnen ohne Herkunft sind Treibgut', () => {
-	const orte = () => weltkarte().orte;
-	const mitBohnen = () =>
-		orte().flatMap(({ land, bohnen }) =>
-			bohnen.length > 0 ? [`${land}: ${bohnen.map(({ name }) => name).join(', ')}`] : []
+test('every origin has a spot on the world map, and beans without an origin are flotsam', () => {
+	const spots = () => worldMap().spots;
+	const withBeans = () =>
+		spots().flatMap(({ country, beans }) =>
+			beans.length > 0 ? [`${country}: ${beans.map(({ name }) => name).join(', ')}`] : []
 		);
-	const stelle = { x: expect.any(Number), y: expect.any(Number) };
-	const flaeche = expect.stringMatching(/^M/);
+	const position = { x: expect.any(Number), y: expect.any(Number) };
+	const shape = expect.stringMatching(/^M/);
 
-	expect(orte()).toHaveLength(26);
-	for (const ort of orte()) expect(ort).toMatchObject({ flaeche, stelle, bohnen: [] });
-	expect(weltkarte().treibgut).toEqual([]);
+	expect(spots()).toHaveLength(26);
+	for (const spot of spots()) expect(spot).toMatchObject({ shape, position, beans: [] });
+	expect(worldMap().flotsam).toEqual([]);
 
-	const kaufen = (name: string, herkunft: string[]) =>
-		neueBohne({ ...NORDLICHT, name, herkunft }, { jetzt: spaeter() });
-	const offene = kaufen('Offene ohne Herkunft', []);
-	packungOeffnen({ packungId: offene.packungId, jetzt: spaeter() });
-	kaufen('Ohne Herkunft im Schrank', []);
-	kaufen('Mischung', ['BR', 'ET']);
-	kaufen('Hawaii', ['US']);
-	kaufen('Merlion', ['SG']);
-	kaufen('Vulkan', ['RE']);
+	const buy = (name: string, origin: string[]) =>
+		newBean({ ...NORDLICHT, name, origin }, { now: spaeter() });
+	const opened = buy('Offene ohne Herkunft', []);
+	packungOeffnen({ packungId: opened.bagId, jetzt: spaeter() });
+	buy('Ohne Herkunft im Schrank', []);
+	buy('Mischung', ['BR', 'ET']);
+	buy('Hawaii', ['US']);
+	buy('Merlion', ['SG']);
+	buy('Vulkan', ['RE']);
 
-	expect(mitBohnen()).toEqual([
+	expect(withBeans()).toEqual([
 		'BR: Mischung',
 		'ET: Mischung',
 		'RE: Vulkan',
 		'SG: Merlion',
 		'US: Hawaii'
 	]);
-	expect(orte().slice(26)).toMatchObject([
-		{ land: 'RE', flaeche: null, stelle },
-		{ land: 'SG', flaeche: null, stelle },
-		{ land: 'US', flaeche, stelle }
+	expect(spots().slice(26)).toMatchObject([
+		{ country: 'RE', shape: null, position },
+		{ country: 'SG', shape: null, position },
+		{ country: 'US', shape, position }
 	]);
-	expect(weltkarte().treibgut.map(({ name }) => name)).toEqual([
+	expect(worldMap().flotsam.map(({ name }) => name)).toEqual([
 		'Offene ohne Herkunft',
 		'Ohne Herkunft im Schrank'
 	]);
 });
 
-test('jedes Land der Liste steht in der Weltkarte', () => {
-	const herkunft = LAENDER.map(({ land }) => land);
-	anlegen({ ...NORDLICHT, herkunft });
+test('every country of the list is on the world map', () => {
+	const origin = LAENDER.map(({ land: country }) => country);
+	create({ ...NORDLICHT, origin });
 
-	const { orte } = weltkarte();
-	expect(orte.map(({ land }) => land)).toEqual(herkunft);
-	for (const { land, stelle, kasten } of orte) {
-		const { links, oben, rechts, unten } = kasten;
-		expect(rechts - links, land).toBeGreaterThan(0);
-		expect(unten - oben, land).toBeGreaterThan(0);
-		expect(stelle.x >= 0 && stelle.x <= 1000 && stelle.y >= 0 && stelle.y <= 480, land).toBe(true);
+	const { spots } = worldMap();
+	expect(spots.map(({ country }) => country)).toEqual(origin);
+	for (const { country, position, box } of spots) {
+		const { left, top, right, bottom } = box;
+		expect(right - left, country).toBeGreaterThan(0);
+		expect(bottom - top, country).toBeGreaterThan(0);
+		expect(
+			position.x >= 0 && position.x <= 1000 && position.y >= 0 && position.y <= 480,
+			country
+		).toBe(true);
 	}
 });
 
@@ -528,419 +573,411 @@ test.each([
 	['Nirgendwo', 'KE', []],
 	['Galápagos', 'EC', []],
 	['', 'KE', []]
-] as const)('„%s“ nennt in %s die Anbauregionen %j', (region, land, genannte) => {
-	anlegen({ ...NORDLICHT, herkunft: [land], region });
-	const { anbauregionen = [] } = weltkarte().orte.find((ort) => ort.land === land) ?? {};
-	expect(anbauregionen.filter(({ istGenannt }) => istGenannt).map(({ name }) => name)).toEqual(
-		genannte
-	);
+] as const)('“%s” in %s names the growing regions %j', (region, country, named) => {
+	create({ ...NORDLICHT, origin: [country], region });
+	const { growingRegions = [] } = worldMap().spots.find((spot) => spot.country === country) ?? {};
+	expect(growingRegions.filter(({ isNamed }) => isNamed).map(({ name }) => name)).toEqual(named);
 });
 
-test('Kirschen hängen an den Anbauregionen, die eine Bohne nennt, und ohne Angabe an allen', () => {
-	const anbauregionenIn = (gesuchtes: string) =>
-		weltkarte().orte.find(({ land }) => land === gesuchtes)?.anbauregionen ?? [];
-	const kirschenIn = (land: string) =>
-		anbauregionenIn(land).flatMap(({ name, traegtKirschen }) => (traegtKirschen ? [name] : []));
-	const kaufen = (herkunft: string[], region?: string) =>
-		neueBohne({ ...NORDLICHT, name: `${herkunft.join()} ${region}`, herkunft, region });
-	expect(kirschenIn('KE')).toEqual([]);
+test('cherries hang on the growing regions a bean names, and on all of them if it names none', () => {
+	const growingRegionsIn = (wanted: string) =>
+		worldMap().spots.find(({ country }) => country === wanted)?.growingRegions ?? [];
+	const cherriesIn = (country: string) =>
+		growingRegionsIn(country).flatMap(({ name, hasCherries }) => (hasCherries ? [name] : []));
+	const buy = (origin: string[], region?: string) =>
+		newBean({ ...NORDLICHT, name: `${origin.join()} ${region}`, origin, region });
+	expect(cherriesIn('KE')).toEqual([]);
 
-	kaufen(['KE'], 'Meru');
-	kaufen(['KE'], 'Kiambu');
-	expect(kirschenIn('KE')).toEqual(['Kiambu', 'Meru']);
-	kaufen(['KE']);
-	expect(kirschenIn('KE')).toEqual(expect.arrayContaining(['Kiambu', 'Meru', 'Nyeri', 'Embu']));
+	buy(['KE'], 'Meru');
+	buy(['KE'], 'Kiambu');
+	expect(cherriesIn('KE')).toEqual(['Kiambu', 'Meru']);
+	buy(['KE']);
+	expect(cherriesIn('KE')).toEqual(expect.arrayContaining(['Kiambu', 'Meru', 'Nyeri', 'Embu']));
 
-	kaufen(['BR', 'ET'], 'Chapada Diamantina und Guji');
-	expect(kirschenIn('BR')).toEqual(['Chapada Diamantina']);
-	expect(kirschenIn('ET')).toEqual(['Guji']);
-	kaufen(['BR']);
-	expect(anbauregionenIn('BR')[0]).toEqual({
+	buy(['BR', 'ET'], 'Chapada Diamantina und Guji');
+	expect(cherriesIn('BR')).toEqual(['Chapada Diamantina']);
+	expect(cherriesIn('ET')).toEqual(['Guji']);
+	buy(['BR']);
+	expect(growingRegionsIn('BR')[0]).toEqual({
 		name: 'Chapada Diamantina',
-		stelle: { x: expect.any(Number), y: expect.any(Number) },
-		istGenannt: true,
-		traegtKirschen: true
+		position: { x: expect.any(Number), y: expect.any(Number) },
+		isNamed: true,
+		hasCherries: true
 	});
-	expect(kirschenIn('BR')).toHaveLength(anbauregionenIn('BR').length);
-	expect(kirschenIn('CO')).toEqual([]);
+	expect(cherriesIn('BR')).toHaveLength(growingRegionsIn('BR').length);
+	expect(cherriesIn('CO')).toEqual([]);
 });
 
-test('eine Großregion ist kein Platz im Album, sondern ein Floß auf der Weltkarte', () => {
-	const kaufen = (name: string, herkunft: string[]) =>
-		neueBohne({ ...NORDLICHT, name, herkunft }, { jetzt: spaeter() });
-	const brasilien = kaufen('Brasilien', ['BR']);
-	const vorher = { album: album(), stand: kartenstand(brasilien.bohneId), karte: weltkarte() };
-	expect(vorher.karte.floesse).toEqual([]);
+test('a macro-region is not an album slot but a raft on the world map', () => {
+	const buy = (name: string, origin: string[]) =>
+		newBean({ ...NORDLICHT, name, origin }, { now: spaeter() });
+	const brazil = buy('Brasilien', ['BR']);
+	const before = { album: album(), snapshot: cardSnapshot(brazil.beanId), card: worldMap() };
+	expect(before.card.rafts).toEqual([]);
 
-	const offene = kaufen('Offene', ['afrika', 'mittelamerika']);
-	packungOeffnen({ packungId: offene.packungId, jetzt: spaeter() });
-	const weitere = kaufen('Weitere', ['afrika']);
+	const opened = buy('Offene', ['afrika', 'mittelamerika']);
+	packungOeffnen({ packungId: opened.bagId, jetzt: spaeter() });
+	const others = buy('Weitere', ['afrika']);
 
-	expect(album()).toEqual(vorher.album);
-	for (const { bohneId } of [offene, weitere]) {
-		expect(kartenstand(bohneId)).toEqual({
-			bohne: karte(bohneId),
-			laender: [],
-			gesammelte: vorher.stand.gesammelte
+	expect(album()).toEqual(before.album);
+	for (const { beanId } of [opened, others]) {
+		expect(cardSnapshot(beanId)).toEqual({
+			bean: card(beanId),
+			countries: [],
+			collected: before.snapshot.collected
 		});
 	}
-	expect(weltkarte()).toMatchObject({ orte: vorher.karte.orte, treibgut: [] });
-	const floss = { erdteil: null, flaeche: null, stelle: { x: expect.any(Number) } };
-	expect(weltkarte().floesse).toMatchObject([
-		{ land: 'mittelamerika', ...floss, bohnen: [{ name: 'Offene' }] },
-		{ land: 'afrika', ...floss, bohnen: [{ name: 'Offene' }, { name: 'Weitere' }] }
+	expect(worldMap()).toMatchObject({ spots: before.card.spots, flotsam: [] });
+	const raft = { countryGroup: null, shape: null, position: { x: expect.any(Number) } };
+	expect(worldMap().rafts).toMatchObject([
+		{ country: 'mittelamerika', ...raft, beans: [{ name: 'Offene' }] },
+		{ country: 'afrika', ...raft, beans: [{ name: 'Offene' }, { name: 'Weitere' }] }
 	]);
 
-	const { bohneId: id } = weitere;
-	neueBohne({ ...NORDLICHT, name: 'Weitere', herkunft: ['afrika', 'CU'] }, { id });
-	expect(kartenstand(id)).toMatchObject({
-		laender: [{ land: 'CU' }],
-		gesammelte: ['BR', 'CU']
+	const { beanId: id } = others;
+	newBean({ ...NORDLICHT, name: 'Weitere', origin: ['afrika', 'CU'] }, { id });
+	expect(cardSnapshot(id)).toMatchObject({
+		countries: [{ country: 'CU' }],
+		collected: ['BR', 'CU']
 	});
 });
 
-const GROSSREGIONEN = ['mittelamerika', 'suedamerika', 'afrika', 'asien-pazifik'];
+const MACRO_REGIONS = ['mittelamerika', 'suedamerika', 'afrika', 'asien-pazifik'];
 
-test('Postkarten haben die festen Kaffeeländer, neun weitere und die Großregionen, und jeder Text passt darauf', () => {
-	const weitere = ['CU', 'DO', 'HT', 'VE', 'US', 'MW', 'ZM', 'PH', 'TH'];
-	const ohneAnteile = [...GROSSREGIONEN, 'CU', 'EC'];
-	const laender = [...album().map(({ land }) => land), ...weitere];
-	expect(laender).toHaveLength(35);
-	expect(Object.keys(postkarten).sort()).toEqual([...laender, ...GROSSREGIONEN].sort());
-	expect(Object.keys(postkartenImAlbum).sort()).toEqual(laender.sort());
+test('the fixed coffee countries, nine more and the macro-regions have postcards, and every text fits on them', () => {
+	const others = ['CU', 'DO', 'HT', 'VE', 'US', 'MW', 'ZM', 'PH', 'TH'];
+	const withoutShares = [...MACRO_REGIONS, 'CU', 'EC'];
+	const countries = [...album().map(({ country }) => country), ...others];
+	expect(countries).toHaveLength(35);
+	expect(Object.keys(postcards).sort()).toEqual([...countries, ...MACRO_REGIONS].sort());
+	expect(Object.keys(albumPostcards).sort()).toEqual(countries.sort());
 
-	const text = (hoechstens: number) => z.string().trim().min(1).max(hoechstens);
-	const prozent = z.int().min(0).max(100);
-	const stufe = z.int().min(0).max(3);
-	const gueltige = z.strictObject({
+	const text = (limit: number) => z.string().trim().min(1).max(limit);
+	const percent = z.int().min(0).max(100);
+	const level = z.int().min(0).max(3);
+	const valid = z.strictObject({
 		name: text(30),
-		umriss: z.string().startsWith('M').nullable(),
-		spruch: text(60),
-		arten: z
-			.strictObject({ arabica: prozent, robusta: prozent, andere: prozent.optional() })
-			.refine(({ arabica, robusta, andere = 0 }) => arabica + robusta + andere === 100)
+		outline: z.string().startsWith('M').nullable(),
+		tagline: text(60),
+		species: z
+			.strictObject({ arabica: percent, robusta: percent, other: percent.optional() })
+			.refine(({ arabica, robusta, other = 0 }) => arabica + robusta + other === 100)
 			.optional(),
-		geschmack: z.strictObject({
+		taste: z.strictObject({
 			text: text(180),
-			netz: z.strictObject({
-				schokoladig: stufe,
-				suesse: stufe,
-				fruchtig: stufe,
-				saeure: stufe,
-				herb: stufe,
-				koerper: stufe
+			radarChart: z.strictObject({
+				chocolaty: level,
+				sweetness: level,
+				fruity: level,
+				acidity: level,
+				bitterness: level,
+				body: level
 			}),
-			nurGrob: z.literal(true).optional()
+			isRough: z.literal(true).optional()
 		}),
-		fundstuecke: z
-			.array(
-				z.strictObject({ ueberschrift: z.string().regex(/^\S+( \S+){1,4}$/), text: text(320) })
-			)
+		curios: z
+			.array(z.strictObject({ headline: z.string().regex(/^\S+( \S+){1,4}$/), text: text(320) }))
 			.min(3)
 			.max(5)
-			.refine((alle) => new Set(alle.map((eines) => eines.ueberschrift)).size === alle.length)
+			.refine((all) => new Set(all.map((one) => one.headline)).size === all.length)
 	});
-	for (const gezeigte of [postkarten, postkartenImAlbum]) {
-		const ungueltige = Object.entries(gezeigte).filter(
-			([, postkarte]) => !gueltige.safeParse(postkarte).success
+	for (const shown of [postcards, albumPostcards]) {
+		const invalid = Object.entries(shown).filter(
+			([, postcard]) => !valid.safeParse(postcard).success
 		);
-		expect(ungueltige).toEqual([]);
-		expect(JSON.stringify(gezeigte)).not.toMatch(/quelle|https?:/);
+		expect(invalid).toEqual([]);
+		expect(JSON.stringify(shown)).not.toMatch(/source|https?:/);
 	}
-	const ohne = Object.keys(postkarten).filter((kennung) => !postkarten[kennung]?.arten);
-	expect(ohne.sort()).toEqual(ohneAnteile.sort());
-	expect(postkarten.PH).toMatchObject({
-		arten: { arabica: 22, robusta: 72, andere: 6 },
-		geschmack: { netz: { schokoladig: 3, koerper: 2 } }
+	const without = Object.keys(postcards).filter((id) => !postcards[id]?.species);
+	expect(without.sort()).toEqual(withoutShares.sort());
+	expect(postcards.PH).toMatchObject({
+		species: { arabica: 22, robusta: 72, other: 6 },
+		taste: { radarChart: { chocolaty: 3, body: 2 } }
 	});
 });
 
-const landeskunde: Record<string, { anbauregionen: { eintraege: { name: string }[] } }> = {
-	...amerika,
-	...afrika,
-	...asienUndPazifik
+const countryGuide: Record<string, { growingRegions: { entries: { name: string }[] } }> = {
+	...america,
+	...africa,
+	...asiaAndPacific
 };
 
-test('jede Angabe der Landeskunde ist belegt', () => {
-	const quellen = z.array(z.url({ protocol: /^https$/ })).min(1);
-	const belegt = z.looseObject({ quellen });
-	const angaben = z.looseObject({
-		spruch: belegt,
-		arten: belegt.optional(),
-		geschmack: belegt,
-		fundstuecke: z.array(belegt)
+test('every statement of the country guide has a source', () => {
+	const sources = z.array(z.url({ protocol: /^https$/ })).min(1);
+	const sourced = z.looseObject({ sources });
+	const details = z.looseObject({
+		tagline: sourced,
+		species: sourced.optional(),
+		taste: sourced,
+		curios: z.array(sourced)
 	});
-	const land = angaben.extend({ anbauregionen: belegt });
-	const grossregion = angaben.extend({
-		anbauregionen: z.looseObject({ eintraege: z.array(z.never()) })
+	const country = details.extend({ growingRegions: sourced });
+	const macroRegion = details.extend({
+		growingRegions: z.looseObject({ entries: z.array(z.never()) })
 	});
-	const unbelegte = Object.entries(landeskunde).filter(
-		([kennung, eintrag]) =>
-			!(GROSSREGIONEN.includes(kennung) ? grossregion : land).safeParse(eintrag).success
+	const unsourced = Object.entries(countryGuide).filter(
+		([id, entry]) => !(MACRO_REGIONS.includes(id) ? macroRegion : country).safeParse(entry).success
 	);
-	expect(unbelegte).toEqual([]);
+	expect(unsourced).toEqual([]);
 });
 
-test('jede Anbauregion hat einen belegten Punkt in ihrem Land und eine Lage auf der Weltkarte oder nennt andere, bei denen sie liegt', () => {
-	const kaufen = (herkunft: string[]) => neueBohne({ ...NORDLICHT, name: 'Alle Länder', herkunft });
-	kaufen(Object.keys(postkartenImAlbum));
-	const orte = weltkarte().orte.filter(({ land }) => land in landeskunde);
-	expect(orte).toHaveLength(35);
+test('every growing region has a sourced point in its country and a position on the world map, or names others that it is near', () => {
+	const buy = (origin: string[]) => newBean({ ...NORDLICHT, name: 'Alle Länder', origin });
+	buy(Object.keys(albumPostcards));
+	const spots = worldMap().spots.filter(({ country }) => country in countryGuide);
+	expect(spots).toHaveLength(35);
 
-	const umrisse = umrisseLesen();
+	const outlines = readOutlines();
 	const name = z.string();
-	const auch = z.array(z.string().trim().min(1)).min(1).optional();
-	const quelle = z.url({ protocol: /^https$/ });
-	const mitPunkt = z.strictObject({
+	const aliases = z.array(z.string().trim().min(1)).min(1).optional();
+	const source = z.url({ protocol: /^https$/ });
+	const withPoint = z.strictObject({
 		name,
-		punkt: z.tuple([z.number(), z.number()]),
-		quelle,
-		auch
+		point: z.tuple([z.number(), z.number()]),
+		source,
+		aliases
 	});
-	const beiAnderen = z.strictObject({ name, bei: z.array(z.string()).min(1), auch });
-	const auffaellige = orte.flatMap(({ land, anbauregionen }) => {
-		const { eintraege } = landeskunde[land]?.anbauregionen ?? { eintraege: [] };
-		const punkte = eintraege.flatMap((eintrag) => mitPunkt.safeParse(eintrag).data ?? []);
-		const namen = punkte.map((eintrag) => eintrag.name);
-		const falsche = eintraege.filter((eintrag) => {
-			const { bei = [] } = beiAnderen.safeParse(eintrag).data ?? {};
-			const istBelegt = namen.includes(eintrag.name) || bei.length > 0;
-			return !istBelegt || !bei.every((andere) => namen.includes(andere));
+	const nearOthers = z.strictObject({ name, near: z.array(z.string()).min(1), aliases });
+	const suspicious = spots.flatMap(({ country, growingRegions }) => {
+		const { entries } = countryGuide[country]?.growingRegions ?? { entries: [] };
+		const points = entries.flatMap((entry) => withPoint.safeParse(entry).data ?? []);
+		const names = points.map((entry) => entry.name);
+		const wrong = entries.filter((entry) => {
+			const { near = [] } = nearOthers.safeParse(entry).data ?? {};
+			const isSourced = names.includes(entry.name) || near.length > 0;
+			return !isSourced || !near.every((other) => names.includes(other));
 		});
-		const draussen = punkte.filter(
-			({ punkt }) => !umrisse.get(land)?.some((umriss) => geoContains(umriss, punkt))
+		const outside = points.filter(
+			({ point }) => !outlines.get(country)?.some((outline) => geoContains(outline, point))
 		);
-		const ohneLage = namen.filter((einer) => !anbauregionen.some((ort) => ort.name === einer));
-		return [...falsche, ...draussen, ...ohneLage].map((eintrag) => ({ land, eintrag }));
+		const withoutPosition = names.filter(
+			(one) => !growingRegions.some((spot) => spot.name === one)
+		);
+		return [...wrong, ...outside, ...withoutPosition].map((entry) => ({ country, entry }));
 	});
-	expect(auffaellige).toEqual([{ land: 'EC', eintrag: { name: 'Galápagos' } }]);
-	for (const { land, anbauregionen } of orte) {
-		expect(anbauregionen.length, land).toBeGreaterThan(0);
-		expect(anbauregionen.length, land).toBeLessThanOrEqual(12);
-		expect(Math.max(...anbauregionen.map((eine) => eine.name.length)), land).toBeLessThanOrEqual(
+	expect(suspicious).toEqual([{ country: 'EC', entry: { name: 'Galápagos' } }]);
+	for (const { country, growingRegions } of spots) {
+		expect(growingRegions.length, country).toBeGreaterThan(0);
+		expect(growingRegions.length, country).toBeLessThanOrEqual(12);
+		expect(Math.max(...growingRegions.map((one) => one.name.length)), country).toBeLessThanOrEqual(
 			30
 		);
-		expect(JSON.stringify(anbauregionen)).not.toMatch(/quelle|https?:|punkt/);
+		expect(JSON.stringify(growingRegions)).not.toMatch(/source|https?:|point/);
 	}
 });
 
-function umrisseLesen() {
+function readOutlines() {
 	const atlas = createRequire(import.meta.url).resolve('world-atlas/countries-50m.json');
-	const welt: Parameters<typeof feature>[0] = JSON.parse(readFileSync(atlas, 'utf8'));
-	const laender = welt.objects.countries && feature(welt, welt.objects.countries);
-	if (laender?.type !== 'FeatureCollection') throw new Error('Natural Earth ist anders aufgebaut');
-	return Map.groupBy(laender.features, ({ id }) =>
+	const world: Parameters<typeof feature>[0] = JSON.parse(readFileSync(atlas, 'utf8'));
+	const countries = world.objects.countries && feature(world, world.objects.countries);
+	if (countries?.type !== 'FeatureCollection')
+		throw new Error('Natural Earth has a different structure');
+	return Map.groupBy(countries.features, ({ id }) =>
 		id === undefined ? undefined : new Intl.Locale(`und-${id}`).region
 	);
 }
 
-async function bereit(datei: Uint8Array) {
-	const versuch = await bildVorbereiten(datei);
-	if (versuch.ergebnis !== 'bereit') throw new Error(`Es kam ${versuch.ergebnis}`);
-	return versuch.bild;
+async function prepare(file: Uint8Array) {
+	const attempt = await prepareImage(file);
+	if (attempt.result !== 'ready') throw new Error(`Got ${attempt.result}`);
+	return attempt.image;
 }
 
-test('ein Bild wird klein, aufrecht und ohne Metadaten gespeichert und ersetzt nur das eigene', async () => {
-	const bohneId = anlegen(NORDLICHT);
-	const andere = anlegen({ ...NORDLICHT, name: 'Südlicht' });
-	const speichernUndLesen = async (datei: Uint8Array, id = bohneId, jetzt = JETZT) => {
-		expect(bildSpeichern({ bohneId: id, bild: await bereit(datei), jetzt })).toBe('gespeichert');
-		const gespeichert = bild(id);
-		if (!gespeichert) throw new Error('Das Bild fehlt');
-		expect(gespeichert.medientyp).toBe('image/webp');
-		expect(karte(id)?.bildVom).toEqual(gespeichert.geaendertAm);
-		const { data, info } = await sharp(gespeichert.bild)
+test('an image is saved small, upright and without metadata and replaces only the one of its bean', async () => {
+	const beanId = create(NORDLICHT);
+	const other = create({ ...NORDLICHT, name: 'Südlicht' });
+	const saveAndRead = async (file: Uint8Array, id = beanId, now = JETZT) => {
+		expect(saveImage({ beanId: id, image: await prepare(file), now })).toBe('saved');
+		const saved = image(id);
+		if (!saved) throw new Error('The image is missing');
+		expect(saved.mediaType).toBe('image/webp');
+		expect(card(id)?.imageChangedAt).toEqual(saved.changedAt);
+		const { data, info } = await sharp(saved.image)
 			.ensureAlpha()
 			.raw()
 			.toBuffer({ resolveWithObject: true });
 		return {
-			...(await sharp(gespeichert.bild).metadata()),
-			geaendertAm: gespeichert.geaendertAm,
-			farbeBei: (x: number, y: number) => [
-				...data.subarray((y * info.width + x) * 4).subarray(0, 4)
-			]
+			...(await sharp(saved.image).metadata()),
+			changedAt: saved.changedAt,
+			colorAt: (x: number, y: number) => [...data.subarray((y * info.width + x) * 4).subarray(0, 4)]
 		};
 	};
-	expect(bild(bohneId)).toBeNull();
+	expect(image(beanId)).toBeNull();
 
-	const tuete = await flaeche(800, 1000).png().toBuffer();
-	const freigestellt = await speichernUndLesen(
-		await flaeche(1600, 2000, '#0000')
-			.composite([{ input: tuete }])
+	const pouch = await shape(800, 1000).png().toBuffer();
+	const cutOut = await saveAndRead(
+		await shape(1600, 2000, '#0000')
+			.composite([{ input: pouch }])
 			.png()
 			.toBuffer(),
-		andere
+		other
 	);
-	expect(freigestellt).toMatchObject({ format: 'webp', width: 800, height: 1000, hasAlpha: true });
-	expect(freigestellt.farbeBei(400, 500)[3]).toBe(255);
-	expect(freigestellt.farbeBei(20, 20)[3]).toBe(0);
-	const bildDerAnderen = bild(andere);
+	expect(cutOut).toMatchObject({ format: 'webp', width: 800, height: 1000, hasAlpha: true });
+	expect(cutOut.colorAt(400, 500)[3]).toBe(255);
+	expect(cutOut.colorAt(20, 20)[3]).toBe(0);
+	const otherImage = image(other);
 
-	const links = await flaeche(30, 40, '#00f').png().toBuffer();
-	const liegend = await flaeche(60, 40)
-		.composite([{ input: links, left: 0, top: 0 }])
+	const left = await shape(30, 40, '#00f').png().toBuffer();
+	const landscape = await shape(60, 40)
+		.composite([{ input: left, left: 0, top: 0 }])
 		.withExif({ IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '53/1 33/1 0/1' } })
 		.withMetadata({ orientation: 6 })
 		.jpeg()
 		.toBuffer();
-	expect(await sharp(liegend).metadata()).toMatchObject({ orientation: 6, width: 60 });
-	expect(liegend.includes('Exif')).toBe(true);
-	const aufrecht = await speichernUndLesen(liegend);
-	expect(aufrecht).toMatchObject({ format: 'webp', width: 40, height: 60, geaendertAm: JETZT });
-	const [rot = 0, , blau = 0] = aufrecht.farbeBei(20, 8);
-	expect(blau).toBeGreaterThan(rot);
-	const { exif, icc, iptc, xmp, orientation } = aufrecht;
+	expect(await sharp(landscape).metadata()).toMatchObject({ orientation: 6, width: 60 });
+	expect(landscape.includes('Exif')).toBe(true);
+	const upright = await saveAndRead(landscape);
+	expect(upright).toMatchObject({ format: 'webp', width: 40, height: 60, changedAt: JETZT });
+	const [red = 0, , blue = 0] = upright.colorAt(20, 8);
+	expect(blue).toBeGreaterThan(red);
+	const { exif, icc, iptc, xmp, orientation } = upright;
 	expect([exif, icc, iptc, xmp, orientation]).toEqual(Array(5).fill(undefined));
 
-	const klein = await flaeche(20, 10).webp().toBuffer();
-	const zweites = await speichernUndLesen(klein);
-	expect(zweites).toMatchObject({ width: 20, height: 10, geaendertAm: nach(1) });
-	expect((await speichernUndLesen(klein, bohneId, nach(-STUNDE))).geaendertAm).toEqual(nach(2));
-	expect(bild(andere)).toEqual(bildDerAnderen);
+	const small = await shape(20, 10).webp().toBuffer();
+	const second = await saveAndRead(small);
+	expect(second).toMatchObject({ width: 20, height: 10, changedAt: nach(1) });
+	expect((await saveAndRead(small, beanId, nach(-STUNDE))).changedAt).toEqual(nach(2));
+	expect(image(other)).toEqual(otherImage);
 });
 
-test('was kein Bild oder zu groß ist, wird abgelehnt, und ohne Bohne bleibt nichts liegen', async () => {
-	const jpeg = await flaeche(400, 400).jpeg().toBuffer();
+test('what is not an image or too large is rejected, and without a bean nothing is left behind', async () => {
+	const jpeg = await shape(400, 400).jpeg().toBuffer();
 	const svg =
 		'<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><rect width="9" height="9"/></svg>';
-	const keineBilder = {
+	const notImages = {
 		SVG: Buffer.from(svg),
 		HTML: Buffer.from('<!doctype html><script>alert(1)</script>'),
 		GIF: Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64'),
-		'leere Datei': Buffer.alloc(0),
-		'halbes JPEG': jpeg.subarray(0, jpeg.length / 2)
+		'empty file': Buffer.alloc(0),
+		'half a JPEG': jpeg.subarray(0, jpeg.length / 2)
 	};
-	for (const [art, datei] of Object.entries(keineBilder)) {
-		expect(await bildVorbereiten(datei), art).toEqual({ ergebnis: 'kein-bild' });
+	for (const [kind, file] of Object.entries(notImages)) {
+		expect(await prepareImage(file), kind).toEqual({ result: 'not-an-image' });
 	}
 
-	const aufgefuellt = (bytes: number) => Buffer.concat([jpeg, Buffer.alloc(bytes - jpeg.length)]);
+	const padded = (bytes: number) => Buffer.concat([jpeg, Buffer.alloc(bytes - jpeg.length)]);
 	const megabyte = 1024 * 1024;
-	const zuGross = { ergebnis: 'zu-gross' };
-	expect(await bildVorbereiten(aufgefuellt(15 * megabyte + 1))).toEqual(zuGross);
-	expect(await bildVorbereiten(await flaeche(10_000, 5001).png().toBuffer())).toEqual(zuGross);
-	await bereit(aufgefuellt(15 * megabyte));
-	await bereit(await flaeche(10_000, 5000).png().toBuffer());
+	const tooLarge = { result: 'too-large' };
+	expect(await prepareImage(padded(15 * megabyte + 1))).toEqual(tooLarge);
+	expect(await prepareImage(await shape(10_000, 5001).png().toBuffer())).toEqual(tooLarge);
+	await prepare(padded(15 * megabyte));
+	await prepare(await shape(10_000, 5000).png().toBuffer());
 
-	const bohneId = anlegen(NORDLICHT);
-	const vorbereitet = await bereit(jpeg);
-	loeschen({ bohneId });
-	expect(bildSpeichern({ bohneId, bild: vorbereitet, jetzt: JETZT })).toBe('gibt-es-nicht');
-	expect(alleZeilen().bohne_bild).toEqual([]);
+	const beanId = create(NORDLICHT);
+	const prepared = await prepare(jpeg);
+	remove({ beanId });
+	expect(saveImage({ beanId, image: prepared, now: JETZT })).toBe('not-found');
+	expect(allRows().bohne_bild).toEqual([]);
 });
 
-function alleZeilen(): Record<string, unknown[]> {
-	const tabellen = database()
+function allRows(): Record<string, unknown[]> {
+	const tables = database()
 		.prepare("SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT GLOB 'sqlite_*'")
 		.pluck()
 		.all();
 	return Object.fromEntries(
-		tabellen.map((tabelle) => [
-			String(tabelle),
+		tables.map((table) => [
+			String(table),
 			database()
-				.prepare(`SELECT * FROM ${String(tabelle)}`)
+				.prepare(`SELECT * FROM ${String(table)}`)
 				.all()
 		])
 	);
 }
 
-function gefuellteBohne(name: string, fellowKuerzel: string) {
-	const { bohneId, packungId } = neueBohne({ ...NORDLICHT, name, herkunft: ['KE', 'BR'] });
-	packungSpeichern({ bohneId, jetzt: JETZT });
-	packungOeffnen({ packungId, jetzt: JETZT });
-	const { beste } = erstesRezept('G', bohneId, 'milchgetraenk');
-	const rezeptversionId = neueBeste(beste.id, { ...beste, dosis: 20, abstand: 1 });
-	erstesRezept('H', bohneId, 'milchgetraenk');
+function filledBean(name: string, fellowInitial: string) {
+	const { beanId, bagId } = newBean({ ...NORDLICHT, name, origin: ['KE', 'BR'] });
+	packungSpeichern({ bohneId: beanId, jetzt: JETZT });
+	packungOeffnen({ packungId: bagId, jetzt: JETZT });
+	const { beste: best } = erstesRezept('G', beanId, 'milchgetraenk');
+	const recipeVersionId = neueBeste(best.id, { ...best, dosis: 20, abstand: 1 });
+	erstesRezept('H', beanId, 'milchgetraenk');
 	mahlgradEintragen({
-		rezeptversionId,
-		packungId,
+		rezeptversionId: recipeVersionId,
+		packungId: bagId,
 		vorschlagId: null,
 		kuerzel: 'G',
 		mahlgrad: 21,
 		quelle: 'app',
 		jetzt: JETZT
 	});
-	startvorschlagAnlegen(bohneId, 'espresso', beste, 'Mehr Süße');
+	createStartingSuggestion(beanId, 'espresso', best, 'Mehr Süße');
 	database()
 		.prepare(`INSERT INTO bohne_bild VALUES (?, x'00', 'image/webp', ?)`)
-		.run(bohneId, JETZT.toISOString());
-	mitrueckenVorschlagen({ bohneId, striche: 1, begruendung: 'Gealtert', jetzt: JETZT });
+		.run(beanId, JETZT.toISOString());
+	mitrueckenVorschlagen({ bohneId: beanId, striche: 1, begruendung: 'Gealtert', jetzt: JETZT });
 	milchprofilAnlegen({
-		kuerzel: fellowKuerzel,
-		fellowId: `fellow-${bohneId}`,
-		rezeptversionId,
+		kuerzel: fellowInitial,
+		fellowId: `fellow-${beanId}`,
+		rezeptversionId: recipeVersionId,
 		jetzt: JETZT
 	});
-	return { bohneId, packungId, rezeptversionId };
+	return { beanId, bagId, recipeVersionId };
 }
 
-const shotZu = (bezug: { rezeptversionId: number; packungId: number }, zeitpunkt = JETZT) =>
+const shotFor = (target: { recipeVersionId: number; bagId: number }, timestamp = JETZT) =>
 	shotEintragen({
 		...VON_HAND,
 		id: 'shot-1',
-		rezeptversionId: bezug.rezeptversionId,
-		packungId: bezug.packungId,
+		rezeptversionId: target.recipeVersionId,
+		packungId: target.bagId,
 		bestellungId: null,
-		zeitpunkt,
+		zeitpunkt: timestamp,
 		jetzt: JETZT
 	});
 
-test('Löschen nimmt alles einer Bohne ohne Shot mit und lässt jede andere Zeile stehen', () => {
-	gefuellteBohne('Bleibt', 'G');
-	const [bestellung] = ueberblick(JETZT).flatMap(({ bestellungen }) =>
-		bestellungen.filter(({ zustand }) => zustand === 'aktiv')
+test('removing takes everything of a bean without a shot and leaves every other row', () => {
+	filledBean('Bleibt', 'G');
+	const [order] = ueberblick(JETZT).flatMap(({ bestellungen: orders }) =>
+		orders.filter(({ zustand: state }) => state === 'aktiv')
 	);
-	bestellungBeenden({ bestellungId: bestellung?.id ?? 0, jetzt: JETZT });
-	const vorher = alleZeilen();
-	expect(vorher).toMatchObject({
+	bestellungBeenden({ bestellungId: order?.id ?? 0, jetzt: JETZT });
+	const before = allRows();
+	expect(before).toMatchObject({
 		bestellung: [{ zustand: 'nachtragen' }, { zustand: 'gab-keinen' }],
 		mahlgrad_vorschlag: [{ zustand: 'offen' }]
 	});
 
-	const alte = gefuellteBohne('Vertippt', 'H');
-	const zustaende = 'SELECT zustand FROM bestellung WHERE packung_id = ? ORDER BY id';
-	expect(database().prepare(zustaende).pluck().all(alte.packungId)).toEqual([
-		'nachtragen',
-		'aktiv'
-	]);
-	const profil = alleZeilen().fellow_profil?.find(
-		(zeile) =>
-			z.object({ fellow_id: z.string() }).parse(zeile).fellow_id === `fellow-${alte.bohneId}`
+	const old = filledBean('Vertippt', 'H');
+	const states = 'SELECT zustand FROM bestellung WHERE packung_id = ? ORDER BY id';
+	expect(database().prepare(states).pluck().all(old.bagId)).toEqual(['nachtragen', 'aktiv']);
+	const profile = allRows().fellow_profil?.find(
+		(row) => z.object({ fellow_id: z.string() }).parse(row).fellow_id === `fellow-${old.beanId}`
 	);
-	const hoechste = () =>
-		['bohne', 'packung', 'rezeptversion', 'bestellung'].map((tabelle) =>
-			Number(database().prepare(`SELECT max(id) FROM ${tabelle}`).pluck().get())
+	const highest = () =>
+		['bohne', 'packung', 'rezeptversion', 'bestellung'].map((table) =>
+			Number(database().prepare(`SELECT max(id) FROM ${table}`).pluck().get())
 		);
-	const alteKennungen = hoechste();
+	const oldIds = highest();
 
-	expect(loeschen({ bohneId: alte.bohneId })).toBe('geloescht');
-	expect(alleZeilen()).toEqual({
-		...vorher,
-		fellow_profil: [...(vorher.fellow_profil ?? []), { ...Object(profil), rezeptversion_id: null }]
+	expect(remove({ beanId: old.beanId })).toBe('deleted');
+	expect(allRows()).toEqual({
+		...before,
+		fellow_profil: [...(before.fellow_profil ?? []), { ...Object(profile), rezeptversion_id: null }]
 	});
 
-	const neue = neueBohne({ ...NORDLICHT, name: 'Danach' });
-	packungOeffnen({ packungId: neue.packungId, jetzt: JETZT });
-	erstesRezept('G', neue.bohneId, 'milchgetraenk');
-	hoechste().forEach((kennung, i) => expect(kennung).toBeGreaterThan(alteKennungen[i] ?? 0));
-	expect(() => shotZu(alte)).toThrow('gibt es nicht');
-	expect(() => loeschen({ bohneId: alte.bohneId })).toThrow('gibt es nicht');
+	const created = newBean({ ...NORDLICHT, name: 'Danach' });
+	packungOeffnen({ packungId: created.bagId, jetzt: JETZT });
+	erstesRezept('G', created.beanId, 'milchgetraenk');
+	highest().forEach((id, i) => expect(id).toBeGreaterThan(oldIds[i] ?? 0));
+	expect(() => shotFor(old)).toThrow('gibt es nicht');
+	expect(() => remove({ beanId: old.beanId })).toThrow('gibt es nicht');
 });
 
 test.for<[string, () => void, Date?]>([
-	['einem gültigen Shot', () => {}],
-	['einem verunglückten Shot', () => verunglueckt('shot-1')],
-	['einem Eintrag „Kein Shot“', () => shotAendern({ id: 'shot-1', keinShot: true })],
-	['einem Shot nur für den Verlauf', () => {}, nach(-49 * STUNDE)]
-])('mit %s bleibt die Bohne samt allem stehen', ([, aendern, zeitpunkt]) => {
-	const gefuellt = gefuellteBohne('Getrunken', 'G');
-	shotZu(gefuellt, zeitpunkt);
-	aendern();
-	const vorher = alleZeilen();
-	expect(vorher.shot).toHaveLength(1);
+	['a valid shot', () => {}],
+	['a botched shot', () => verunglueckt('shot-1')],
+	['an entry “Kein Shot”', () => shotAendern({ id: 'shot-1', keinShot: true })],
+	['a shot only for the history', () => {}, nach(-49 * STUNDE)]
+])('with %s the bean stays with everything it has', ([, change, timestamp]) => {
+	const filled = filledBean('Getrunken', 'G');
+	shotFor(filled, timestamp);
+	change();
+	const before = allRows();
+	expect(before.shot).toHaveLength(1);
 
-	expect(loeschen({ bohneId: gefuellt.bohneId })).toBe('hat-shots');
-	expect(packungenLoeschen({ bohneId: gefuellt.bohneId })).toBe('hat-shots');
-	expect(alleZeilen()).toEqual(vorher);
-	expect(bohne(gefuellt.bohneId)?.hatShots).toBe(true);
+	expect(remove({ beanId: filled.beanId })).toBe('has-shots');
+	expect(packungenLoeschen({ bohneId: filled.beanId })).toBe('hat-shots');
+	expect(allRows()).toEqual(before);
+	expect(bean(filled.beanId)?.hasShots).toBe(true);
 });

@@ -1,43 +1,43 @@
 import { LAENDER } from '#lib/laender.ts';
-import { karte, suchen, type Gefundene } from './search';
-import gezeichnete from './outlines.json';
+import drawn from './outlines.json';
+import { card, search, type FoundBean } from './search';
 
-const umrisse: Partial<Record<string, string>> = gezeichnete;
-const RANG = { offen: 0, 'im-schrank': 1, getrunken: 2 };
+const outlines: Partial<Record<string, string>> = drawn;
+const RANK = { open: 0, unopened: 1, finished: 2 };
 
-export type Platz = ReturnType<typeof album>[number];
+export type AlbumSlot = ReturnType<typeof album>[number];
 
 export function album() {
-	return kaffeelaender(offeneZuerst()).map(({ land, erdteil, bohnen }) => ({
-		land,
-		erdteil,
-		umriss: umrisse[land] ?? null,
-		bohnen
+	return coffeeCountries(openFirst()).map(({ country, countryGroup, beans }) => ({
+		country,
+		countryGroup,
+		outline: outlines[country] ?? null,
+		beans
 	}));
 }
 
-export function offeneZuerst(): Gefundene[] {
-	return suchen().sort((a, b) => RANG[a.zustand] - RANG[b.zustand]);
+export function openFirst(): FoundBean[] {
+	return search().sort((a, b) => RANK[a.state] - RANK[b.state]);
 }
 
-export function kaffeelaender(alle: Gefundene[]) {
-	return LAENDER.map(({ land, erdteil }) => ({
-		land,
-		erdteil,
-		bohnen: alle.filter(({ herkunft }) => herkunft.includes(land))
-	})).filter(({ erdteil, bohnen }) => erdteil !== null || bohnen.length > 0);
+export function coffeeCountries(all: FoundBean[]) {
+	return LAENDER.map(({ land: country, erdteil: countryGroup }) => ({
+		country,
+		countryGroup,
+		beans: all.filter(({ origin }) => origin.includes(country))
+	})).filter(({ countryGroup, beans }) => countryGroup !== null || beans.length > 0);
 }
 
-export type Kartenstand = ReturnType<typeof kartenstand>;
+export type CardSnapshot = ReturnType<typeof cardSnapshot>;
 
-export function kartenstand(id: number) {
-	const bohne = karte(id);
-	const plaetze = album();
+export function cardSnapshot(id: number) {
+	const bean = card(id);
+	const slots = album();
 	return {
-		bohne,
-		laender: plaetze
-			.filter(({ land }) => bohne?.herkunft.includes(land))
-			.map(({ land, umriss }) => ({ land, umriss })),
-		gesammelte: plaetze.filter(({ bohnen }) => bohnen.length > 0).map(({ land }) => land)
+		bean,
+		countries: slots
+			.filter(({ country }) => bean?.origin.includes(country))
+			.map(({ country, outline }) => ({ country, outline })),
+		collected: slots.filter(({ beans }) => beans.length > 0).map(({ country }) => country)
 	};
 }

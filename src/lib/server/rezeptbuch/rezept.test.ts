@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
-import { bohneAnlegen, startvorschlagAnlegen } from '../beanCatalog/testSetup';
+import { createBean, createStartingSuggestion } from '../beanCatalog/testSetup';
 import { database, startDatabase } from '../database';
 import { mahlgradEintragen, packungOeffnen, packungSpeichern, rezept } from './index';
 import {
@@ -17,7 +17,7 @@ beforeEach(() => startDatabase(':memory:'));
 afterEach(() => database().close());
 
 test('eine neue Bohne braucht nur eine geöffnete Packung, je Bohne ist höchstens eine offen', () => {
-	const { bohneId, packungId } = bohneAnlegen();
+	const { beanId: bohneId, bagId: packungId } = createBean();
 	const antippen = () => tippen('G', bohneId, 'milchgetraenk');
 
 	expect(antippen()).toEqual({ ergebnis: 'keine-offene-packung' });
@@ -63,7 +63,7 @@ const VON_CLAUDE: Record<'milch' | 'espresso', Werte> = {
 
 test('das erste Rezept nimmt andere Person, Claude, Tabelle', () => {
 	const alles = offeneBohne();
-	startvorschlagAnlegen(alles.bohneId, 'milch', VON_CLAUDE.milch, 'Fruchtig, also kürzer');
+	createStartingSuggestion(alles.bohneId, 'milch', VON_CLAUDE.milch, 'Fruchtig, also kürzer');
 	const helena = erstesRezept('H', alles.bohneId, 'milchgetraenk');
 	expect(helena).toMatchObject({
 		herkunft: 'startvorschlag',
@@ -91,7 +91,7 @@ test('das erste Rezept nimmt andere Person, Claude, Tabelle', () => {
 	});
 
 	const { bohneId } = offeneBohne();
-	startvorschlagAnlegen(bohneId, 'espresso', VON_CLAUDE.espresso, 'Mehr Süße');
+	createStartingSuggestion(bohneId, 'espresso', VON_CLAUDE.espresso, 'Mehr Süße');
 	expect(erstesRezept('G', bohneId, 'espresso')).toMatchObject({
 		herkunft: 'startvorschlag',
 		beste: { ...VON_CLAUDE.espresso, begruendung: 'Mehr Süße' }

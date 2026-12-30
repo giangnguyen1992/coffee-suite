@@ -3,60 +3,66 @@ import { GROSSREGIONEN, grossregionenErsetzen, LAENDER } from '#lib/laender.ts';
 import { PASTELLFARBEN } from '#lib/pastellfarben.ts';
 import { roestgradSchema } from '../rezeptbuch';
 
-const herkunftSchema = z.enum(
-	[...LAENDER.map(({ land }) => land), ...GROSSREGIONEN.map(({ grossregion }) => grossregion)],
+const originSchema = z.enum(
+	[
+		...LAENDER.map(({ land: country }) => country),
+		...GROSSREGIONEN.map(({ grossregion: macroRegion }) => macroRegion)
+	],
 	'Diese Herkunft kennt die App nicht.'
 );
-export const pastellfarbeSchema = z.enum(
-	PASTELLFARBEN.map(({ pastellfarbe }) => pastellfarbe),
+export const pastelColorSchema = z.enum(
+	PASTELLFARBEN.map(({ pastellfarbe: pastelColor }) => pastelColor),
 	'Diese Farbe gibt es nicht.'
 );
 
-const text = (hoechstens: number) =>
-	z.string().trim().max(hoechstens, `Höchstens ${hoechstens} Zeichen.`);
-const leerIstNull = (eingabe: string) => eingabe || null;
-const freiwilligerText = text(80).transform(leerIstNull).nullable().default(null);
+const text = (limit: number) => z.string().trim().max(limit, `Höchstens ${limit} Zeichen.`);
+const emptyAsNull = (input: string) => input || null;
+const optionalText = text(80).transform(emptyAsNull).nullable().default(null);
 
-export const vergleichbar = (eingabe: string) =>
-	eingabe.normalize('NFC').toLowerCase().replace(/\s+/g, ' ');
+export const comparable = (input: string) =>
+	input.normalize('NFC').toLowerCase().replace(/\s+/g, ' ');
 
-const jedesEinmal = (eintraege: string[]) =>
-	new Set(eintraege.map(vergleichbar)).size === eintraege.length;
+const allUnique = (entries: string[]) => new Set(entries.map(comparable)).size === entries.length;
 
-const ANTEIL = 'Eine ganze Zahl von 0 bis 100.';
-const LINK = 'Der Link muss mit http:// oder https:// anfangen.';
+const SHARE_MESSAGE = 'Eine ganze Zahl von 0 bis 100.';
+const LINK_MESSAGE = 'Der Link muss mit http:// oder https:// anfangen.';
 
-export const angabenSchema = z.object({
+export const detailsSchema = z.object({
 	name: text(80).min(1, 'Der Name fehlt.'),
-	roestgrad: z.enum(roestgradSchema.options, 'Wähle einen Röstgrad.'),
-	roesterei: freiwilligerText,
-	region: freiwilligerText,
-	varietaet: freiwilligerText,
-	anbauhoehe: freiwilligerText,
-	aufbereitung: freiwilligerText,
-	arabicaAnteil: z.int(ANTEIL).min(0, ANTEIL).max(100, ANTEIL).nullable().default(null),
-	entkoffeiniert: z.boolean().default(false),
-	herkunft: z
-		.array(herkunftSchema)
-		.refine(jedesEinmal, 'Jede Herkunft nur einmal.')
+	roastLevel: z.enum(roestgradSchema.options, 'Wähle einen Röstgrad.'),
+	roaster: optionalText,
+	region: optionalText,
+	variety: optionalText,
+	altitude: optionalText,
+	processing: optionalText,
+	arabicaShare: z
+		.int(SHARE_MESSAGE)
+		.min(0, SHARE_MESSAGE)
+		.max(100, SHARE_MESSAGE)
+		.nullable()
+		.default(null),
+	isDecaf: z.boolean().default(false),
+	origin: z
+		.array(originSchema)
+		.refine(allUnique, 'Jede Herkunft nur einmal.')
 		.transform(grossregionenErsetzen)
 		.default([]),
-	geschmackswoerter: z
+	tastingNotes: z
 		.array(text(30).min(1, 'Ein Geschmackswort ist leer.'))
 		.max(5, 'Höchstens fünf Geschmackswörter.')
-		.refine(jedesEinmal, 'Jedes Geschmackswort nur einmal.')
+		.refine(allUnique, 'Jedes Geschmackswort nur einmal.')
 		.default([]),
-	shoplink: text(500)
-		.transform(leerIstNull)
+	shopLink: text(500)
+		.transform(emptyAsNull)
 		.pipe(
 			z
 				.url('Das ist kein gültiger Link.')
-				.regex(/^https?:\/\//i, LINK)
+				.regex(/^https?:\/\//i, LINK_MESSAGE)
 				.nullable()
 		)
 		.nullable()
 		.default(null),
-	pastellfarbe: pastellfarbeSchema.nullable().default(null)
+	pastelColor: pastelColorSchema.nullable().default(null)
 });
 
-export type Angaben = z.output<typeof angabenSchema>;
+export type Details = z.output<typeof detailsSchema>;

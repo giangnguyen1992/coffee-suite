@@ -1,6 +1,6 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
-import { startvorschlaegeVon, suchen, type Gefundene } from '../beanCatalog';
+import { search, type FoundBean } from '../beanCatalog';
 import {
 	getraenkSchema,
 	packungenVon,
@@ -9,12 +9,14 @@ import {
 	startwerte,
 	type Roestgrad
 } from '../rezeptbuch';
-import { bohnenangaben, bohnenlink } from './bohnenangaben';
+import { bohnenangaben, bohnenlink, startingSuggestionsInGerman } from './bohnenangaben';
 import { bohneVerlangen, lesend } from './lesend';
 import { personSchema, type Person } from './person';
 import { rezeptMitMahlgrad } from './rezeptangaben';
 import { abSchema, ohneLeeres, seiteFuellen } from './seite';
 import { zeitpunktAlsText } from './zeit';
+
+const STATE_IN_GERMAN = { open: 'offen', unopened: 'im-schrank', finished: 'getrunken' };
 
 export function bohnenSuchenAnbieten(server: McpServer, adresse: string): void {
 	server.registerTool(
@@ -42,11 +44,11 @@ export function bohnenSuchenAnbieten(server: McpServer, adresse: string): void {
 			}),
 			annotations: { readOnlyHint: true }
 		},
-		lesend(({ person, ab, ...filter }) => {
-			if (filter.bohneId !== undefined) bohneVerlangen(filter.bohneId);
+		lesend(({ person, suche, roestgrad, bohneId, ab }) => {
+			if (bohneId !== undefined) bohneVerlangen(bohneId);
 			return seiteFuellen(
 				{
-					eintraege: suchen(filter),
+					eintraege: search({ query: suche, roastLevel: roestgrad, beanId: bohneId }),
 					ab,
 					lesen: (bohne) => ohneLeeres(bohneLesen(bohne, person, adresse))
 				},
@@ -65,13 +67,13 @@ export function bohnenSuchenAnbieten(server: McpServer, adresse: string): void {
 	);
 }
 
-function bohneLesen(bohne: Gefundene, { kuerzel }: Person, adresse: string) {
-	const { id: bohneId, zustand } = bohne;
-	const startvorschlaege = startvorschlaegeVon(bohneId);
+function bohneLesen(bohne: FoundBean, { kuerzel }: Person, adresse: string) {
+	const { id: bohneId } = bohne;
+	const startvorschlaege = startingSuggestionsInGerman(bohneId);
 	return {
 		id: bohneId,
 		...bohnenangaben(bohne),
-		zustand,
+		zustand: STATE_IN_GERMAN[bohne.state],
 		link: bohnenlink(bohneId, adresse),
 		startvorschlaege: startvorschlaege.length > 0 ? startvorschlaege : null,
 		packungen: packungenVon(bohneId).map(({ geoeffnetAm, leerAm, ...packung }) =>

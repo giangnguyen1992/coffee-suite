@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
-	import type { vorraetige } from '#lib/beanCatalog.remote.ts';
+	import type { beansInStock } from '#lib/beanCatalog.remote.ts';
 	import type { FrischerStand } from '#lib/frischerStand.svelte.ts';
 	import { packungswegErzeugen } from '#lib/packungsweg.svelte.ts';
 	import Bohnensymbol from './Bohnensymbol.svelte';
@@ -9,7 +9,7 @@
 	import Winkel from './Winkel.svelte';
 
 	type Props = {
-		frisch: FrischerStand<Awaited<ReturnType<typeof vorraetige>>>;
+		frisch: FrischerStand<Awaited<ReturnType<typeof beansInStock>>>;
 		offene: { name: string }[];
 		ongeschlossen: () => void;
 	};
@@ -65,7 +65,7 @@
 {#if waehlt}
 	<Packungswahl
 		bind:this={wahl}
-		bohnen={frisch.stand.bohnen}
+		bohnen={frisch.stand.beans}
 		gesperrt={weg.laeuft}
 		aufmachen={(bohne) => weg.antippen('aufmachen', bohne)}
 		onclose={() => {

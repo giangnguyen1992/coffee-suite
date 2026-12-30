@@ -7,7 +7,7 @@ import {
 	type Kasten,
 	type Punkt
 } from './kartenblick.ts';
-import type { Ort } from './server/beanCatalog/index.ts';
+import type { MapSpot } from './server/beanCatalog/index.ts';
 
 type Schild = { name: string; versatz: Punkt };
 type Strauch = Punkt & { traegtKirschen: boolean; schild?: Schild };
@@ -16,7 +16,7 @@ export type Beet = { groesse: number; straeucher: Strauch[] };
 export const SCHILD = { gewicht: 700, schrift: 0.875, hoehe: 1.125, polster: 0.3125 };
 
 type Garten = {
-	ort: Ort;
+	ort: MapSpot;
 	landmasse: string;
 	blick: Blick;
 	rahmen: Kasten;
@@ -25,7 +25,7 @@ type Garten = {
 	tuetenteile: Kasten[];
 };
 
-type Anbauregion = Ort['anbauregionen'][number];
+type Anbauregion = MapSpot['growingRegions'][number];
 type Gesetzt = { fuss: Punkt; anbauregion?: Anbauregion };
 type Bepflanzung = { groesse: number; gesetzte: Gesetzt[] };
 type Boden = { istEigener: (punkt: Punkt) => boolean; istLand: (punkt: Punkt) => boolean };
@@ -57,7 +57,7 @@ export function beetAnlegen(garten: Garten): Beet {
 	const { ort, blick } = garten;
 	const boden = bodenPruefen(garten);
 	const { groesse, gesetzte } =
-		ort.anbauregionen.length > 0
+		ort.growingRegions.length > 0
 			? inAnbauregionenSetzen(garten, boden)
 			: ueberallVerteilen(garten, boden);
 	const schilder = schilderStellen(garten, { groesse, gesetzte });
@@ -65,7 +65,7 @@ export function beetAnlegen(garten: Garten): Beet {
 		.map(({ fuss, anbauregion }, i) => ({
 			x: (fuss.x - blick.x) / blick.k,
 			y: (fuss.y - blick.y) / blick.k,
-			traegtKirschen: anbauregion?.traegtKirschen ?? ort.bohnen.length > 0,
+			traegtKirschen: anbauregion?.hasCherries ?? ort.beans.length > 0,
 			schild: schilder[i]
 		}))
 		.toSorted((a, b) => a.y - b.y);
@@ -74,10 +74,10 @@ export function beetAnlegen(garten: Garten): Beet {
 
 function bodenPruefen({ ort, landmasse, blick }: Garten): Boden {
 	const stift = document.createElement('canvas').getContext('2d');
-	const eigenes = new Path2D(ort.flaeche ?? '');
-	const { stelle, kasten } = ort;
-	if (!ort.flaeche) {
-		eigenes.arc(stelle.x, stelle.y, (kasten.rechts - kasten.links) / 2, 0, 2 * Math.PI);
+	const eigenes = new Path2D(ort.shape ?? '');
+	const { position: stelle, box: kasten } = ort;
+	if (!ort.shape) {
+		eigenes.arc(stelle.x, stelle.y, (kasten.right - kasten.left) / 2, 0, 2 * Math.PI);
 	}
 	const alles = new Path2D(landmasse);
 	alles.addPath(eigenes);
@@ -96,9 +96,9 @@ function bodenPruefen({ ort, landmasse, blick }: Garten): Boden {
 function inAnbauregionenSetzen(garten: Garten, { istEigener, istLand }: Boden): Bepflanzung {
 	const { ort, blick, rahmen, tuetenteile } = garten;
 	const hindernisse = tuetenteile.map((teil) => erweitert(teil, SPALT));
-	const land = aufDemSchirm(ort.kasten, blick);
-	const wurzeln = ort.anbauregionen.map((anbauregion) => {
-		const { x, y } = anbauregion.stelle;
+	const land = aufDemSchirm(ort.box, blick);
+	const wurzeln = ort.growingRegions.map((anbauregion) => {
+		const { x, y } = anbauregion.position;
 		const punkt = { x: x * blick.k + blick.x, y: y * blick.k + blick.y };
 		return { anbauregion, punkt, fuss: naechster(punkt, istEigener, spannweite(land)) ?? punkt };
 	});
@@ -153,7 +153,7 @@ function inAnbauregionenSetzen(garten: Garten, { istEigener, istLand }: Boden): 
 }
 
 function genannteZaehlen(gesetzte: { anbauregion?: Anbauregion }[]): number {
-	return gesetzte.filter(({ anbauregion }) => anbauregion?.istGenannt).length;
+	return gesetzte.filter(({ anbauregion }) => anbauregion?.isNamed).length;
 }
 
 function naechster(
@@ -180,7 +180,7 @@ function schilderStellen(
 	{ ort, rahmen, tuetenteile }: Garten,
 	{ groesse, gesetzte }: Bepflanzung
 ): (Schild | undefined)[] {
-	const { links, oben, rechts, unten } = ort.kasten;
+	const { left: links, top: oben, right: rechts, bottom: unten } = ort.box;
 	const messer = document.createElement('canvas').getContext('2d');
 	if (!messer || Math.max(rechts - links, unten - oben) * GROESSTER_ZOOM < SCHILDER_AB) return [];
 
@@ -205,12 +205,12 @@ function schilderStellen(
 		);
 		if (!platz) return undefined;
 		belegt.push(erweitert(platz, SPALT));
-		return { name, versatz: { x: platz.links - fuss.x, y: platz.oben - fuss.y } };
+		return { name, versatz: { x: platz.left - fuss.x, y: platz.top - fuss.y } };
 	});
 }
 
 function schildplaetze(strauch: Kasten, breite: number, hoehe: number): Kasten[] {
-	const { links, oben, rechts, unten } = strauch;
+	const { left: links, top: oben, right: rechts, bottom: unten } = strauch;
 	return ENTLANG.flatMap((anteil) => {
 		const x = (links + rechts - breite + anteil * (rechts - links + breite)) / 2;
 		const y = (oben + unten - hoehe + anteil * (unten - oben + hoehe)) / 2;
@@ -220,29 +220,35 @@ function schildplaetze(strauch: Kasten, breite: number, hoehe: number): Kasten[]
 			{ x: links - SPALT - breite, y },
 			{ x, y: oben - SPALT - hoehe }
 		];
-	}).map(({ x, y }) => ({ links: x, oben: y, rechts: x + breite, unten: y + hoehe }));
+	}).map(({ x, y }) => ({ left: x, top: y, right: x + breite, bottom: y + hoehe }));
 }
 
 function strauchkasten({ x, y }: Punkt, groesse: number): Kasten {
 	const halbe = (BREITE * groesse) / 2;
-	return { links: x - halbe, oben: y - HOEHE * groesse, rechts: x + halbe, unten: y };
+	return { left: x - halbe, top: y - HOEHE * groesse, right: x + halbe, bottom: y };
 }
 
-function erweitert({ links, oben, rechts, unten }: Kasten, um: number): Kasten {
-	return { links: links - um, oben: oben - um, rechts: rechts + um, unten: unten + um };
+function erweitert(
+	{ left: links, top: oben, right: rechts, bottom: unten }: Kasten,
+	um: number
+): Kasten {
+	return { left: links - um, top: oben - um, right: rechts + um, bottom: unten + um };
 }
 
-function aufDemSchirm({ links, oben, rechts, unten }: Kasten, { k, x, y }: Blick): Kasten {
-	return { links: links * k + x, oben: oben * k + y, rechts: rechts * k + x, unten: unten * k + y };
+function aufDemSchirm(
+	{ left: links, top: oben, right: rechts, bottom: unten }: Kasten,
+	{ k, x, y }: Blick
+): Kasten {
+	return { left: links * k + x, top: oben * k + y, right: rechts * k + x, bottom: unten * k + y };
 }
 
-function spannweite({ links, oben, rechts, unten }: Kasten): number {
+function spannweite({ left: links, top: oben, right: rechts, bottom: unten }: Kasten): number {
 	return Math.hypot(rechts - links, unten - oben);
 }
 
 function ueberallVerteilen(garten: Garten, { istEigener, istLand }: Boden): Bepflanzung {
 	const { ort, blick, rahmen, eigeneTuete, andereTueten } = garten;
-	const land = aufDemSchirm(ort.kasten, blick);
+	const land = aufDemSchirm(ort.box, blick);
 
 	let beste: { groesse: number; punkte: Punkt[] } = { groesse: 1, punkte: [] };
 	for (const { groesse, luft, rand, meidetAlle } of STUFEN) {
@@ -253,10 +259,10 @@ function ueberallVerteilen(garten: Garten, { istEigener, istLand }: Boden): Bepf
 			!gemiedene.some((tuete) => schneidet(strauchkasten({ x, y }, groesse), tuete)) &&
 			[x - halbe / 2, x, x + halbe / 2].every((wurzel) => traegt({ x: wurzel, y }));
 		const feld = {
-			links: Math.max(rahmen.links + halbe, land.links - rand),
-			oben: Math.max(rahmen.oben + HOEHE, land.oben - rand),
-			rechts: Math.min(rahmen.rechts - halbe, land.rechts + rand),
-			unten: Math.min(rahmen.unten, land.unten + rand)
+			left: Math.max(rahmen.left + halbe, land.left - rand),
+			top: Math.max(rahmen.top + HOEHE, land.top - rand),
+			right: Math.min(rahmen.right - halbe, land.right + rand),
+			bottom: Math.min(rahmen.bottom, land.bottom + rand)
 		};
 		const punkte = verteilen(gitter(feld).filter(waechst), luft);
 		if (punkte.length > beste.punkte.length) beste = { groesse, punkte };
@@ -265,7 +271,7 @@ function ueberallVerteilen(garten: Garten, { istEigener, istLand }: Boden): Bepf
 	return { groesse: beste.groesse, gesetzte: beste.punkte.map((fuss) => ({ fuss })) };
 }
 
-function gitter({ links, oben, rechts, unten }: Kasten): Punkt[] {
+function gitter({ left: links, top: oben, right: rechts, bottom: unten }: Kasten): Punkt[] {
 	return Array.from({ length: RASTER ** 2 }, (_, i) => ({
 		x: links + ((rechts - links) * ((i % RASTER) + 0.5)) / RASTER,
 		y: oben + ((unten - oben) * (Math.floor(i / RASTER) + 0.5)) / RASTER

@@ -1,23 +1,23 @@
 <script module lang="ts">
-	import type { Netz } from '#lib/server/beanCatalog/index.ts';
+	import type { RadarChart } from '#lib/server/beanCatalog/index.ts';
 
 	const STUFEN = ['nicht', 'leise', 'deutlich', 'prägend'];
 	const ECKEN = [
-		{ ecke: 'schokoladig', name: 'Schokoladig', x: 0, y: -1, schrift: -74 },
-		{ ecke: 'suesse', name: 'Süße', x: 1, y: -0.5, schrift: -42 },
-		{ ecke: 'fruchtig', name: 'Fruchtig', x: 1, y: 0.5, schrift: 52 },
-		{ ecke: 'saeure', name: 'Säure', x: 0, y: 1, schrift: 83 },
-		{ ecke: 'herb', name: 'Herb', x: -1, y: 0.5, schrift: 52 },
-		{ ecke: 'koerper', name: 'Körper', x: -1, y: -0.5, schrift: -42 }
+		{ ecke: 'chocolaty', name: 'Schokoladig', x: 0, y: -1, schrift: -74 },
+		{ ecke: 'sweetness', name: 'Süße', x: 1, y: -0.5, schrift: -42 },
+		{ ecke: 'fruity', name: 'Fruchtig', x: 1, y: 0.5, schrift: 52 },
+		{ ecke: 'acidity', name: 'Säure', x: 0, y: 1, schrift: 83 },
+		{ ecke: 'bitterness', name: 'Herb', x: -1, y: 0.5, schrift: 52 },
+		{ ecke: 'body', name: 'Körper', x: -1, y: -0.5, schrift: -42 }
 	] as const;
 
-	export function netzInWorten(netz: Netz): string {
+	export function netzInWorten(netz: RadarChart): string {
 		return ECKEN.map(({ ecke, name }) => `${name} ${STUFEN[netz[ecke]]}`).join(', ');
 	}
 </script>
 
 <script lang="ts">
-	type Props = { netz: Netz; nurGrob?: boolean };
+	type Props = { netz: RadarChart; nurGrob?: boolean };
 
 	let { netz, nurGrob = false }: Props = $props();
 

@@ -263,7 +263,8 @@ import { scheduleNightlyBackups, inTransaction } from '../../lib/server/database
 import { closeDatabase, contentAsBase64, setReadOnly } from '#lib/server/database/testSetup.ts';
 import { startWithFourDrinks } from '#lib/server/database/testSetup.ts';
 export { startDatabase } from '#lib/server/database';
-import { speichern } from '#lib/server/beanCatalog/index.ts';`.trim();
+import { pressureCurveFromStored } from '../../lib/server/database/pressureCurve';
+import { save } from '#lib/server/beanCatalog/index.ts';`.trim();
 	const imModul = 'src/lib/server/theke/probe.ts';
 
 	const gemeldet = await fehlerzeilen(['bohnzo(datenbank-nur-in-modulen)'], {

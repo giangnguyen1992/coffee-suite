@@ -1,8 +1,8 @@
 <script module lang="ts">
 	import { aufzaehlung } from '#lib/aufzaehlung.ts';
-	import type { Postkarte } from '#lib/server/beanCatalog/index.ts';
+	import type { Postcard } from '#lib/server/beanCatalog/index.ts';
 
-	type Anteile = NonNullable<Postkarte['arten']>;
+	type Anteile = NonNullable<Postcard['species']>;
 
 	export function artenInWorten(anteile: Anteile): string {
 		return aufzaehlung.format(
@@ -10,7 +10,7 @@
 		);
 	}
 
-	function artenVon({ arabica, robusta, andere }: Anteile) {
+	function artenVon({ arabica, robusta, other: andere }: Anteile) {
 		return [
 			{ art: 'arabica', name: 'Arabica', anteil: arabica },
 			{ art: 'robusta', name: 'Robusta', anteil: robusta },

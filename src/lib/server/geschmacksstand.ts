@@ -1,4 +1,4 @@
-import { suchen } from './beanCatalog';
+import { search } from './beanCatalog';
 import { meinGeschmack, traumbohnen } from './geschmack';
 import { ueberblick } from './rezeptbuch';
 import { lesezeit } from './verlaufsstand';
@@ -11,7 +11,7 @@ export function geschmacksstand(kuerzel: string) {
 	if (!person?.figur) return null;
 	const { bohnen, lieblingsecken, steckbrief } = meinGeschmack({ kuerzel });
 	const getraeumte = traumbohnen({ kuerzel });
-	const katalog = new Map(suchen().map((karte) => [karte.id, karte]));
+	const katalog = new Map(search().map((karte) => [karte.id, karte]));
 	return {
 		person: { kuerzel, name: person.name, figur: person.figur },
 		bohnen: bohnen.flatMap(({ bohneId, bohne, stelle, kaufurteil }) => {

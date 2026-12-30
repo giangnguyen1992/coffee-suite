@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
 import { tagesname } from '#lib/datum.ts';
 import { TAG } from '#lib/dauer.ts';
 import { istGrossregion, LAENDER } from '#lib/laender.ts';
-import { bohne, suchen } from '#lib/server/beanCatalog/index.ts';
+import { bean, search } from '#lib/server/beanCatalog/index.ts';
 import { database, startDatabase } from '#lib/server/database/index.ts';
 import {
 	geschmackskarte,
@@ -103,35 +103,35 @@ test('„Volles Regal“ zeigt 21 Bohnen, und jeder andere Stand räumt sie wied
 	}
 
 	await beispielstandLaden('volles-regal');
-	const alle = suchen().map((gefundene) => ({ ...gefundene, ...bohne(gefundene.id) }));
-	const im = (zustand: string) => alle.filter((eine) => eine.zustand === zustand);
-	const mitBild = alle.filter(({ bildVom }) => bildVom).map(({ name }) => name);
+	const alle = search().map((gefundene) => ({ ...gefundene, ...bean(gefundene.id) }));
+	const im = (zustand: string) => alle.filter((eine) => eine.state === zustand);
+	const mitBild = alle.filter(({ imageChangedAt: bildVom }) => bildVom).map(({ name }) => name);
 	expect(mitBild.sort()).toEqual(['Kiruna', 'Leuchtturm', 'Nordlicht']);
 	const verschiedene = (werte: string[]) => new Set(werte).size;
-	expect(['offen', 'im-schrank', 'getrunken'].map((zustand) => im(zustand).length)).toEqual([
-		2, 9, 10
-	]);
-	expect(im('offen').map(({ imSchrank }) => imSchrank)).toContain(1);
-	expect([...im('offen'), ...im('getrunken')].every(({ hatShots }) => hatShots)).toBe(true);
+	expect(['open', 'unopened', 'finished'].map((zustand) => im(zustand).length)).toEqual([2, 9, 10]);
+	expect(im('open').map(({ unopenedBags: imSchrank }) => imSchrank)).toContain(1);
+	expect([...im('open'), ...im('finished')].every(({ hasShots: hatShots }) => hatShots)).toBe(true);
 	expect(ueberblick()).toMatchObject([
 		{ figur: 'bohne', bestellungen: [] },
 		{ figur: 'tropfen', bestellungen: [] }
 	]);
 
-	expect(verschiedene(alle.map(({ roestgrad }) => roestgrad))).toBe(3);
-	expect(verschiedene(alle.map(({ pastellfarbe }) => pastellfarbe))).toBe(8);
+	expect(verschiedene(alle.map(({ roastLevel: roestgrad }) => roestgrad))).toBe(3);
+	expect(verschiedene(alle.map(({ pastelColor: pastellfarbe }) => pastellfarbe))).toBe(8);
 	const laender = alle
-		.flatMap(({ herkunft }) => herkunft)
+		.flatMap(({ origin: herkunft }) => herkunft)
 		.filter((herkunft) => !istGrossregion(herkunft));
 	const kaffeelaender = LAENDER.filter(({ erdteil }) => erdteil).map(({ land }) => land);
 	expect(verschiedene(laender)).toBeGreaterThanOrEqual(12);
 	expect(laender.some((land) => !kaffeelaender.includes(land))).toBe(true);
-	expect(alle.filter(({ herkunft }) => herkunft.length > 1).length).toBeGreaterThanOrEqual(2);
+	expect(alle.filter(({ origin: herkunft }) => herkunft.length > 1).length).toBeGreaterThanOrEqual(
+		2
+	);
 	const nurAusGrossregionen = alle.filter(
-		({ herkunft }) => herkunft.length > 0 && herkunft.every(istGrossregion)
+		({ origin: herkunft }) => herkunft.length > 0 && herkunft.every(istGrossregion)
 	);
 	expect(nurAusGrossregionen).toHaveLength(1);
-	const ohneAngaben = alle.filter((eine) => !eine.roesterei && eine.herkunft.length === 0);
+	const ohneAngaben = alle.filter((eine) => !eine.roaster && eine.origin.length === 0);
 	expect(ohneAngaben).toHaveLength(1);
 	const istAngegeben = (wert: unknown) =>
 		wert !== null && (!Array.isArray(wert) || wert.length > 0);
@@ -157,15 +157,15 @@ test('„Neue Packung“ ist offen, aber nicht eingemahlen, und jeder andere Sta
 		{ bestellungen: [{ getraenk: 'milchgetraenk', zustand: 'nachtragen' }], duelle: [] }
 	]);
 
-	const [nordlicht, kiruna] = suchen();
-	expect(nordlicht).toMatchObject({ name: 'Nordlicht', zustand: 'offen', imSchrank: 0 });
-	expect(kiruna).toMatchObject({ name: 'Kiruna', zustand: 'im-schrank', imSchrank: 1 });
+	const [nordlicht, kiruna] = search();
+	expect(nordlicht).toMatchObject({ name: 'Nordlicht', state: 'open', unopenedBags: 0 });
+	expect(kiruna).toMatchObject({ name: 'Kiruna', state: 'unopened', unopenedBags: 1 });
 	expect(
 		rezept({ kuerzel: 'G', bohneId: nordlicht?.id ?? 0, getraenk: 'milchgetraenk' })
 	).toMatchObject({
 		beste: { mahlgrad: 21 },
 		packung: {
-			id: nordlicht?.offenePackungId,
+			id: nordlicht?.openBagId,
 			eingemahlen: false,
 			letzteAenderung: { von: 20, auf: 21, grund: 'neue-packung' }
 		}
@@ -184,8 +184,8 @@ test('„Alltag“ enthält zwei Wochen voller Shots, und jeder andere Stand rä
 	await beispielstandLaden('volles-regal');
 	await beispielstandLaden('alltag');
 	expect(inhalt().figuren).toEqual(BOHNE_UND_TROPFEN);
-	const [kiruna, ...weitere] = suchen();
-	expect(kiruna).toMatchObject({ zustand: 'offen' });
+	const [kiruna, ...weitere] = search();
+	expect(kiruna).toMatchObject({ state: 'open' });
 	expect(weitere).toEqual([]);
 
 	const shots = verlauf().flatMap(({ id }) => shot(id) ?? []);
@@ -227,12 +227,12 @@ test('„Zeugnisse“ enthält zehn Bohnen und fragt nach Nordlicht, und jeder a
 	await beispielstandLaden('zeugnisse');
 	const jetzt = new Date();
 	const mitPackung = (name: string) =>
-		kaufurteile().find(({ bohneId }) => bohne(bohneId)?.name === name);
+		kaufurteile().find(({ bohneId }) => bean(bohneId)?.name === name);
 	const nordlicht = mitPackung('Nordlicht');
 	const kiruna = mitPackung('Kiruna');
 	const traumbohnen = kaufurteile().flatMap(({ bohneId, personen }) =>
 		personen.flatMap(({ kuerzel, istTraumbohne }) =>
-			istTraumbohne ? `${kuerzel}: ${bohne(bohneId)?.name}` : []
+			istTraumbohne ? `${kuerzel}: ${bean(bohneId)?.name}` : []
 		)
 	);
 	expect(traumbohnen).toEqual(['H: Sternwarte']);
@@ -240,10 +240,10 @@ test('„Zeugnisse“ enthält zehn Bohnen und fragt nach Nordlicht, und jeder a
 		{ kuerzel: 'G', kaufurteil: null, zuletzt: 'immer-wieder' },
 		{ kuerzel: 'H', kaufurteil: null, zuletzt: null }
 	]);
-	expect(suchen()).toMatchObject([
-		{ name: 'Nordlicht', zustand: 'getrunken' },
-		{ name: 'Kiruna', zustand: 'offen' },
-		...Array.from({ length: 8 }, () => ({ zustand: 'getrunken' }))
+	expect(search()).toMatchObject([
+		{ name: 'Nordlicht', state: 'finished' },
+		{ name: 'Kiruna', state: 'open' },
+		...Array.from({ length: 8 }, () => ({ state: 'finished' }))
 	]);
 	const { packungId } = nordlicht?.personen[0] ?? {};
 	const kirunasPackung = kiruna?.personen[0]?.packungId ?? 0;
@@ -294,7 +294,7 @@ test('„Erster Geschmack“ und „Hundert Bohnen“ füllen die Geschmackskart
 		return {
 			...inhalt(),
 			personen: ['G', 'H'].map(geschmackVon),
-			angaben: suchen(),
+			angaben: search(),
 			vonGiang: meinGeschmack({ kuerzel: 'G' }).bohnen.map(({ bohne, stelle, kaufurteil }) => ({
 				bohne,
 				stelle,
@@ -334,9 +334,9 @@ test('„Erster Geschmack“ und „Hundert Bohnen“ füllen die Geschmackskart
 	const gleiche = [...jeStelle.values()].map(({ length }) => length);
 	expect(gleiche.filter((anzahl) => anzahl > 1)).toEqual([3]);
 	const { angaben } = hundert;
-	expect(new Set(angaben.map(({ roestgrad }) => roestgrad)).size).toBe(3);
-	expect(new Set(angaben.map(({ aufbereitung }) => aufbereitung)).size).toBe(6);
-	const erdteile = angaben.map(({ herkunft }) =>
+	expect(new Set(angaben.map(({ roastLevel: roestgrad }) => roestgrad)).size).toBe(3);
+	expect(new Set(angaben.map(({ processing: aufbereitung }) => aufbereitung)).size).toBe(6);
+	const erdteile = angaben.map(({ origin: herkunft }) =>
 		herkunft.map((land) => LAENDER.find((eines) => eines.land === land)?.erdteil ?? null)
 	);
 	const einheitlich = erdteile.filter((dortige) => new Set(dortige).size === 1).flat();
@@ -370,7 +370,7 @@ function inhalt() {
 
 test('„Neue Packung“ lässt sich mit zwei Kurven einmahlen, und bei „Bohne gealtert“ steht das Mitrücken an', async () => {
 	const milchgetraenkVon = (kuerzel: string) => {
-		const wahl = { kuerzel, bohneId: suchen()[0]?.id ?? 0, getraenk: 'milchgetraenk' } as const;
+		const wahl = { kuerzel, bohneId: search()[0]?.id ?? 0, getraenk: 'milchgetraenk' } as const;
 		const { beste, packung } = rezept(wahl) ?? {};
 		if (!beste || !packung) throw new Error(`${kuerzel} hat kein Milchgetränk mit Nordlicht`);
 		return { beste, packung };
@@ -432,7 +432,7 @@ test('„Langer Verlauf“ hat 500 Shots, und Giangs geändertes Milchgetränk w
 	).toBeGreaterThanOrEqual(300);
 	const vorZweiTagen = Date.now() - 2 * TAG;
 	expect(shots.filter(({ zeitpunkt }) => zeitpunkt.getTime() > vorZweiTagen).length).toBe(6);
-	const [kiruna] = suchen();
+	const [kiruna] = search();
 	const giangs = { kuerzel: 'G', bohneId: kiruna?.id ?? 0, getraenk: 'milchgetraenk' } as const;
 	expect(naechsteVersion(giangs, new Date())).toMatchObject({ grund: 'von-hand' });
 });

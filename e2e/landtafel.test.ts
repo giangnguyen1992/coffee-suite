@@ -36,7 +36,7 @@ test('die Landtafel wechselt, schließt und verliert ihr Floß ohne Fehler, auch
 			await expect(tafel).toBeHidden();
 		};
 		const auffrischen = async () => {
-			const antwort = page.waitForResponse(adresseVon('weltkarte'));
+			const antwort = page.waitForResponse(adresseVon('worldMap'));
 			await zurueckkehren(page);
 			await antwort;
 		};

@@ -3,11 +3,11 @@
 	import type { HTMLInputAttributes } from 'svelte/elements';
 	import { goto } from '$app/navigation';
 	import { navigating } from '$app/state';
-	import { loeschen, packungSpeichern, speichern } from '#lib/beanCatalog.remote.ts';
+	import { remove, save, saveBag } from '#lib/beanCatalog.remote.ts';
 	import { AUFBEREITUNGEN } from '#lib/einfaerbung.ts';
 	import { neuLadenWennGesperrt } from '#lib/gesperrt.ts';
 	import { PASTELLFARBEN } from '#lib/pastellfarben.ts';
-	import type { Bohne, Gefundene } from '#lib/server/beanCatalog/index.ts';
+	import type { Bean, FoundBean } from '#lib/server/beanCatalog/index.ts';
 	import Knopf from './Knopf.svelte';
 	import Laenderwahl from './Laenderwahl.svelte';
 	import Roestgrad, { ROESTGRADE } from './Roestgrad.svelte';
@@ -17,44 +17,49 @@
 	type Stand = { status: 'offen'; meldung?: string } | { status: 'laeuft' } | { status: 'unklar' };
 	type Textfeld =
 		| 'name'
-		| 'roesterei'
+		| 'roaster'
 		| 'region'
-		| 'varietaet'
-		| 'anbauhoehe'
-		| 'aufbereitung'
-		| 'arabicaAnteil'
-		| 'geschmackswoerter'
-		| 'shoplink';
+		| 'variety'
+		| 'altitude'
+		| 'processing'
+		| 'arabicaShare'
+		| 'tastingNotes'
+		| 'shopLink';
 	const MEHR_ANGABEN = [
-		'aufbereitung',
+		'processing',
 		'region',
-		'varietaet',
-		'anbauhoehe',
-		'shoplink'
+		'variety',
+		'altitude',
+		'shopLink'
 	] as const satisfies Textfeld[];
 
-	type Frage = { art: 'doppelt'; bohnen: Gefundene[] } | { art: 'loeschen' };
+	type Frage = { art: 'doppelt'; bohnen: FoundBean[] } | { art: 'loeschen' };
 
 	const KEINE_ANTWORT = 'Keine Antwort. Versuch es noch einmal.';
 	const GIBT_ES_NICHT = 'Diese Bohne gibt es nicht mehr.';
 	const HAT_SHOTS = 'Zu dieser Bohne ist schon ein Shot gespeichert, deshalb bleibt sie im Regal.';
-	const ZUSTAND = { offen: 'offen', 'im-schrank': 'im Schrank', getrunken: 'schon getrunken' };
+	const ZUSTAND = { open: 'offen', unopened: 'im Schrank', finished: 'schon getrunken' };
 
-	let { vorhandene }: { vorhandene?: Bohne & { id: number } } = $props();
+	let { vorhandene }: { vorhandene?: Bean & { id: number } } = $props();
 
 	const uid = $props.id();
-	const formular = speichern.for(uid);
-	const { angaben, bohneId, roestdatum, trotzdem } = formular.fields;
+	const formular = save.for(uid);
+	const {
+		details: angaben,
+		beanId: bohneId,
+		roastDate: roestdatum,
+		force: trotzdem
+	} = formular.fields;
 
 	let ueberschrift: HTMLHeadingElement;
-	let herkunft = $state.raw(untrack(() => vorhandene?.herkunft ?? []));
+	let herkunft = $state.raw(untrack(() => vorhandene?.origin ?? []));
 	let zeigtMehr = $state(untrack(() => MEHR_ANGABEN.some((feld) => vorhandene?.[feld])));
 	let shotKamDazwischen = $state(false);
 	let stand = $state.raw<Stand>({ status: 'offen' });
 	let frage = $state.raw<Frage>();
 
 	const laeuft = $derived(stand.status === 'laeuft');
-	const hatShots = $derived(vorhandene?.hatShots || shotKamDazwischen);
+	const hatShots = $derived(vorhandene?.hasShots || shotKamDazwischen);
 
 	async function insRegal(ziel: string, replace = false) {
 		if (ueberschrift.isConnected && !navigating.to) await goto(ziel, { replace });
@@ -77,7 +82,7 @@
 		const istWiederholbar = !frage || vorhandene !== undefined;
 		return versuchen(async () => {
 			if (!(await einreichung.submit().updates())) {
-				zeigtMehr ||= [...MEHR_ANGABEN, 'pastellfarbe' as const].some(
+				zeigtMehr ||= [...MEHR_ANGABEN, 'pastelColor' as const].some(
 					(feld) => fehlerZu(feld)?.length
 				);
 				await tick();
@@ -87,15 +92,15 @@
 				return;
 			}
 			const { result } = einreichung;
-			switch (result?.ergebnis) {
+			switch (result?.result) {
 				case undefined:
 					return KEINE_ANTWORT;
-				case 'gibt-es-nicht':
+				case 'not-found':
 					return GIBT_ES_NICHT;
-				case 'gespeichert':
-					return void (await insRegal(`/bohnen#bohne-${result.bohneId}`));
-				case 'gibt-es-schon':
-					frage = { art: 'doppelt', bohnen: result.bohnen };
+				case 'saved':
+					return void (await insRegal(`/bohnen#bohne-${result.beanId}`));
+				case 'already-exists':
+					frage = { art: 'doppelt', bohnen: result.beans };
 					return;
 				default:
 					return result satisfies never;
@@ -105,14 +110,14 @@
 
 	const packungDazulegen = (id: number) =>
 		versuchen(async () => {
-			const urteil = await packungSpeichern({
-				bohneId: id,
-				roestdatum: roestdatum.value() || undefined
+			const urteil = await saveBag({
+				beanId: id,
+				roastDate: roestdatum.value() || undefined
 			});
 			switch (urteil) {
-				case 'gibt-es-nicht':
+				case 'not-found':
 					return GIBT_ES_NICHT;
-				case 'gespeichert':
+				case 'saved':
 					return void (await insRegal(`/bohnen#bohne-${id}`));
 				default:
 					return urteil satisfies never;
@@ -121,13 +126,13 @@
 
 	const bohneLoeschen = (id: number) =>
 		versuchen(async () => {
-			const urteil = await loeschen(id);
+			const urteil = await remove(id);
 			switch (urteil) {
-				case 'gibt-es-nicht':
+				case 'not-found':
 					return GIBT_ES_NICHT;
-				case 'geloescht':
+				case 'deleted':
 					return void (await insRegal('/bohnen', true));
-				case 'hat-shots':
+				case 'has-shots':
 					shotKamDazwischen = true;
 					return;
 				default:
@@ -151,7 +156,7 @@
 	const fehlerZu = (feld: keyof typeof angaben) =>
 		angaben.allIssues()?.filter(({ path }) => path[1] === feld);
 
-	function benennen({ name, roesterei, roestgrad }: Gefundene): string {
+	function benennen({ name, roaster: roesterei, roastLevel: roestgrad }: FoundBean): string {
 		return `${name}${roesterei ? ` von ${roesterei}` : ''} (${roestgrad})`;
 	}
 </script>
@@ -182,17 +187,17 @@
 				{#each ROESTGRADE as roestgrad (roestgrad)}
 					<label>
 						<input
-							{...angaben.roestgrad.as('radio', roestgrad, vorhandene?.roestgrad === roestgrad)}
+							{...angaben.roastLevel.as('radio', roestgrad, vorhandene?.roastLevel === roestgrad)}
 							required
 						/>
 						<Roestgrad {roestgrad} />
 					</label>
 				{/each}
 			</div>
-			{@render fehler(fehlerZu('roestgrad'), `${uid}-roestgrad`)}
+			{@render fehler(fehlerZu('roastLevel'), `${uid}-roestgrad`)}
 		</fieldset>
 		<h2>Wenn du magst</h2>
-		{@render textfeld('Rösterei', 'roesterei', vorhandene?.roesterei)}
+		{@render textfeld('Rösterei', 'roaster', vorhandene?.roaster)}
 		{#if !vorhandene}
 			<div class="feld">
 				<label for="{uid}-roestdatum">Röstdatum</label>
@@ -207,33 +212,30 @@
 		<div class="feld">
 			<Laenderwahl
 				bind:herkunft
-				aria-invalid={Boolean(fehlerZu('herkunft')?.length)}
+				aria-invalid={Boolean(fehlerZu('origin')?.length)}
 				aria-describedby="{uid}-herkunft-fehler"
 			/>
-			{@render fehler(fehlerZu('herkunft'), `${uid}-herkunft`)}
+			{@render fehler(fehlerZu('origin'), `${uid}-herkunft`)}
 		</div>
 		{#each herkunft as kennung, i (kennung)}
-			<input {...angaben.herkunft[i]?.as('hidden', kennung)} />
+			<input {...angaben.origin[i]?.as('hidden', kennung)} />
 		{/each}
 		{@render textfeld(
 			'Geschmackswörter, mit Komma getrennt',
-			'geschmackswoerter',
-			vorhandene?.geschmackswoerter.join(', ')
+			'tastingNotes',
+			vorhandene?.tastingNotes.join(', ')
 		)}
-		{@render textfeld(
-			'Arabica in Prozent',
-			'arabicaAnteil',
-			vorhandene?.arabicaAnteil?.toString(),
-			{ inputmode: 'numeric' }
-		)}
+		{@render textfeld('Arabica in Prozent', 'arabicaShare', vorhandene?.arabicaShare?.toString(), {
+			inputmode: 'numeric'
+		})}
 		<label class="haken">
-			<input {...angaben.entkoffeiniert.as('checkbox', vorhandene?.entkoffeiniert ?? false)} />
+			<input {...angaben.isDecaf.as('checkbox', vorhandene?.isDecaf ?? false)} />
 			Entkoffeiniert
 		</label>
 		<details bind:open={zeigtMehr}>
 			<summary>Mehr Angaben</summary>
 			<div class="mehr">
-				{@render textfeld('Aufbereitung', 'aufbereitung', vorhandene?.aufbereitung, {
+				{@render textfeld('Aufbereitung', 'processing', vorhandene?.processing, {
 					list: `${uid}-aufbereitungen`
 				})}
 				<datalist id="{uid}-aufbereitungen">
@@ -242,9 +244,9 @@
 					{/each}
 				</datalist>
 				{@render textfeld('Region', 'region', vorhandene?.region)}
-				{@render textfeld('Varietät', 'varietaet', vorhandene?.varietaet)}
-				{@render textfeld('Anbauhöhe', 'anbauhoehe', vorhandene?.anbauhoehe)}
-				{@render textfeld('Shoplink', 'shoplink', vorhandene?.shoplink, {
+				{@render textfeld('Varietät', 'variety', vorhandene?.variety)}
+				{@render textfeld('Anbauhöhe', 'altitude', vorhandene?.altitude)}
+				{@render textfeld('Shoplink', 'shopLink', vorhandene?.shopLink, {
 					inputmode: 'url',
 					autocapitalize: 'none',
 					spellcheck: false
@@ -255,17 +257,17 @@
 						{#each PASTELLFARBEN as { pastellfarbe, name } (pastellfarbe)}
 							<label class="farbe" style:background="var(--pastell-{pastellfarbe})">
 								<input
-									{...angaben.pastellfarbe.as(
+									{...angaben.pastelColor.as(
 										'radio',
 										pastellfarbe,
-										vorhandene?.pastellfarbe === pastellfarbe
+										vorhandene?.pastelColor === pastellfarbe
 									)}
 								/>
 								{name}
 							</label>
 						{/each}
 					</div>
-					{@render fehler(fehlerZu('pastellfarbe'), `${uid}-pastellfarbe`)}
+					{@render fehler(fehlerZu('pastelColor'), `${uid}-pastellfarbe`)}
 				</fieldset>
 			</div>
 		</details>
@@ -287,9 +289,9 @@
 						<li>
 							<div>
 								<b>{bohne.name}</b>
-								{#if bohne.roesterei}<p>{bohne.roesterei}</p>{/if}
-								<Roestgrad roestgrad={bohne.roestgrad} />
-								<p>{ZUSTAND[bohne.zustand]}</p>
+								{#if bohne.roaster}<p>{bohne.roaster}</p>{/if}
+								<Roestgrad roestgrad={bohne.roastLevel} />
+								<p>{ZUSTAND[bohne.state]}</p>
 							</div>
 							{#if !vorhandene && stand.status !== 'unklar'}
 								<Knopf

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
 import { MINUTE, STUNDE } from '#lib/dauer.ts';
 import { simulierteFellowStarten, type SimulierteFellow } from '../../../simulierte-fellow';
 import { GERAET, imZeitraffer, zeitStellen } from '../../../simulierte-fellow/vorbereitung';
-import { loeschen } from '../beanCatalog';
+import { remove } from '../beanCatalog';
 import { database, startDatabase } from '../database';
 import { rezeptversion, shot, verlauf } from '../rezeptbuch';
 import { nach, neueBeste, offeneBohne, rezeptAn } from '../rezeptbuch/vorbereitung';
@@ -316,7 +316,7 @@ test('ohne Ablösung gelten Werte von Hand und „Gab keinen“, und nur zu Wert
 	gabKeinen({ bestellungId: abgesagte.bestellungId, jetzt: um(85) });
 	const geloeschte = eingestellteBohne();
 	const ohneBohne = await bestellt(geloeschte, 100);
-	loeschen({ bohneId: geloeschte });
+	remove({ beanId: geloeschte });
 	for (const [angaben, shotId, tropfen] of [
 		[abgesagte, 'abgesagt', 52],
 		[ohneBohne, 'ohne-bohne', 102]
@@ -364,7 +364,7 @@ test('ein verworfener Shot nennt den Grund, und ein Wechsel der Rezeptversion is
 
 	const geloeschte = eingestellteBohne();
 	const ohneBohne = await bestellt(geloeschte, 100);
-	loeschen({ bohneId: geloeschte });
+	remove({ beanId: geloeschte });
 	expect(await spaet(ohneBohne, 'ohne-bohne', 102)).toBe('ohne-bestellung');
 	expect(verlauf().map(({ id }) => id)).toEqual(['gewechselt']);
 });

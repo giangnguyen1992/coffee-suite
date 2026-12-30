@@ -5,15 +5,15 @@
 	import type { Figur } from '#lib/figuren.ts';
 	import { hatFlaeche, verwandte, type Kartenflug } from '#lib/kartenflug.svelte.ts';
 	import { grossregionVon, istGrossregion } from '#lib/laender.ts';
-	import type { Ort } from '#lib/server/beanCatalog/index.ts';
+	import type { MapSpot } from '#lib/server/beanCatalog/index.ts';
 	import { beetAnlegen } from '#lib/straeucher.ts';
 	import Kartenleben from './Kartenleben.svelte';
 	import Kartentuete from './Kartentuete.svelte';
 
 	type Props = {
 		landmasse: string;
-		orte: Ort[];
-		anfang: Ort | undefined;
+		orte: MapSpot[];
+		anfang: MapSpot | undefined;
 		figuren: Figur[];
 		flug: Kartenflug;
 		momente: ReturnType<typeof landmomenteErzeugen>;
@@ -37,30 +37,34 @@
 	let gemeldete = $state<string>();
 	let zuletztGemeldete: string | undefined;
 
-	const vonWestNachOst = $derived(orte.toSorted((a, b) => a.stelle.x - b.stelle.x));
-	const gesammelte = $derived(vonWestNachOst.filter(({ bohnen }) => bohnen.length > 0));
-	const fehlende = $derived(vonWestNachOst.filter(({ bohnen }) => bohnen.length === 0));
+	const vonWestNachOst = $derived(orte.toSorted((a, b) => a.position.x - b.position.x));
+	const gesammelte = $derived(vonWestNachOst.filter(({ beans: bohnen }) => bohnen.length > 0));
+	const fehlende = $derived(vonWestNachOst.filter(({ beans: bohnen }) => bohnen.length === 0));
 	const gelbe = $derived(
-		gesammelte.filter((ort) => hatFlaeche(ort) && momente.von(ort.land) !== 'wartet')
+		gesammelte.filter((ort) => hatFlaeche(ort) && momente.von(ort.country) !== 'wartet')
 	);
 	const wartende = $derived(
-		gesammelte.filter(({ land }) => ['wartet', 'laeuft'].includes(momente.von(land) ?? ''))
+		gesammelte.filter(({ country: land }) => ['wartet', 'laeuft'].includes(momente.von(land) ?? ''))
 	);
 	const gestecknadelte = $derived(
-		gesammelte.filter((ort) => !wartende.includes(ort) && !istGrossregion(ort.land))
+		gesammelte.filter((ort) => !wartende.includes(ort) && !istGrossregion(ort.country))
 	);
-	const offener = $derived(orte.find(({ land }) => land === flug.offen));
+	const offener = $derived(orte.find(({ country: land }) => land === flug.offen));
 	const partner = $derived(offener ? verwandte(offener) : []);
 	const faeden = $derived(
 		orte.flatMap((ort) =>
-			offener && partner.includes(ort.land)
-				? [{ land: ort.land, faden: verbinden(offener, ort) }]
+			offener && partner.includes(ort.country)
+				? [{ land: ort.country, faden: verbinden(offener, ort) }]
 				: []
 		)
 	);
-	const offenesFloss = $derived(offener && istGrossregion(offener.land) ? offener.land : undefined);
+	const offenesFloss = $derived(
+		offener && istGrossregion(offener.country) ? offener.country : undefined
+	);
 	const kaffeelaenderDesFlosses = $derived(
-		vonWestNachOst.filter(({ land }) => offenesFloss && grossregionVon(land) === offenesFloss)
+		vonWestNachOst.filter(
+			({ country: land }) => offenesFloss && grossregionVon(land) === offenesFloss
+		)
 	);
 	const beet = $derived.by(() => {
 		const { blick, rahmen } = flug;
@@ -71,9 +75,9 @@
 			landmasse,
 			blick,
 			rahmen,
-			eigeneTuete: flug.tueten.has(offener.land) ? flug.kastenVon(offener.land) : undefined,
-			andereTueten: andere.flatMap(({ land }) => flug.kastenVon(land) ?? []),
-			tuetenteile: gesammelte.flatMap(({ land }) => flug.tuetenteileVon(land))
+			eigeneTuete: flug.tueten.has(offener.country) ? flug.kastenVon(offener.country) : undefined,
+			andereTueten: andere.flatMap(({ country: land }) => flug.kastenVon(land) ?? []),
+			tuetenteile: gesammelte.flatMap(({ country: land }) => flug.tuetenteileVon(land))
 		});
 	});
 
@@ -88,14 +92,14 @@
 	function eineMelden() {
 		if (momente.laeuft || flug.istUnterwegs) return;
 		const sichtbare = gesammelte.filter(
-			({ land }) =>
+			({ country: land }) =>
 				momente.von(land) !== 'wartet' &&
-				(!offener || land === offener.land) &&
+				(!offener || land === offener.country) &&
 				flug.istImBild(land)
 		);
-		const andere = sichtbare.filter(({ land }) => land !== zuletztGemeldete);
+		const andere = sichtbare.filter(({ country: land }) => land !== zuletztGemeldete);
 		const auswahl = andere.length > 0 ? andere : sichtbare;
-		gemeldete = auswahl[Math.floor(Math.random() * auswahl.length)]?.land;
+		gemeldete = auswahl[Math.floor(Math.random() * auswahl.length)]?.country;
 		zuletztGemeldete = gemeldete;
 		setTimeout(() => (gemeldete = undefined), MELDUNG);
 	}
@@ -104,13 +108,13 @@
 		return Math.min(GLUEHFOLGE, (LAENGSTES_AUFLEUCHTEN - GLUEHZEIT) / (anzahl - 1));
 	}
 
-	function verbinden(von: Ort, nach: Ort): string {
-		const [a, b] = [von.stelle, nach.stelle];
+	function verbinden(von: MapSpot, nach: MapSpot): string {
+		const [a, b] = [von.position, nach.position];
 		const bogen = Math.hypot(a.x - b.x, a.y - b.y) * 0.22;
 		return `M${a.x} ${a.y}Q${(a.x + b.x) / 2} ${(a.y + b.y) / 2 - bogen} ${b.x} ${b.y}`;
 	}
 
-	function strichZu({ land, stelle }: Ort) {
+	function strichZu({ country: land, position: stelle }: MapSpot) {
 		const tuete = flug.tueten.get(land);
 		if (!tuete || !flug.blick) return;
 		const { k, x, y } = flug.blick;
@@ -119,11 +123,11 @@
 	}
 </script>
 
-{#snippet flaeche(ort: Ort)}
-	{#if ort.flaeche}
-		<path d={ort.flaeche} />
+{#snippet flaeche(ort: MapSpot)}
+	{#if ort.shape}
+		<path d={ort.shape} />
 	{:else}
-		<circle cx={ort.stelle.x} cy={ort.stelle.y} r={(ort.kasten.rechts - ort.kasten.links) / 2} />
+		<circle cx={ort.position.x} cy={ort.position.y} r={(ort.box.right - ort.box.left) / 2} />
 	{/if}
 {/snippet}
 
@@ -146,14 +150,14 @@
 		{@attach flug.schieben}
 	>
 		<div class="tueten">
-			{#each sindTuetenDa ? gesammelte : [] as ort (ort.land)}
+			{#each sindTuetenDa ? gesammelte : [] as ort (ort.country)}
 				<Kartentuete
 					{ort}
-					name={nennen(ort.land)}
-					lage={flug.tueten.get(ort.land)}
-					moment={momente.von(ort.land)}
-					istFern={offener !== undefined && ort !== offener && !partner.includes(ort.land)}
-					meldetSich={ort.land === gemeldete}
+					name={nennen(ort.country)}
+					lage={flug.tueten.get(ort.country)}
+					moment={momente.von(ort.country)}
+					istFern={offener !== undefined && ort !== offener && !partner.includes(ort.country)}
+					meldetSich={ort.country === gemeldete}
 					vermessen={flug.tueteVermessen}
 				/>
 			{/each}
@@ -161,7 +165,7 @@
 		<div
 			class="welt"
 			style:--k={flug.blick?.k ?? 1}
-			style:--mitte={anfang?.stelle.x}
+			style:--mitte={anfang?.position.x}
 			style:transform={flug.blick &&
 				`translate(${flug.blick.x}px, ${flug.blick.y}px) scale(${flug.blick.k})`}
 		>
@@ -177,27 +181,27 @@
 					</defs>
 					<use class="schatten" href="#{uid}-land" y="4" />
 					<use href="#{uid}-land" />
-					{#each gelbe.filter((ort) => ort.flaeche) as ort (ort.land)}
-						<g class="gelb" data-land={ort.land}>{@render flaeche(ort)}</g>
+					{#each gelbe.filter((ort) => ort.shape) as ort (ort.country)}
+						<g class="gelb" data-land={ort.country}>{@render flaeche(ort)}</g>
 					{/each}
 				</g>
-				{#each fehlende as ort (ort.land)}
+				{#each fehlende as ort (ort.country)}
 					<g
 						class="fehlt"
-						data-land={ort.land}
+						data-land={ort.country}
 						role="button"
 						tabindex="0"
-						aria-label="{nennen(ort.land)}, noch keine Bohne"
+						aria-label="{nennen(ort.country)}, noch keine Bohne"
 					>
 						{@render flaeche(ort)}
 					</g>
 				{/each}
 				<g aria-hidden="true">
-					{#each gelbe.filter((ort) => !ort.flaeche) as insel (insel.land)}
-						<g class="gelb" data-land={insel.land}>{@render flaeche(insel)}</g>
+					{#each gelbe.filter((ort) => !ort.shape) as insel (insel.country)}
+						<g class="gelb" data-land={insel.country}>{@render flaeche(insel)}</g>
 					{/each}
-					{#each wartende as ort (ort.land)}
-						<g class={['fehlt', momente.von(ort.land)]} data-land={ort.land}>
+					{#each wartende as ort (ort.country)}
+						<g class={['fehlt', momente.von(ort.country)]} data-land={ort.country}>
 							{@render flaeche(ort)}
 						</g>
 					{/each}
@@ -209,7 +213,7 @@
 							{const leuchtende = $derived(
 								prefersReducedMotion.current ? kaffeelaenderDesFlosses : beimOeffnen
 							)}
-							{#each leuchtende as ort, i (ort.land)}
+							{#each leuchtende as ort, i (ort.country)}
 								<g
 									class="schein"
 									style:--gluehzeit="{GLUEHZEIT}s"
@@ -223,17 +227,17 @@
 					{#if offener && hatFlaeche(offener)}
 						<g class="offen">{@render flaeche(offener)}</g>
 					{/if}
-					{#each gelbe.filter(({ kleineInseln }) => kleineInseln) as ort (ort.land)}
+					{#each gelbe.filter(({ smallIslands: kleineInseln }) => kleineInseln) as ort (ort.country)}
 						<path
 							class={[
 								'kleine-inseln',
-								{ erscheint: momente.von(ort.land) === 'laeuft', verborgen: ort !== offener }
+								{ erscheint: momente.von(ort.country) === 'laeuft', verborgen: ort !== offener }
 							]}
-							d={ort.kleineInseln}
+							d={ort.smallIslands}
 						/>
 					{/each}
 					{#each faeden as { land, faden } (land)}<path class="faden" d={faden} />{/each}
-					{#each gestecknadelte as ort (ort.land)}
+					{#each gestecknadelte as ort (ort.country)}
 						<path class="strich" d={strichZu(ort)} marker-start="url(#{uid}-stecknadel)" />
 					{/each}
 				</g>

@@ -1,5 +1,5 @@
 import { istErlaubterWert } from '#lib/shotwerte.ts';
-import { bohne, bohnenVonClaude } from './beanCatalog';
+import { bean, beansFromClaude } from './beanCatalog';
 import { zeugnisseVonClaude } from './geschmack';
 import {
 	duell,
@@ -117,13 +117,15 @@ function claudesEintraege(
 			...mitBohne(zeugnis),
 			zeitpunkt: geaendertAm
 		})),
-		...bohnenVonClaude(auswahl).map(({ id, name, angelegtAm }) => ({
-			art: 'bohne' as const,
-			id,
-			bohneId: id,
-			bohne: name,
-			zeitpunkt: angelegtAm
-		}))
+		...beansFromClaude({ beanId: auswahl.bohneId, limit: auswahl.hoechstens }).map(
+			({ id, name, createdAt: angelegtAm }) => ({
+				art: 'bohne' as const,
+				id,
+				bohneId: id,
+				bohne: name,
+				zeitpunkt: angelegtAm
+			})
+		)
 	].sort((eines, anderes) => anderes.zeitpunkt.getTime() - eines.zeitpunkt.getTime());
 }
 
@@ -188,7 +190,7 @@ export function versionVerlangen(id: number) {
 }
 
 export function bohnenname(id: number): string {
-	const gesuchte = bohne(id);
+	const gesuchte = bean(id);
 	if (!gesuchte) throw new Error(`Die Bohne ${id} gibt es nicht`);
 	return gesuchte.name;
 }

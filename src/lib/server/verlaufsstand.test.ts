@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
 import { MINUTE, STUNDE } from '#lib/dauer.ts';
-import { speichern } from './beanCatalog';
-import { startvorschlagAnlegen } from './beanCatalog/testSetup';
+import { save } from './beanCatalog';
+import { createStartingSuggestion } from './beanCatalog/testSetup';
 import { startDatabase } from './database';
 import { closeDatabase } from './database/testSetup';
 import { zeugnisSpeichern } from './geschmack';
@@ -39,14 +39,14 @@ test('„Von Claude“ zeigt alles, was Claude eingetragen oder vorgeschlagen ha
 	expect(zeugnisSpeichern({ ...zeugnis, quelle: 'app', jetzt: spaeter() })).toBe('gespeichert');
 	expect(lesen()).toMatchObject({ eintraege: [], herausgenommene: [], hatAeltere: false });
 
-	const angaben = { name: 'Polarlicht', roestgrad: 'hell' } as const;
-	const neue = speichern({ angaben, quelle: 'claude', jetzt: spaeter() });
-	if (neue.ergebnis !== 'gespeichert') throw new Error(`Es kam ${neue.ergebnis}`);
-	packungOeffnen({ packungId: neue.packungId ?? 0, jetzt: spaeter() });
-	startvorschlagAnlegen(neue.bohneId, 'milch', MUTIG, 'Hell verträgt Hitze');
-	const beiNeuer = { bohneId: neue.bohneId, getraenk: 'milchgetraenk' } as const;
+	const angaben = { name: 'Polarlicht', roastLevel: 'hell' } as const;
+	const neue = save({ details: angaben, source: 'claude', now: spaeter() });
+	if (neue.result !== 'saved') throw new Error(`Es kam ${neue.result}`);
+	packungOeffnen({ packungId: neue.bagId ?? 0, jetzt: spaeter() });
+	createStartingSuggestion(neue.beanId, 'milch', MUTIG, 'Hell verträgt Hitze');
+	const beiNeuer = { bohneId: neue.beanId, getraenk: 'milchgetraenk' } as const;
 	const angetippt = new Date(spaeter().getTime() + STUNDE);
-	bestellt('H', neue.bohneId, 'milchgetraenk', { jetzt: angetippt });
+	bestellt('H', neue.beanId, 'milchgetraenk', { jetzt: angetippt });
 	const danach = (minuten: number) => new Date(angetippt.getTime() + minuten * MINUTE);
 
 	mahlgradAufAnsage({ kuerzel: 'H', ...beiNeuer, mahlgrad: 24, jetzt: danach(1) });
@@ -70,12 +70,12 @@ test('„Von Claude“ zeigt alles, was Claude eingetragen oder vorgeschlagen ha
 		{ art: 'duell', id: shotId, rezeptversionId: versuch, urteil: 'schlechter' },
 		{ art: 'mahlgrad', kuerzel: 'H', bohne: 'Polarlicht', striche: null },
 		{ art: 'rezeptversion', nummer: 1, begruendung: 'Hell verträgt Hitze' },
-		{ art: 'bohne', bohne: 'Polarlicht', bohneId: neue.bohneId }
+		{ art: 'bohne', bohne: 'Polarlicht', bohneId: neue.beanId }
 	]);
 
 	const begrenzt = lesen({ hoechstens: 4, kuerzel: 'H' });
 	expect(begrenzt).toMatchObject({ eintraege: eintraege.slice(0, 4), hatAeltere: true });
-	expect(lesen({ bohneId: neue.bohneId }).eintraege).toEqual(eintraege.slice(-3));
+	expect(lesen({ bohneId: neue.beanId }).eintraege).toEqual(eintraege.slice(-3));
 	const id = nachgetragener.ergebnis === 'gespeichert' ? nachgetragener.shotId : '';
 	shotAendern({ id, keinShot: true });
 	const ohneIhn = lesen();

@@ -6,7 +6,7 @@ sharp.unblock({
 	operation: ['VipsForeignLoadJpegBuffer', 'VipsForeignLoadPngBuffer', 'VipsForeignLoadWebpBuffer']
 });
 
-class Vorbereitet {
+class Prepared {
 	readonly #bytes: Buffer;
 
 	constructor(bytes: Buffer) {
@@ -18,25 +18,25 @@ class Vorbereitet {
 	}
 }
 
-export type VorbereitetesBild = Vorbereitet;
+export type PreparedImage = Prepared;
 
-export type Vorbereitung =
-	| { ergebnis: 'bereit'; bild: VorbereitetesBild }
-	| { ergebnis: 'zu-gross' | 'kein-bild' };
+export type Preparation =
+	| { result: 'ready'; image: PreparedImage }
+	| { result: 'too-large' | 'not-an-image' };
 
-export async function bildVorbereiten(datei: Uint8Array): Promise<Vorbereitung> {
-	if (datei.byteLength > HOECHSTENS_BYTES) return { ergebnis: 'zu-gross' };
+export async function prepareImage(file: Uint8Array): Promise<Preparation> {
+	if (file.byteLength > HOECHSTENS_BYTES) return { result: 'too-large' };
 	try {
-		const bild = sharp(datei, { failOn: 'error', limitInputPixels: false });
-		const { width, height } = await bild.metadata();
-		if (width * height > HOECHSTENS_PIXEL) return { ergebnis: 'zu-gross' };
-		const bytes = await bild
+		const image = sharp(file, { failOn: 'error', limitInputPixels: false });
+		const { width, height } = await image.metadata();
+		if (width * height > HOECHSTENS_PIXEL) return { result: 'too-large' };
+		const bytes = await image
 			.autoOrient()
 			.resize({ width: 800, height: 1000, fit: 'inside', withoutEnlargement: true })
 			.webp({ quality: 82 })
 			.toBuffer();
-		return { ergebnis: 'bereit', bild: new Vorbereitet(bytes) };
+		return { result: 'ready', image: new Prepared(bytes) };
 	} catch {
-		return { ergebnis: 'kein-bild' };
+		return { result: 'not-an-image' };
 	}
 }

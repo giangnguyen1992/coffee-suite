@@ -10,8 +10,8 @@ import {
 	vorspulen,
 	zeitStellen
 } from '../../../simulierte-fellow/vorbereitung';
-import { loeschen } from '../beanCatalog';
-import { umbenennen } from '../beanCatalog/testSetup';
+import { remove } from '../beanCatalog';
+import { rename } from '../beanCatalog/testSetup';
 import { database, startDatabase } from '../database';
 import { startMigrated } from '../database/testSetup';
 import { rezeptversionUnterschieben } from '../maschine/vorbereitung';
@@ -392,7 +392,7 @@ test('ist jemand dran, übernimmt nur, wer genau diese Bestellung nennt', async 
 		stand: { dran: { id: 4 } }
 	});
 	const { bohneId: andere } = offeneBohne();
-	expect(loeschen({ bohneId })).toBe('geloescht');
+	expect(remove({ beanId: bohneId })).toBe('deleted');
 	expect(await getippt(andere, { uebernehmen: 4 })).toMatchObject({ ergebnis: 'aktiv' });
 });
 
@@ -463,7 +463,7 @@ test('scheitert das Übertragen, bleibt die Bestellung, und der nächste Tipp ge
 	const { bohneId: geloeschte } = offeneBohne();
 	const tipp = tippen(geloeschte, { kuerzel: 'H' });
 	await vorspulen(1500);
-	expect(loeschen({ bohneId: geloeschte })).toBe('geloescht');
+	expect(remove({ beanId: geloeschte })).toBe('deleted');
 	expect(await imZeitraffer(tipp)).toMatchObject({
 		ergebnis: 'keine-offene-packung',
 		stand: { dran: null }
@@ -741,7 +741,7 @@ test('was während des Shots gelöscht, geleert oder neu gestartet wird, wirft n
 	const { bohneId } = await bestelltesMilchgetraenk();
 	const geloescht = angabenVerlangen(beginnen('geloescht'));
 	await imZeitraffer(profilpruefung({ shotId: 'geloescht' }));
-	loeschen({ bohneId });
+	remove({ beanId: bohneId });
 	const verworfen = await imZeitraffer(fertigwerden('geloescht', geloescht));
 	expect(verworfen).toMatchObject({ ergebnis: 'verworfen', stand: { dran: null, shot: null } });
 
@@ -750,7 +750,7 @@ test('was während des Shots gelöscht, geleert oder neu gestartet wird, wirft n
 	await vorspulen(3500);
 	beginnen('dazwischen-geloescht');
 	await vorspulen(2000);
-	loeschen({ bohneId: zweite.bohneId });
+	remove({ beanId: zweite.bohneId });
 	expect(await imZeitraffer(profilpruefung({ shotId: 'dazwischen-geloescht' }))).toMatchObject({
 		ergebnis: 'fremd'
 	});
@@ -849,7 +849,7 @@ describe('Mühle', () => {
 
 	test('bei einer neuen Bohne steht der Vorschlag samt Grund da, und erst Eingetragenes zeichnet auf', async () => {
 		const { bohneId, giang } = zuZweit();
-		umbenennen(bohneId, 'Yirgacheffe');
+		rename(bohneId, 'Yirgacheffe');
 		const { bohneId: mittlere } = offeneBohne();
 		const { bohneId: helle } = offeneBohne('hell');
 		await dranSein('G', mittlere);

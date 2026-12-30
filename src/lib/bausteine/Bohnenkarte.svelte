@@ -6,7 +6,7 @@
 	import { GETRAENKE } from '#lib/getraenke.ts';
 	import { herkunftsanker } from '#lib/herkunftsanker.ts';
 	import { landname } from '#lib/laender.ts';
-	import type { Gefundene } from '#lib/server/beanCatalog/index.ts';
+	import type { FoundBean } from '#lib/server/beanCatalog/index.ts';
 	import type { Kaufzeile } from '#lib/server/zeugnisstand.ts';
 	import { verlaufsadresse } from '#lib/verlaufsadresse.ts';
 	import Bohnenbild from './Bohnenbild.svelte';
@@ -19,7 +19,7 @@
 	import Winkel from './Winkel.svelte';
 
 	type Props = {
-		bohne: Gefundene;
+		bohne: FoundBean;
 		kaufzeilen?: Kaufzeile[];
 		umgedreht: boolean;
 		onumdrehen: (umgedreht: boolean) => void;
@@ -47,32 +47,32 @@
 	let selbstGewendet = false;
 
 	const traeumende = $derived(kaufzeilen.filter(({ istTraumbohne }) => istTraumbohne));
-	const istOffen = $derived(bohne.zustand === 'offen');
-	const nenntVorrat = $derived(bohne.imSchrank > (istOffen ? 0 : 1));
+	const istOffen = $derived(bohne.state === 'open');
+	const nenntVorrat = $derived(bohne.unopenedBags > (istOffen ? 0 : 1));
 	const angaben = $derived(
 		[
 			{
 				titel: 'Mahlgrad',
-				zeilen: bohne.mahlgrade.map(
-					({ name, getraenk, mahlgrad }) =>
+				zeilen: bohne.grindSettings.map(
+					({ name, drink: getraenk, grindSetting: mahlgrad }) =>
 						`${name}: ${GETRAENKE[getraenk]} ${mahlgrad.toLocaleString('de-DE')}`
 				)
 			},
-			{ titel: 'Herkunft', zeilen: bohne.herkunft, istHerkunft: true },
+			{ titel: 'Herkunft', zeilen: bohne.origin, istHerkunft: true },
 			{ titel: 'Region', zeilen: [bohne.region], halbeBreite: true },
-			{ titel: 'Anbauhöhe', zeilen: [bohne.anbauhoehe], halbeBreite: true },
+			{ titel: 'Anbauhöhe', zeilen: [bohne.altitude], halbeBreite: true },
 			{ titel: 'Bohnen', zeilen: [zusammensetzung(bohne)] },
-			{ titel: 'Geschmack', zeilen: [bohne.geschmackswoerter.join(', ')] },
-			{ titel: 'Aufbereitung', zeilen: [bohne.aufbereitung], halbeBreite: true },
-			{ titel: 'Varietät', zeilen: [bohne.varietaet], halbeBreite: true },
+			{ titel: 'Geschmack', zeilen: [bohne.tastingNotes.join(', ')] },
+			{ titel: 'Aufbereitung', zeilen: [bohne.processing], halbeBreite: true },
+			{ titel: 'Varietät', zeilen: [bohne.variety], halbeBreite: true },
 			{
 				titel: 'Geröstet',
-				zeilen: [bohne.roestdatum && tagAlsDatum(bohne.roestdatum)],
+				zeilen: [bohne.roastDate && tagAlsDatum(bohne.roastDate)],
 				halbeBreite: true
 			},
 			{
 				titel: 'Geöffnet',
-				zeilen: [bohne.geoeffnetAm && zeitpunktAlsDatum(bohne.geoeffnetAm)],
+				zeilen: [bohne.openedAt && zeitpunktAlsDatum(bohne.openedAt)],
 				halbeBreite: true
 			}
 		]
@@ -102,7 +102,10 @@
 		});
 	}
 
-	function zusammensetzung({ arabicaAnteil, entkoffeiniert }: Gefundene): string {
+	function zusammensetzung({
+		arabicaShare: arabicaAnteil,
+		isDecaf: entkoffeiniert
+	}: FoundBean): string {
 		const arabica = arabicaAnteil ?? 0;
 		const robusta = arabicaAnteil === null ? 0 : 100 - arabicaAnteil;
 		return [
@@ -142,10 +145,10 @@
 				{/if}
 			</Bohnenbild>
 			<span class="schild">
-				{#if bohne.roesterei}<span>{bohne.roesterei}</span>{/if}
+				{#if bohne.roaster}<span>{bohne.roaster}</span>{/if}
 				<b>{bohne.name}</b>
-				<Roestgrad roestgrad={bohne.roestgrad} />
-				{#if nenntVorrat}<span>{bohne.imSchrank} im Schrank</span>{/if}
+				<Roestgrad roestgrad={bohne.roastLevel} />
+				{#if nenntVorrat}<span>{bohne.unopenedBags} im Schrank</span>{/if}
 			</span>
 			{@render sticker?.()}
 		</button>
@@ -179,7 +182,7 @@
 						<dt>{titel}</dt>
 						{#if istHerkunft}
 							<dd class="laender">
-								{#each bohne.herkunft as herkunft (herkunft)}
+								{#each bohne.origin as herkunft (herkunft)}
 									<a href="/bohnen/weltkarte{herkunftsanker(herkunft)}">
 										{landname(herkunft)}<Winkel />
 									</a>
@@ -190,12 +193,12 @@
 						{/if}
 					</div>
 				{/each}
-				{#if bohne.shoplink}
+				{#if bohne.shopLink}
 					<div>
 						<dt>Shop</dt>
 						<dd>
-							<a href={bohne.shoplink} target="_blank" rel="noreferrer">
-								{new URL(bohne.shoplink).hostname.replace(/^www\./, '')}
+							<a href={bohne.shopLink} target="_blank" rel="noreferrer">
+								{new URL(bohne.shopLink).hostname.replace(/^www\./, '')}
 								<Winkel />
 							</a>
 						</dd>

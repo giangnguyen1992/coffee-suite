@@ -1,9 +1,10 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
-import { startvorschlaegeVon, startvorschlagSpeichern } from '../beanCatalog';
+import { saveStartingSuggestion } from '../beanCatalog';
+import { pressureCurveFromStored } from '../database/pressureCurve';
 import { druckverlaufAngabeSchema, ertragVon } from '../rezeptbuch';
 import { bohnenname } from '../verlaufsstand';
-import { bohnenlink } from './bohnenangaben';
+import { bohnenlink, startingSuggestionsInGerman } from './bohnenangaben';
 import { Abgelehnt } from './lesend';
 import { schreibend, SCHREIBEND } from './schreibend';
 
@@ -41,15 +42,20 @@ export function startrezeptVorschlagenAnbieten(server: McpServer, adresse: strin
 			annotations: SCHREIBEND
 		},
 		schreibend(
-			(eingabe, jetzt) => {
-				if (!eingabe.milch && !eingabe.espresso) {
+			({ bohneId, milch, espresso }, jetzt) => {
+				if (!milch && !espresso) {
 					throw new Abgelehnt('Nenn milch oder espresso, mindestens eins davon.');
 				}
-				return startvorschlagSpeichern({ ...eingabe, jetzt });
+				return saveStartingSuggestion({
+					beanId: bohneId,
+					milch: milch && suggestedValues(milch),
+					espresso: espresso && suggestedValues(espresso),
+					now: jetzt
+				});
 			},
 			(_, { bohneId, ...genannte }) => ({
 				bohne: { id: bohneId, name: bohnenname(bohneId) },
-				vorschlaege: startvorschlaegeVon(bohneId)
+				vorschlaege: startingSuggestionsInGerman(bohneId)
 					.filter(({ art }) => genannte[art])
 					.map((vorschlag) => ({ ...vorschlag, ertrag: ertragVon(vorschlag) })),
 				link: bohnenlink(bohneId, adresse),
@@ -58,4 +64,20 @@ export function startrezeptVorschlagenAnbieten(server: McpServer, adresse: strin
 			})
 		)
 	);
+}
+
+function suggestedValues({
+	dosis,
+	verhaeltnis,
+	temperatur,
+	druckverlauf,
+	begruendung
+}: z.output<typeof vorschlagSchema>) {
+	return {
+		dose: dosis,
+		ratio: verhaeltnis,
+		temperature: temperatur,
+		pressureCurve: druckverlauf && pressureCurveFromStored(druckverlauf),
+		reason: begruendung
+	};
 }

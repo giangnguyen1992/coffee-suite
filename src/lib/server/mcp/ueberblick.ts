@@ -2,7 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { FIGUREN } from '#lib/figuren.ts';
 import { istErlaubterWert } from '#lib/shotwerte.ts';
-import { suchen, type Gefundene } from '../beanCatalog';
+import { search, type FoundBean } from '../beanCatalog';
 import {
 	getraenkSchema,
 	naechsteVersion,
@@ -46,8 +46,8 @@ export function ueberblickAnbieten(server: McpServer): void {
 			return {
 				person: person.name,
 				figur: FIGUREN.find(({ figur }) => figur === person.figur)?.name ?? null,
-				offeneBohnen: suchen()
-					.filter(({ zustand }) => zustand === 'offen')
+				offeneBohnen: search()
+					.filter(({ state: zustand }) => zustand === 'open')
 					.map((bohne) => offeneBohneLesen(bohne, person, jetzt)),
 				offeneBestellungen: offeneBestellungenLesen(person, jetzt),
 				offeneDuelle: offeneDuelleLesen(person, jetzt),
@@ -78,15 +78,15 @@ function offeneDuelleLesen({ kuerzel }: Person, jetzt: Date) {
 	}));
 }
 
-function offeneBohneLesen(bohne: Gefundene, { kuerzel }: Person, jetzt: Date) {
-	const { id, name, roestgrad, roestdatum, geoeffnetAm, offenePackungId } = bohne;
+function offeneBohneLesen(bohne: FoundBean, { kuerzel }: Person, jetzt: Date) {
+	const { id, name, openedAt } = bohne;
 	return {
 		id,
 		name,
-		roestgrad,
-		roestdatum,
-		geoeffnetAm: geoeffnetAm && zeitpunktAlsText(geoeffnetAm),
-		eingemahlen: packungenVon(id).some((eine) => eine.id === offenePackungId && eine.eingemahlen),
+		roestgrad: bohne.roastLevel,
+		roestdatum: bohne.roastDate,
+		geoeffnetAm: openedAt && zeitpunktAlsText(openedAt),
+		eingemahlen: packungenVon(id).some((eine) => eine.id === bohne.openBagId && eine.eingemahlen),
 		rezepte: getraenkSchema.options.flatMap(
 			(getraenk) => rezeptstandLesen({ kuerzel, bohneId: id, getraenk }, jetzt) ?? []
 		)

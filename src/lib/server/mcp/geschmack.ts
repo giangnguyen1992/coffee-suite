@@ -2,14 +2,14 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { liegenNahBeieinander, stelleInWorten } from '#lib/geschmackssaetze.ts';
 import { landname } from '#lib/laender.ts';
-import { suchen, type Gefundene } from '../beanCatalog';
+import { search, type FoundBean } from '../beanCatalog';
 import { getrunkenes, steckbriefLesen, zeugniszeilen, type Zeugniszeile } from '../geschmack';
 import { bohneVerlangen, lesend } from './lesend';
 import { personSchema, type Person } from './person';
 import { abSchema, seiteFuellen } from './seite';
 import { zeitpunktAlsText } from './zeit';
 
-type Eingeordnete = Zeugniszeile & { karte: Gefundene };
+type Eingeordnete = Zeugniszeile & { karte: FoundBean };
 
 export function geschmackAnbieten(server: McpServer): void {
 	server.registerTool(
@@ -37,7 +37,7 @@ export function geschmackAnbieten(server: McpServer): void {
 		},
 		lesend(({ person, bohneId, alle, ab }) => {
 			if (bohneId !== undefined) bohneVerlangen(bohneId);
-			const katalog = suchen();
+			const katalog = search();
 			const karten = new Map(katalog.map((karte) => [karte.id, karte]));
 			const zeilen = zeugniszeilen(person).flatMap((zeile): Eingeordnete[] => {
 				const karte = karten.get(zeile.bohneId);
@@ -66,34 +66,33 @@ export function geschmackAnbieten(server: McpServer): void {
 	);
 }
 
-function vergleichsbohnenWaehlen(katalog: Gefundene[], bohneId: number | undefined): Gefundene[] {
+function vergleichsbohnenWaehlen(katalog: FoundBean[], bohneId: number | undefined): FoundBean[] {
 	if (bohneId !== undefined) return katalog.filter(({ id }) => id === bohneId);
-	const offene = katalog.filter(({ zustand }) => zustand === 'offen');
+	const offene = katalog.filter(({ state: zustand }) => zustand === 'open');
 	return offene.length > 0 ? offene : katalog.slice(0, 1);
 }
 
-function aehnlicheFinden(zeilen: Eingeordnete[], verglichene: Gefundene[]): Eingeordnete[] {
+function aehnlicheFinden(zeilen: Eingeordnete[], verglichene: FoundBean[]): Eingeordnete[] {
 	const stellen = new Map(zeilen.map(({ bohneId, stelle }) => [bohneId, stelle]));
 	return zeilen.filter(({ stelle, karte }) =>
-		verglichene.some(({ id, roestgrad }) => {
+		verglichene.some(({ id, roastLevel: roestgrad }) => {
 			const andere = stellen.get(id);
 			const istNah = stelle && andere && liegenNahBeieinander(stelle, andere);
-			return roestgrad === karte.roestgrad || istNah;
+			return roestgrad === karte.roastLevel || istNah;
 		})
 	);
 }
 
 function zeileLesen({ bohneId, stelle, kaufurteil, karte }: Eingeordnete, { kuerzel }: Person) {
-	const { name, roesterei, roestgrad, herkunft, aufbereitung, geschmackswoerter } = karte;
 	const { shots, getraenk, beste } = getrunkenes({ kuerzel, bohneId });
 	return {
 		bohneId,
-		bohne: name,
-		roesterei,
-		roestgrad,
-		herkunft: herkunft.map(landname),
-		aufbereitung,
-		geschmackswoerter,
+		bohne: karte.name,
+		roesterei: karte.roaster,
+		roestgrad: karte.roastLevel,
+		herkunft: karte.origin.map(landname),
+		aufbereitung: karte.processing,
+		geschmackswoerter: karte.tastingNotes,
 		stelle: stelle && { ...stelle, worte: stelleInWorten(stelle) },
 		kaufurteil,
 		shots,

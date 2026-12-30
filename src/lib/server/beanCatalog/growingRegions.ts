@@ -1,42 +1,42 @@
-import { vergleichbar } from './details';
+import { comparable } from './details';
 
-export type Anbauregion = {
+export type GrowingRegion = {
 	name: string;
-	punkt?: number[];
-	quelle?: string;
-	auch?: string[];
-	bei?: string[];
+	point?: number[];
+	source?: string;
+	aliases?: string[];
+	near?: string[];
 };
 
-export function anbauregionenErkennen(region: string, anbauregionen: Anbauregion[]): string[] {
-	const schreibweisen = anbauregionen
-		.flatMap((anbauregion) =>
-			[anbauregion.name, ...(anbauregion.auch ?? [])].map((schreibweise) => ({
-				anbauregion,
-				gesucht: ganzeWoerter(schreibweise)
+export function recognizeGrowingRegions(region: string, growingRegions: GrowingRegion[]): string[] {
+	const spellings = growingRegions
+		.flatMap((growingRegion) =>
+			[growingRegion.name, ...(growingRegion.aliases ?? [])].map((spelling) => ({
+				growingRegion,
+				wanted: wholeWords(spelling)
 			}))
 		)
-		.toSorted((a, b) => b.gesucht.length - a.gesucht.length);
+		.toSorted((a, b) => b.wanted.length - a.wanted.length);
 
-	let rest = ganzeWoerter(region);
-	const gefundene = new Set<string>();
-	for (const { anbauregion, gesucht } of schreibweisen) {
-		if (!rest.includes(gesucht)) continue;
-		rest = rest.replaceAll(gesucht, ' | ');
-		for (const name of mitStrauch(anbauregion)) gefundene.add(name);
+	let rest = wholeWords(region);
+	const found = new Set<string>();
+	for (const { growingRegion, wanted } of spellings) {
+		if (!rest.includes(wanted)) continue;
+		rest = rest.replaceAll(wanted, ' | ');
+		for (const name of namesWithBush(growingRegion)) found.add(name);
 	}
-	return anbauregionen.flatMap(({ name }) => (gefundene.has(name) ? [name] : []));
+	return growingRegions.flatMap(({ name }) => (found.has(name) ? [name] : []));
 }
 
-function mitStrauch({ name, punkt, bei = [] }: Anbauregion): string[] {
-	return punkt ? [name] : bei;
+function namesWithBush({ name, point, near = [] }: GrowingRegion): string[] {
+	return point ? [name] : near;
 }
 
-function ganzeWoerter(text: string): string {
-	const woerter = vergleichbar(text)
+function wholeWords(text: string): string {
+	const words = comparable(text)
 		.normalize('NFD')
 		.replace(/[\p{M}'’‘ʻʼʾʿ`´]/gu, '')
 		.replaceAll('đ', 'd')
 		.match(/[\p{L}\p{N}]+/gu);
-	return ` ${woerter?.join(' ') ?? ''} `;
+	return ` ${words?.join(' ') ?? ''} `;
 }

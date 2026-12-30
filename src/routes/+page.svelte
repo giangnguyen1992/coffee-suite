@@ -22,7 +22,7 @@
 	import Verwerffrage from '#lib/bausteine/Verwerffrage.svelte';
 	import Winkel from '#lib/bausteine/Winkel.svelte';
 	import Zurueck from '#lib/bausteine/Zurueck.svelte';
-	import { vorraetige } from '#lib/beanCatalog.remote.ts';
+	import { beansInStock } from '#lib/beanCatalog.remote.ts';
 	import { relativerTag, uhrzeit } from '#lib/datum.ts';
 	import type { Figur } from '#lib/figuren.ts';
 	import { frischHalten } from '#lib/frischerStand.svelte.ts';
@@ -63,7 +63,7 @@
 	let gesehenerWechsel = standwechsel();
 	const kommtAusDemSpeicher = anfrage.ready;
 	const angefragtUm = kommtAusDemSpeicher ? -Infinity : performance.now();
-	const bohnenanfrage = vorraetige();
+	const bohnenanfrage = beansInStock();
 	const erste = Promise.all([ausDemSpeicher(anfrage), ausDemSpeicher(bohnenanfrage)]);
 	const [ersterStand, ersteBohnen] = await (kommtAusDemSpeicher && bohnenanfrage.ready
 		? erste

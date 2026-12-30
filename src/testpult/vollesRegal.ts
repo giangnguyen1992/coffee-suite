@@ -1,10 +1,10 @@
 import { MINUTE, TAG } from '#lib/dauer.ts';
 import {
-	bildSpeichern,
-	bildVorbereiten,
-	speichern,
-	suchen,
-	type VorbereitetesBild
+	prepareImage,
+	save,
+	saveImage,
+	search,
+	type PreparedImage
 } from '#lib/server/beanCatalog/index.ts';
 import {
 	bestellen,
@@ -26,22 +26,22 @@ type Kurzfassung = [
 	herkunft: string,
 	geschmack: string
 ];
-type Angaben = Parameters<typeof speichern>[0]['angaben'];
+type Angaben = Parameters<typeof save>[0]['details'];
 
 export const NORDLICHT: Angaben = {
 	name: 'Nordlicht',
-	roesterei: 'Kutterkaffee',
-	roestgrad: 'mittel',
-	arabicaAnteil: 80,
-	entkoffeiniert: false,
-	herkunft: ['BR', 'ET'],
-	geschmackswoerter: ['Kakao', 'Haselnuss', 'Kirsche'],
-	shoplink: 'https://kutterkaffee.example/nordlicht',
-	pastellfarbe: 'himmel',
-	aufbereitung: 'natural',
+	roaster: 'Kutterkaffee',
+	roastLevel: 'mittel',
+	arabicaShare: 80,
+	isDecaf: false,
+	origin: ['BR', 'ET'],
+	tastingNotes: ['Kakao', 'Haselnuss', 'Kirsche'],
+	shopLink: 'https://kutterkaffee.example/nordlicht',
+	pastelColor: 'himmel',
+	processing: 'natural',
 	region: 'Cerrado und Sidamo',
-	varietaet: 'Catuaí und Heirloom',
-	anbauhoehe: '1.100 bis 1.900 m'
+	variety: 'Catuaí und Heirloom',
+	altitude: '1.100 bis 1.900 m'
 };
 
 const IM_SCHRANK: Kurzfassung[] = [
@@ -77,14 +77,14 @@ export const GETRUNKEN: Kurzfassung[] = [
 
 const FOTOS = { Nordlicht: nordlicht, Kiruna: kiruna, Leuchtturm: leuchtturm };
 
-export type Fotos = Map<string, VorbereitetesBild>;
+export type Fotos = Map<string, PreparedImage>;
 
 export async function fotosVorbereiten(): Promise<Fotos> {
 	const fotos: Fotos = new Map();
 	for (const [name, foto] of Object.entries(FOTOS)) {
-		const vorbereitung = await bildVorbereiten(await (await fetch(foto)).bytes());
-		if (vorbereitung.ergebnis !== 'bereit') throw new Error(`Das Foto von ${name} ist kaputt`);
-		fotos.set(name, vorbereitung.bild);
+		const vorbereitung = await prepareImage(await (await fetch(foto)).bytes());
+		if (vorbereitung.result !== 'ready') throw new Error(`Das Foto von ${name} ist kaputt`);
+		fotos.set(name, vorbereitung.image);
 	}
 	return fotos;
 }
@@ -106,9 +106,9 @@ export function regalFuellen(fotos: Fotos, jetzt: Date): void {
 	trinken(offene, vorTagen(4));
 	packungSpeichern({ bohneId: offene.bohneId, jetzt: vorTagen(1) });
 
-	for (const { id: bohneId, name } of suchen()) {
+	for (const { id: bohneId, name } of search()) {
 		const bild = fotos.get(name);
-		if (bild) bildSpeichern({ bohneId, bild, jetzt });
+		if (bild) saveImage({ beanId: bohneId, image: bild, now: jetzt });
 	}
 }
 
@@ -122,20 +122,20 @@ export function ausfuehren([
 	const liste = (text: string) => text.split(', ').filter(Boolean);
 	return {
 		name,
-		roesterei,
-		roestgrad,
-		herkunft: liste(herkunft),
-		geschmackswoerter: liste(geschmack)
+		roaster: roesterei,
+		roastLevel: roestgrad,
+		origin: liste(herkunft),
+		tastingNotes: liste(geschmack)
 	};
 }
 
 export function kaufen(angaben: Angaben, jetzt: Date) {
 	const roestdatum = new Date(jetzt.getTime() - 5 * TAG).toISOString().slice(0, 10);
-	const versuch = speichern({ angaben, roestdatum, quelle: 'app', jetzt });
-	if (versuch.ergebnis !== 'gespeichert' || versuch.packungId === undefined) {
+	const versuch = save({ details: angaben, roastDate: roestdatum, source: 'app', now: jetzt });
+	if (versuch.result !== 'saved' || versuch.bagId === undefined) {
 		throw new Error(`${angaben.name} steht schon im Regal`);
 	}
-	return { bohneId: versuch.bohneId, packungId: versuch.packungId };
+	return { bohneId: versuch.beanId, packungId: versuch.bagId };
 }
 
 function trinken({ bohneId, packungId }: ReturnType<typeof kaufen>, jetzt: Date): void {

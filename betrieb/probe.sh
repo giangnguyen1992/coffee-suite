@@ -477,12 +477,12 @@ fall_haertung() {
 	gleich 'Ein gedrehtes Foto mit 50 Megapixeln' "$(in_app "
 		import sharp from 'sharp';
 		import { HOECHSTENS_PIXEL } from '/app/daten/src/lib/bildgrenzen.ts';
-		import { bildVorbereiten } from '/app/daten/src/lib/server/beanCatalog/prepareImage.ts';
+		import { prepareImage } from '/app/daten/src/lib/server/beanCatalog/prepareImage.ts';
 		const quer = { width: 10000, height: HOECHSTENS_PIXEL / 10000, channels: 3, background: 'sienna' };
 		const foto = await sharp({ create: quer }).withMetadata({ orientation: 6 }).png().toBuffer();
-		const { ergebnis, bild } = await bildVorbereiten(foto);
-		const { width, height } = await sharp(bild.bytes).metadata();
-		console.log(ergebnis, width, height)")" 'bereit 500 1000'
+		const { result, image } = await prepareImage(foto);
+		const { width, height } = await sharp(image.bytes).metadata();
+		console.log(result, width, height)")" 'ready 500 1000'
 	laeuft "$GRUND"
 	echo 'Beschreibbar ist nur /app/daten, keine Rechte, 1 GB ohne Swap, 256 Prozesse, SQLite und sharp kommen damit aus'
 }

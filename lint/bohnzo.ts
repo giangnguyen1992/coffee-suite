@@ -48,7 +48,9 @@ const AUSSERHALB_ERLAUBT = [
 	'closeDatabase',
 	'contentAsBase64',
 	'setReadOnly',
-	'startWithFourDrinks'
+	'startWithFourDrinks',
+	'pressureCurveFromStored',
+	'pressureCurveToStored'
 ];
 
 function textLesen(node: ESTree.Node): string {

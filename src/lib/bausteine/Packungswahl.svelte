@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { istGleichnamig } from '#lib/gleichnamig.ts';
-	import type { Gefundene } from '#lib/server/beanCatalog/index.ts';
+	import type { FoundBean } from '#lib/server/beanCatalog/index.ts';
 	import Bohnenbild from './Bohnenbild.svelte';
 	import Knopf from './Knopf.svelte';
 	import Schliessen from './Schliessen.svelte';
 
 	type Props = {
-		bohnen: Gefundene[];
+		bohnen: FoundBean[];
 		gesperrt: boolean;
-		aufmachen: (bohne: Gefundene) => void;
+		aufmachen: (bohne: FoundBean) => void;
 		onclose: () => void;
 	};
 
@@ -18,8 +18,8 @@
 	let ueberschrift: HTMLHeadingElement;
 
 	const tueten = $derived([
-		...bohnen.map((bohne) => ({ bohne, packungId: bohne.offenePackungId, istOffen: true })),
-		...bohnen.map((bohne) => ({ bohne, packungId: bohne.naechstePackungId, istOffen: false }))
+		...bohnen.map((bohne) => ({ bohne, packungId: bohne.openBagId, istOffen: true })),
+		...bohnen.map((bohne) => ({ bohne, packungId: bohne.nextBagId, istOffen: false }))
 	]);
 
 	$effect(fokusHalten);
@@ -70,8 +70,8 @@
 						>
 							<Bohnenbild {bohne} />
 							<b>{bohne.name}</b>
-							{#if bohne.roesterei && istGleichnamig(bohne, bohnen)}
-								<span>{bohne.roesterei}</span>
+							{#if bohne.roaster && istGleichnamig(bohne, bohnen)}
+								<span>{bohne.roaster}</span>
 							{/if}
 							{#if istOffen}<span>offen</span>{/if}
 						</button>

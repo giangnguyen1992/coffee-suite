@@ -1,5 +1,5 @@
 import { heutigesGetraenk } from '#lib/getraenke.ts';
-import { karte } from './beanCatalog';
+import { card } from './beanCatalog';
 import { inTransaction } from './database';
 import {
 	geschmackskarte,
@@ -32,7 +32,7 @@ export function zeugnisseite(
 
 export function zeugnisstand(packungId: number, jetzt: Date) {
 	const gelesene = zeugnisseVon(packungId);
-	const bohne = gelesene && karte(gelesene.bohneId);
+	const bohne = gelesene && card(gelesene.bohneId);
 	if (!bohne) return null;
 	const personen = ueberblick(jetzt).flatMap(({ kuerzel, name, figur }) => {
 		const zeugnis = gelesene.personen.find((eines) => eines.kuerzel === kuerzel);

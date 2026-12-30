@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { SkillsClient } from '@modelcontextprotocol/client/ext/skills';
 import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
 import { MINUTE, STUNDE } from '#lib/dauer.ts';
-import { bohne, speichern, startvorschlaegeVon } from '#lib/server/beanCatalog/index.ts';
-import { startvorschlagAnlegen } from '#lib/server/beanCatalog/testSetup.ts';
+import { bean, save, startingSuggestionsFor } from '#lib/server/beanCatalog/index.ts';
+import { createStartingSuggestion } from '#lib/server/beanCatalog/testSetup.ts';
 import {
 	steckbriefLesen,
 	steckbriefSpeichern,
@@ -411,26 +411,31 @@ test('verlauf zeigt 90 Tage, mit seit auch Älteres, gefiltert nach Bohne und Ge
 
 test('bohnenSuchen findet Bohnen über mehrere Wörter, mit Packungen, Rezepten, Link und Startwerten', async () => {
 	const gekauft = new Date('2026-12-01T10:00:00Z');
-	const eintragen = (angaben: Parameters<typeof speichern>[0]['angaben'], roestdatum?: string) => {
-		const eingabe = { angaben, roestdatum, quelle: 'app', jetzt: gekauft } as const;
-		const versuch = speichern(eingabe);
-		if (versuch.ergebnis !== 'gespeichert') throw new Error(`Es kam ${versuch.ergebnis}`);
+	const eintragen = (angaben: Parameters<typeof save>[0]['details'], roestdatum?: string) => {
+		const eingabe = {
+			details: angaben,
+			roastDate: roestdatum,
+			source: 'app',
+			now: gekauft
+		} as const;
+		const versuch = save(eingabe);
+		if (versuch.result !== 'saved') throw new Error(`Es kam ${versuch.result}`);
 		return versuch;
 	};
-	const { bohneId, packungId = 0 } = eintragen(
+	const { beanId: bohneId, bagId: packungId = 0 } = eintragen(
 		{
 			name: 'Polarlicht',
-			roestgrad: 'hell',
-			roesterei: 'Fjordlabor',
-			herkunft: ['ET', 'KE'],
+			roastLevel: 'hell',
+			roaster: 'Fjordlabor',
+			origin: ['ET', 'KE'],
 			region: 'Sidamo',
-			varietaet: 'Heirloom',
-			aufbereitung: 'gewaschen',
-			geschmackswoerter: ['Jasmin']
+			variety: 'Heirloom',
+			processing: 'gewaschen',
+			tastingNotes: ['Jasmin']
 		},
 		'2026-11-25'
 	);
-	const andere = eintragen({ name: 'Kaimauer', roestgrad: 'dunkel', roesterei: 'Fjordlabor' });
+	const andere = eintragen({ name: 'Kaimauer', roastLevel: 'dunkel', roaster: 'Fjordlabor' });
 	packungOeffnen({ packungId, jetzt: gekauft });
 	const giang = mitDuellen('G', bohneId, { getraenk: 'espresso' });
 	giang.stellen(21);
@@ -468,7 +473,7 @@ test('bohnenSuchen findet Bohnen über mehrere Wörter, mit Packungen, Rezepten,
 			]
 		}
 	]);
-	const alle = [bohneId, andere.bohneId];
+	const alle = [bohneId, andere.beanId];
 	expect(ids(await suchen()).toSorted((a, b) => a - b)).toEqual(alle);
 	for (const [eingabe, treffer] of [
 		[{ suche: 'fjordlabor' }, 2],
@@ -476,7 +481,7 @@ test('bohnenSuchen findet Bohnen über mehrere Wörter, mit Packungen, Rezepten,
 		[{ suche: 'fjordlabor sidamo kaimauer' }, 0],
 		[{ roestgrad: 'dunkel' }, 1],
 		[{ suche: 'polarlicht', roestgrad: 'dunkel' }, 0],
-		[{ bohneId: andere.bohneId }, 1]
+		[{ bohneId: andere.beanId }, 1]
 	] as const) {
 		expect(ids(await suchen(eingabe)), JSON.stringify(eingabe)).toHaveLength(treffer);
 	}
@@ -882,12 +887,12 @@ test('die Beschreibungen der Tools nennen die Regeln für den Barista', async ()
 });
 
 function gespeicherteBohne(
-	angaben: Parameters<typeof speichern>[0]['angaben'],
+	angaben: Parameters<typeof save>[0]['details'],
 	quelle: 'app' | 'claude' = 'app'
 ) {
-	const versuch = speichern({ angaben, quelle, jetzt: spaeter() });
-	if (versuch.ergebnis !== 'gespeichert') throw new Error(`Es kam ${versuch.ergebnis}`);
-	return { bohneId: versuch.bohneId, packungId: versuch.packungId ?? 0 };
+	const versuch = save({ details: angaben, source: quelle, now: spaeter() });
+	if (versuch.result !== 'saved') throw new Error(`Es kam ${versuch.result}`);
+	return { bohneId: versuch.beanId, packungId: versuch.bagId ?? 0 };
 }
 
 test('bohneSpeichern legt eine Bohne mit allen Angaben und einer Packung im Schrank an, und bohnenSuchen findet sie', async () => {
@@ -911,7 +916,7 @@ test('bohneSpeichern legt eine Bohne mit allen Angaben und einer Packung im Schr
 	const gelesene = { id, ...angaben, herkunft: ['Äthiopien'], geschmackswoerter: ['Tee', 'Zimt'] };
 	const packung = { id: expect.any(Number), roestdatum: '2026-12-20' };
 	expect(antwort).toEqual({ bohne: gelesene, packung, link });
-	expect(bohne(id)).toMatchObject({ quelle: 'claude', herkunft: ['ET'] });
+	expect(bean(id)).toMatchObject({ source: 'claude', origin: ['ET'] });
 
 	const ausAfrika = { name: 'Kaimauer', roestgrad: 'dunkel', herkunft: ['Afrika'] };
 	expect(await fragen('bohneSpeichern', { angaben: ausAfrika })).toMatchObject({
@@ -943,20 +948,20 @@ test('ohne Röstgrad oder mit einem unbekannten speichert bohneSpeichern keine B
 test('bohneSpeichern berichtigt nur, was genannt ist, und null oder eine leere Liste leert ein Feld', async () => {
 	const { bohneId, packungId } = gespeicherteBohne({
 		name: 'Polarlicht',
-		roestgrad: 'hell',
-		roesterei: 'Fjordlabor',
-		herkunft: ['ET'],
+		roastLevel: 'hell',
+		roaster: 'Fjordlabor',
+		origin: ['ET'],
 		region: 'Sidamo',
-		varietaet: 'Heirloom',
-		anbauhoehe: '1.900 m',
-		aufbereitung: 'gewaschen',
-		arabicaAnteil: 90,
-		entkoffeiniert: true,
-		geschmackswoerter: ['Tee', 'Zimt'],
-		shoplink: 'https://fjordlabor.example/polarlicht',
-		pastellfarbe: 'minze'
+		variety: 'Heirloom',
+		altitude: '1.900 m',
+		processing: 'gewaschen',
+		arabicaShare: 90,
+		isDecaf: true,
+		tastingNotes: ['Tee', 'Zimt'],
+		shopLink: 'https://fjordlabor.example/polarlicht',
+		pastelColor: 'minze'
 	});
-	startvorschlagAnlegen(bohneId, 'espresso', MUTIG, 'Mehr Süße');
+	createStartingSuggestion(bohneId, 'espresso', MUTIG, 'Mehr Süße');
 	packungOeffnen({ packungId, jetzt: spaeter() });
 	const wahl = { kuerzel: 'G', bohneId, getraenk: 'milchgetraenk' } as const;
 	mitDuellen('G', bohneId).stellen(20);
@@ -964,10 +969,10 @@ test('bohneSpeichern berichtigt nur, was genannt ist, und null oder eine leere L
 	vi.setSystemTime(spaeter());
 	const stand = () => ({
 		rezepte: rezeptversionen(wahl),
-		vorschlaege: startvorschlaegeVon(bohneId),
+		vorschlaege: startingSuggestionsFor(bohneId),
 		packungen: packungenVon(bohneId)
 	});
-	const [angaben, weiteres] = [bohne(bohneId), stand()];
+	const [angaben, weiteres] = [bean(bohneId), stand()];
 	const berichtigen = (genannte: object) =>
 		fragen('bohneSpeichern', { bohneId, angaben: genannte });
 
@@ -976,18 +981,18 @@ test('bohneSpeichern berichtigt nur, was genannt ist, und null oder eine leere L
 		bohne: { region: 'Guji', varietaet: 'Heirloom' },
 		packung: null
 	});
-	expect(bohne(bohneId)).toEqual({ ...angaben, region: 'Guji' });
+	expect(bean(bohneId)).toEqual({ ...angaben, region: 'Guji' });
 	await berichtigen({ roestgrad: 'mittel', roesterei: null, arabicaAnteil: null, herkunft: [] });
 	await berichtigen({ geschmackswoerter: null, entkoffeiniert: false });
-	expect(bohne(bohneId)).toEqual({
+	expect(bean(bohneId)).toEqual({
 		...angaben,
 		region: 'Guji',
-		roestgrad: 'mittel',
-		roesterei: null,
-		arabicaAnteil: null,
-		herkunft: [],
-		geschmackswoerter: [],
-		entkoffeiniert: false
+		roastLevel: 'mittel',
+		roaster: null,
+		arabicaShare: null,
+		origin: [],
+		tastingNotes: [],
+		isDecaf: false
 	});
 	expect(stand()).toEqual(weiteres);
 });
@@ -1040,8 +1045,9 @@ test('eine neue Packung bleibt zu, und derselbe Aufruf legt zwei Minuten lang ni
 
 test('bohneSpeichern erkennt Doppelte wie das Formular und nennt je nach Fall den Weg weiter', async () => {
 	const fjord = { name: 'Kiruna', roestgrad: 'hell', roesterei: 'Fjordlabor' } as const;
-	const { bohneId: kiruna } = gespeicherteBohne(fjord);
-	const { bohneId: andere } = gespeicherteBohne({ ...fjord, name: 'Polarlicht' });
+	const inCatalog = { name: 'Kiruna', roastLevel: 'hell', roaster: 'Fjordlabor' } as const;
+	const { bohneId: kiruna } = gespeicherteBohne(inCatalog);
+	const { bohneId: andere } = gespeicherteBohne({ ...inCatalog, name: 'Polarlicht' });
 	const { fragen } = await verbinden();
 	vi.setSystemTime(spaeter().getTime() + STUNDE);
 	const vorher = contentAsBase64();
@@ -1217,7 +1223,7 @@ test('lehnt eins der vier Tools für Bohnen und Zeugnisse ab, ist nichts gespeic
 	const { giang, bohneId, packungId } = eingemahlen();
 	for (let i = 0; i < 4; i++) giang.trinken();
 	const doppelte = { name: 'Kiruna', roestgrad: 'hell' } as const;
-	const fremde = gespeicherteBohne(doppelte).packungId;
+	const fremde = gespeicherteBohne({ name: 'Kiruna', roastLevel: 'hell' }).packungId;
 	const { fragen } = await verbinden();
 	vi.setSystemTime(spaeter().getTime() + STUNDE);
 	const vorher = contentAsBase64();

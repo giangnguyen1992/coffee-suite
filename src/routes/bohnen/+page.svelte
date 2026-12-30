@@ -6,21 +6,21 @@
 	import Knopf from '#lib/bausteine/Knopf.svelte';
 	import Packungsfrage from '#lib/bausteine/Packungsfrage.svelte';
 	import Packungsknoepfe from '#lib/bausteine/Packungsknoepfe.svelte';
-	import { suchen } from '#lib/beanCatalog.remote.ts';
+	import { search } from '#lib/beanCatalog.remote.ts';
 	import { frischHalten, karteFokussieren } from '#lib/frischerStand.svelte.ts';
 	import { gesehenAbgleichen } from '#lib/gesehen.ts';
 	import { packungswegErzeugen } from '#lib/packungsweg.svelte.ts';
 	import { beiRueckkehr } from '#lib/rueckkehr.svelte.ts';
 
 	const FAECHER = [
-		{ zustand: 'offen', titel: 'Offen' },
-		{ zustand: 'im-schrank', titel: 'Im Schrank' },
-		{ zustand: 'getrunken', titel: 'Schon getrunken' }
+		{ zustand: 'open', titel: 'Offen' },
+		{ zustand: 'unopened', titel: 'Im Schrank' },
+		{ zustand: 'finished', titel: 'Schon getrunken' }
 	] as const;
 
-	const anfrage = suchen();
+	const anfrage = search();
 	const frisch = frischHalten(anfrage, await anfrage);
-	const bohnen = $derived(frisch.stand.bohnen);
+	const bohnen = $derived(frisch.stand.beans);
 	let umgedrehte = $state<number>();
 	let kopf: Katalogkopf;
 	const weg = packungswegErzeugen({
@@ -35,7 +35,7 @@
 	const faecher = $derived(
 		FAECHER.map((fach) => ({
 			...fach,
-			inhalt: bohnen.filter(({ zustand }) => zustand === fach.zustand)
+			inhalt: bohnen.filter(({ state: zustand }) => zustand === fach.zustand)
 		})).filter(({ inhalt }) => inhalt.length > 0)
 	);
 
@@ -50,7 +50,7 @@
 	});
 
 	function laenderAlsGesehenMerken() {
-		const laender = bohnen.flatMap(({ herkunft }) => herkunft);
+		const laender = bohnen.flatMap(({ origin: herkunft }) => herkunft);
 		gesehenAbgleichen('album', laender);
 	}
 
@@ -76,7 +76,7 @@
 					<li>
 						<Bohnenkarte
 							{bohne}
-							kaufzeilen={frisch.stand.kaufzeilen.get(bohne.id)}
+							kaufzeilen={frisch.stand.rebuyRows.get(bohne.id)}
 							umgedreht={bohne.id === umgedrehte}
 							stehtImFach
 							onumdrehen={(umgedreht) => {

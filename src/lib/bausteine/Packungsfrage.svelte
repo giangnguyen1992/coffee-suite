@@ -2,7 +2,7 @@
 	import { zeitpunktAlsDatum } from '#lib/datum.ts';
 	import { istGleichnamig } from '#lib/gleichnamig.ts';
 	import type { Packungsweg } from '#lib/packungsweg.svelte.ts';
-	import type { Gefundene } from '#lib/server/beanCatalog/index.ts';
+	import type { FoundBean } from '#lib/server/beanCatalog/index.ts';
 	import Knopf from './Knopf.svelte';
 	import Rueckfrage from './Rueckfrage.svelte';
 
@@ -31,8 +31,8 @@
 		}
 	});
 
-	function merkmale(bohne: Gefundene): string {
-		const { roesterei, geoeffnetAm } = bohne;
+	function merkmale(bohne: FoundBean): string {
+		const { roaster: roesterei, openedAt: geoeffnetAm } = bohne;
 		const seit = geoeffnetAm && `offen seit ${zeitpunktAlsDatum(geoeffnetAm)}`;
 		return [istGleichnamig(bohne, offene) && roesterei, seit].filter(Boolean).join(', ');
 	}

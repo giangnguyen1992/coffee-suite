@@ -9,20 +9,20 @@
 	import Landtafel from '#lib/bausteine/Landtafel.svelte';
 	import type { Auftritt } from '#lib/bausteine/Postkarte.svelte';
 	import Weltkarte from '#lib/bausteine/Weltkarte.svelte';
-	import { weltkarte } from '#lib/beanCatalog.remote.ts';
+	import { worldMap } from '#lib/beanCatalog.remote.ts';
 	import { frischHalten } from '#lib/frischerStand.svelte.ts';
 	import { herkunftsanker } from '#lib/herkunftsanker.ts';
 	import { kartenflugErzeugen, nachDemBild, TREIBGUT } from '#lib/kartenflug.svelte.ts';
 	import { ERDTEILE, landname } from '#lib/laender.ts';
 	import { beiRueckkehr } from '#lib/rueckkehr.svelte.ts';
-	import type { Ort } from '#lib/server/beanCatalog/index.ts';
+	import type { MapSpot } from '#lib/server/beanCatalog/index.ts';
 	import { uebergang } from '#lib/uebergang.svelte.ts';
 	import type { PageProps } from './$types';
 
 	const TREIBSTELLE = {
-		stelle: { x: 412, y: 357 },
-		kasten: { links: 382, oben: 327, rechts: 442, unten: 377 },
-		anbauregionen: []
+		position: { x: 412, y: 357 },
+		box: { left: 382, top: 327, right: 442, bottom: 377 },
+		growingRegions: []
 	};
 	const MOMENTDAUER = 2100;
 	const WELT_ANSEHEN = 350;
@@ -30,42 +30,42 @@
 	let { data }: PageProps = $props();
 
 	const schmal = new MediaQuery('width < 700px');
-	const anfrage = weltkarte();
+	const anfrage = worldMap();
 	const frisch = frischHalten(anfrage, await anfrage);
 	let kopf: Katalogkopf;
 	let tafel = $state<Landtafel>();
 	let istAngekommen = $state(false);
 	let sindTuetenDa = $state(!navigating.to || uebergang.laeuft);
-	let probe = $state.raw<Ort>();
+	let probe = $state.raw<MapSpot>();
 	let adresseSteht = true;
 	let wartenBeenden: (() => void) | undefined;
 
-	const istGesammelt = ({ bohnen }: Ort) => bohnen.length > 0;
-	const istOffen = ({ bohnen }: Ort) => bohnen[0]?.zustand === 'offen';
+	const istGesammelt = ({ beans: bohnen }: MapSpot) => bohnen.length > 0;
+	const istOffen = ({ beans: bohnen }: MapSpot) => bohnen[0]?.state === 'open';
 
-	const laender = $derived(frisch.stand.orte);
-	const orte = $derived.by((): Ort[] => {
-		const { treibgut, floesse } = frisch.stand;
+	const laender = $derived(frisch.stand.spots);
+	const orte = $derived.by((): MapSpot[] => {
+		const { flotsam: treibgut, rafts: floesse } = frisch.stand;
 		if (treibgut.length === 0) return [...laender, ...floesse];
-		const treibend = { land: TREIBGUT, erdteil: null, flaeche: null, bohnen: treibgut };
+		const treibend = { country: TREIBGUT, countryGroup: null, shape: null, beans: treibgut };
 		return [...laender, ...floesse, { ...treibend, ...TREIBSTELLE }];
 	});
 	const anfang = untrack(() => {
-		const { floesse } = frisch.stand;
+		const { rafts: floesse } = frisch.stand;
 		return (
 			laender.find(istOffen) ??
 			floesse.find(istOffen) ??
 			(laender.some(istGesammelt) ? undefined : floesse[0]) ??
-			laender.find(({ land }) => land === 'ET')
+			laender.find(({ country: land }) => land === 'ET')
 		);
 	});
 
 	const flug = kartenflugErzeugen(
 		() => orte,
-		anfang?.land ?? 'ET',
+		anfang?.country ?? 'ET',
 		(land) => data.postkarten[land] !== undefined
 	);
-	const offener = $derived(orte.find(({ land }) => land === flug.offen));
+	const offener = $derived(orte.find(({ country: land }) => land === flug.offen));
 	const istKarteVerdeckt = $derived(offener !== undefined && schmal.current);
 	const momente = landmomenteErzeugen(
 		{ feier: 'weltkarte', dauer: MOMENTDAUER, abstand: MOMENTDAUER },
@@ -83,7 +83,7 @@
 	);
 
 	const auftritt = $derived.by((): Auftritt => {
-		const wartetFeier = offener && momente.von(offener.land) === 'wartet';
+		const wartetFeier = offener && momente.von(offener.country) === 'wartet';
 		if (wartetFeier || momente.laeuft) return 'liegt';
 		return flug.istUnterwegs ? 'wartet' : 'fliegt';
 	});
@@ -121,7 +121,7 @@
 	}
 
 	function ankerFolgen(anker: string) {
-		const genannter = orte.find(({ land }) => ankerVon(land) === anker)?.land;
+		const genannter = orte.find(({ country: land }) => ankerVon(land) === anker)?.country;
 		if (istAngekommen) {
 			if (genannter === flug.offen) return;
 			if (genannter) flug.fliegen({ art: 'ort', land: genannter });
@@ -186,7 +186,7 @@
 
 	function verschwundenesSchliessen() {
 		if (!flug.hatLandVerloren) return;
-		untrack(() => zurWelt(anfang?.land));
+		untrack(() => zurWelt(anfang?.country));
 		adresseAngleichen();
 		kopf.fokussieren();
 	}
@@ -208,7 +208,7 @@
 
 	async function tafelProben() {
 		if (!anfang || flug.offen) return;
-		probe = { ...anfang, bohnen: anfang.bohnen.map((bohne) => ({ ...bohne, bildVom: null })) };
+		probe = { ...anfang, beans: anfang.beans.map((bohne) => ({ ...bohne, imageChangedAt: null })) };
 		await tick();
 		probe = undefined;
 	}
@@ -247,7 +247,7 @@
 			<Landtafel
 				ort={probe}
 				istSchmal={schmal.current}
-				postkarte={data.postkarten[probe.land]}
+				postkarte={data.postkarten[probe.country]}
 				auftritt="liegt"
 				titelId="landtafel-probe"
 				onspringen={oeffnen}
@@ -260,7 +260,7 @@
 			bind:this={tafel}
 			ort={offener}
 			istSchmal={schmal.current}
-			postkarte={data.postkarten[offener.land]}
+			postkarte={data.postkarten[offener.country]}
 			{auftritt}
 			onspringen={oeffnen}
 			onschliessen={() => void schliessen()}

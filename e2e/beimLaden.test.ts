@@ -10,9 +10,9 @@ import {
 
 const SEITEN = [
 	{ name: 'Start', von: '/verlauf', titel: 'Bohnzo', abfrage: 'stand' },
-	{ name: 'Bohnen', von: '/', titel: 'Bohnen', abfrage: 'suchen' },
+	{ name: 'Bohnen', von: '/', titel: 'Bohnen', abfrage: 'search' },
 	{ name: 'Album', von: '/bohnen', titel: 'Album', abfrage: 'album' },
-	{ name: 'Weltkarte', von: '/bohnen', titel: 'Weltkarte', abfrage: 'weltkarte' },
+	{ name: 'Weltkarte', von: '/bohnen', titel: 'Weltkarte', abfrage: 'worldMap' },
 	{ name: 'Verlauf', von: '/', titel: 'Verlauf', abfrage: 'verlaufsliste' }
 ];
 
@@ -53,7 +53,7 @@ test('Escape und ein neuer Anker beim Laden der Weltkarte lösen keinen Fehler a
 	await page.goto('/bohnen', { waitUntil: 'networkidle' });
 	const fehler = fehlerSammeln(page);
 
-	const antwort = await antwortZurueckhalten(page, 'weltkarte');
+	const antwort = await antwortZurueckhalten(page, 'worldMap');
 	await page.getByRole('button', { name: 'Nordlicht' }).click();
 	await page.getByRole('link', { name: 'Brasilien' }).click();
 	await antwort.gelesen;

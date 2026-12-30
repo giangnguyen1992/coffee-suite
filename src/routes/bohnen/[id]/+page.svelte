@@ -5,6 +5,6 @@
 	let { data }: PageProps = $props();
 </script>
 
-{#key data.bohne.id}
+{#key data.bean.id}
 	<Kartenseite geladen={data} />
 {/key}

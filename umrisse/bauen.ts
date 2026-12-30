@@ -81,8 +81,8 @@ const weltatlas = z.object({
 const landeskunde = z.record(
 	z.string(),
 	z.object({
-		anbauregionen: z.object({
-			eintraege: z.array(z.object({ name: z.string(), punkt: punkt.optional() }))
+		growingRegions: z.object({
+			entries: z.array(z.object({ name: z.string(), point: punkt.optional() }))
 		})
 	})
 );
@@ -142,10 +142,10 @@ const laender = LAENDER.map(({ land, name, erdteil }) => {
 		return [
 			land,
 			{
-				flaeche: gezeichnet,
-				...(kleine.length > 0 && { kleineInseln: inselnAufDerKarte(kleine) }),
-				stelle: mitteFinden(ringe),
-				kasten
+				shape: gezeichnet,
+				...(kleine.length > 0 && { smallIslands: inselnAufDerKarte(kleine) }),
+				position: mitteFinden(ringe),
+				box: kasten
 			}
 		];
 	}
@@ -155,13 +155,13 @@ const laender = LAENDER.map(({ land, name, erdteil }) => {
 		? alsStelle(weltprojektion(vonHand))
 		: mitteFinden(aussenringe(kleine ?? []).toSorted((a, b) => flaeche(b) - flaeche(a)));
 	const insel = [-INSELRADIUS, INSELRADIUS].map((r): Punkt => [stelle.x + r, stelle.y + r]);
-	return [land, { flaeche: null, stelle, kasten: kastenUm(insel) }];
+	return [land, { shape: null, position: stelle, box: kastenUm(insel) }];
 });
 
 const weltkarte = {
-	landmasse: aufDerKarte(landmasse) + inselnAufDerKarte([...angebauteInseln.values()].flat()),
-	laender: Object.fromEntries(laender),
-	anbauregionen: Object.fromEntries(
+	landmass: aufDerKarte(landmasse) + inselnAufDerKarte([...angebauteInseln.values()].flat()),
+	countries: Object.fromEntries(laender),
+	growingRegions: Object.fromEntries(
 		Array.from(anbauregionen, ([land, punkte]) => [
 			land,
 			Object.fromEntries(
@@ -190,8 +190,8 @@ function anbauregionenLesen() {
 	const jeKennung = new Map(angaben.flatMap((eine) => Object.entries(eine)));
 	return new Map(
 		LAENDER.flatMap(({ land }) => {
-			const eintraege = jeKennung.get(land)?.anbauregionen.eintraege ?? [];
-			const punkte = eintraege.flatMap(({ name, punkt }) =>
+			const eintraege = jeKennung.get(land)?.growingRegions.entries ?? [];
+			const punkte = eintraege.flatMap(({ name, point: punkt }) =>
 				punkt ? [[name, punkt] as const] : []
 			);
 			return punkte.length > 0 ? [[land, new Map(punkte)] as const] : [];
@@ -251,7 +251,7 @@ function mitteFinden([groesster]: Ring[]) {
 	const [ring] = ringeZeichnen([groesster], weltprojektion, 0);
 	const schwerpunkt = weltprojektion(geoCentroid({ type: 'Polygon', coordinates: [groesster] }));
 	if (!ring || !schwerpunkt) return alsStelle(schwerpunkt);
-	const { links, oben, rechts, unten } = kastenUm(ring);
+	const { left: links, top: oben, right: rechts, bottom: unten } = kastenUm(ring);
 	const gitter = Array.from({ length: RASTER ** 2 }, (_, i): Punkt => {
 		const [spalte, zeile] = [(i % RASTER) / RASTER, Math.floor(i / RASTER) / RASTER];
 		return [links + (rechts - links) * spalte, oben + (unten - oben) * zeile];
@@ -270,10 +270,10 @@ function kastenUm(punkte: Punkt[]) {
 	const xs = punkte.map(([x]) => x);
 	const ys = punkte.map(([, y]) => y);
 	return {
-		links: Math.floor(Math.min(...xs)),
-		oben: Math.floor(Math.min(...ys)),
-		rechts: Math.ceil(Math.max(...xs)),
-		unten: Math.ceil(Math.max(...ys))
+		left: Math.floor(Math.min(...xs)),
+		top: Math.floor(Math.min(...ys)),
+		right: Math.ceil(Math.max(...xs)),
+		bottom: Math.ceil(Math.max(...ys))
 	};
 }
 

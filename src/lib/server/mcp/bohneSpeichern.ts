@@ -1,12 +1,12 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { herkunftskennung } from '#lib/laender.ts';
-import { angabenSchema, bohne, bohneAufAnsage } from '../beanCatalog';
+import { bean, detailsSchema, saveDictatedBean } from '../beanCatalog';
 import { packungenVon, roestdatumSchema } from '../rezeptbuch';
 import { bohnenangaben, bohnenlink } from './bohnenangaben';
 import { schreibend, SCHREIBEND } from './schreibend';
 
-const angaben = angabenSchema.shape;
+const angaben = detailsSchema.shape;
 const nullIstLeer = (liste: string[] | null) => liste ?? [];
 
 const herkunftSchema = z
@@ -25,30 +25,30 @@ const herkunftSchema = z
 			return kennung;
 		})
 	)
-	.pipe(angaben.herkunft.removeDefault());
+	.pipe(angaben.origin.removeDefault());
 
 const geschmackswoerterSchema = z
 	.array(z.string())
 	.nullable()
 	.transform(nullIstLeer)
 	.transform((eintraege) => eintraege.flatMap(amKommaTrennen))
-	.pipe(angaben.geschmackswoerter.removeDefault());
+	.pipe(angaben.tastingNotes.removeDefault());
 
 const angabenAufAnsage = z.strictObject({
 	name: angaben.name.optional(),
-	roestgrad: angaben.roestgrad.optional(),
-	roesterei: angaben.roesterei.removeDefault().optional(),
+	roestgrad: angaben.roastLevel.optional(),
+	roesterei: angaben.roaster.removeDefault().optional(),
 	herkunft: herkunftSchema
 		.optional()
 		.describe('Deutsche Namen wie in bohnenSuchen, bei einer Mischung mehrere'),
 	region: angaben.region.removeDefault().optional().describe('Etwa Sidamo'),
-	varietaet: angaben.varietaet.removeDefault().optional(),
-	anbauhoehe: angaben.anbauhoehe.removeDefault().optional(),
-	aufbereitung: angaben.aufbereitung.removeDefault().optional(),
-	arabicaAnteil: angaben.arabicaAnteil.removeDefault().optional().describe('In Prozent'),
-	entkoffeiniert: angaben.entkoffeiniert.removeDefault().optional(),
+	varietaet: angaben.variety.removeDefault().optional(),
+	anbauhoehe: angaben.altitude.removeDefault().optional(),
+	aufbereitung: angaben.processing.removeDefault().optional(),
+	arabicaAnteil: angaben.arabicaShare.removeDefault().optional().describe('In Prozent'),
+	entkoffeiniert: angaben.isDecaf.removeDefault().optional(),
 	geschmackswoerter: geschmackswoerterSchema.optional().describe('Höchstens fünf, auf Deutsch'),
-	shoplink: angaben.shoplink.removeDefault().optional()
+	shoplink: angaben.shopLink.removeDefault().optional()
 });
 
 export function bohneSpeichernAnbieten(server: McpServer, adresse: string): void {
@@ -83,9 +83,18 @@ export function bohneSpeichernAnbieten(server: McpServer, adresse: string): void
 			annotations: SCHREIBEND
 		},
 		schreibend(
-			(eingabe, jetzt) => bohneAufAnsage({ ...eingabe, jetzt }),
-			({ bohneId, packungId }) => {
-				const gespeicherte = bohne(bohneId);
+			({ bohneId, angaben, neuePackung, packungId, roestdatum, trotzdem }, jetzt) =>
+				saveDictatedBean({
+					beanId: bohneId,
+					details: angaben && dictatedDetails(angaben),
+					newBag: neuePackung,
+					bagId: packungId,
+					roastDate: roestdatum,
+					force: trotzdem,
+					now: jetzt
+				}),
+			({ beanId: bohneId, bagId: packungId }) => {
+				const gespeicherte = bean(bohneId);
 				if (!gespeicherte) throw new Error(`Die Bohne ${bohneId} fehlt nach dem Speichern`);
 				const packung = packungenVon(bohneId).find(({ id }) => id === packungId);
 				return {
@@ -96,6 +105,23 @@ export function bohneSpeichernAnbieten(server: McpServer, adresse: string): void
 			}
 		)
 	);
+}
+
+function dictatedDetails(given: z.output<typeof angabenAufAnsage>) {
+	return {
+		name: given.name,
+		roastLevel: given.roestgrad,
+		roaster: given.roesterei,
+		origin: given.herkunft,
+		region: given.region,
+		variety: given.varietaet,
+		altitude: given.anbauhoehe,
+		processing: given.aufbereitung,
+		arabicaShare: given.arabicaAnteil,
+		isDecaf: given.entkoffeiniert,
+		tastingNotes: given.geschmackswoerter,
+		shopLink: given.shoplink
+	};
 }
 
 function amKommaTrennen(eintrag: string): string[] {

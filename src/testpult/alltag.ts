@@ -1,5 +1,5 @@
 import { MINUTE, TAG } from '#lib/dauer.ts';
-import { speichern } from '#lib/server/beanCatalog/index.ts';
+import { save } from '#lib/server/beanCatalog/index.ts';
 import {
 	bestellen,
 	dosisAendern,
@@ -117,23 +117,23 @@ export function alltagAnlegen(jetzt: Date): void {
 }
 
 export function kirunaKaufen(jetzt: Date) {
-	const versuch = speichern({
-		angaben: {
+	const versuch = save({
+		details: {
 			name: 'Kiruna',
-			roesterei: 'Fjordlabor',
-			roestgrad: 'hell',
-			herkunft: ['KE'],
-			geschmackswoerter: ['Jasmin', 'Pfirsich', 'Honig'],
-			pastellfarbe: 'rosa'
+			roaster: 'Fjordlabor',
+			roastLevel: 'hell',
+			origin: ['KE'],
+			tastingNotes: ['Jasmin', 'Pfirsich', 'Honig'],
+			pastelColor: 'rosa'
 		},
-		roestdatum: new Date(jetzt.getTime() - 5 * TAG).toISOString().slice(0, 10),
-		quelle: 'app',
-		jetzt
+		roastDate: new Date(jetzt.getTime() - 5 * TAG).toISOString().slice(0, 10),
+		source: 'app',
+		now: jetzt
 	});
-	if (versuch.ergebnis !== 'gespeichert' || versuch.packungId === undefined) {
+	if (versuch.result !== 'saved' || versuch.bagId === undefined) {
 		throw new Error('Kiruna steht schon im Regal');
 	}
-	return { bohneId: versuch.bohneId, packungId: versuch.packungId };
+	return { bohneId: versuch.beanId, packungId: versuch.bagId };
 }
 
 function aufnahme(datei: unknown): Werte {

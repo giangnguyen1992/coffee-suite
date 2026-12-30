@@ -6,152 +6,153 @@ import {
 	roestdatumBerichtigen,
 	roestgradSchema
 } from '../rezeptbuch';
-import type { Angaben } from './details';
-import { bohne } from './bean';
-import { istDieselbeBohne, speichern } from './save';
-import type { Gefundene } from './search';
+import { bean } from './bean';
+import type { Details } from './details';
+import { isSameBean, save } from './save';
+import type { FoundBean } from './search';
 
-const HOECHSTENS_WIEDERHOLT = 2 * 60 * 1000;
+const REPEAT_WINDOW = 2 * 60 * 1000;
 
-const juengste = z.array(
+const recentBeans = z.array(
 	z.object({
 		id: z.number(),
 		name: z.string(),
-		roestgrad: roestgradSchema,
-		roesterei: z.string().nullable()
+		roastLevel: roestgradSchema,
+		roaster: z.string().nullable()
 	})
 );
 
-type GenannteAngaben = Partial<Omit<Angaben, 'pastellfarbe'>>;
+type NamedDetails = Partial<Omit<Details, 'pastelColor'>>;
 
-export type Bohnenansage = {
-	bohneId?: number;
-	angaben?: GenannteAngaben;
-	neuePackung?: boolean;
-	packungId?: number;
-	roestdatum?: string | null;
-	trotzdem?: boolean;
-	jetzt: Date;
+export type DictatedBean = {
+	beanId?: number;
+	details?: NamedDetails;
+	newBag?: boolean;
+	bagId?: number;
+	roastDate?: string | null;
+	force?: boolean;
+	now: Date;
 };
 
-export type Bohnenansageergebnis =
-	| { ergebnis: 'gespeichert'; bohneId: number; packungId: number | null }
-	| { ergebnis: 'gibt-es-schon'; bohnen: Gefundene[]; beimBerichtigen: boolean }
-	| { ergebnis: 'gerade-gespeichert'; bohneId: number; packungId: number | null }
+export type DictatedBeanResult =
+	| { result: 'saved'; beanId: number; bagId: number | null }
+	| { result: 'already-exists'; beans: FoundBean[]; isCorrection: boolean }
+	| { result: 'just-saved'; beanId: number; bagId: number | null }
 	| {
-			ergebnis:
-				| 'unbekannte-bohne'
-				| 'fremde-packung'
-				| 'packung-ohne-bohne'
-				| 'neue-und-alte-packung'
-				| 'roestdatum-ohne-packung'
-				| 'packung-ohne-roestdatum'
-				| 'nichts-zu-aendern'
-				| 'name-fehlt'
-				| 'roestgrad-fehlt';
+			result:
+				| 'unknown-bean'
+				| 'foreign-bag'
+				| 'bag-without-bean'
+				| 'new-and-old-bag'
+				| 'roast-date-without-bag'
+				| 'bag-without-roast-date'
+				| 'nothing-to-change'
+				| 'name-missing'
+				| 'roast-level-missing';
 	  };
 
-export function bohneAufAnsage(ansage: Bohnenansage): Bohnenansageergebnis {
+export function saveDictatedBean(dictation: DictatedBean): DictatedBeanResult {
 	return database()
 		.transaction(() => {
-			const { bohneId } = ansage;
-			return bohneId === undefined ? anlegen(ansage) : ergaenzen({ ...ansage, bohneId });
+			const { beanId } = dictation;
+			return beanId === undefined ? create(dictation) : amend({ ...dictation, beanId });
 		})
 		.immediate();
 }
 
-function anlegen({
-	angaben: { name, roestgrad, ...weitere } = {},
-	packungId,
-	roestdatum,
-	trotzdem,
-	jetzt
-}: Bohnenansage): Bohnenansageergebnis {
-	if (packungId !== undefined) return { ergebnis: 'packung-ohne-bohne' };
-	if (name === undefined) return { ergebnis: 'name-fehlt' };
-	if (roestgrad === undefined) return { ergebnis: 'roestgrad-fehlt' };
-	const angaben = { ...weitere, name, roestgrad };
-	const genannte = { name, roestgrad, roesterei: angaben.roesterei ?? null };
-	const wiederholte = geradeAngelegte(jetzt).find((eine) => istDieselbeBohne(eine, genannte));
-	if (wiederholte) {
-		return { ergebnis: 'gerade-gespeichert', bohneId: wiederholte.id, packungId: null };
+function create({
+	details: { name, roastLevel, ...rest } = {},
+	bagId,
+	roastDate,
+	force,
+	now
+}: DictatedBean): DictatedBeanResult {
+	if (bagId !== undefined) return { result: 'bag-without-bean' };
+	if (name === undefined) return { result: 'name-missing' };
+	if (roastLevel === undefined) return { result: 'roast-level-missing' };
+	const details = { ...rest, name, roastLevel };
+	const named = { name, roastLevel, roaster: details.roaster ?? null };
+	const repeated = justCreatedBeans(now).find((created) => isSameBean(created, named));
+	if (repeated) {
+		return { result: 'just-saved', beanId: repeated.id, bagId: null };
 	}
-	const neue = speichern({
-		angaben,
-		roestdatum: roestdatum ?? undefined,
-		trotzdem,
-		quelle: 'claude',
-		jetzt
+	const created = save({
+		details,
+		roastDate: roastDate ?? undefined,
+		force,
+		source: 'claude',
+		now
 	});
-	if (neue.ergebnis !== 'gespeichert') return { ...neue, beimBerichtigen: false };
-	return { ...neue, packungId: neue.packungId ?? null };
+	if (created.result !== 'saved') return { ...created, isCorrection: false };
+	return { ...created, bagId: created.bagId ?? null };
 }
 
-function ergaenzen({
-	bohneId,
-	angaben = {},
-	neuePackung = false,
-	packungId,
-	roestdatum,
-	trotzdem,
-	jetzt
-}: Bohnenansage & { bohneId: number }): Bohnenansageergebnis {
-	const bisherige = bohne(bohneId);
-	if (!bisherige) return { ergebnis: 'unbekannte-bohne' };
-	if (neuePackung && packungId !== undefined) return { ergebnis: 'neue-und-alte-packung' };
-	if (packungId !== undefined && roestdatum === undefined) {
-		return { ergebnis: 'packung-ohne-roestdatum' };
+function amend({
+	beanId,
+	details = {},
+	newBag = false,
+	bagId,
+	roastDate,
+	force,
+	now
+}: DictatedBean & { beanId: number }): DictatedBeanResult {
+	const previous = bean(beanId);
+	if (!previous) return { result: 'unknown-bean' };
+	if (newBag && bagId !== undefined) return { result: 'new-and-old-bag' };
+	if (bagId !== undefined && roastDate === undefined) {
+		return { result: 'bag-without-roast-date' };
 	}
-	if (roestdatum !== undefined && !neuePackung && packungId === undefined) {
-		return { ergebnis: 'roestdatum-ohne-packung' };
+	if (roastDate !== undefined && !newBag && bagId === undefined) {
+		return { result: 'roast-date-without-bag' };
 	}
-	if (packungId !== undefined && !packungenVon(bohneId).some(({ id }) => id === packungId)) {
-		return { ergebnis: 'fremde-packung' };
+	if (bagId !== undefined && !packungenVon(beanId).some(({ id }) => id === bagId)) {
+		return { result: 'foreign-bag' };
 	}
-	const genannte = Object.entries(angaben).filter(([, wert]) => wert !== undefined);
-	if (genannte.length === 0 && !neuePackung && packungId === undefined) {
-		return { ergebnis: 'nichts-zu-aendern' };
+	const named = Object.entries(details).filter(([, value]) => value !== undefined);
+	if (named.length === 0 && !newBag && bagId === undefined) {
+		return { result: 'nothing-to-change' };
 	}
-	if (neuePackung) {
-		const wiederholte = geradeAngelegtePackung(bohneId, roestdatum ?? null, jetzt);
-		if (wiederholte !== undefined) {
-			return { ergebnis: 'gerade-gespeichert', bohneId, packungId: wiederholte };
+	if (newBag) {
+		const repeated = justCreatedBag(beanId, roastDate ?? null, now);
+		if (repeated !== undefined) {
+			return { result: 'just-saved', beanId, bagId: repeated };
 		}
 	}
-	if (genannte.length > 0) {
-		const berichtigte = { ...bisherige, ...Object.fromEntries(genannte) };
-		const { quelle } = bisherige;
-		const versuch = speichern({ id: bohneId, angaben: berichtigte, trotzdem, quelle, jetzt });
-		if (versuch.ergebnis !== 'gespeichert') return { ...versuch, beimBerichtigen: true };
+	if (named.length > 0) {
+		const corrected = { ...previous, ...Object.fromEntries(named) };
+		const { source } = previous;
+		const attempt = save({ id: beanId, details: corrected, force, source, now });
+		if (attempt.result !== 'saved') return { ...attempt, isCorrection: true };
 	}
-	if (neuePackung) {
-		const neue = packungSpeichern({ bohneId, roestdatum: roestdatum ?? undefined, jetzt });
-		return { ergebnis: 'gespeichert', bohneId, packungId: neue };
+	if (newBag) {
+		const created = packungSpeichern({
+			bohneId: beanId,
+			roestdatum: roastDate ?? undefined,
+			jetzt: now
+		});
+		return { result: 'saved', beanId, bagId: created };
 	}
-	if (packungId === undefined || roestdatum === undefined) {
-		return { ergebnis: 'gespeichert', bohneId, packungId: null };
+	if (bagId === undefined || roastDate === undefined) {
+		return { result: 'saved', beanId, bagId: null };
 	}
-	roestdatumBerichtigen({ packungId, roestdatum });
-	return { ergebnis: 'gespeichert', bohneId, packungId };
+	roestdatumBerichtigen({ packungId: bagId, roestdatum: roastDate });
+	return { result: 'saved', beanId, bagId };
 }
 
-function wiederholtSeit(jetzt: Date): string {
-	return new Date(jetzt.getTime() - HOECHSTENS_WIEDERHOLT).toISOString();
+function repeatedSince(now: Date): string {
+	return new Date(now.getTime() - REPEAT_WINDOW).toISOString();
 }
 
-function geradeAngelegte(jetzt: Date) {
-	return juengste.parse(
+function justCreatedBeans(now: Date) {
+	return recentBeans.parse(
 		database()
-			.prepare('SELECT id, name, roestgrad, roesterei FROM bohne WHERE angelegt_am >= ?')
-			.all(wiederholtSeit(jetzt))
+			.prepare(`SELECT id, name, roestgrad AS roastLevel, roesterei AS roaster FROM bohne
+				WHERE angelegt_am >= ?`)
+			.all(repeatedSince(now))
 	);
 }
 
-function geradeAngelegtePackung(
-	bohneId: number,
-	roestdatum: string | null,
-	jetzt: Date
-): number | undefined {
+function justCreatedBag(beanId: number, roastDate: string | null, now: Date): number | undefined {
 	return z
 		.number()
 		.optional()
@@ -161,6 +162,6 @@ function geradeAngelegtePackung(
 					'SELECT id FROM packung WHERE bohne_id = ? AND roestdatum IS ? AND angelegt_am >= ?'
 				)
 				.pluck()
-				.get(bohneId, roestdatum, wiederholtSeit(jetzt))
+				.get(beanId, roastDate, repeatedSince(now))
 		);
 }

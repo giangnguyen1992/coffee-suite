@@ -1,5 +1,5 @@
 import { MINUTE } from '#lib/dauer.ts';
-import { bohneAnlegen } from '../beanCatalog/testSetup';
+import { createBean } from '../beanCatalog/testSetup';
 import { database } from '../database';
 import {
 	besteWaehlen,
@@ -32,7 +32,7 @@ let vergangen = 0;
 export const spaeter = () => nach(++vergangen * MINUTE);
 
 export function offeneBohne(roestgrad?: Roestgrad) {
-	const { bohneId, packungId } = bohneAnlegen(roestgrad, JETZT);
+	const { beanId: bohneId, bagId: packungId } = createBean(roestgrad, JETZT);
 	packungOeffnen({ packungId, jetzt: JETZT });
 	return { bohneId, packungId };
 }

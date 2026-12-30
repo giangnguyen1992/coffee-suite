@@ -71,7 +71,9 @@
 		karte.scrollIntoView({ block: 'center', behavior: istRuhig() ? 'instant' : 'smooth' });
 	}
 
-	function angabenZu({ karte: { roesterei, roestgrad, aufbereitung, herkunft } }: Geschmacksbohne) {
+	function angabenZu({
+		karte: { roaster: roesterei, roastLevel: roestgrad, processing: aufbereitung, origin: herkunft }
+	}: Geschmacksbohne) {
 		const laender = herkunft.map(landname);
 		return [roesterei, `${roestgrad} geröstet`, aufbereitung, ...laender]
 			.filter(Boolean)

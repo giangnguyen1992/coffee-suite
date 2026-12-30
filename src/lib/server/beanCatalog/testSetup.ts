@@ -1,30 +1,37 @@
+import { pressureCurveFromStored } from '../database/pressureCurve';
 import type { Druckverlauf, Roestgrad } from '../rezeptbuch';
-import { speichern, startvorschlagSpeichern } from './index';
+import { save, saveStartingSuggestion } from './index';
 
-const ANGELEGT = new Date('2026-12-01T00:00:00.000Z');
+const CREATED_AT = new Date('2026-12-01T00:00:00.000Z');
 
-export function bohneAnlegen(roestgrad: Roestgrad = 'mittel', jetzt = ANGELEGT) {
-	const angaben = { name: 'Nordlicht', roestgrad, pastellfarbe: 'rosa' } as const;
-	const versuch = speichern({ angaben, trotzdem: true, quelle: 'app', jetzt });
-	if (versuch.ergebnis !== 'gespeichert') throw new Error(`Es kam ${versuch.ergebnis}`);
-	return { bohneId: versuch.bohneId, packungId: versuch.packungId ?? 0 };
+export function createBean(roastLevel: Roestgrad = 'mittel', now = CREATED_AT) {
+	const details = { name: 'Nordlicht', roastLevel, pastelColor: 'rosa' } as const;
+	const attempt = save({ details, force: true, source: 'app', now });
+	if (attempt.result !== 'saved') throw new Error(`Got ${attempt.result}`);
+	return { beanId: attempt.beanId, bagId: attempt.bagId ?? 0 };
 }
 
-export function umbenennen(bohneId: number, name: string): void {
-	const angaben = { name, roestgrad: 'mittel' } as const;
-	speichern({ id: bohneId, angaben, trotzdem: true, quelle: 'app', jetzt: ANGELEGT });
+export function rename(beanId: number, name: string): void {
+	const details = { name, roastLevel: 'mittel' } as const;
+	save({ id: beanId, details, force: true, source: 'app', now: CREATED_AT });
 }
 
-export function startvorschlagAnlegen(
-	bohneId: number,
-	art: 'milch' | 'espresso',
-	werte: { dosis: number; verhaeltnis: number; temperatur: number; druckverlauf: Druckverlauf },
-	begruendung: string
+export function createStartingSuggestion(
+	beanId: number,
+	kind: 'milch' | 'espresso',
+	values: { dosis: number; verhaeltnis: number; temperatur: number; druckverlauf: Druckverlauf },
+	reason: string
 ): void {
-	const { ergebnis } = startvorschlagSpeichern({
-		bohneId,
-		[art]: { ...werte, begruendung },
-		jetzt: ANGELEGT
+	const { result } = saveStartingSuggestion({
+		beanId,
+		[kind]: {
+			dose: values.dosis,
+			ratio: values.verhaeltnis,
+			temperature: values.temperatur,
+			pressureCurve: pressureCurveFromStored(values.druckverlauf),
+			reason
+		},
+		now: CREATED_AT
 	});
-	if (ergebnis !== 'gespeichert') throw new Error(`Es kam ${ergebnis}`);
+	if (result !== 'saved') throw new Error(`Got ${result}`);
 }
