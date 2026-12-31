@@ -1,19 +1,19 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { MINUTE } from '#lib/dauer.ts';
-import { search } from '../beanCatalog';
-import { createBean } from '../beanCatalog/testSetup';
-import { database, startDatabase } from '../database';
+import { suchen } from '../bohnenkatalog';
+import { bohneAnlegen } from '../bohnenkatalog/vorbereitung';
+import { datenbank, datenbankStarten } from '../datenbank';
 import { packungenLoeschen, packungenVon, packungOeffnen, packungSpeichern } from './index';
 import { JETZT, nach, offeneBohne } from './vorbereitung';
 
-beforeEach(() => startDatabase(':memory:'));
-afterEach(() => database().close());
+beforeEach(() => datenbankStarten(':memory:'));
+afterEach(() => datenbank().close());
 
 type Antworten = Parameters<typeof packungOeffnen>[0]['andere'];
 
 const zeiten = () =>
 	Object.fromEntries(
-		search()
+		suchen()
 			.flatMap(({ id }) => packungenVon(id))
 			.map(({ id, geoeffnetAm, leerAm }) => [id, [geoeffnetAm, leerAm]])
 	);
@@ -24,8 +24,8 @@ test('beim Aufmachen zählt, was mit den anderen offenen Packungen ist, und ohne
 	const imSchrank = packungSpeichern({ bohneId: alte.bohneId, jetzt: JETZT });
 	const geloeschte = offeneBohne();
 	packungenLoeschen({ bohneId: geloeschte.bohneId });
-	const { bagId: neue } = createBean();
-	const { bagId: uebernaechste } = createBean();
+	const { packungId: neue } = bohneAnlegen();
+	const { packungId: uebernaechste } = bohneAnlegen();
 	const oeffnen = (packungId: number, andere: Antworten, minuten: number) =>
 		packungOeffnen({ packungId, andere, jetzt: nach(minuten * MINUTE) });
 	const antwort = (packungId: number, istLeer: boolean) => ({ packungId, istLeer });

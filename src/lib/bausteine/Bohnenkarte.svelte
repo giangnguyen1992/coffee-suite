@@ -6,7 +6,7 @@
 	import { GETRAENKE } from '#lib/getraenke.ts';
 	import { herkunftsanker } from '#lib/herkunftsanker.ts';
 	import { landname } from '#lib/laender.ts';
-	import type { FoundBean } from '#lib/server/beanCatalog/index.ts';
+	import type { Gefundene } from '#lib/server/bohnenkatalog/index.ts';
 	import type { Kaufzeile } from '#lib/server/zeugnisstand.ts';
 	import { verlaufsadresse } from '#lib/verlaufsadresse.ts';
 	import Bohnenbild from './Bohnenbild.svelte';
@@ -19,7 +19,7 @@
 	import Winkel from './Winkel.svelte';
 
 	type Props = {
-		bohne: FoundBean;
+		bohne: Gefundene;
 		kaufzeilen?: Kaufzeile[];
 		umgedreht: boolean;
 		onumdrehen: (umgedreht: boolean) => void;
@@ -46,33 +46,33 @@
 	let zurueck: HTMLElement;
 	let selbstGewendet = false;
 
-	const traeumende = $derived(kaufzeilen.filter(({ isDreamBean: istTraumbohne }) => istTraumbohne));
-	const istOffen = $derived(bohne.state === 'open');
-	const nenntVorrat = $derived(bohne.unopenedBags > (istOffen ? 0 : 1));
+	const traeumende = $derived(kaufzeilen.filter(({ istTraumbohne }) => istTraumbohne));
+	const istOffen = $derived(bohne.zustand === 'offen');
+	const nenntVorrat = $derived(bohne.imSchrank > (istOffen ? 0 : 1));
 	const angaben = $derived(
 		[
 			{
 				titel: 'Mahlgrad',
-				zeilen: bohne.grindSettings.map(
-					({ name, drink: getraenk, grindSetting: mahlgrad }) =>
+				zeilen: bohne.mahlgrade.map(
+					({ name, getraenk, mahlgrad }) =>
 						`${name}: ${GETRAENKE[getraenk]} ${mahlgrad.toLocaleString('de-DE')}`
 				)
 			},
-			{ titel: 'Herkunft', zeilen: bohne.origin, istHerkunft: true },
+			{ titel: 'Herkunft', zeilen: bohne.herkunft, istHerkunft: true },
 			{ titel: 'Region', zeilen: [bohne.region], halbeBreite: true },
-			{ titel: 'Anbauhöhe', zeilen: [bohne.altitude], halbeBreite: true },
+			{ titel: 'Anbauhöhe', zeilen: [bohne.anbauhoehe], halbeBreite: true },
 			{ titel: 'Bohnen', zeilen: [zusammensetzung(bohne)] },
-			{ titel: 'Geschmack', zeilen: [bohne.tastingNotes.join(', ')] },
-			{ titel: 'Aufbereitung', zeilen: [bohne.processing], halbeBreite: true },
-			{ titel: 'Varietät', zeilen: [bohne.variety], halbeBreite: true },
+			{ titel: 'Geschmack', zeilen: [bohne.geschmackswoerter.join(', ')] },
+			{ titel: 'Aufbereitung', zeilen: [bohne.aufbereitung], halbeBreite: true },
+			{ titel: 'Varietät', zeilen: [bohne.varietaet], halbeBreite: true },
 			{
 				titel: 'Geröstet',
-				zeilen: [bohne.roastDate && tagAlsDatum(bohne.roastDate)],
+				zeilen: [bohne.roestdatum && tagAlsDatum(bohne.roestdatum)],
 				halbeBreite: true
 			},
 			{
 				titel: 'Geöffnet',
-				zeilen: [bohne.openedAt && zeitpunktAlsDatum(bohne.openedAt)],
+				zeilen: [bohne.geoeffnetAm && zeitpunktAlsDatum(bohne.geoeffnetAm)],
 				halbeBreite: true
 			}
 		]
@@ -102,10 +102,7 @@
 		});
 	}
 
-	function zusammensetzung({
-		arabicaShare: arabicaAnteil,
-		isDecaf: entkoffeiniert
-	}: FoundBean): string {
+	function zusammensetzung({ arabicaAnteil, entkoffeiniert }: Gefundene): string {
 		const arabica = arabicaAnteil ?? 0;
 		const robusta = arabicaAnteil === null ? 0 : 100 - arabicaAnteil;
 		return [
@@ -138,17 +135,17 @@
 						<span class="versteckt">
 							Traumbohne von {aufzaehlung.format(traeumende.map(({ name }) => name))}
 						</span>
-						{#each traeumende as { initial, figur } (initial)}
+						{#each traeumende as { kuerzel, figur } (kuerzel)}
 							<span class="figurbild"><Figur {figur} stimmung="sieg" klein /></span>
 						{/each}
 					</span>
 				{/if}
 			</Bohnenbild>
 			<span class="schild">
-				{#if bohne.roaster}<span>{bohne.roaster}</span>{/if}
+				{#if bohne.roesterei}<span>{bohne.roesterei}</span>{/if}
 				<b>{bohne.name}</b>
-				<Roestgrad roestgrad={bohne.roastLevel} />
-				{#if nenntVorrat}<span>{bohne.unopenedBags} im Schrank</span>{/if}
+				<Roestgrad roestgrad={bohne.roestgrad} />
+				{#if nenntVorrat}<span>{bohne.imSchrank} im Schrank</span>{/if}
 			</span>
 			{@render sticker?.()}
 		</button>
@@ -182,7 +179,7 @@
 						<dt>{titel}</dt>
 						{#if istHerkunft}
 							<dd class="laender">
-								{#each bohne.origin as herkunft (herkunft)}
+								{#each bohne.herkunft as herkunft (herkunft)}
 									<a href="/bohnen/weltkarte{herkunftsanker(herkunft)}">
 										{landname(herkunft)}<Winkel />
 									</a>
@@ -193,12 +190,12 @@
 						{/if}
 					</div>
 				{/each}
-				{#if bohne.shopLink}
+				{#if bohne.shoplink}
 					<div>
 						<dt>Shop</dt>
 						<dd>
-							<a href={bohne.shopLink} target="_blank" rel="noreferrer">
-								{new URL(bohne.shopLink).hostname.replace(/^www\./, '')}
+							<a href={bohne.shoplink} target="_blank" rel="noreferrer">
+								{new URL(bohne.shoplink).hostname.replace(/^www\./, '')}
 								<Winkel />
 							</a>
 						</dd>
@@ -207,7 +204,7 @@
 			</dl>
 			{#if kaufzeilen.length > 0}
 				<div class="kaufzeilen">
-					{#each kaufzeilen as zeile (zeile.initial)}<KaufzeileLink {zeile} />{/each}
+					{#each kaufzeilen as zeile (zeile.kuerzel)}<KaufzeileLink {zeile} />{/each}
 				</div>
 			{/if}
 			<div class="knoepfe">

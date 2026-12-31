@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { database } from '../database';
-import { timestampFromText, yesNo } from '../database/columns';
+import { datenbank } from '../datenbank';
+import { jaNein, zeitpunktAusText } from '../datenbank/spalten';
 import { einmahlungLesen, type Einmahlung } from './einmahlung';
 import { OHNE_VERSUCHE } from './entdecker';
 import { grundwertBeimEinmahlen, letzteAenderung, mitAbstand, type Aenderung } from './grundwert';
@@ -19,12 +19,12 @@ const messbare = z.array(
 	z.object({
 		id: z.string(),
 		rezeptversionId: z.number(),
-		zeitpunkt: timestampFromText,
+		zeitpunkt: zeitpunktAusText,
 		mahlgrad: z.number(),
 		mahlgradAbstand: z.number(),
 		ertrag: z.number(),
 		laufzeit: z.number(),
-		hatGepasst: yesNo
+		hatGepasst: jaNein
 	})
 );
 
@@ -144,7 +144,7 @@ function vergleichbareLesen(
 	grundwert: number,
 	bisShotId: string | null = null
 ): Vergleichbarer[] {
-	const zeilen = database()
+	const zeilen = datenbank()
 		.prepare(
 			`SELECT shot.id, rezeptversion_id AS rezeptversionId, zeitpunkt, mahlgrad,
 				mahlgrad_abstand AS mahlgradAbstand, ertrag, laufzeit,

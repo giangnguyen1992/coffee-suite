@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
 import { MINUTE, STUNDE } from '#lib/dauer.ts';
-import { save } from './beanCatalog';
-import { createStartingSuggestion } from './beanCatalog/testSetup';
-import { startDatabase } from './database';
-import { closeDatabase } from './database/testSetup';
-import { saveReview } from './taste';
+import { speichern } from './bohnenkatalog';
+import { startvorschlagAnlegen } from './bohnenkatalog/vorbereitung';
+import { datenbankStarten } from './datenbank';
+import { datenbankSchliessen } from './datenbank/vorbereitung';
+import { zeugnisSpeichern } from './geschmack';
 import { mcpBeantworten } from './mcp';
 import { mcpVerbinden } from './mcp/vorbereitung';
 import {
@@ -18,10 +18,10 @@ import {
 import { bestellt, MUTIG, nichtEingemahlen, spaeter } from './rezeptbuch/vorbereitung';
 import { verlaufsstand } from './verlaufsstand';
 
-beforeEach(() => startDatabase(':memory:'));
+beforeEach(() => datenbankStarten(':memory:'));
 afterEach(() => {
 	vi.useRealTimers();
-	closeDatabase();
+	datenbankSchliessen();
 });
 
 test('„Von Claude“ zeigt alles, was Claude eingetragen oder vorgeschlagen hat, die neuesten zuerst, und nichts aus der App', () => {
@@ -34,20 +34,19 @@ test('„Von Claude“ zeigt alles, was Claude eingetragen oder vorgeschlagen ha
 	const shotId = giang.trinken(versuch, { quelle: 'app' });
 	const lesen = (weiteres: Partial<Parameters<typeof verlaufsstand>[0]> = {}) =>
 		verlaufsstand({ von: 'claude', hoechstens: 50, ...weiteres }, spaeter());
-	const position = { fruity: 0.3, bold: 0.7 };
-	const answer = { bagId: packungId, position, rebuyVerdict: 'gern-mal' } as const;
-	const zeugnis = { initial: 'G', ...answer };
-	expect(saveReview({ ...zeugnis, source: 'app', now: spaeter() })).toBe('saved');
+	const stelle = { fruchtig: 0.3, kraeftig: 0.7 };
+	const zeugnis = { kuerzel: 'G', packungId, stelle, kaufurteil: 'gern-mal' } as const;
+	expect(zeugnisSpeichern({ ...zeugnis, quelle: 'app', jetzt: spaeter() })).toBe('gespeichert');
 	expect(lesen()).toMatchObject({ eintraege: [], herausgenommene: [], hatAeltere: false });
 
-	const angaben = { name: 'Polarlicht', roastLevel: 'hell' } as const;
-	const neue = save({ details: angaben, source: 'claude', now: spaeter() });
-	if (neue.result !== 'saved') throw new Error(`Es kam ${neue.result}`);
-	packungOeffnen({ packungId: neue.bagId ?? 0, jetzt: spaeter() });
-	createStartingSuggestion(neue.beanId, 'milch', MUTIG, 'Hell verträgt Hitze');
-	const beiNeuer = { bohneId: neue.beanId, getraenk: 'milchgetraenk' } as const;
+	const angaben = { name: 'Polarlicht', roestgrad: 'hell' } as const;
+	const neue = speichern({ angaben, quelle: 'claude', jetzt: spaeter() });
+	if (neue.ergebnis !== 'gespeichert') throw new Error(`Es kam ${neue.ergebnis}`);
+	packungOeffnen({ packungId: neue.packungId ?? 0, jetzt: spaeter() });
+	startvorschlagAnlegen(neue.bohneId, 'milch', MUTIG, 'Hell verträgt Hitze');
+	const beiNeuer = { bohneId: neue.bohneId, getraenk: 'milchgetraenk' } as const;
 	const angetippt = new Date(spaeter().getTime() + STUNDE);
-	bestellt('H', neue.beanId, 'milchgetraenk', { jetzt: angetippt });
+	bestellt('H', neue.bohneId, 'milchgetraenk', { jetzt: angetippt });
 	const danach = (minuten: number) => new Date(angetippt.getTime() + minuten * MINUTE);
 
 	mahlgradAufAnsage({ kuerzel: 'H', ...beiNeuer, mahlgrad: 24, jetzt: danach(1) });
@@ -59,10 +58,10 @@ test('„Von Claude“ zeigt alles, was Claude eingetragen oder vorgeschlagen ha
 	mahlgradAufAnsage({ ...wahl, mahlgrad: 18, jetzt: danach(6) });
 	const nachgetragener = shotAufAnsage({ nachtrag: wahl, ertrag: 32.4, jetzt: danach(7) });
 	tippAblegen({ ...wahl, temperatur: 90, begruendung: 'Weniger herb', jetzt: danach(8) });
-	saveReview({ ...zeugnis, source: 'claude', now: danach(9) });
+	zeugnisSpeichern({ ...zeugnis, quelle: 'claude', jetzt: danach(9) });
 	const { eintraege } = lesen();
 	expect(eintraege).toMatchObject([
-		{ art: 'zeugnis', kuerzel: 'G', ...answer },
+		{ art: 'zeugnis', kuerzel: 'G', packungId, stelle, kaufurteil: 'gern-mal' },
 		{ art: 'rezeptversion', temperatur: 90, begruendung: 'Weniger herb', herkunft: 'tipp-claude' },
 		{ art: 'shot', kuerzel: 'G', ertrag: 32.4, vonClaude: true },
 		{ art: 'rezeptversion', mahlgrad: 18, vorgaenger: { mahlgrad: 20.5 }, begruendung: null },
@@ -71,12 +70,12 @@ test('„Von Claude“ zeigt alles, was Claude eingetragen oder vorgeschlagen ha
 		{ art: 'duell', id: shotId, rezeptversionId: versuch, urteil: 'schlechter' },
 		{ art: 'mahlgrad', kuerzel: 'H', bohne: 'Polarlicht', striche: null },
 		{ art: 'rezeptversion', nummer: 1, begruendung: 'Hell verträgt Hitze' },
-		{ art: 'bohne', bohne: 'Polarlicht', bohneId: neue.beanId }
+		{ art: 'bohne', bohne: 'Polarlicht', bohneId: neue.bohneId }
 	]);
 
 	const begrenzt = lesen({ hoechstens: 4, kuerzel: 'H' });
 	expect(begrenzt).toMatchObject({ eintraege: eintraege.slice(0, 4), hatAeltere: true });
-	expect(lesen({ bohneId: neue.beanId }).eintraege).toEqual(eintraege.slice(-3));
+	expect(lesen({ bohneId: neue.bohneId }).eintraege).toEqual(eintraege.slice(-3));
 	const id = nachgetragener.ergebnis === 'gespeichert' ? nachgetragener.shotId : '';
 	shotAendern({ id, keinShot: true });
 	const ohneIhn = lesen();
@@ -101,29 +100,25 @@ test('„Von Claude“ enthält Bohne, Rezept und Kaufurteil aus den Tools, aber
 	});
 	vi.setSystemTime(spaeter().getTime() + 2 * STUNDE);
 	await fragen('zeugnisEintragen', { packungId, kaufurteil: 'gern-mal' });
-	const zeugnis = {
-		art: 'zeugnis',
-		kuerzel: 'G',
-		bohneId,
-		position: null,
-		rebuyVerdict: 'gern-mal'
-	};
+	const zeugnis = { art: 'zeugnis', kuerzel: 'G', bohneId, stelle: null, kaufurteil: 'gern-mal' };
 	const uebrige = [
 		{ art: 'rezeptversion', nummer: 1, herkunft: 'startvorschlag', ...milch },
 		{ art: 'bohne', bohne: 'Polarlicht', bohneId: bohne.id }
 	];
 	expect(lesen()).toMatchObject([zeugnis, ...uebrige]);
 
-	const inDerApp = (antwort: Pick<Parameters<typeof saveReview>[0], 'position' | 'rebuyVerdict'>) =>
-		saveReview({
-			initial: 'G',
-			bagId: packungId,
+	const inDerApp = (
+		antwort: Pick<Parameters<typeof zeugnisSpeichern>[0], 'stelle' | 'kaufurteil'>
+	) =>
+		zeugnisSpeichern({
+			kuerzel: 'G',
+			packungId,
 			...antwort,
-			source: 'app',
-			now: new Date(Date.now() + MINUTE)
+			quelle: 'app',
+			jetzt: new Date(Date.now() + MINUTE)
 		});
-	inDerApp({ position: { fruity: 0.3, bold: 0.7 } });
+	inDerApp({ stelle: { fruchtig: 0.3, kraeftig: 0.7 } });
 	expect(lesen()).toMatchObject([zeugnis, ...uebrige]);
-	inDerApp({ rebuyVerdict: 'immer-wieder' });
+	inDerApp({ kaufurteil: 'immer-wieder' });
 	expect(lesen()).toMatchObject(uebrige);
 });

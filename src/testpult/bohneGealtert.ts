@@ -1,5 +1,5 @@
 import { TAG } from '#lib/dauer.ts';
-import { save } from '#lib/server/beanCatalog/index.ts';
+import { speichern } from '#lib/server/bohnenkatalog/index.ts';
 import {
 	bestellen,
 	mahlgradEintragen,
@@ -90,21 +90,21 @@ function roestdatumBeimKauf(jetzt: Date): string {
 }
 
 function nordlichtKaufen(jetzt: Date) {
-	const versuch = save({
-		details: {
+	const versuch = speichern({
+		angaben: {
 			name: 'Nordlicht',
-			roaster: 'Kutterkaffee',
-			roastLevel: 'mittel',
-			origin: ['BR', 'ET'],
-			tastingNotes: ['Kakao', 'Haselnuss', 'Kirsche'],
-			pastelColor: 'himmel'
+			roesterei: 'Kutterkaffee',
+			roestgrad: 'mittel',
+			herkunft: ['BR', 'ET'],
+			geschmackswoerter: ['Kakao', 'Haselnuss', 'Kirsche'],
+			pastellfarbe: 'himmel'
 		},
-		roastDate: roestdatumBeimKauf(jetzt),
-		source: 'app',
-		now: jetzt
+		roestdatum: roestdatumBeimKauf(jetzt),
+		quelle: 'app',
+		jetzt
 	});
-	if (versuch.result !== 'saved' || versuch.bagId === undefined) {
+	if (versuch.ergebnis !== 'gespeichert' || versuch.packungId === undefined) {
 		throw new Error('Nordlicht steht schon im Regal');
 	}
-	return { bohneId: versuch.beanId, packungId: versuch.bagId };
+	return { bohneId: versuch.bohneId, packungId: versuch.packungId };
 }

@@ -1,4 +1,4 @@
-import { database } from '../database';
+import { datenbank } from '../datenbank';
 import { duellVerlangen, type Urteilsergebnis } from './duell';
 import { alterBeurteilen, mengeBeruecksichtigen } from './duellregel';
 import { ertragVon, mengeBeurteilen } from './mengenregel';
@@ -6,7 +6,7 @@ import { rezeptversionLesen } from './rezeptversion';
 import { shotVerlangen } from './shot';
 
 export function zaehlenLassen({ shotId, jetzt }: { shotId: string; jetzt: Date }): Urteilsergebnis {
-	return database()
+	return datenbank()
 		.transaction((): Urteilsergebnis => {
 			const bisheriges = duellVerlangen(shotId, jetzt);
 			const { rezeptversionId, vergleichsShotId, zeitpunkt, zaehltDoch, zustand } = bisheriges;
@@ -20,7 +20,7 @@ export function zaehlenLassen({ shotId, jetzt }: { shotId: string; jetzt: Date }
 				alterBeurteilen(zeitpunkt, shotVerlangen(vergleichsShotId)),
 				mengeBeurteilen(shotVerlangen(shotId).ertrag, ziel)
 			);
-			database()
+			datenbank()
 				.prepare('UPDATE duell SET zaehlt = ?, zaehlt_grund = ?, zaehlt_doch = 1 WHERE shot_id = ?')
 				.run(Number(neues.zaehlt), grund, shotId);
 			return { ergebnis: 'gespeichert', duell: duellVerlangen(shotId, jetzt) };

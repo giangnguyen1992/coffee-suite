@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
-import { database, startDatabase } from '../database';
+import { datenbank, datenbankStarten } from '../datenbank';
 import { milchprofilAnlegen } from '../maschine/vorbereitung';
 import {
 	bestellen,
@@ -11,8 +11,8 @@ import {
 } from './index';
 import { bestellt, mitTipps, nichtEingemahlen, rezeptAn, spaeter, urteil } from './vorbereitung';
 
-beforeEach(() => startDatabase(':memory:'));
-afterEach(() => database().close());
+beforeEach(() => datenbankStarten(':memory:'));
+afterEach(() => datenbank().close());
 
 type MitTipps = ReturnType<typeof mitTipps>;
 

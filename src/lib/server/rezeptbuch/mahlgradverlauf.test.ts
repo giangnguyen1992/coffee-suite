@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { STUNDE } from '#lib/dauer.ts';
-import { createBean } from '../beanCatalog/testSetup';
-import { database, startDatabase } from '../database';
+import { bohneAnlegen } from '../bohnenkatalog/vorbereitung';
+import { datenbank, datenbankStarten } from '../datenbank';
 import { mahlgradverlauf, packungOeffnen, packungSpeichern } from './index';
 import { nach, offeneBohne, rezeptAn } from './vorbereitung';
 
-beforeEach(() => startDatabase(':memory:'));
-afterEach(() => database().close());
+beforeEach(() => datenbankStarten(':memory:'));
+afterEach(() => datenbank().close());
 
 const amTag = (tag: number, stunden = 0) => nach((tag * 24 + stunden) * STUNDE);
 
@@ -97,7 +97,7 @@ const ROESTDATEN: [string, (string | undefined)[], object][] = [
 test.each(ROESTDATEN)(
 	'gezählt wird in Kalendertagen in Berlin ab Röstdatum oder für beide ab dem Öffnen: %s',
 	(_, [roestdatumVorige, roestdatumDieser], erwartet) => {
-		const { beanId: bohneId } = createBean();
+		const { bohneId } = bohneAnlegen();
 		const kaufen = (roestdatum: string | undefined, geoeffnet: Date, leere: number[]) => {
 			const packungId = packungSpeichern({ bohneId, roestdatum, jetzt: geoeffnet });
 			const andere = leere.map((eine) => ({ packungId: eine, istLeer: true }));

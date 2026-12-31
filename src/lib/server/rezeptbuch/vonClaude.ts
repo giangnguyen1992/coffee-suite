@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { database } from '../database';
-import { timestampFromText } from '../database/columns';
+import { datenbank } from '../datenbank';
+import { zeitpunktAusText } from '../datenbank/spalten';
 import { duelleVonClaude } from './duell';
 import { angabenVon, gespeicherteLesen } from './rezeptversion';
 import { verlauf } from './verlauf';
@@ -14,7 +14,7 @@ const mahlgrade = z.array(
 		kuerzel: z.string().nullable(),
 		von: z.number().nullable(),
 		auf: z.number(),
-		geaendertAm: timestampFromText
+		geaendertAm: zeitpunktAusText
 	})
 );
 
@@ -25,7 +25,7 @@ const vorschlaege = z.array(
 		striche: z.number(),
 		begruendung: z.string(),
 		zustand: z.enum(['offen', 'angenommen', 'abgelehnt', 'erledigt']),
-		angelegtAm: timestampFromText
+		angelegtAm: zeitpunktAusText
 	})
 );
 
@@ -55,7 +55,7 @@ function rezeptversionenLesen({ bohneId, hoechstens }: Auswahl) {
 
 function mahlgradeLesen({ bohneId, hoechstens }: Auswahl) {
 	return mahlgrade.parse(
-		database()
+		datenbank()
 			.prepare(
 				`SELECT mahlgrad_aenderung.id, bohne_id AS bohneId, kuerzel, von, auf,
 					geaendert_am AS geaendertAm
@@ -71,7 +71,7 @@ function mahlgradeLesen({ bohneId, hoechstens }: Auswahl) {
 
 function vorschlaegeLesen({ bohneId, hoechstens }: Auswahl) {
 	return vorschlaege.parse(
-		database()
+		datenbank()
 			.prepare(
 				`SELECT mahlgrad_vorschlag.id, bohne_id AS bohneId, striche, begruendung, zustand,
 					mahlgrad_vorschlag.angelegt_am AS angelegtAm

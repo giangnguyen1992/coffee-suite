@@ -1,14 +1,14 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
+import { stelleInWorten } from '#lib/geschmackssaetze.ts';
 import {
-	positionSchema,
-	rebuyVerdictSchema,
-	reviewsFor,
-	saveReview,
-	type ReviewKey
-} from '../taste';
+	kaufurteilSchema,
+	stelleSchema,
+	zeugnisSpeichern,
+	zeugnisseVon,
+	type Zeugniswahl
+} from '../geschmack';
 import { bohnenname } from '../verlaufsstand';
-import { positionInGerman } from './geschmack';
 import { Abgelehnt } from './lesend';
 import { personSchema } from './person';
 import { schreibend, SCHREIBEND } from './schreibend';
@@ -34,13 +34,8 @@ export function zeugnisEintragenAnbieten(server: McpServer, adresse: string): vo
 			inputSchema: z.strictObject({
 				person: personSchema(),
 				packungId: z.int(),
-				stelle: z
-					.strictObject({
-						fruchtig: positionSchema.shape.fruity,
-						kraeftig: positionSchema.shape.bold
-					})
-					.optional(),
-				kaufurteil: rebuyVerdictSchema.optional()
+				stelle: stelleSchema.strict().optional(),
+				kaufurteil: kaufurteilSchema.optional()
 			}),
 			annotations: SCHREIBEND
 		},
@@ -49,37 +44,31 @@ export function zeugnisEintragenAnbieten(server: McpServer, adresse: string): vo
 				if (!stelle && !kaufurteil) {
 					throw new Abgelehnt('Nenn stelle oder kaufurteil, mindestens eins davon.');
 				}
-				if (!reviewsFor(packungId)) {
+				if (!zeugnisseVon(packungId)) {
 					throw new Abgelehnt(
 						'Diese Packung gibt es nicht. bohnenSuchen nennt die richtigen Kennungen.'
 					);
 				}
-				const result = saveReview({
-					initial: person.kuerzel,
-					bagId: packungId,
-					position: stelle && { fruity: stelle.fruchtig, bold: stelle.kraeftig },
-					rebuyVerdict: kaufurteil,
-					source: 'claude',
-					now: jetzt
-				});
-				if (result === 'closed') {
+				const antwort = { stelle, kaufurteil, quelle: 'claude', jetzt } as const;
+				const ausgang = zeugnisSpeichern({ kuerzel: person.kuerzel, packungId, ...antwort });
+				if (ausgang === 'geschlossen') {
 					throw new Abgelehnt(
 						`${person.name} hat mit dieser Packung noch zu wenige gültige Shots. Es braucht fünf, solange sie offen ist, und einen, wenn sie leer ist.`
 					);
 				}
-				return { result };
+				return { ergebnis: ausgang };
 			},
 			(_, { person, packungId }) => {
-				const { beanId, position, rebuyVerdict } = zeugnisVerlangen({
-					initial: person.kuerzel,
-					bagId: packungId
+				const { bohneId, stelle, kaufurteil } = zeugnisVerlangen({
+					kuerzel: person.kuerzel,
+					packungId
 				});
 				return {
 					person: person.name,
-					bohne: { id: beanId, name: bohnenname(beanId) },
-					stelle: position && positionInGerman(position),
-					kaufurteil: rebuyVerdict,
-					fehlt: [position ? [] : 'stelle', rebuyVerdict ? [] : 'kaufurteil'].flat(),
+					bohne: { id: bohneId, name: bohnenname(bohneId) },
+					stelle: stelle && { ...stelle, worte: stelleInWorten(stelle) },
+					kaufurteil,
+					fehlt: [stelle ? [] : 'stelle', kaufurteil ? [] : 'kaufurteil'].flat(),
 					link: new URL(`/zeugnis/${packungId}?person=${person.kuerzel}`, adresse).href
 				};
 			}
@@ -87,11 +76,11 @@ export function zeugnisEintragenAnbieten(server: McpServer, adresse: string): vo
 	);
 }
 
-function zeugnisVerlangen({ initial: kuerzel, bagId: packungId }: ReviewKey) {
-	const packung = reviewsFor(packungId);
-	const zeugnis = packung?.persons.find((eines) => eines.initial === kuerzel);
+function zeugnisVerlangen({ kuerzel, packungId }: Zeugniswahl) {
+	const packung = zeugnisseVon(packungId);
+	const zeugnis = packung?.personen.find((eines) => eines.kuerzel === kuerzel);
 	if (!packung || !zeugnis) {
 		throw new Error(`Das Zeugnis von ${kuerzel} zu Packung ${packungId} fehlt`);
 	}
-	return { ...zeugnis, beanId: packung.beanId };
+	return { ...zeugnis, bohneId: packung.bohneId };
 }

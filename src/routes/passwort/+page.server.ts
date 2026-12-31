@@ -1,8 +1,8 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { checkPassword, readTarget, unlock } from '#lib/server/access/index.ts';
+import { freischalten, passwortPruefen, zielLesen } from '#lib/server/zugang/index.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-const STATUS = { wrong: 400, locked: 429 };
+const STATUS = { falsch: 400, gesperrt: 429 };
 
 export const load: PageServerLoad = ({ setHeaders }) => {
 	setHeaders({ 'cache-control': 'no-store' });
@@ -11,13 +11,13 @@ export const load: PageServerLoad = ({ setHeaders }) => {
 export const actions = {
 	default: async ({ request, cookies, url }) => {
 		const formular = await request.formData().catch(() => null);
-		if (!formular) return fail(400, { result: 'unreadable' } as const);
+		if (!formular) return fail(400, { urteil: 'unlesbar' } as const);
 
 		const eingabe = formular.get('passwort');
-		const ergebnis = checkPassword(typeof eingabe === 'string' ? eingabe : '', Date.now());
-		if (ergebnis.result !== 'correct') return fail(STATUS[ergebnis.result], ergebnis);
+		const ergebnis = passwortPruefen(typeof eingabe === 'string' ? eingabe : '', Date.now());
+		if (ergebnis.urteil !== 'richtig') return fail(STATUS[ergebnis.urteil], ergebnis);
 
-		unlock(cookies, Date.now());
-		redirect(303, readTarget(url.searchParams.get('ziel')));
+		freischalten(cookies, Date.now());
+		redirect(303, zielLesen(url.searchParams.get('ziel')));
 	}
 } satisfies Actions;

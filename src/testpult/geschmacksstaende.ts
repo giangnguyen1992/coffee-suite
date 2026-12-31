@@ -1,4 +1,4 @@
-import type { RebuyVerdict } from '#lib/server/taste/index.ts';
+import type { Kaufurteil } from '#lib/server/geschmack/index.ts';
 import type { Roestgrad } from '#lib/server/rezeptbuch/index.ts';
 import { ausfuehren, GETRUNKEN, kaufen } from './vollesRegal';
 import { packungsleben, type Antwort } from './zeugnisse';
@@ -59,7 +59,7 @@ export function hundertBohnenAnlegen(jetzt: Date): void {
 			''
 		]);
 		const aufbereitung = AUFBEREITUNGEN[(i * 5 + Math.floor(i / 6)) % 6];
-		const packung = kaufen({ ...angaben, processing: aufbereitung }, vor(tage));
+		const packung = kaufen({ ...angaben, aufbereitung }, vor(tage));
 		const trinktHelena = i % JEDE_WIEVIELTE_VON_HELENA < 1;
 		austrinken(packung, trinktHelena ? { G: antwort, H: spiegeln(antwort) } : { G: antwort }, tage);
 	});
@@ -83,6 +83,6 @@ function spiegeln([x, y, kaufurteil]: Antwort): Antwort {
 	return stelle(1 - x, 1 - y, kaufurteil);
 }
 
-function stelle(x: number, y: number, kaufurteil: RebuyVerdict): Antwort {
+function stelle(x: number, y: number, kaufurteil: Kaufurteil): Antwort {
 	return [Math.round(x * 1000) / 1000, Math.round(y * 1000) / 1000, kaufurteil];
 }

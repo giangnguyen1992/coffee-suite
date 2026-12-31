@@ -1,6 +1,6 @@
 import { CUSTOM_FOLDER } from 'fellow-es1';
 import { bereichPruefen, grenzenPruefen, type Grenzverstoss } from '#lib/maschinengrenzen.ts';
-import { readFellowAddress } from '../environment';
+import { fellowAdresseLesen } from '../umgebung';
 import { naechsteVersion, type Fellow, type Profil, type Schreibwache, type Stand } from './fellow';
 import {
 	antippenMerken,
@@ -45,7 +45,7 @@ export async function aufspielen(eingabe: Eingabe): Promise<Aufspielergebnis> {
 	if (verstoesse.length > 0) return { ergebnis: 'ausserhalb-der-grenzen', verstoesse };
 
 	const personId = personIdLesen(eingabe.kuerzel);
-	const host = readFellowAddress();
+	const host = fellowAdresseLesen();
 	if (host === null) return { ergebnis: 'keine-fellow' };
 
 	return nacheinander(() => anDerReihe({ ...eingabe, personId, host, soll }));

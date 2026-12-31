@@ -1,32 +1,32 @@
 import { redirect } from '@sveltejs/kit';
 import type { Handle, HandleServerError, ServerInit } from '@sveltejs/kit/hooks';
 import { dev } from '$app/env';
-import { scheduleNightlyBackups, startDatabase } from '#lib/server/database/index.ts';
-import { reportOnce, reportUncaught, startReporting } from '#lib/server/reporting/index.ts';
+import { datenbankStarten, naechtlicheKopienPlanen } from '#lib/server/datenbank/index.ts';
+import { einmalMelden, meldungenStarten, ungefangeneMelden } from '#lib/server/meldung/index.ts';
 import {
-	allowFellow,
-	readCookieKey,
-	readDatabasePath,
-	readHouseholdPassword,
-	readMcpKey,
-	readPort,
-	requireFreePort
-} from '#lib/server/environment.ts';
-import { isUnlocked, readTarget } from '#lib/server/access/index.ts';
+	cookieSchluesselLesen,
+	datenbankPfadLesen,
+	fellowErlauben,
+	freienPortVerlangen,
+	haushaltspasswortLesen,
+	mcpSchluesselLesen,
+	portLesen
+} from '#lib/server/umgebung.ts';
+import { istFreigeschaltet, zielLesen } from '#lib/server/zugang/index.ts';
 
 const HOECHSTENS_BYTE = 4096;
 
 export const init: ServerInit = async () => {
-	readHouseholdPassword();
-	readCookieKey();
-	readMcpKey();
-	allowFellow();
-	startReporting();
-	const port = readPort('PORT', 3000);
-	if (!dev) await requireFreePort(port);
-	await startDatabase();
-	reportUncaught();
-	if (!dev) scheduleNightlyBackups(readDatabasePath());
+	haushaltspasswortLesen();
+	cookieSchluesselLesen();
+	mcpSchluesselLesen();
+	fellowErlauben();
+	meldungenStarten();
+	const port = portLesen('PORT', 3000);
+	if (!dev) await freienPortVerlangen(port);
+	await datenbankStarten();
+	ungefangeneMelden();
+	if (!dev) naechtlicheKopienPlanen(datenbankPfadLesen());
 };
 
 export const handle: Handle = ({ event, resolve }) => {
@@ -35,10 +35,10 @@ export const handle: Handle = ({ event, resolve }) => {
 	const istMcpAufruf = route.id === '/mcp' && !event.isRemoteRequest && !event.isDataRequest;
 	if (istMcpAufruf && !hatRemoteForm) return resolve(event);
 
-	if (isUnlocked(event.cookies, Date.now())) {
+	if (istFreigeschaltet(event.cookies, Date.now())) {
 		const ruftRemoteAuf = event.isRemoteRequest || (hatRemoteForm && request.method === 'POST');
 		if (route.id === '/passwort' && !ruftRemoteAuf) {
-			redirect(303, readTarget(url.searchParams.get('ziel')));
+			redirect(303, zielLesen(url.searchParams.get('ziel')));
 		}
 		return resolve(event);
 	}
@@ -57,8 +57,8 @@ export const handle: Handle = ({ event, resolve }) => {
 
 export const handleError: HandleServerError = ({ kind, error, event }) => {
 	if (kind !== 'unknown') return;
-	const herkunft = { location: event.route.id ?? event.url.pathname, method: event.request.method };
-	reportOnce(error, herkunft, Date.now());
+	const herkunft = { ort: event.route.id ?? event.url.pathname, methode: event.request.method };
+	einmalMelden(error, herkunft, Date.now());
 };
 
 function istZuGross({ body, headers }: Request): boolean {

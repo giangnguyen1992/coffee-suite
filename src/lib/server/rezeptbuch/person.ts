@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { FIGUREN, type Figur } from '#lib/figuren.ts';
-import { database } from '../database';
+import { datenbank } from '../datenbank';
 
 export const figurSchema = z.enum(FIGUREN.map(({ figur }) => figur));
 
@@ -14,7 +14,7 @@ const personen = z.array(
 
 export function personenLesen() {
 	return personen.parse(
-		database().prepare('SELECT kuerzel, name, figur FROM person ORDER BY id').all()
+		datenbank().prepare('SELECT kuerzel, name, figur FROM person ORDER BY id').all()
 	);
 }
 
@@ -25,7 +25,7 @@ export function personVerlangen(kuerzel: string): void {
 }
 
 export function figurWaehlen(kuerzel: string, figur: Figur): 'gewaehlt' | 'vergeben' {
-	const { changes } = database()
+	const { changes } = datenbank()
 		.prepare('UPDATE OR IGNORE person SET figur = ? WHERE kuerzel = ?')
 		.run(figurSchema.parse(figur), kuerzel);
 	if (changes > 0) return 'gewaehlt';

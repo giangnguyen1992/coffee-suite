@@ -1,9 +1,9 @@
 import { tick } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import type { RemoteQueryUpdate } from '$app/server';
-import { emptyBag, openBag, saveBag } from './beanCatalog.remote.ts';
+import { packungLeer, packungOeffnen, packungSpeichern } from './bohnenkatalog.remote.ts';
 import { neuLadenWennGesperrt } from './gesperrt.ts';
-import type { FoundBean } from './server/beanCatalog/index.ts';
+import type { Gefundene } from './server/bohnenkatalog/index.ts';
 
 const KEINE_ANTWORT = 'Keine Antwort. Versuch es noch einmal.';
 const UNKLAR = 'Keine Antwort. Schau nach, ob die Packung schon im Schrank liegt.';
@@ -11,16 +11,16 @@ const SCHON_LEER = 'Diese Packung ist schon leer.';
 const GIBT_ES_NICHT = 'Diese Bohne gibt es nicht mehr.';
 
 type Aufmachfrage =
-	| { art: 'aufmachen'; bohne: FoundBean; packungId: number }
+	| { art: 'aufmachen'; bohne: Gefundene; packungId: number }
 	| {
 			art: 'andere-offen';
-			bohne: FoundBean;
+			bohne: Gefundene;
 			packungId: number;
-			offene: FoundBean[];
+			offene: Gefundene[];
 			istNeu: boolean;
 	  };
-type Leerfrage = { art: 'leer'; bohne: FoundBean; packungId: number };
-type Kauffrage = { art: 'nachgekauft'; bohne: FoundBean };
+type Leerfrage = { art: 'leer'; bohne: Gefundene; packungId: number };
+type Kauffrage = { art: 'nachgekauft'; bohne: Gefundene };
 type Frage = Aufmachfrage | Leerfrage | Kauffrage;
 
 type Stand =
@@ -48,10 +48,10 @@ export function packungswegErzeugen({ frisch, onerledigt, fokusRetten }: Umgebun
 	let stand = $state.raw<Stand>({ status: 'ruht' });
 	let angetippt: Element | null = null;
 
-	function antippen(art: 'aufmachen' | 'leer' | 'nachgekauft', bohne: FoundBean) {
+	function antippen(art: 'aufmachen' | 'leer' | 'nachgekauft', bohne: Gefundene) {
 		if (stand.status === 'laeuft') return;
 		angetippt = document.activeElement;
-		const { openBagId: offenePackungId, nextBagId: naechstePackungId } = bohne;
+		const { offenePackungId, naechstePackungId } = bohne;
 		if (art === 'nachgekauft') {
 			const frage = { art, bohne };
 			const istUnklar = istNachgesehen.get(bohne.id)?.() === false;
@@ -63,28 +63,28 @@ export function packungswegErzeugen({ frisch, onerledigt, fokusRetten }: Umgebun
 		}
 	}
 
-	function aufmachen(frage: Aufmachfrage, leere?: FoundBean) {
+	function aufmachen(frage: Aufmachfrage, leere?: Gefundene) {
 		const { bohne, packungId } = frage;
 		const offene = frage.art === 'andere-offen' ? frage.offene : [];
-		const andere = offene.flatMap(({ openBagId: id }) =>
-			id === null ? [] : [{ bagId: id, isEmpty: id === leere?.openBagId }]
+		const andere = offene.flatMap(({ offenePackungId: id }) =>
+			id === null ? [] : [{ packungId: id, istLeer: id === leere?.offenePackungId }]
 		);
 		return ausfuehren(frage, async () => {
-			const eingabe = { beanId: bohne.id, bagId: packungId, others: andere };
-			const antwort = await openBag(eingabe).updates(frisch.anfrage);
-			switch (antwort.result) {
+			const eingabe = { bohneId: bohne.id, packungId, andere };
+			const antwort = await packungOeffnen(eingabe).updates(frisch.anfrage);
+			switch (antwort.ergebnis) {
 				case 'geoeffnet':
 					return { status: 'ruht' };
 				case 'andere-offen': {
 					const istNeu = frage.art === 'andere-offen';
 					return {
 						status: 'fragt',
-						frage: { art: 'andere-offen', bohne, packungId, offene: antwort.openBeans, istNeu }
+						frage: { art: 'andere-offen', bohne, packungId, offene: antwort.offene, istNeu }
 					};
 				}
 				case 'ueberholt':
 					return beenden(frage, SCHON_LEER);
-				case 'not-found':
+				case 'gibt-es-nicht':
 					return beenden(frage, GIBT_ES_NICHT);
 				default:
 					return antwort satisfies never;
@@ -94,18 +94,18 @@ export function packungswegErzeugen({ frisch, onerledigt, fokusRetten }: Umgebun
 
 	const leerMelden = (frage: Leerfrage) =>
 		ausfuehren(frage, async () => {
-			const eingabe = { beanId: frage.bohne.id, bagId: frage.packungId };
-			const urteil = await emptyBag(eingabe).updates(frisch.anfrage);
-			return urteil === 'empty' ? { status: 'ruht' } : beenden(frage, GIBT_ES_NICHT);
+			const eingabe = { bohneId: frage.bohne.id, packungId: frage.packungId };
+			const urteil = await packungLeer(eingabe).updates(frisch.anfrage);
+			return urteil === 'leer' ? { status: 'ruht' } : beenden(frage, GIBT_ES_NICHT);
 		});
 
 	const nachkaufen = (frage: Kauffrage, roestdatum: string | undefined) =>
 		ausfuehren(
 			frage,
 			async () => {
-				const eingabe = { beanId: frage.bohne.id, roastDate: roestdatum };
-				const urteil = await saveBag(eingabe).updates(frisch.anfrage);
-				return urteil === 'saved' ? { status: 'ruht' } : beenden(frage, GIBT_ES_NICHT);
+				const eingabe = { bohneId: frage.bohne.id, roestdatum };
+				const urteil = await packungSpeichern(eingabe).updates(frisch.anfrage);
+				return urteil === 'gespeichert' ? { status: 'ruht' } : beenden(frage, GIBT_ES_NICHT);
 			},
 			() => {
 				istNachgesehen.set(frage.bohne.id, frisch.abJetzt());

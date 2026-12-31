@@ -1,22 +1,22 @@
 import sharp from 'sharp';
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
-import { prepareImage, save, saveImage } from '#lib/server/beanCatalog/index.ts';
-import { startDatabase } from '#lib/server/database/index.ts';
-import { closeDatabase } from '#lib/server/database/testSetup.ts';
+import { bildSpeichern, bildVorbereiten, speichern } from '#lib/server/bohnenkatalog/index.ts';
+import { datenbankStarten } from '#lib/server/datenbank/index.ts';
+import { datenbankSchliessen } from '#lib/server/datenbank/vorbereitung.ts';
 import { GET } from './+server';
 
-beforeEach(() => startDatabase(':memory:'));
-afterEach(closeDatabase);
+beforeEach(() => datenbankStarten(':memory:'));
+afterEach(datenbankSchliessen);
 
 test('das Bild kommt als WebP, wird nur nach einem Wechsel neu geschickt und fehlt mit 404', async () => {
 	const jetzt = new Date();
-	const angelegt = save({
-		details: { name: 'Nordlicht', roastLevel: 'mittel' },
-		source: 'app',
-		now: jetzt
+	const angelegt = speichern({
+		angaben: { name: 'Nordlicht', roestgrad: 'mittel' },
+		quelle: 'app',
+		jetzt
 	});
-	if (angelegt.result !== 'saved') throw new Error('Die Bohne gibt es schon');
-	const { beanId: bohneId } = angelegt;
+	if (angelegt.ergebnis !== 'gespeichert') throw new Error('Die Bohne gibt es schon');
+	const { bohneId } = angelegt;
 	expect((await abrufen(bohneId)).status).toBe(404);
 	expect((await abrufen(99)).status).toBe(404);
 
@@ -24,9 +24,9 @@ test('das Bild kommt als WebP, wird nur nach einem Wechsel neu geschickt und feh
 		const png = await sharp({ create: { width: 8, height: 10, channels: 3, background } })
 			.png()
 			.toBuffer();
-		const versuch = await prepareImage(png);
-		if (versuch.result !== 'ready') throw new Error(`Es kam ${versuch.result}`);
-		saveImage({ beanId: bohneId, image: versuch.image, now: jetzt });
+		const versuch = await bildVorbereiten(png);
+		if (versuch.ergebnis !== 'bereit') throw new Error(`Es kam ${versuch.ergebnis}`);
+		bildSpeichern({ bohneId, bild: versuch.bild, jetzt });
 	};
 
 	await hochladen('red');

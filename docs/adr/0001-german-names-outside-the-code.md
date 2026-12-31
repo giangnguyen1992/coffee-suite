@@ -1,3 +1,0 @@
-# German names outside the code
-
-The code is becoming English, but the app and everything stored outside this repo were built with German names. We keep German names for the database (tables, columns, stored values, migrations), the addresses (paths, parameters, anchors, files in `static`) and the server (`betrieb/`, its jobs, variables, volume and cookie). Renaming them would cost more than it gains: this way there is no data migration, no manual work on the server, and existing links stay valid. The price is that the code maps between the two languages, for example `werte_von AS valuesFrom`.

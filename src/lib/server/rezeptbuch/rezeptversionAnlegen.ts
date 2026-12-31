@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { database } from '../database';
+import { datenbank } from '../datenbank';
 import { keinVersuch } from './entdecker';
 import { RECHENREST, type Druckverlauf, type Herkunft } from './werte';
 
@@ -28,7 +28,7 @@ export function rezeptversionAnlegen(neue: Neue): Angelegte {
 }
 
 export function rezeptversionEinfuegen(neue: Neue): number {
-	const { lastInsertRowid } = database()
+	const { lastInsertRowid } = datenbank()
 		.prepare(
 			`INSERT INTO rezeptversion (rezept_id, nummer, vorgaenger_id, dosis, verhaeltnis, temperatur,
 				druckverlauf, mahlgrad_abstand, herkunft, begruendung, erwartete_laufzeit, angelegt_am)
@@ -60,7 +60,7 @@ function alsZeile({ vorgaengerId, herkunft, druckverlauf, jetzt, ...neue }: Neue
 }
 
 function gleicheFinden(gesuchte: Neue): number | null {
-	const id = database()
+	const id = datenbank()
 		.prepare(
 			`SELECT gleiche.id
 			FROM rezeptversion AS vorgaenger

@@ -1,6 +1,6 @@
 import { istErlaubterWert } from '#lib/shotwerte.ts';
-import { bean, beansFromClaude } from './beanCatalog';
-import { reviewsFromClaude } from './taste';
+import { bohne, bohnenVonClaude } from './bohnenkatalog';
+import { zeugnisseVonClaude } from './geschmack';
 import {
 	duell,
 	herausgenommene,
@@ -75,7 +75,6 @@ function claudesEintraege(
 	jetzt: Date
 ) {
 	const { shots, rezeptversionen, duelle, mahlgrade, vorschlaege } = vonClaude(auswahl, jetzt);
-	const filter = { beanId: auswahl.bohneId, limit: auswahl.hoechstens };
 	const mitBohne = <Gelesenes extends { bohneId: number }>(gelesenes: Gelesenes) => ({
 		...gelesenes,
 		bohne: nameVon(gelesenes.bohneId)
@@ -112,15 +111,13 @@ function claudesEintraege(
 			...mitBohne(vorschlag),
 			zeitpunkt: angelegtAm
 		})),
-		...reviewsFromClaude(filter).map(
-			({ beanId: bohneId, initial: kuerzel, changedAt: geaendertAm, ...zeugnis }) => ({
-				art: 'zeugnis' as const,
-				id: `${kuerzel}-${zeugnis.bagId}`,
-				...mitBohne({ bohneId, kuerzel, ...zeugnis }),
-				zeitpunkt: geaendertAm
-			})
-		),
-		...beansFromClaude(filter).map(({ id, name, createdAt: angelegtAm }) => ({
+		...zeugnisseVonClaude(auswahl).map(({ geaendertAm, ...zeugnis }) => ({
+			art: 'zeugnis' as const,
+			id: `${zeugnis.kuerzel}-${zeugnis.packungId}`,
+			...mitBohne(zeugnis),
+			zeitpunkt: geaendertAm
+		})),
+		...bohnenVonClaude(auswahl).map(({ id, name, angelegtAm }) => ({
 			art: 'bohne' as const,
 			id,
 			bohneId: id,
@@ -191,7 +188,7 @@ export function versionVerlangen(id: number) {
 }
 
 export function bohnenname(id: number): string {
-	const gesuchte = bean(id);
+	const gesuchte = bohne(id);
 	if (!gesuchte) throw new Error(`Die Bohne ${id} gibt es nicht`);
 	return gesuchte.name;
 }

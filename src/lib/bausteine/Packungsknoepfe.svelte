@@ -1,18 +1,18 @@
 <script lang="ts">
 	import type { Packungsweg } from '#lib/packungsweg.svelte.ts';
-	import type { FoundBean } from '#lib/server/beanCatalog/index.ts';
+	import type { Gefundene } from '#lib/server/bohnenkatalog/index.ts';
 	import Knopf from './Knopf.svelte';
 
-	type Props = { bohne: FoundBean; weg: Packungsweg };
+	type Props = { bohne: Gefundene; weg: Packungsweg };
 
 	let { bohne, weg }: Props = $props();
 </script>
 
-{#if bohne.state === 'open'}
+{#if bohne.zustand === 'offen'}
 	<Knopf klein leise gesperrt={weg.laeuft} onclick={() => weg.antippen('leer', bohne)}>
 		Ist leer
 	</Knopf>
-{:else if bohne.state === 'unopened'}
+{:else if bohne.zustand === 'im-schrank'}
 	<Knopf klein sanft gesperrt={weg.laeuft} onclick={() => weg.antippen('aufmachen', bohne)}>
 		Aufmachen
 	</Knopf>

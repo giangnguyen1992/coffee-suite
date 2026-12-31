@@ -1,9 +1,9 @@
 import { defineConfig, devices, type PlaywrightTestConfig } from '@playwright/test';
 import { MCP_SCHLUESSEL, PASSWORT } from './e2e/passwort';
-import { loadEnvFile, readPort } from './src/lib/server/environment';
+import { envDateiLaden, portLesen } from './src/lib/server/umgebung';
 
-loadEnvFile();
-const ersterPort = readPort('PLAYWRIGHT_PORT', 4173);
+envDateiLaden();
+const ersterPort = portLesen('PLAYWRIGHT_PORT', 4173);
 // Mehr verträgt ein Runner mit vier Kernen nicht, ab sechs reißen dort Zeitlimits.
 const workers = 4;
 

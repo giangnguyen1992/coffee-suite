@@ -1,25 +1,25 @@
 import { z } from 'zod';
-import { database } from '../database';
-import { timestampFromText, yesNo } from '../database/columns';
+import { datenbank } from '../datenbank';
+import { jaNein, zeitpunktAusText } from '../datenbank/spalten';
 import { OHNE_VERSUCHE } from './entdecker';
 import { GUELTIG, MIT_EINGESTELLTEM_MAHLGRAD, ohneMarke } from './shot';
 import { HAT_GEPASST, ueblicheLaufzeit } from './ueblicheLaufzeit';
 import { zeitBeurteilen } from './zeitregel';
 
 const gespeicherte = z.object({
-	am: timestampFromText,
+	am: zeitpunktAusText,
 	shotId: z.string().nullable(),
-	gilt: yesNo
+	gilt: jaNein
 });
 
 const anwaerter = z.array(
 	z.object({
 		id: z.string(),
 		rezeptversionId: z.number(),
-		zeitpunkt: timestampFromText,
+		zeitpunkt: zeitpunktAusText,
 		laufzeit: z.number(),
 		ertrag: z.number(),
-		hatGepasst: yesNo
+		hatGepasst: jaNein
 	})
 );
 
@@ -29,7 +29,7 @@ export interface Einmahlung {
 }
 
 export function einmahlungLesen(packungId: number): Einmahlung | null {
-	const zeile = database()
+	const zeile = datenbank()
 		.prepare(
 			`SELECT eingemahlen_am AS am, eingemahlen_shot_id AS shotId,
 				${ohneMarke('eingemahlen_shot_id')} AS gilt
@@ -43,7 +43,7 @@ export function einmahlungLesen(packungId: number): Einmahlung | null {
 }
 
 function nachfolgerFinden(packungId: number, markierterId: string): Einmahlung | null {
-	const zeilen = database()
+	const zeilen = datenbank()
 		.prepare(
 			`SELECT shot.id, shot.rezeptversion_id AS rezeptversionId, shot.zeitpunkt, shot.laufzeit,
 				shot.ertrag, ${HAT_GEPASST} AS hatGepasst

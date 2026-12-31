@@ -1,5 +1,5 @@
 import type { Grenzverstoss } from '#lib/maschinengrenzen.ts';
-import type { DictatedBeanResult, FoundBean, StartingSuggestionResult } from '../beanCatalog';
+import type { Bohnenansageergebnis, Gefundene, Startvorschlagergebnis } from '../bohnenkatalog';
 import {
 	BEGRUENDUNG_HOECHSTENS,
 	type Ablageergebnis,
@@ -15,51 +15,40 @@ type Absage = Exclude<
 	| Mitrueckergebnis
 	| Shotansageergebnis
 	| Mahlgradansageergebnis
-	| Bestenansageergebnis,
+	| Bestenansageergebnis
+	| Bohnenansageergebnis
+	| Startvorschlagergebnis,
 	{ ergebnis: 'gespeichert' }
 >;
 
-type CatalogRefusal = Exclude<DictatedBeanResult | StartingSuggestionResult, { result: 'saved' }>;
-
-type Saved = { ergebnis: 'gespeichert' } | { result: 'saved' };
-
 export const OHNE_REZEPT =
 	'Dieses Rezept gibt es noch nicht. Es entsteht erst beim Antippen in der App.';
-
-const REASON_TOO_LONG = `Die Begründung darf höchstens ${BEGRUENDUNG_HOECHSTENS} Zeichen haben.`;
 
 export const SCHREIBEND = { readOnlyHint: false, destructiveHint: false };
 
 const zahlen = new Intl.NumberFormat('de-DE');
 
-export function schreibend<Eingabe, Gespeichertes extends Saved>(
-	speichern: (eingabe: Eingabe, jetzt: Date) => Gespeichertes | Absage | CatalogRefusal,
+export function schreibend<Eingabe, Gespeichertes extends { ergebnis: 'gespeichert' }>(
+	speichern: (eingabe: Eingabe, jetzt: Date) => Gespeichertes | Absage,
 	antworten: (gespeichertes: Gespeichertes, eingabe: Eingabe, jetzt: Date) => object
 ) {
 	return beantwortet((eingabe: Eingabe, jetzt) => {
 		const ausgang = speichern(eingabe, jetzt);
-		if (istAbsage(ausgang)) {
-			const message = 'result' in ausgang ? catalogRefusalText(ausgang) : absagesatz(ausgang);
-			throw new Abgelehnt(message);
-		}
+		if (istAbsage(ausgang)) throw new Abgelehnt(absagesatz(ausgang));
 		return antworten(ausgang, eingabe, jetzt);
 	});
 }
 
-function istAbsage(ausgang: Saved | Absage | CatalogRefusal): ausgang is Absage | CatalogRefusal {
-	return 'result' in ausgang ? ausgang.result !== 'saved' : ausgang.ergebnis !== 'gespeichert';
-}
-
-function outsideLimitsText(violations: Grenzverstoss[]): string {
-	return `Nicht gespeichert. ${violations.map(grenzsatz).join(' ')}`;
+function istAbsage(ausgang: { ergebnis: 'gespeichert' } | Absage): ausgang is Absage {
+	return ausgang.ergebnis !== 'gespeichert';
 }
 
 function absagesatz(absage: Absage): string {
 	switch (absage.ergebnis) {
 		case 'ausserhalb-der-grenzen':
-			return outsideLimitsText(absage.verstoesse);
+			return `Nicht gespeichert. ${absage.verstoesse.map(grenzsatz).join(' ')}`;
 		case 'begruendung-zu-lang':
-			return REASON_TOO_LONG;
+			return `Die Begründung darf höchstens ${BEGRUENDUNG_HOECHSTENS} Zeichen haben.`;
 		case 'kein-mahlgrad':
 			return 'Das geht nur mit einer offenen Packung, zu der schon ein Mahlgrad eingetragen ist.';
 		case 'wie-die-beste':
@@ -120,57 +109,46 @@ function absagesatz(absage: Absage): string {
 			return 'Diese Rezeptversion gehört zu einem früheren Milch-Rezept, das die App nicht mehr anbietet. Leg ihre Werte mit rezeptVorschlagen als Tipp zum milchgetraenk ab.';
 		case 'nie-getrunken':
 			return 'Zu dieser Rezeptversion gibt es noch keinen gültigen Shot. In der App geht „Probieren“ oder „Zur besten machen“.';
+		case 'hat-schon-rezept': {
+			const art = absage.art === 'milch' ? 'das Milchgetränk' : 'Espresso';
+			return `Nicht gespeichert. Für ${art} gibt es zu dieser Bohne schon ein Rezept, ein erster Vorschlag bliebe ohne Wirkung. Nimm rezeptVorschlagen.`;
+		}
+		case 'name-fehlt':
+			return 'Der Name fehlt. Eine neue Bohne braucht in angaben name und roestgrad, eine vorhandene nennst du mit bohneId.';
+		case 'roestgrad-fehlt':
+			return 'Der Röstgrad fehlt. Frag nach, ob die Bohne hell, mittel oder dunkel geröstet ist, und rate nicht aus Farbe oder Geschmackswörtern.';
+		case 'gibt-es-schon': {
+			const { bohnen, beimBerichtigen } = absage;
+			const dieselbe = beimBerichtigen
+				? 'Ist es dieselbe, steht sie doppelt im Katalog, und welche Karte bleibt, entscheidet man in der App.'
+				: 'Ist es dieselbe, nenn ihre bohneId mit neuePackung: true.';
+			return `Nicht gespeichert, die gibt es vielleicht schon: ${bohnen.map(bohnenzeile).join('; ')}. ${dieselbe} Hat jemand gesagt, dass es eine andere ist, nimm trotzdem: true.`;
+		}
+		case 'gerade-gespeichert': {
+			const { bohneId, packungId } = absage;
+			const was = `Bohne ${bohneId}${packungId === null ? '' : ` mit Packung ${packungId}`}`;
+			return `Aus diesem Aufruf ist nichts gespeichert: ${was} steht seit höchstens zwei Minuten schon im Katalog. Weitere Angaben schickst du noch einmal, mit bohneId und ohne neuePackung. Eine zweite gleiche Tüte trägst du in ein paar Minuten mit neuePackung: true ein, oder jemand macht es in der App.`;
+		}
+		case 'unbekannte-bohne':
+			return 'Diese Bohne gibt es nicht. bohnenSuchen nennt die richtigen Kennungen.';
+		case 'fremde-packung':
+			return 'Diese Packung gehört nicht zu dieser Bohne. bohnenSuchen nennt die richtigen.';
+		case 'packung-ohne-bohne':
+			return 'Nenn zu packungId auch die bohneId.';
+		case 'neue-und-alte-packung':
+			return 'Nenn entweder neuePackung oder packungId, nicht beides.';
+		case 'roestdatum-ohne-packung':
+			return 'Zu welcher Packung gehört das Röstdatum? Nenn packungId, oder neuePackung: true für eine neue.';
+		case 'packung-ohne-roestdatum':
+			return 'An einer Packung lässt sich nur das Röstdatum berichtigen. Nenn roestdatum, mit null nimmst du es weg.';
+		case 'nichts-zu-aendern':
+			return 'Nenn, was sich ändern soll: angaben, neuePackung oder packungId mit roestdatum.';
 		default:
 			return absage satisfies never;
 	}
 }
 
-function catalogRefusalText(refusal: CatalogRefusal): string {
-	switch (refusal.result) {
-		case 'outside-limits':
-			return outsideLimitsText(refusal.violations);
-		case 'reason-too-long':
-			return REASON_TOO_LONG;
-		case 'recipe-exists': {
-			const kind = refusal.kind === 'milch' ? 'das Milchgetränk' : 'Espresso';
-			return `Nicht gespeichert. Für ${kind} gibt es zu dieser Bohne schon ein Rezept, ein erster Vorschlag bliebe ohne Wirkung. Nimm rezeptVorschlagen.`;
-		}
-		case 'name-missing':
-			return 'Der Name fehlt. Eine neue Bohne braucht in angaben name und roestgrad, eine vorhandene nennst du mit bohneId.';
-		case 'roast-level-missing':
-			return 'Der Röstgrad fehlt. Frag nach, ob die Bohne hell, mittel oder dunkel geröstet ist, und rate nicht aus Farbe oder Geschmackswörtern.';
-		case 'already-exists': {
-			const { beans, isCorrection } = refusal;
-			const same = isCorrection
-				? 'Ist es dieselbe, steht sie doppelt im Katalog, und welche Karte bleibt, entscheidet man in der App.'
-				: 'Ist es dieselbe, nenn ihre bohneId mit neuePackung: true.';
-			return `Nicht gespeichert, die gibt es vielleicht schon: ${beans.map(bohnenzeile).join('; ')}. ${same} Hat jemand gesagt, dass es eine andere ist, nimm trotzdem: true.`;
-		}
-		case 'just-saved': {
-			const { beanId, bagId } = refusal;
-			const saved = `Bohne ${beanId}${bagId === null ? '' : ` mit Packung ${bagId}`}`;
-			return `Aus diesem Aufruf ist nichts gespeichert: ${saved} steht seit höchstens zwei Minuten schon im Katalog. Weitere Angaben schickst du noch einmal, mit bohneId und ohne neuePackung. Eine zweite gleiche Tüte trägst du in ein paar Minuten mit neuePackung: true ein, oder jemand macht es in der App.`;
-		}
-		case 'unknown-bean':
-			return 'Diese Bohne gibt es nicht. bohnenSuchen nennt die richtigen Kennungen.';
-		case 'foreign-bag':
-			return 'Diese Packung gehört nicht zu dieser Bohne. bohnenSuchen nennt die richtigen.';
-		case 'bag-without-bean':
-			return 'Nenn zu packungId auch die bohneId.';
-		case 'new-and-old-bag':
-			return 'Nenn entweder neuePackung oder packungId, nicht beides.';
-		case 'roast-date-without-bag':
-			return 'Zu welcher Packung gehört das Röstdatum? Nenn packungId, oder neuePackung: true für eine neue.';
-		case 'bag-without-roast-date':
-			return 'An einer Packung lässt sich nur das Röstdatum berichtigen. Nenn roestdatum, mit null nimmst du es weg.';
-		case 'nothing-to-change':
-			return 'Nenn, was sich ändern soll: angaben, neuePackung oder packungId mit roestdatum.';
-		default:
-			return refusal satisfies never;
-	}
-}
-
-function bohnenzeile({ id, name, roaster: roesterei, roastLevel: roestgrad }: FoundBean): string {
+function bohnenzeile({ id, name, roesterei, roestgrad }: Gefundene): string {
 	return `bohneId ${id}, ${name}, ${roesterei ?? 'ohne Rösterei'}, ${roestgrad}`;
 }
 

@@ -10,8 +10,8 @@ import {
 	vorspulen,
 	zeitStellen
 } from '../../../simulierte-fellow/vorbereitung';
-import { remove } from '../beanCatalog';
-import { database, startDatabase } from '../database';
+import { loeschen } from '../bohnenkatalog';
+import { datenbank, datenbankStarten } from '../datenbank';
 import {
 	bestellungBeenden,
 	packungOeffnen,
@@ -38,7 +38,7 @@ let fellow: SimulierteFellow;
 let maschine: Awaited<ReturnType<typeof ansprechen>>;
 
 beforeEach(async () => {
-	await startDatabase(':memory:');
+	await datenbankStarten(':memory:');
 	zeitStellen();
 	const uhr = () => performance.now();
 	fellow = await simulierteFellowStarten({ port: 0, tempo: 'gemessen', uhr });
@@ -53,7 +53,7 @@ afterEach(async () => {
 	vi.useRealTimers();
 	vi.restoreAllMocks();
 	vi.unstubAllEnvs();
-	database().close();
+	datenbank().close();
 	await fellow.beenden();
 });
 
@@ -128,12 +128,12 @@ function wiegen(shotId: string, jetzt: Date) {
 async function neuGestartet() {
 	const ordner = mkdtempSync(join(tmpdir(), 'bohnzo-'));
 	const kopie = join(ordner, 'bohnzo.sqlite');
-	database().prepare('VACUUM INTO ?').run(kopie);
+	datenbank().prepare('VACUUM INTO ?').run(kopie);
 	vi.resetModules();
-	const neueDatenbank = await import('../database');
-	await neueDatenbank.startDatabase(kopie);
+	const neueDatenbank = await import('../datenbank');
+	await neueDatenbank.datenbankStarten(kopie);
 	const beenden = () => {
-		neueDatenbank.database().close();
+		neueDatenbank.datenbank().close();
 		rmSync(ordner, { recursive: true });
 	};
 	return { theke: await import('./index'), beenden };
@@ -259,7 +259,7 @@ test('jede Bestellung wird höchstens einmal beantwortet, in welcher Reihenfolge
 
 	const { bohneId: geloeschte } = eingestellteBohne();
 	const mitBohneGeloescht = await bestellt(geloeschte, um(340));
-	remove({ beanId: geloeschte });
+	loeschen({ bohneId: geloeschte });
 	const ohneBohne = await eintippen(mitBohneGeloescht, 'ohne-bohne', um(341));
 	expect(ohneBohne.ergebnis).toBe('nicht-offen');
 	const absage = gabKeinen({ bestellungId: mitBohneGeloescht, jetzt: um(341) });

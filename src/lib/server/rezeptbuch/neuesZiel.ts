@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { grenzenPruefen, type Grenzverstoss } from '#lib/maschinengrenzen.ts';
-import { database } from '../database';
+import { datenbank } from '../datenbank';
 import { besteWechseln } from './beste';
 import { duellVerlangen, laufzeitVomSieger } from './duell';
 import { rezeptversionLesen } from './rezeptversion';
@@ -21,7 +21,7 @@ export function neuesZielUebernehmen({
 	shotId: string;
 	jetzt: Date;
 }): Zielergebnis {
-	return database()
+	return datenbank()
 		.transaction((): Zielergebnis => {
 			const { zaehltGrund, urteil, folge, zustand, rezeptversionId } = duellVerlangen(
 				shotId,
@@ -59,7 +59,7 @@ function uebernommenes(shotId: string): number {
 	return z
 		.number()
 		.parse(
-			database()
+			datenbank()
 				.prepare('SELECT rezeptversion_id FROM beste_wechsel WHERE shot_id = ?')
 				.pluck()
 				.get(shotId)
@@ -70,7 +70,7 @@ function folgeSpeichern(shotId: string): number {
 	return z
 		.number()
 		.parse(
-			database()
+			datenbank()
 				.prepare(`UPDATE duell SET folge = 'neues-ziel' WHERE shot_id = ? RETURNING id`)
 				.pluck()
 				.get(shotId)

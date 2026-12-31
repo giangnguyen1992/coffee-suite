@@ -1,6 +1,6 @@
 import { KAUFURTEILE } from './geschmackssaetze.ts';
 import { LAENDER, type ERDTEILE } from './laender.ts';
-import type { RebuyVerdict } from './server/taste/index.ts';
+import type { Kaufurteil } from './server/geschmack/index.ts';
 import type { Geschmacksbohne } from './server/geschmacksstand.ts';
 import type { Roestgrad } from './server/rezeptbuch/index.ts';
 
@@ -16,7 +16,7 @@ export const EINFAERBUNGEN = [
 type Erdteil = (typeof ERDTEILE)[number];
 export type Einfaerbung = (typeof EINFAERBUNGEN)[number]['einfaerbung'];
 
-export const KAUFURTEILSFARBEN: Record<RebuyVerdict, string> = {
+export const KAUFURTEILSFARBEN: Record<Kaufurteil, string> = {
 	'immer-wieder': 'var(--haupt)',
 	'gern-mal': 'light-dark(#ff9d7e, #c65f49)',
 	'nicht-nochmal': 'var(--tafel)'
@@ -57,13 +57,13 @@ export function gruppeVon(
 		case 'kaufurteil':
 			return kaufurteil;
 		case 'roestgrad':
-			return karte.roastLevel;
+			return karte.roestgrad;
 		case 'aufbereitung': {
-			const genannte = karte.processing?.toLowerCase();
+			const genannte = karte.aufbereitung?.toLowerCase();
 			return genannte ? (AUFBEREITUNGEN.find((eine) => eine === genannte) ?? 'andere') : null;
 		}
 		case 'erdteil':
-			return erdteilVon(karte.origin);
+			return erdteilVon(karte.herkunft);
 		default:
 			return einfaerbung satisfies never;
 	}

@@ -1,5 +1,5 @@
 import type { CallToolResult } from '@modelcontextprotocol/server';
-import { card } from '../beanCatalog';
+import { karte } from '../bohnenkatalog';
 import { gemeldet } from './gemeldet';
 
 export const HOECHSTENS_ZEICHEN = 40_000;
@@ -11,7 +11,7 @@ export class Abgelehnt extends Error {}
 export class Unbekannt extends Abgelehnt {}
 
 export function bohneVerlangen(id: number): void {
-	if (!card(id)) throw new Unbekannt('Diese Bohne gibt es nicht.');
+	if (!karte(id)) throw new Unbekannt('Diese Bohne gibt es nicht.');
 }
 
 export function lesend<Eingabe>(antworten: Antworten<Eingabe>) {

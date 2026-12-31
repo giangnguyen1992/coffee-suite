@@ -7,11 +7,11 @@
 	import Katalogkopf from '#lib/bausteine/Katalogkopf.svelte';
 	import Landbohnen from '#lib/bausteine/Landbohnen.svelte';
 	import Zaehler from '#lib/bausteine/Zaehler.svelte';
-	import { album } from '#lib/beanCatalog.remote.ts';
+	import { album } from '#lib/bohnenkatalog.remote.ts';
 	import { frischHalten } from '#lib/frischerStand.svelte.ts';
 	import { ERDTEILE, landname } from '#lib/laender.ts';
 	import { beiRueckkehr } from '#lib/rueckkehr.svelte.ts';
-	import type { AlbumSlot } from '#lib/server/beanCatalog/index.ts';
+	import type { Platz } from '#lib/server/bohnenkatalog/index.ts';
 	import { uebergang } from '#lib/uebergang.svelte.ts';
 	import type { PageProps } from './$types';
 
@@ -23,18 +23,18 @@
 	let angetippt = $state<string>();
 	let kommtGeradeAn = true;
 
-	const istGesammelt = ({ beans: bohnen }: AlbumSlot) => bohnen.length > 0;
-	const istZuOeffnen = (platz: AlbumSlot) =>
-		istGesammelt(platz) || data.postkarten[platz.country] !== undefined;
+	const istGesammelt = ({ bohnen }: Platz) => bohnen.length > 0;
+	const istZuOeffnen = (platz: Platz) =>
+		istGesammelt(platz) || data.postkarten[platz.land] !== undefined;
 
-	const plaetze = $derived(frisch.stand.slots);
+	const plaetze = $derived(frisch.stand.plaetze);
 	const geoeffnet = $derived(
-		plaetze.find((platz) => platz.country === angetippt && istZuOeffnen(platz))
+		plaetze.find((platz) => platz.land === angetippt && istZuOeffnen(platz))
 	);
 	const tafeln = $derived(
 		[...ERDTEILE, null]
 			.map((erdteil) => {
-				const eigene = plaetze.filter((platz) => platz.countryGroup === erdteil);
+				const eigene = plaetze.filter((platz) => platz.erdteil === erdteil);
 				const fehlende = eigene.filter((platz) => !istGesammelt(platz));
 				return { erdteil, plaetze: [...eigene.filter(istGesammelt), ...fehlende] };
 			})
@@ -108,12 +108,12 @@
 		<section aria-labelledby="tafel-{i}">
 			<h2 id="tafel-{i}">{tafel.erdteil ?? 'Weitere Länder'}</h2>
 			<ul>
-				{#each tafel.plaetze as platz (platz.country)}
+				{#each tafel.plaetze as platz (platz.land)}
 					<Albumplatz
 						{platz}
-						moment={momente.von(platz.country)}
+						moment={momente.von(platz.land)}
 						beobachten={momente.beobachten}
-						onoeffnen={istZuOeffnen(platz) ? () => (angetippt = platz.country) : undefined}
+						onoeffnen={istZuOeffnen(platz) ? () => (angetippt = platz.land) : undefined}
 					/>
 				{/each}
 			</ul>
@@ -121,12 +121,12 @@
 	{/each}
 
 	{#if geoeffnet}
-		{const { country: land, outline: umriss, beans: bohnen } = $derived(geoeffnet)}
+		{const { land, umriss, bohnen } = $derived(geoeffnet)}
 		{const postkarte = $derived(data.postkarten[land])}
 		<Landbohnen
 			name={landname(land)}
 			{bohnen}
-			postkarte={postkarte && { ...postkarte, outline: postkarte.outline ?? umriss }}
+			postkarte={postkarte && { ...postkarte, umriss: postkarte.umriss ?? umriss }}
 			auftritt={momente.von(land) === 'wartet' || momente.laeuft ? 'liegt' : 'fliegt'}
 			onclose={() => schliessen(land)}
 		/>

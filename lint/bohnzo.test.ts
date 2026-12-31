@@ -123,7 +123,7 @@ const HARMLOS = alsVariablen(`
 
 test('SQL wird außerhalb der Module gemeldet, in ihnen nicht und in Sätzen nie', async () => {
 	const seite = `<script lang="ts">\n${SQL}\n</script>`;
-	const module = ['rezeptbuch', 'beanCatalog', 'taste', 'theke', 'maschine', 'database'];
+	const module = ['rezeptbuch', 'bohnenkatalog', 'geschmack', 'theke', 'maschine', 'datenbank'];
 	const imModul = module.map((modul) => `src/lib/server/${modul}/probe.ts`);
 
 	const gemeldet = await fehlerzeilen(['bohnzo(sql-nur-in-modulen)'], {
@@ -207,8 +207,8 @@ test('in fremde Tabellen schreibt kein Modul, in eigene und beim Lesen meldet de
 	`);
 	const eigene = {
 		rezeptbuch: 'shot',
-		beanCatalog: 'bohne',
-		taste: 'zeugnis',
+		bohnenkatalog: 'bohne',
+		geschmack: 'zeugnis',
 		maschine: 'fellow_profil'
 	};
 	const datei = (modul: string, name: string) => `src/lib/server/${modul}/${name}.ts`;
@@ -234,37 +234,36 @@ test('in fremde Tabellen schreibt kein Modul, in eigene und beim Lesen meldet de
 	});
 }, 60_000);
 
-test('außerhalb der Module importiert niemand better-sqlite3 oder database(), die erlaubten Namen schon', async () => {
-	const DATENBANK = '#lib/server/database/index.ts';
+test('außerhalb der Module importiert niemand better-sqlite3 oder datenbank(), die erlaubten Namen schon', async () => {
+	const DATENBANK = '#lib/server/datenbank/index.ts';
 	const verbotene = `
 import Database from 'better-sqlite3';
 import type { Database as Typ } from 'better-sqlite3';
 export type A = import('better-sqlite3').Database;
 export const b = await import('better-sqlite3');
 export * from 'better-sqlite3';
-import { database } from '${DATENBANK}';
-import { startDatabase, database as c } from '${DATENBANK}';
-import type { database as D } from '${DATENBANK}';
-import { 'database' as e } from '${DATENBANK}';
-import * as f from '#lib/server/database';
-import g from '#lib/server/database/index.ts';
-export const h = await import('../../lib/server/' + 'database');
-export type I = typeof import('../../lib/server/database');
-export { database as j } from '../../lib/server/database/index.js';
-export * from '../../lib/server/database';
-export * as k from '../../lib/server/database';
-import { openDatabase } from '#lib/server/database/open.ts';
-import { createBackup } from '../../lib/server/database/backup';
-import { startMigrated } from '#lib/server/database/testSetup.ts';
-import { insertFourDrinks } from '#lib/server/database/testSetup.ts';`.trim();
+import { datenbank } from '${DATENBANK}';
+import { datenbankStarten, datenbank as c } from '${DATENBANK}';
+import type { datenbank as D } from '${DATENBANK}';
+import { 'datenbank' as e } from '${DATENBANK}';
+import * as f from '#lib/server/datenbank';
+import g from '#lib/server/datenbank/index.ts';
+export const h = await import('../../lib/server/' + 'datenbank');
+export type I = typeof import('../../lib/server/datenbank');
+export { datenbank as j } from '../../lib/server/datenbank/index.js';
+export * from '../../lib/server/datenbank';
+export * as k from '../../lib/server/datenbank';
+import { datenbankOeffnen } from '#lib/server/datenbank/oeffnen.ts';
+import { kopieAnlegen } from '../../lib/server/datenbank/kopie';
+import { umgestelltStarten } from '#lib/server/datenbank/vorbereitung.ts';
+import { vierGetraenkeAnlegen } from '#lib/server/datenbank/vorbereitung.ts';`.trim();
 	const erlaubte = `
-import { startDatabase, checkDatabase as pruefen } from '${DATENBANK}';
-import { scheduleNightlyBackups, inTransaction } from '../../lib/server/database';
-import { closeDatabase, contentAsBase64, setReadOnly } from '#lib/server/database/testSetup.ts';
-import { startWithFourDrinks } from '#lib/server/database/testSetup.ts';
-export { startDatabase } from '#lib/server/database';
-import { pressureCurveFromStored } from '../../lib/server/database/pressureCurve';
-import { save } from '#lib/server/beanCatalog/index.ts';`.trim();
+import { datenbankStarten, datenbankPruefen as pruefen } from '${DATENBANK}';
+import { naechtlicheKopienPlanen, inEinerTransaktion } from '../../lib/server/datenbank';
+import { datenbankSchliessen, inhaltInBase64, nurLesen } from '#lib/server/datenbank/vorbereitung.ts';
+import { vierGetraenkeStarten } from '#lib/server/datenbank/vorbereitung.ts';
+export { datenbankStarten } from '#lib/server/datenbank';
+import { speichern } from '#lib/server/bohnenkatalog/index.ts';`.trim();
 	const imModul = 'src/lib/server/theke/probe.ts';
 
 	const gemeldet = await fehlerzeilen(['bohnzo(datenbank-nur-in-modulen)'], {

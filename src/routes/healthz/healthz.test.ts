@@ -2,8 +2,8 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, vi } from 'vite-plus/test';
-import { startDatabase } from '#lib/server/database/index.ts';
-import { closeDatabase } from '#lib/server/database/testSetup.ts';
+import { datenbankStarten } from '#lib/server/datenbank/index.ts';
+import { datenbankSchliessen } from '#lib/server/datenbank/vorbereitung.ts';
 import { GET } from './+server';
 
 test('/healthz antwortet mit 200, bis die Datenbankdatei fehlt oder leer ist', async () => {
@@ -13,7 +13,7 @@ test('/healthz antwortet mit 200, bis die Datenbankdatei fehlt oder leer ist', a
 	vi.spyOn(console, 'error').mockImplementation(() => {});
 	const aufrufen = () => GET({} as Parameters<typeof GET>[0]);
 
-	await startDatabase();
+	await datenbankStarten();
 	const gesund = await aufrufen();
 	expect(gesund.status).toBe(200);
 	expect(await gesund.json()).toEqual({ status: 'ok' });
@@ -26,7 +26,7 @@ test('/healthz antwortet mit 200, bis die Datenbankdatei fehlt oder leer ist', a
 	writeFileSync(pfad, '');
 	expect((await aufrufen()).status).toBe(503);
 
-	closeDatabase();
+	datenbankSchliessen();
 	rmSync(ordner, { recursive: true });
 	vi.unstubAllEnvs();
 	vi.restoreAllMocks();

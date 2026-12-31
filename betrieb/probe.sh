@@ -101,8 +101,8 @@ fremdes() {
 variante() {
 	local ordner=$ORDNER/bau-$1 naechste
 	git -C "$ORIGIN" worktree add --quiet -b "probe-$1" "$ordner" "$GRUND"
-	naechste=$(find "$ordner/src/lib/server/database/migrations" -name '*.sql' | wc -l)
-	naechste=$ordner/src/lib/server/database/migrations/$(printf '%04d' $((naechste + 1)))-probe.sql
+	naechste=$(find "$ordner/src/lib/server/datenbank/migrationen" -name '*.sql' | wc -l)
+	naechste=$ordner/src/lib/server/datenbank/migrationen/$(printf '%04d' $((naechste + 1)))-probe.sql
 	case $1 in
 		mehr) echo 'CREATE TABLE probe (id INTEGER);' >"$naechste" ;;
 		migration) echo 'UPDATE person SET figur = NULL; KAPUTT;' >"$naechste" ;;
@@ -428,7 +428,7 @@ fall_stand() {
 	im_volume "mkdir -p kopien/bohnzo.sqlite && mv fremd kopien/bohnzo.sqlite/$fremd && rm -f fremd-* && chown -R node kopien"
 	vorher=$(daten)
 	ausgabe=$(scheitert 'Der Stand von eben läuft wieder' zurueckspielen "$fremd")
-	log_abgelegt "$ausgabe" 'has version 999'
+	log_abgelegt "$ausgabe" 'hat Stand 999'
 	laeuft "$GRUND"
 	gleich 'Die Daten nach einer Kopie, die die App nicht kennt' "$(daten)" "$vorher"
 	echo 'Startet die App mit der Kopie nicht, kommt der Stand davor zurück'
@@ -472,17 +472,17 @@ fall_haertung() {
 		const zahlen = 'WITH RECURSIVE zahl(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM zahl WHERE n < 300000)';
 		console.log(db.prepare(zahlen + ' SELECT n, randomblob(100) AS inhalt FROM zahl ORDER BY inhalt').all().length)")" 300000
 
-	tar -c package.json src/lib/bildgrenzen.ts src/lib/server/beanCatalog/prepareImage.ts |
+	tar -c package.json src/lib/bildgrenzen.ts src/lib/server/bohnenkatalog/bildVorbereiten.ts |
 		docker exec --interactive "$APP" tar -x -C /app/daten
 	gleich 'Ein gedrehtes Foto mit 50 Megapixeln' "$(in_app "
 		import sharp from 'sharp';
 		import { HOECHSTENS_PIXEL } from '/app/daten/src/lib/bildgrenzen.ts';
-		import { prepareImage } from '/app/daten/src/lib/server/beanCatalog/prepareImage.ts';
+		import { bildVorbereiten } from '/app/daten/src/lib/server/bohnenkatalog/bildVorbereiten.ts';
 		const quer = { width: 10000, height: HOECHSTENS_PIXEL / 10000, channels: 3, background: 'sienna' };
 		const foto = await sharp({ create: quer }).withMetadata({ orientation: 6 }).png().toBuffer();
-		const { result, image } = await prepareImage(foto);
-		const { width, height } = await sharp(image.bytes).metadata();
-		console.log(result, width, height)")" 'ready 500 1000'
+		const { ergebnis, bild } = await bildVorbereiten(foto);
+		const { width, height } = await sharp(bild.bytes).metadata();
+		console.log(ergebnis, width, height)")" 'bereit 500 1000'
 	laeuft "$GRUND"
 	echo 'Beschreibbar ist nur /app/daten, keine Rechte, 1 GB ohne Swap, 256 Prozesse, SQLite und sharp kommen damit aus'
 }

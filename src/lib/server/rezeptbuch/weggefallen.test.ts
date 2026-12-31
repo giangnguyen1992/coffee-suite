@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { MINUTE, STUNDE } from '#lib/dauer.ts';
-import { database, startDatabase } from '../database';
-import { insertFourDrinks, startMigrated } from '../database/testSetup';
-import { drinkingSummary } from '../taste';
+import { datenbank, datenbankStarten } from '../datenbank';
+import { umgestelltStarten, vierGetraenkeAnlegen } from '../datenbank/vorbereitung';
+import { getrunkenes } from '../geschmack';
 import { mitNachfragen, nachfrage } from '../nachfrage';
 import { stand } from '../theke';
 import {
@@ -24,18 +24,18 @@ import {
 } from './index';
 import { VON_HAND } from './vorbereitung';
 
-beforeEach(() => startDatabase(':memory:'));
-afterEach(() => database().close());
+beforeEach(() => datenbankStarten(':memory:'));
+afterEach(() => datenbank().close());
 
-type Fuellung = Parameters<typeof startMigrated>[1];
+type Fuellung = Parameters<typeof umgestelltStarten>[1];
 
 const JETZT = new Date('2026-12-27T08:00:00.000Z');
 const GIANGS = { kuerzel: 'G', bohneId: 1, getraenk: 'milchgetraenk' } as const;
-const umgestellt = (fuellen: Fuellung) => startMigrated(JETZT, fuellen);
+const umgestellt = (fuellen: Fuellung) => umgestelltStarten(JETZT, fuellen);
 const vor = (stunden: number) => new Date(JETZT.getTime() - stunden * STUNDE);
 
 test('übernommen wird, was die Person zuletzt gezogen hat, mit allem, was dafür gilt', async () => {
-	await umgestellt(insertFourDrinks);
+	await umgestellt(vierGetraenkeAnlegen);
 	expect(rezept(GIANGS, JETZT)).toMatchObject({
 		beste: { id: 22, dosis: 18.5, mahlgrad: 19, ueblicheLaufzeit: { laufzeit: 13, ertrag: 36 } },
 		vergleichsShot: { id: 'ca-2' }
@@ -63,18 +63,18 @@ const NICHTS = {
 };
 const ANSTEHENDES: Record<string, [Fuellung, Partial<Record<keyof typeof NICHTS, unknown>>]> = {
 	'ein offenes Duell': [
-		({ recipeVersion, shot, insert }) => {
-			recipeVersion(12, { temperatur: 91 });
+		({ version, shot, eintragen }) => {
+			version(12, { temperatur: 91 });
 			shot('neu', 12, 10);
 			const passt = { zaehlt_grund: 'vergleich-passt', vergleichs_shot_id: 'alt' };
-			insert('duell', { id: 1, shot_id: 'neu', ...passt });
+			eintragen('duell', { id: 1, shot_id: 'neu', ...passt });
 		},
 		{ duelle: ['neu'] }
 	],
 	'die Frage nach den Reglern': [({ shot }) => shot('neu', 11, 10), { regler: ['neu'] }],
 	'ein auffälliger Shot': [
-		({ shot, insert }) => {
-			insert('uebliche_laufzeit', { shot_id: 'alt' });
+		({ shot, eintragen }) => {
+			eintragen('uebliche_laufzeit', { shot_id: 'alt' });
 			shot('neu', 11, 10, { laufzeit: 20 });
 		},
 		{ hinweis: 'neu' }
@@ -84,17 +84,16 @@ const ANSTEHENDES: Record<string, [Fuellung, Partial<Record<keyof typeof NICHTS,
 		{ hinweis: 'neu' }
 	],
 	'ein Tipp von Claude': [
-		({ recipeVersion }) =>
-			recipeVersion(12, { temperatur: 91, herkunft: 'tipp-claude', begruendung: 'Kühler' }),
+		({ version }) =>
+			version(12, { temperatur: 91, herkunft: 'tipp-claude', begruendung: 'Kühler' }),
 		{ tipp: 12 }
 	],
 	'ein Vorschlag im Entdecker-Modus': [
-		({ recipeVersion }) => recipeVersion(12, { temperatur: 91, herkunft: 'entdecker-claude' }),
+		({ version }) => version(12, { temperatur: 91, herkunft: 'entdecker-claude' }),
 		{ entdecker: 12 }
 	],
 	'eine von Hand geänderte Version': [
-		({ recipeVersion, hoursAgo }) =>
-			recipeVersion(12, { dosis: 17, herkunft: 'von-hand', angelegt_am: hoursAgo(9) }),
+		({ version, vor }) => version(12, { dosis: 17, herkunft: 'von-hand', angelegt_am: vor(9) }),
 		{ dran: 'von-hand' }
 	]
 };
@@ -104,13 +103,13 @@ test.each(Object.entries(ANSTEHENDES))(
 	async (_, [anlegen, erwartetes]) => {
 		const lesen = async (latteVor: number) => {
 			await umgestellt((alter) => {
-				alter.bean(1);
-				alter.recipe({ id: 1, initial: 'G', drink: 'flat-white' });
-				alter.recipe({ id: 2, initial: 'G', drink: 'latte' });
+				alter.bohne(1);
+				alter.rezept({ id: 1, kuerzel: 'G', getraenk: 'flat-white' });
+				alter.rezept({ id: 2, kuerzel: 'G', getraenk: 'latte' });
 				alter.shot('alt', 11, 60);
 				alter.shot('latte', 21, latteVor, { staerke: 0, geschmack: 0 });
 				anlegen(alter);
-				alter.order(1, 11, 0.6, 'shot');
+				alter.bestellung(1, 11, 0.6, 'shot');
 			});
 			const [giang] = mitNachfragen(stand(JETZT), JETZT).personen;
 			const { tipp, entdecker } = rezept(GIANGS, JETZT) ?? {};
@@ -137,7 +136,7 @@ test.each(Object.entries(ANSTEHENDES))(
 test('alte Shots behalten ihren Namen, neue heißen Milchgetränk, und beide zählen beim Suchen und Nachtragen', async () => {
 	const verunglueckter = `claude-G-1-flat-white-${vor(30).getTime() / MINUTE}`;
 	await umgestellt((alter) => {
-		insertFourDrinks(alter);
+		vierGetraenkeAnlegen(alter);
 		alter.shot(verunglueckter, 12, 30, { verunglueckt: 1 });
 	});
 	const nachtragen = (zeitpunkt: Date) =>
@@ -171,20 +170,20 @@ test('alte Shots behalten ihren Namen, neue heißen Milchgetränk, und beide zä
 });
 
 test('an einem weggefallenen Rezept wird jede Änderung gespeichert und löst nichts aus', async () => {
-	await umgestellt(({ bean, recipe, recipeVersion, shot, insert }) => {
-		bean(1);
-		recipe({ id: 1, initial: 'G', drink: 'flat-white' });
-		recipe({ id: 2, initial: 'G', drink: 'latte' });
-		recipeVersion(12, { herkunft: 'von-hand', temperatur: 91 });
+	await umgestellt(({ bohne, rezept, version, shot, eintragen }) => {
+		bohne(1);
+		rezept({ id: 1, kuerzel: 'G', getraenk: 'flat-white' });
+		rezept({ id: 2, kuerzel: 'G', getraenk: 'latte' });
+		version(12, { herkunft: 'von-hand', temperatur: 91 });
 		shot('alt', 11, 60);
-		insert('uebliche_laufzeit', { shot_id: 'alt' });
+		eintragen('uebliche_laufzeit', { shot_id: 'alt' });
 		shot('pech', 12, 10, { laufzeit: 6, verunglueckt: 1 });
 		shot('latte', 21, 5, { ertrag: null, laufzeit: null });
-		insert('mahlgrad_vorschlag', { herkunft: 'claude', striche: 1 });
+		eintragen('mahlgrad_vorschlag', { herkunft: 'claude', striche: 1 });
 	});
 	const ausgeloestes = () =>
 		['beste_wechsel', 'uebliche_laufzeit', 'mahlgrad_vorschlag', 'duell', 'packung'].map(
-			(tabelle) => database().prepare(`SELECT * FROM ${tabelle}`).all()
+			(tabelle) => datenbank().prepare(`SELECT * FROM ${tabelle}`).all()
 		);
 	const vorher = ausgeloestes();
 	const ohneFolgen = {
@@ -211,12 +210,12 @@ test('an einem weggefallenen Rezept wird jede Änderung gespeichert und löst ni
 });
 
 test('ein weggefallenes Rezept ist kein Ziel mehr und zählt nicht mit, wo alle Rezepte der Bohne gemeint sind', async () => {
-	await umgestellt(({ bean, recipe, recipeVersion, shot, insert }) => {
-		bean(1);
-		recipe({ id: 1, initial: 'G', drink: 'flat-white' });
-		recipe({ id: 2, initial: 'G', drink: 'latte' });
-		recipeVersion(12, { mahlgrad_abstand: 80 });
-		insert('beste_wechsel', { id: 3, rezeptversion_id: 12 });
+	await umgestellt(({ bohne, rezept, version, shot, eintragen }) => {
+		bohne(1);
+		rezept({ id: 1, kuerzel: 'G', getraenk: 'flat-white' });
+		rezept({ id: 2, kuerzel: 'G', getraenk: 'latte' });
+		version(12, { mahlgrad_abstand: 80 });
+		eintragen('beste_wechsel', { id: 3, rezeptversion_id: 12 });
 		shot('alt', 11, 9);
 		shot('latte', 21, 8);
 	});
@@ -237,18 +236,18 @@ test('ein weggefallenes Rezept ist kein Ziel mehr und zählt nicht mit, wo alle 
 });
 
 test('Zeugnis und Geschmack zählen alle Milch-Shots zusammen und nennen das beste Milchgetränk', async () => {
-	await umgestellt(({ bean, recipe, shot }) => {
-		bean(1);
+	await umgestellt(({ bohne, rezept, shot }) => {
+		bohne(1);
 		for (const [stelle, getraenk] of ['flat-white', 'latte', 'espresso'].entries()) {
-			recipe({ id: stelle + 1, initial: 'G', drink: getraenk });
+			rezept({ id: stelle + 1, kuerzel: 'G', getraenk });
 			const anzahl = getraenk === 'espresso' ? 3 : 2;
 			for (let i = 0; i < anzahl; i++) shot(`${getraenk}-${i}`, stelle * 10 + 11, 90 - 10 * i);
 		}
 	});
 	figurWaehlen('G', 'bohne');
-	expect(drinkingSummary({ initial: 'G', beanId: 1 })).toMatchObject({
+	expect(getrunkenes({ kuerzel: 'G', bohneId: 1 })).toMatchObject({
 		shots: 7,
-		drink: 'milchgetraenk',
-		best: { id: 21 }
+		getraenk: 'milchgetraenk',
+		beste: { id: 21 }
 	});
 });

@@ -11,7 +11,7 @@
 		type Einfaerbung
 	} from '#lib/einfaerbung.ts';
 	import { frischHalten } from '#lib/frischerStand.svelte.ts';
-	import { tasteSnapshot } from '#lib/taste.remote.ts';
+	import { geschmacksstand } from '#lib/geschmack.remote.ts';
 	import { KAUFURTEILE, STUFEN } from '#lib/geschmackssaetze.ts';
 	import { landname } from '#lib/laender.ts';
 	import { beiRueckkehr } from '#lib/rueckkehr.svelte.ts';
@@ -27,7 +27,7 @@
 
 	const VON_IMMER_BIS_NIE = STUFEN.toReversed();
 
-	const frisch = untrack(() => frischHalten(tasteSnapshot(geladen.person.kuerzel), geladen));
+	const frisch = untrack(() => frischHalten(geschmacksstand(geladen.person.kuerzel), geladen));
 
 	let ueberschrift: HTMLHeadingElement;
 	let karte: HTMLElement;
@@ -71,9 +71,7 @@
 		karte.scrollIntoView({ block: 'center', behavior: istRuhig() ? 'instant' : 'smooth' });
 	}
 
-	function angabenZu({
-		karte: { roaster: roesterei, roastLevel: roestgrad, processing: aufbereitung, origin: herkunft }
-	}: Geschmacksbohne) {
+	function angabenZu({ karte: { roesterei, roestgrad, aufbereitung, herkunft } }: Geschmacksbohne) {
 		const laender = herkunft.map(landname);
 		return [roesterei, `${roestgrad} geröstet`, aufbereitung, ...laender]
 			.filter(Boolean)

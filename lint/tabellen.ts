@@ -4,7 +4,6 @@ export const TABELLEN_JE_MODUL: Record<string, string[]> = {
 		'packung',
 		'rezept',
 		'rezeptversion',
-		// Best recipe version
 		'beste_wechsel',
 		'bestellung',
 		'shot',
@@ -14,11 +13,7 @@ export const TABELLEN_JE_MODUL: Record<string, string[]> = {
 		'mahlgrad_vorschlag',
 		'uebliche_laufzeit'
 	],
-	beanCatalog: ['bohne', 'bohne_land', 'bohne_bild', 'startvorschlag'],
-	taste: [
-		'zeugnis',
-		// Taste portrait
-		'steckbrief'
-	],
+	bohnenkatalog: ['bohne', 'bohne_land', 'bohne_bild', 'startvorschlag'],
+	geschmack: ['zeugnis', 'steckbrief'],
 	maschine: ['fellow_profil']
 };

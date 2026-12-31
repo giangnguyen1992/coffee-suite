@@ -1,5 +1,5 @@
-import { database } from '../database';
-import { yesNo } from '../database/columns';
+import { datenbank } from '../datenbank';
+import { jaNein } from '../datenbank/spalten';
 import { WECHSEL_GILT } from './wechselregel';
 import { type Herkunft } from './werte';
 
@@ -15,8 +15,8 @@ export function keinVersuch(versionsspalte: string): string {
 export const OHNE_VERSUCHE = keinVersuch('shot.rezeptversion_id');
 
 export function gewannAlsVersuch(rezeptversionId: number, wechselId: number): boolean {
-	return yesNo.parse(
-		database()
+	return jaNein.parse(
+		datenbank()
 			.prepare(
 				`SELECT EXISTS (
 					SELECT 1 FROM rezeptversion

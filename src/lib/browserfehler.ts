@@ -9,13 +9,13 @@ export function browserfehlerSchicken(fehler: unknown): void {
 	if (isHttpError(fehler)) return;
 	const istFehler = fehler instanceof Error;
 	const meldung = {
-		kind: kuerzen(istFehler ? fehler.name : 'Error'),
+		art: kuerzen(istFehler ? fehler.name : 'Error'),
 		text: kuerzen(istFehler ? fehler.message : String(fehler)),
 		stack: kuerzen((istFehler && fehler.stack) || ''),
-		path: kuerzen(location.pathname),
+		pfad: kuerzen(location.pathname),
 		version
 	};
-	const kennung = JSON.stringify([meldung.kind, meldung.text, meldung.stack]);
+	const kennung = JSON.stringify([meldung.art, meldung.text, meldung.stack]);
 	if (geschickt.has(kennung)) return;
 	geschickt.add(kennung);
 	browserfehler(meldung).catch(() => {});

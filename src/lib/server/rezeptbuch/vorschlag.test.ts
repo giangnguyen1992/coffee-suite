@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { MINUTE } from '#lib/dauer.ts';
-import { database, startDatabase } from '../database';
+import { datenbank, datenbankStarten } from '../datenbank';
 import { mitrueckenVorschlagen, packungOeffnen, packungSpeichern } from './index';
 import {
 	besteWechseln,
@@ -13,8 +13,8 @@ import {
 	verunglueckt
 } from './vorbereitung';
 
-beforeEach(() => startDatabase(':memory:'));
-afterEach(() => database().close());
+beforeEach(() => datenbankStarten(':memory:'));
+afterEach(() => datenbank().close());
 
 function neuePackung() {
 	const { bohneId, packungId } = offeneBohne();

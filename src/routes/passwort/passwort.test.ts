@@ -1,7 +1,7 @@
 import { createTransport } from '@sentry/node';
 import { isRedirect } from '@sveltejs/kit';
 import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
-import { startReporting } from '#lib/server/reporting/index.ts';
+import { meldungenStarten } from '#lib/server/meldung/index.ts';
 import { actions } from './+page.server';
 
 beforeEach(() => {
@@ -11,7 +11,7 @@ beforeEach(() => {
 afterEach(() => {
 	vi.unstubAllEnvs();
 	vi.restoreAllMocks();
-	startReporting();
+	meldungenStarten();
 });
 
 test('nach dem richtigen Passwort führt ein fremdes Ziel auf den Start', async () => {
@@ -25,7 +25,7 @@ test('ein unlesbares Formular ergibt 400, zählt nicht als Versuch und wird nich
 	vi.stubEnv('SENTRY_DSN', 'https://d8f9e1a597f8@o45116.ingest.de.sentry.io/45116255');
 	const imLog = vi.spyOn(console, 'error').mockImplementation(() => {});
 	const senden = vi.fn(async () => ({ statusCode: 200 }));
-	startReporting((optionen) => createTransport(optionen, senden));
+	meldungenStarten((optionen) => createTransport(optionen, senden));
 	const abgebrochen = () => new ReadableStream({ pull: (strom) => strom.error(new Error('Weg')) });
 
 	for (const [art, body] of [
@@ -38,12 +38,12 @@ test('ein unlesbares Formular ergibt 400, zählt nicht als Versuch und wird nich
 		const init = { method: 'POST', headers: { 'content-type': art }, body, duplex: 'half' };
 		expect(await absenden('/', init), art).toMatchObject({
 			status: 400,
-			data: { result: 'unreadable' }
+			data: { urteil: 'unlesbar' }
 		});
 	}
 	expect(await absenden('/', { method: 'POST', body: new FormData() })).toMatchObject({
 		status: 400,
-		data: { result: 'wrong' }
+		data: { urteil: 'falsch' }
 	});
 	expect(imLog).not.toHaveBeenCalled();
 	expect(senden).not.toHaveBeenCalled();

@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { database } from '../database';
-import { timestampFromText } from '../database/columns';
+import { datenbank } from '../datenbank';
+import { zeitpunktAusText } from '../datenbank/spalten';
 import { auffaelligLesen } from './auffaellig';
 import { bestellungLesen, zustandSetzen } from './bestellung';
 import { duellAnlegen, vergleichsstand } from './duell';
@@ -27,7 +27,7 @@ export type Shotergebnis =
 export function shotEintragen({ jetzt, ...eingabe }: Eingabe & { jetzt: Date }): Shotergebnis {
 	const neuer = shotSchema.parse(eingabe);
 	if (neuer.zeitpunkt > jetzt) neuer.zeitpunkt = jetzt;
-	return database()
+	return datenbank()
 		.transaction((): Shotergebnis => {
 			const getrunkene = rezeptversionLesen(neuer.rezeptversionId);
 			const { rezeptId, bohneId, istBeste } = getrunkene;
@@ -89,7 +89,7 @@ export function shotEintragen({ jetzt, ...eingabe }: Eingabe & { jetzt: Date }):
 }
 
 function gespeicherterShot({ id, bestellungId }: Eingabe): string | null {
-	const vorhandener = database()
+	const vorhandener = datenbank()
 		.prepare('SELECT id FROM shot WHERE id = ? OR bestellung_id = ? ORDER BY id = ? DESC LIMIT 1')
 		.pluck()
 		.get(id, bestellungId, id);
@@ -100,8 +100,8 @@ function gespeicherterShot({ id, bestellungId }: Eingabe): string | null {
 }
 
 function juengsterGueltiger(rezeptId: number): Date | null {
-	return timestampFromText.nullable().parse(
-		database()
+	return zeitpunktAusText.nullable().parse(
+		datenbank()
 			.prepare(
 				`SELECT max(zeitpunkt)
 				FROM shot JOIN rezeptversion ON rezeptversion.id = shot.rezeptversion_id
@@ -113,11 +113,11 @@ function juengsterGueltiger(rezeptId: number): Date | null {
 }
 
 function alsVerunglueckt(id: string): void {
-	database().prepare('UPDATE shot SET verunglueckt = 1 WHERE id = ?').run(id);
+	datenbank().prepare('UPDATE shot SET verunglueckt = 1 WHERE id = ?').run(id);
 }
 
 function zeileSpeichern(neuer: Eingabe, nurVerlauf: boolean): void {
-	database()
+	datenbank()
 		.prepare(
 			`INSERT INTO shot (id, rezeptversion_id, packung_id, bestellung_id, zeitpunkt, mahlgrad, dosis,
 				ertrag, laufzeit, sekunden_display, werte_von, quelle, verunglueckt, kein_shot, nur_verlauf)
@@ -133,7 +133,7 @@ function zeileSpeichern(neuer: Eingabe, nurVerlauf: boolean): void {
 
 function kurveErgaenzen(shotId: string, kurve: Eingabe['kurve']): void {
 	if (!kurve) return;
-	database()
+	datenbank()
 		.prepare('INSERT OR IGNORE INTO kurve (shot_id, punkte) VALUES (?, ?)')
 		.run(shotId, JSON.stringify(kurve));
 }

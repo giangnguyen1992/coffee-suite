@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { database } from '../database';
-import { timestampFromText, yesNo } from '../database/columns';
+import { datenbank } from '../datenbank';
+import { jaNein, zeitpunktAusText } from '../datenbank/spalten';
 import { bleibtAussenVor } from './auffaellig';
 import { einmahlungLesen } from './einmahlung';
 import { istBeantwortbar } from './fristen';
@@ -20,10 +20,10 @@ const befragte = z.array(
 		kuerzel: z.string(),
 		bohneId: z.number(),
 		getraenk: getraenkSchema,
-		zeitpunkt: timestampFromText,
+		zeitpunkt: zeitpunktAusText,
 		ertrag: z.number().nullable(),
-		shotGueltig: yesNo,
-		ueberholt: yesNo,
+		shotGueltig: jaNein,
+		ueberholt: jaNein,
 		packungId: z.number()
 	})
 );
@@ -34,11 +34,11 @@ export function reglerSetzen({
 	...eingabe
 }: Regler & { shotId: string; jetzt: Date }): 'gespeichert' | 'geschlossen' {
 	const regler = reglerSchema.parse(eingabe);
-	return database()
+	return datenbank()
 		.transaction(() => {
 			shotVerlangen(shotId);
 			if (!nimmtReglerAn(shotId, jetzt)) return 'geschlossen';
-			database()
+			datenbank()
 				.prepare('UPDATE shot SET staerke = @staerke, geschmack = @geschmack WHERE id = @shotId')
 				.run({ ...regler, shotId });
 			return 'gespeichert';
@@ -68,7 +68,7 @@ export function reglerDerBesten(beste: Gespeicherte): Regler {
 }
 
 export function befragbareLesen(bedingung: string, jetzt: Date, ...werte: (string | number)[]) {
-	const zeilen = database()
+	const zeilen = datenbank()
 		.prepare(
 			`SELECT shot.id AS shotId, kuerzel, rezept.bohne_id AS bohneId, getraenk, zeitpunkt, ertrag,
 				${GUELTIG} AS shotGueltig, ${UEBERHOLT} AS ueberholt,

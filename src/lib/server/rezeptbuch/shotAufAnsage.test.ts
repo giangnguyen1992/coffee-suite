@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { MINUTE, STUNDE } from '#lib/dauer.ts';
-import { database, startDatabase } from '../database';
+import { datenbank, datenbankStarten } from '../datenbank';
 import {
 	duell,
 	mitrueckenVorschlagen,
@@ -18,14 +18,14 @@ import {
 } from './index';
 import { bestellt, eingemahlen, mitTipps, spaeter } from './vorbereitung';
 
-beforeEach(() => startDatabase(':memory:'));
-afterEach(() => database().close());
+beforeEach(() => datenbankStarten(':memory:'));
+afterEach(() => datenbank().close());
 
 type Lage = ReturnType<typeof mitTipps>;
 type Angaben = Omit<Parameters<typeof shotAufAnsage>[0], 'jetzt' | 'shotId' | 'nachtrag'>;
 
 const ZWEI_TAGE = 48 * STUNDE;
-const gespeichertes = () => database().serialize().toString('base64');
+const gespeichertes = () => datenbank().serialize().toString('base64');
 const plus = (zeitpunkt: Date, millisekunden: number) =>
 	new Date(zeitpunkt.getTime() + millisekunden);
 

@@ -16,8 +16,8 @@ import {
 	vorspulen,
 	zeitStellen
 } from '../../../simulierte-fellow/vorbereitung';
-import { database, startDatabase } from '../database';
-import { startReporting } from '../reporting';
+import { datenbank, datenbankStarten } from '../datenbank';
+import { meldungenStarten } from '../meldung';
 import type { Druckverlauf, Getraenk } from '../rezeptbuch';
 import {
 	erstesRezept,
@@ -46,7 +46,7 @@ async function fellowStarten(
 }
 
 beforeEach(async () => {
-	await startDatabase(':memory:');
+	await datenbankStarten(':memory:');
 	vi.stubEnv('BOHNZO_ORT', undefined);
 	vi.stubEnv('FELLOW_EMAIL', 'erfunden@example.invalid');
 	vi.stubEnv('FELLOW_PASSWORT', 'erfunden');
@@ -57,8 +57,8 @@ afterEach(async () => {
 	vi.useRealTimers();
 	vi.restoreAllMocks();
 	vi.unstubAllEnvs();
-	startReporting();
-	database().close();
+	meldungenStarten();
+	datenbank().close();
 	await fellow.beenden();
 });
 
@@ -708,7 +708,7 @@ test('nur was keine Störung ist, wird gemeldet, einmal und ohne Geheimnisse', a
 	const imLog = vi.spyOn(console, 'error').mockImplementation(() => {});
 	const umschlaege: string[] = [];
 	const aufnehmen = () =>
-		startReporting((optionen) =>
+		meldungenStarten((optionen) =>
 			createTransport(optionen, async ({ body }) => {
 				umschlaege.push(String(body));
 				return { statusCode: 200 };

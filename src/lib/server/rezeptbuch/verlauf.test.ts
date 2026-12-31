@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
-import { database, startDatabase } from '../database';
+import { datenbank, datenbankStarten } from '../datenbank';
 import { herausgenommene, shotAendern, verlauf } from './index';
 import { eingemahlen, spaeter } from './vorbereitung';
 
-beforeEach(() => startDatabase(':memory:'));
-afterEach(() => database().close());
+beforeEach(() => datenbankStarten(':memory:'));
+afterEach(() => datenbank().close());
 
 test('der Verlauf zeigt die neuesten zuerst, gefiltert und begrenzt, Herausgenommene stehen für sich', () => {
 	const { giang, helena, erster } = eingemahlen();

@@ -1,10 +1,10 @@
 import { untrack } from 'svelte';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { alsGesehenEintragen, gesehenAbgleichen, type Moment as Feier } from './gesehen.ts';
-import type { AlbumSlot } from './server/beanCatalog/index.ts';
+import type { Platz } from './server/bohnenkatalog/index.ts';
 
 export type Moment = 'wartet' | 'laeuft' | 'gefeiert';
-type Kaffeeland = Pick<AlbumSlot, 'country' | 'beans'>;
+type Kaffeeland = Pick<Platz, 'land' | 'bohnen'>;
 type Ablauf = { feier: Feier; dauer: number; abstand: number; beimBeginn?: (land: string) => void };
 type Lage = { plaetze: Kaffeeland[]; darfFeiern: (land: string) => boolean };
 
@@ -15,7 +15,7 @@ const WEITESTER_NACHBAR = 480;
 
 export const istRuhig = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function albummomenteErzeugen(lesen: () => { plaetze: AlbumSlot[]; istFrei: boolean }) {
+export function albummomenteErzeugen(lesen: () => { plaetze: Platz[]; istFrei: boolean }) {
 	const sichtbare = new SvelteSet<string>();
 	let beobachter: IntersectionObserver | undefined;
 
@@ -55,23 +55,21 @@ export function landmomenteErzeugen(
 	let erstesNeues = $state<string>();
 	let holtLuft = $state(false);
 
-	const gesammelte = $derived(lesen().plaetze.filter(({ beans: bohnen }) => bohnen.length > 0));
+	const gesammelte = $derived(lesen().plaetze.filter(({ bohnen }) => bohnen.length > 0));
 	const naechster = $derived.by(() => {
 		const { darfFeiern } = lesen();
 		if (holtLuft) return;
-		return gesammelte.find(
-			({ country: land }) => momente.get(land) === 'wartet' && darfFeiern(land)
-		);
+		return gesammelte.find(({ land }) => momente.get(land) === 'wartet' && darfFeiern(land));
 	});
 
 	$effect(neueFinden);
 	$effect(naechstenFeiern);
 
 	const anzahlWartender = () =>
-		gesammelte.filter(({ country: land }) => momente.get(land) === 'wartet').length;
+		gesammelte.filter(({ land }) => momente.get(land) === 'wartet').length;
 
 	function neueFinden() {
-		const laender = gesammelte.map(({ country: land }) => land);
+		const laender = gesammelte.map(({ land }) => land);
 		untrack(() => einreihen(laender));
 	}
 
@@ -93,7 +91,7 @@ export function landmomenteErzeugen(
 		erstesNeues = dazugekommene[0];
 	}
 
-	function feiern({ country: land }: Kaffeeland) {
+	function feiern({ land }: Kaffeeland) {
 		if (!alsGesehenEintragen(feier, land)) return void momente.delete(land);
 		sprung ??= anzahlWartender();
 		momente.set(land, 'laeuft');

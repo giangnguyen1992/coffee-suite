@@ -1,7 +1,7 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
-import { REAL_FELLOW } from '../lib/server/environment.ts';
+import { ECHTE_FELLOW } from '../lib/server/umgebung.ts';
 import { abgleichen } from './index.ts';
 
 const { argv, env, stdin, stdout } = process;
@@ -10,7 +10,7 @@ for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => abbruch.abo
 
 const istBestanden = await abgleichen({
 	argumente: argv.slice(2),
-	echteAdresse: REAL_FELLOW,
+	echteAdresse: ECHTE_FELLOW,
 	ordner: join(homedir(), 'Desktop/fellow-test'),
 	umgebung: env,
 	abbruch: abbruch.signal,

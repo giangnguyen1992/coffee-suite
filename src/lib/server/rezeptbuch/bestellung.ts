@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { database } from '../database';
-import { timestampFromText } from '../database/columns';
+import { datenbank } from '../datenbank';
+import { zeitpunktAusText } from '../datenbank/spalten';
 import { ZUSTAENDE, zustandUm, type Zustand } from './fristen';
 import { naechsteVersion } from './naechsteVersion';
 import { bohneVerlangen, offenePackung } from './packung';
@@ -18,7 +18,7 @@ const gespeicherte = z.array(
 		bohneId: z.number(),
 		packungId: z.number(),
 		rezeptversionId: z.number(),
-		angetipptAm: timestampFromText,
+		angetipptAm: zeitpunktAusText,
 		zustand: z.enum(ZUSTAENDE)
 	})
 );
@@ -35,7 +35,7 @@ export function bestellen(
 ): Bestellergebnis {
 	const { kuerzel, bohneId, uebernehmen, jetzt } = eingabe;
 	const wahl = { kuerzel, bohneId, getraenk: getraenkSchema.parse(eingabe.getraenk) };
-	return database()
+	return datenbank()
 		.transaction((): Bestellergebnis => {
 			personVerlangen(kuerzel);
 			bohneVerlangen(bohneId);
@@ -74,7 +74,7 @@ export function bestellungBeenden({
 	bestellungId: number;
 	jetzt: Date;
 }): Zustand {
-	return database()
+	return datenbank()
 		.transaction((): Zustand => {
 			const { zustand } = bestellungLesen(bestellungId, jetzt);
 			if (zustand !== 'aktiv' && zustand !== 'nachtragen') return zustand;
@@ -97,11 +97,11 @@ export function offeneBestellungen(jetzt: Date): Bestellung[] {
 }
 
 export function zustandSetzen(id: number, zustand: Zustand): void {
-	database().prepare('UPDATE bestellung SET zustand = ? WHERE id = ?').run(zustand, id);
+	datenbank().prepare('UPDATE bestellung SET zustand = ? WHERE id = ?').run(zustand, id);
 }
 
 function bestellungenLesen(bedingung: string, jetzt: Date, ...werte: number[]): Gespeicherte[] {
-	const zeilen = database()
+	const zeilen = datenbank()
 		.prepare(
 			`SELECT bestellung.id, kuerzel, getraenk, bohne_id AS bohneId, packung_id AS packungId,
 				rezeptversion_id AS rezeptversionId, angetippt_am AS angetipptAm, zustand
@@ -132,7 +132,7 @@ function hatSelbesRezeptUndSelbePackung(
 }
 
 function versionWechseln(id: number, rezeptversionId: number): number {
-	database()
+	datenbank()
 		.prepare('UPDATE bestellung SET rezeptversion_id = ? WHERE id = ?')
 		.run(rezeptversionId, id);
 	return id;
@@ -144,8 +144,8 @@ function aktivAnlegen(neue: {
 	packungId: number;
 	jetzt: Date;
 }): number {
-	database().prepare("UPDATE bestellung SET zustand = 'nachtragen' WHERE zustand = 'aktiv'").run();
-	const { lastInsertRowid } = database()
+	datenbank().prepare("UPDATE bestellung SET zustand = 'nachtragen' WHERE zustand = 'aktiv'").run();
+	const { lastInsertRowid } = datenbank()
 		.prepare(
 			`INSERT INTO bestellung (person_id, rezeptversion_id, packung_id, angetippt_am, zustand)
 			SELECT id, ?, ?, ?, 'aktiv' FROM person WHERE kuerzel = ?`

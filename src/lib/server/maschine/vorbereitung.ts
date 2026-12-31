@@ -1,4 +1,4 @@
-import { database } from '../database';
+import { datenbank } from '../datenbank';
 import { fellowIdMerken, personIdLesen } from './gemerkt';
 
 export function milchprofilAnlegen({
@@ -18,7 +18,7 @@ export function milchprofilAnlegen({
 }
 
 export function rezeptversionUnterschieben(fellowId: string, rezeptversionId: number): void {
-	database()
+	datenbank()
 		.prepare('UPDATE fellow_profil SET rezeptversion_id = ? WHERE fellow_id = ?')
 		.run(rezeptversionId, fellowId);
 }

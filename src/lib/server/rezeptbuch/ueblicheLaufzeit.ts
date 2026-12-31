@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { database } from '../database';
+import { datenbank } from '../datenbank';
 import { OHNE_VERSUCHE } from './entdecker';
 import { GUELTIG } from './shot';
 import type { Messung } from './zeitregel';
@@ -11,7 +11,7 @@ export const HAT_GEPASST = `EXISTS (
 const messungen = z.object({ laufzeit: z.number(), ertrag: z.number() });
 
 export function ueblicheLaufzeit(rezeptversionId: number, vorShotId?: string): Messung | null {
-	const zeile = database()
+	const zeile = datenbank()
 		.prepare(
 			`SELECT laufzeit, ertrag
 			FROM uebliche_laufzeit
@@ -36,7 +36,7 @@ export function ueblicheLaufzeitSetzen(
 	grund: 'einmahlen' | 'verstellen' | 'passt-so' | 'erster' | 'entdecker',
 	jetzt: Date
 ): void {
-	database()
+	datenbank()
 		.prepare('INSERT INTO uebliche_laufzeit (shot_id, grund, gesetzt_am) VALUES (?, ?, ?)')
 		.run(shotId, grund, jetzt.toISOString());
 }

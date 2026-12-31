@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { database } from '../database';
-import { timestampFromText } from '../database/columns';
+import { datenbank } from '../datenbank';
+import { zeitpunktAusText } from '../datenbank/spalten';
 import { zuletztAufgespielt } from '../maschine';
 import { getraenkSchema, HEUTIGES_GETRAENK } from '../rezeptbuch';
 import { istBestellungNieBestaetigt } from './uebertragung';
@@ -11,7 +11,7 @@ const abloesende = z.array(
 		kuerzel: z.string(),
 		getraenk: getraenkSchema,
 		rezeptversionId: z.number(),
-		angetipptAm: timestampFromText
+		angetipptAm: zeitpunktAusText
 	})
 );
 
@@ -24,7 +24,7 @@ export function passtZurBestellung({
 	rezeptversionId: number;
 	packungId: number;
 }): boolean {
-	const passende = database()
+	const passende = datenbank()
 		.prepare(
 			`SELECT 1
 			FROM bestellung
@@ -37,7 +37,7 @@ export function passtZurBestellung({
 }
 
 export function wurdeAbgeloest(bestellungId: number, ersterTropfen: Date): boolean {
-	const spaetere = database()
+	const spaetere = datenbank()
 		.prepare(
 			`SELECT naechste.id, kuerzel, ${HEUTIGES_GETRAENK} AS getraenk, naechste.rezeptversion_id AS rezeptversionId,
 				naechste.angetippt_am AS angetipptAm

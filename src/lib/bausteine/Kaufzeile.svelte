@@ -6,14 +6,7 @@
 
 	let { zeile }: { zeile: Kaufzeile } = $props();
 
-	const {
-		initial: kuerzel,
-		name,
-		figur,
-		bagId: packungId,
-		rebuyVerdict: kaufurteil,
-		previousVerdict: zuletzt
-	} = $derived(zeile);
+	const { kuerzel, name, figur, packungId, kaufurteil, zuletzt } = $derived(zeile);
 </script>
 
 <a href="/zeugnis/{packungId}?person={kuerzel}">

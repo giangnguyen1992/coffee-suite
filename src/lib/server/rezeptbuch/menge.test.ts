@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { STUNDE } from '#lib/dauer.ts';
-import { database, startDatabase } from '../database';
+import { datenbank, datenbankStarten } from '../datenbank';
 import { duell, neuesZielUebernehmen, shot } from './index';
 import { mitTipps, nichtEingemahlen, spaeter, urteil } from './vorbereitung';
 
-beforeEach(() => startDatabase(':memory:'));
-afterEach(() => database().close());
+beforeEach(() => datenbankStarten(':memory:'));
+afterEach(() => datenbank().close());
 
 const verfehlt = (ertrag: number, laufzeit: number | null) => ({ ertrag, laufzeit });
 const uebernehmen = (shotId: string, jetzt = spaeter()) => neuesZielUebernehmen({ shotId, jetzt });

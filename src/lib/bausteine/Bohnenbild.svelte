@@ -1,20 +1,20 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import type { FoundBean } from '#lib/server/beanCatalog/index.ts';
+	import type { Gefundene } from '#lib/server/bohnenkatalog/index.ts';
 	import Tuete from './Tuete.svelte';
 
-	type Props = { bohne: FoundBean; laden?: 'lazy' | 'zuerst'; children?: Snippet };
+	type Props = { bohne: Gefundene; laden?: 'lazy' | 'zuerst'; children?: Snippet };
 
 	let { bohne, laden, children }: Props = $props();
 
 	let nichtLadbar = $state<string>();
 
 	const bildadresse = $derived(
-		bohne.imageChangedAt && `/bohnen/${bohne.id}/bild?v=${bohne.imageChangedAt.getTime()}`
+		bohne.bildVom && `/bohnen/${bohne.id}/bild?v=${bohne.bildVom.getTime()}`
 	);
 </script>
 
-<span class="bild" style:background="var(--pastell-{bohne.pastelColor})">
+<span class="bild" style:background="var(--pastell-{bohne.pastellfarbe})">
 	{#if bildadresse && bildadresse !== nichtLadbar}
 		<img
 			src={bildadresse}
@@ -26,9 +26,9 @@
 	{:else}
 		<Tuete
 			name={bohne.name}
-			roesterei={bohne.roaster}
-			roestgrad={bohne.roastLevel}
-			schlaeft={bohne.state === 'finished'}
+			roesterei={bohne.roesterei}
+			roestgrad={bohne.roestgrad}
+			schlaeft={bohne.zustand === 'getrunken'}
 		/>
 	{/if}
 	{@render children?.()}

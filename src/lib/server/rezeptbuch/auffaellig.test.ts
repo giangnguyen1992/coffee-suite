@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { STUNDE } from '#lib/dauer.ts';
-import { database, startDatabase } from '../database';
+import { datenbank, datenbankStarten } from '../datenbank';
 import {
 	duell,
 	neuesZielUebernehmen,
@@ -15,8 +15,8 @@ import {
 } from './index';
 import { mitTipps, nichtEingemahlen, spaeter, urteil, verunglueckt } from './vorbereitung';
 
-beforeEach(() => startDatabase(':memory:'));
-afterEach(() => database().close());
+beforeEach(() => datenbankStarten(':memory:'));
+afterEach(() => datenbank().close());
 
 type MitTipps = ReturnType<typeof mitTipps>;
 

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
-import { database, startDatabase } from '../database';
+import { datenbank, datenbankStarten } from '../datenbank';
 import {
 	duell,
 	packungLeer,
@@ -12,8 +12,8 @@ import {
 } from './index';
 import { eingemahlen, mitTipps, spaeter, urteil } from './vorbereitung';
 
-beforeEach(() => startDatabase(':memory:'));
-afterEach(() => database().close());
+beforeEach(() => datenbankStarten(':memory:'));
+afterEach(() => datenbank().close());
 
 type Korrektur = Omit<Parameters<typeof shotAendern>[0], 'id' | 'jetzt'>;
 

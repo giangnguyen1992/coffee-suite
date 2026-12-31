@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
-import { database, startDatabase } from '../database';
+import { datenbank, datenbankStarten } from '../datenbank';
 import {
 	duell,
 	naechsteVersion,
@@ -27,8 +27,8 @@ import {
 	urteil
 } from './vorbereitung';
 
-beforeEach(() => startDatabase(':memory:'));
-afterEach(() => database().close());
+beforeEach(() => datenbankStarten(':memory:'));
+afterEach(() => datenbank().close());
 
 const MARKEN = ['verunglueckt', 'keinShot'] as const;
 type Marke = (typeof MARKEN)[number];
@@ -517,21 +517,21 @@ test.each(Object.entries(VERUNGLUECKTE))(
 		const davor = lesen();
 		const bisherDran = dran()?.rezeptversion.id;
 
-		database().exec('SAVEPOINT davor');
+		datenbank().exec('SAVEPOINT davor');
 		const ohneMarke = allesLesen(trinken());
 		expect(ohneMarke.duell?.zaehltGrund ?? null).toBe(duellgrund);
 		expect(ohneMarke.stand.beste.id !== davor.beste.id).toBe(wirdBeste ?? false);
 		expect(isDeepStrictEqual(ohneMarke.stand.packung, davor.packung)).toBe(!betrifftPackung);
-		database().exec('ROLLBACK TO davor');
+		datenbank().exec('ROLLBACK TO davor');
 
 		const id = trinken({ verunglueckt: true });
 		expect(lesen()).toEqual(davor);
 		expect(dran()?.rezeptversion.id).toBe(bleibtDran ? getrunkene : bisherDran);
 
-		database().exec('SAVEPOINT markiert');
+		datenbank().exec('SAVEPOINT markiert');
 		markieren(id, 'verunglueckt', false);
 		expect(allesLesen(id)).toEqual(ohneMarke);
-		database().exec('ROLLBACK TO markiert');
+		datenbank().exec('ROLLBACK TO markiert');
 
 		const gewaehlte = giang.versuch(18.5);
 		giang.waehlen(gewaehlte);

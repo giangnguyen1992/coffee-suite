@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { database } from '../database';
+import { datenbank } from '../datenbank';
 
 const offene = z.array(
 	z.object({ id: z.number(), name: z.string(), roesterei: z.string().nullable() })
@@ -9,7 +9,7 @@ export type OffeneBohne = z.infer<typeof offene>[number];
 
 export function offeneBohnen(): OffeneBohne[] {
 	return offene.parse(
-		database()
+		datenbank()
 			.prepare(
 				`SELECT bohne.id, name, roesterei
 				FROM packung JOIN bohne ON bohne.id = bohne_id
@@ -21,6 +21,6 @@ export function offeneBohnen(): OffeneBohne[] {
 }
 
 export function bohnenname(id: number): string | null {
-	const name = database().prepare('SELECT name FROM bohne WHERE id = ?').pluck().get(id);
+	const name = datenbank().prepare('SELECT name FROM bohne WHERE id = ?').pluck().get(id);
 	return name === undefined ? null : z.string().parse(name);
 }

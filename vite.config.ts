@@ -3,37 +3,37 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig, type Plugin } from 'vite-plus';
 import { MASCHINENMODULE } from './lint/bohnzo';
 import {
-	allowFellow,
-	loadEnvFile,
-	readCookieKey,
-	readDatabasePath,
-	readHouseholdPassword,
-	readMcpKey,
-	readPort,
-	readSentryDsn,
-	requireFreePort
-} from './src/lib/server/environment';
+	cookieSchluesselLesen,
+	datenbankPfadLesen,
+	envDateiLaden,
+	fellowErlauben,
+	freienPortVerlangen,
+	haushaltspasswortLesen,
+	mcpSchluesselLesen,
+	portLesen,
+	sentryDsnLesen
+} from './src/lib/server/umgebung';
 
 const umgebung: Plugin = {
 	name: 'bohnzo:umgebung',
 	apply: 'serve',
 	config(config, { mode }) {
 		if (mode === 'test') return;
-		loadEnvFile();
-		readHouseholdPassword();
-		readCookieKey();
-		readMcpKey();
-		allowFellow();
-		readSentryDsn();
-		readDatabasePath();
-		const port = config.server?.port ?? readPort('PORT', 5173);
+		envDateiLaden();
+		haushaltspasswortLesen();
+		cookieSchluesselLesen();
+		mcpSchluesselLesen();
+		fellowErlauben();
+		sentryDsnLesen();
+		datenbankPfadLesen();
+		const port = config.server?.port ?? portLesen('PORT', 5173);
 		return { cacheDir: `node_modules/.vite/${port}`, server: { port, strictPort: true } };
 	},
 	configureServer(server) {
 		if (server.config.mode === 'test') return;
 		const lauschen = server.listen.bind(server);
 		server.listen = async (...argumente) => {
-			await requireFreePort(server.config.server.port);
+			await freienPortVerlangen(server.config.server.port);
 			return lauschen(...argumente);
 		};
 	}
@@ -78,7 +78,7 @@ export default defineConfig(({ command, mode }) => ({
 		overrides: [
 			{
 				// Diese Module sind mit „nur in den Modulen“ gemeint.
-				files: ['src/lib/server/{rezeptbuch,beanCatalog,taste,theke,maschine,database}/**'],
+				files: ['src/lib/server/{rezeptbuch,bohnenkatalog,geschmack,theke,maschine,datenbank}/**'],
 				rules: {
 					'bohnzo/sql-nur-in-modulen': 'off',
 					'bohnzo/datenbank-nur-in-modulen': 'off'
@@ -86,7 +86,7 @@ export default defineConfig(({ command, mode }) => ({
 			},
 			{
 				// Migrationen lassen sich nur mit Zeilen in fremden Tabellen prüfen.
-				files: ['src/lib/server/database/{*.test,testSetup}.ts'],
+				files: ['src/lib/server/datenbank/{*.test,vorbereitung}.ts'],
 				rules: { 'bohnzo/nur-eigene-tabellen': 'off' }
 			},
 			{
@@ -106,7 +106,7 @@ export default defineConfig(({ command, mode }) => ({
 				}
 			},
 			{
-				// Kopiert die Datei im Container, wo die App nicht läuft, und importiert dafür backup.ts.
+				// Kopiert die Datei im Container, wo die App nicht läuft, und importiert dafür kopie.ts.
 				files: ['betrieb/kopien.ts'],
 				rules: { 'bohnzo/datenbank-nur-in-modulen': 'off' }
 			},

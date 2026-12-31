@@ -15,7 +15,7 @@ import {
 	type Ziel
 } from './kartenblick.ts';
 import { istGrossregion } from './laender.ts';
-import type { MapSpot } from './server/beanCatalog/index.ts';
+import type { Ort } from './server/bohnenkatalog/index.ts';
 
 export const TREIBGUT = 'treibgut';
 
@@ -42,11 +42,11 @@ export type Kartenflug = ReturnType<typeof kartenflugErzeugen>;
 
 type Reise =
 	| { art: 'welt'; mitte: string }
-	| { art: 'erdteil'; erdteil: MapSpot['countryGroup'] }
+	| { art: 'erdteil'; erdteil: Ort['erdteil'] }
 	| { art: 'ort'; land: string };
 
 export function kartenflugErzeugen(
-	orte: () => MapSpot[],
+	orte: () => Ort[],
 	anfang: string,
 	hatPostkarte: (land: string) => boolean
 ) {
@@ -67,18 +67,18 @@ export function kartenflugErzeugen(
 
 	const ziel = $derived.by((): Ziel => {
 		const alle = orte();
-		const finden = (land: string) => alle.find((ort) => ort.country === land);
+		const finden = (land: string) => alle.find((ort) => ort.land === land);
 		switch (reise.art) {
 			case 'welt':
-				return { art: 'welt', mitte: (finden(reise.mitte) ?? alle[0])?.position ?? NIRGENDS };
+				return { art: 'welt', mitte: (finden(reise.mitte) ?? alle[0])?.stelle ?? NIRGENDS };
 			case 'erdteil': {
 				const { erdteil } = reise;
-				return { art: 'erdteil', orte: alle.filter((ort) => ort.countryGroup === erdteil) };
+				return { art: 'erdteil', orte: alle.filter((ort) => ort.erdteil === erdteil) };
 			}
 			case 'ort': {
 				const ort = finden(reise.land);
 				if (!ort) return { art: 'welt', mitte: NIRGENDS };
-				const karten = kartenzahl(ort, hatPostkarte(ort.country));
+				const karten = kartenzahl(ort, hatPostkarte(ort.land));
 				return { art: 'ort', ort, karten, istMischung: verwandte(ort).length > 0 };
 			}
 			default:
@@ -88,20 +88,20 @@ export function kartenflugErzeugen(
 	const zielart = $derived(ziel.art);
 	const rahmen = $derived.by(nurVeraendertes(() => mass && rahmenFuer(ziel, mass)));
 	const blick = $derived.by(nurVeraendertes(() => mass && blickAuf(ziel, mass)));
-	const offen = $derived(ziel.art === 'ort' ? ziel.ort.country : undefined);
+	const offen = $derived(ziel.art === 'ort' ? ziel.ort.land : undefined);
 	const tueten = $derived.by(() => {
 		const lagen = new Map<string, Punkt & { breite: number; hoehe: number; mal: number }>();
 		if (!mass || !blick || !rahmen) return lagen;
 		const fuss = FUSS * mass.rem;
 		const schwimmendesHatVorrang =
-			zielart === 'welt' && orte().some(({ country: land }) => istGrossregion(land));
+			zielart === 'welt' && orte().some(({ land }) => istGrossregion(land));
 		const gemessene = orte().flatMap((ort) => {
-			const { country: land, position: stelle, box: kasten, beans: bohnen } = ort;
+			const { land, stelle, kasten, bohnen } = ort;
 			const groesse = groessen.get(land);
 			if (!groesse || bohnen.length === 0) return [];
 			const mal = land === offen ? VERGROESSERT : 1;
-			const istKlein = (kasten.bottom - kasten.top) * blick.k < KLEINES_LAND;
-			const y = land === offen && istKlein ? kasten.top * blick.k : stelle.y * blick.k + fuss;
+			const istKlein = (kasten.unten - kasten.oben) * blick.k < KLEINES_LAND;
+			const y = land === offen && istKlein ? kasten.oben * blick.k : stelle.y * blick.k + fuss;
 			const auf = { x: stelle.x * blick.k + blick.x, y: y + blick.y };
 			const { breite, hoehe } = groesse;
 			const tuete = { breite: breite * mal, hoehe: hoehe * mal, stelle: auf };
@@ -172,16 +172,16 @@ export function kartenflugErzeugen(
 		const tuete = tueten.get(land);
 		if (tuete) {
 			const { x, y, breite, hoehe } = tuete;
-			return { left: x - breite / 2, top: y - hoehe, right: x + breite / 2, bottom: y };
+			return { links: x - breite / 2, oben: y - hoehe, rechts: x + breite / 2, unten: y };
 		}
-		const stelle = orte().find((ort) => ort.country === land)?.position;
+		const stelle = orte().find((ort) => ort.land === land)?.stelle;
 		if (!stelle || !blick) return;
 		const [x, y] = [stelle.x * blick.k + blick.x, stelle.y * blick.k + blick.y];
 		return {
-			left: x - SCHRITT / 3,
-			top: y - SCHRITT / 3,
-			right: x + SCHRITT / 3,
-			bottom: y + SCHRITT / 3
+			links: x - SCHRITT / 3,
+			oben: y - SCHRITT / 3,
+			rechts: x + SCHRITT / 3,
+			unten: y + SCHRITT / 3
 		};
 	}
 
@@ -191,11 +191,11 @@ export function kartenflugErzeugen(
 		if (!tuete || !teile) return [];
 		const { mal } = tuete;
 		const [x, y] = [tuete.x - tuete.breite / 2, tuete.y - tuete.hoehe];
-		return teile.map(({ left: links, top: oben, right: rechts, bottom: unten }) => ({
-			left: x + links * mal,
-			top: y + oben * mal,
-			right: x + rechts * mal,
-			bottom: y + unten * mal
+		return teile.map(({ links, oben, rechts, unten }) => ({
+			links: x + links * mal,
+			oben: y + oben * mal,
+			rechts: x + rechts * mal,
+			unten: y + unten * mal
 		}));
 	}
 
@@ -203,10 +203,10 @@ export function kartenflugErzeugen(
 		const kasten = kastenVon(land);
 		if (!kasten || !rahmen) return false;
 		return liegtIn(kasten, {
-			left: rahmen.left - schub.x,
-			top: rahmen.top - schub.y,
-			right: rahmen.right - schub.x,
-			bottom: rahmen.bottom - schub.y
+			links: rahmen.links - schub.x,
+			oben: rahmen.oben - schub.y,
+			rechts: rahmen.rechts - schub.x,
+			unten: rahmen.unten - schub.y
 		});
 	}
 
@@ -214,17 +214,17 @@ export function kartenflugErzeugen(
 		const kasten = kastenVon(land);
 		if (!kasten || !rahmen || istImBild(land)) return;
 		gleiten({
-			x: (rahmen.left + rahmen.right - kasten.left - kasten.right) / 2,
-			y: (rahmen.top + rahmen.bottom - kasten.top - kasten.bottom) / 2
+			x: (rahmen.links + rahmen.rechts - kasten.links - kasten.rechts) / 2,
+			y: (rahmen.oben + rahmen.unten - kasten.oben - kasten.unten) / 2
 		});
 	}
 
 	function begrenzen({ x, y }: Punkt): Punkt {
 		if (!blick || !rahmen) return NIRGENDS;
-		const stellen = orte().map(({ position: stelle }) => stelle);
+		const stellen = orte().map(({ stelle }) => stelle);
 		const [xs, ys] = [stellen.map(({ x }) => x), stellen.map(({ y }) => y)];
-		const mitteX = (rahmen.left + rahmen.right) / 2 - blick.x;
-		const mitteY = (rahmen.top + rahmen.bottom) / 2 - blick.y;
+		const mitteX = (rahmen.links + rahmen.rechts) / 2 - blick.x;
+		const mitteY = (rahmen.oben + rahmen.unten) / 2 - blick.y;
 		return {
 			x: klemmen(x, mitteX - Math.max(...xs) * blick.k, mitteX - Math.min(...xs) * blick.k),
 			y: klemmen(y, mitteY - Math.max(...ys) * blick.k, mitteY - Math.min(...ys) * blick.k)
@@ -398,8 +398,7 @@ function nurVeraendertes<Wert>(berechnen: () => Wert): () => Wert {
 
 function teileVon(tuete: HTMLElement): Kasten[] {
 	const { offsetWidth: rechts, offsetHeight: unten } = tuete;
-	if (tuete.matches(':has(.floss, .ring)'))
-		return [{ left: 0, top: 0, right: rechts, bottom: unten }];
+	if (tuete.matches(':has(.floss, .ring)')) return [{ links: 0, oben: 0, rechts, unten }];
 	return Array.from(tuete.querySelectorAll<HTMLElement>(':scope > *'), (teil) => {
 		const { offsetLeft: links, offsetTop: oben, offsetWidth: breite, offsetHeight: hoehe } = teil;
 		const [von, bis] = teil.matches('.gestapelt')
@@ -407,12 +406,7 @@ function teileVon(tuete: HTMLElement): Kasten[] {
 			: teil.matches('.bild')
 				? BREITE_DER_TUETE
 				: [0, 1];
-		return {
-			left: links + breite * von,
-			top: oben,
-			right: links + breite * bis,
-			bottom: oben + hoehe
-		};
+		return { links: links + breite * von, oben, rechts: links + breite * bis, unten: oben + hoehe };
 	});
 }
 
@@ -427,12 +421,12 @@ export function nachDemBild(tun: (vergangen: number) => void, warten = 0): () =>
 	};
 }
 
-export function hatFlaeche({ country: land }: MapSpot): boolean {
+export function hatFlaeche({ land }: Ort): boolean {
 	return land !== TREIBGUT && !istGrossregion(land);
 }
 
-export function verwandte({ country: land, beans: bohnen }: MapSpot): string[] {
-	const laender = new Set(bohnen.flatMap(({ origin: herkunft }) => herkunft));
+export function verwandte({ land, bohnen }: Ort): string[] {
+	const laender = new Set(bohnen.flatMap(({ herkunft }) => herkunft));
 	laender.delete(land);
 	return [...laender];
 }

@@ -4,12 +4,12 @@
 	import type { Punkt } from '#lib/kartenblick.ts';
 	import { TREIBGUT } from '#lib/kartenflug.svelte.ts';
 	import { istGrossregion } from '#lib/laender.ts';
-	import type { MapSpot } from '#lib/server/beanCatalog/index.ts';
+	import type { Ort } from '#lib/server/bohnenkatalog/index.ts';
 	import Bohnenspritzer from './Bohnenspritzer.svelte';
 	import Tuete from './Tuete.svelte';
 
 	type Props = {
-		ort: MapSpot;
+		ort: Ort;
 		name: string;
 		lage: (Punkt & { mal: number }) | undefined;
 		moment: Moment | undefined;
@@ -20,13 +20,13 @@
 
 	let { ort, name, lage, moment, istFern, meldetSich, vermessen }: Props = $props();
 
-	const istTreibgut = $derived(ort.country === TREIBGUT);
-	const istFloss = $derived(istGrossregion(ort.country));
+	const istTreibgut = $derived(ort.land === TREIBGUT);
+	const istFloss = $derived(istGrossregion(ort.land));
 	const treibt = $derived(istTreibgut || istFloss);
-	const gestapelte = $derived(ort.beans.slice(0, 2).toReversed());
-	const zustand = $derived(ort.beans[0]?.state);
+	const gestapelte = $derived(ort.bohnen.slice(0, 2).toReversed());
+	const zustand = $derived(ort.bohnen[0]?.zustand);
 	const ansage = $derived.by(() => {
-		const anzahl = ort.beans.length;
+		const anzahl = ort.bohnen.length;
 		const wo = istTreibgut ? 'Ohne Herkunft' : name;
 		return `${wo}, ${anzahl} ${anzahl === 1 ? 'Bohne' : 'Bohnen'}${moment ? ', neu' : ''}`;
 	});
@@ -35,7 +35,7 @@
 <button
 	type="button"
 	class={[moment, { treibt, meldet: meldetSich, fern: istFern, vorn: (lage?.mal ?? 1) > 1 }]}
-	data-land={ort.country}
+	data-land={ort.land}
 	aria-label={ansage}
 	style:transform={lage &&
 		`translate(${lage.x}px, ${lage.y}px) scale(${lage.mal}) translate(-50%, -100%)`}
@@ -60,13 +60,13 @@
 				<span class="tuete">
 					<Tuete
 						name={bohne.name}
-						roesterei={bohne.roaster}
-						roestgrad={bohne.roastLevel}
-						schlaeft={bohne.state === 'finished'}
+						roesterei={bohne.roesterei}
+						roestgrad={bohne.roestgrad}
+						schlaeft={bohne.zustand === 'getrunken'}
 					/>
 				</span>
 			{/each}
-			{#if meldetSich && zustand === 'finished'}<span class="schnarcher">z</span>{/if}
+			{#if meldetSich && zustand === 'getrunken'}<span class="schnarcher">z</span>{/if}
 		</span>
 		{#if istTreibgut}
 			<svg class="ring" viewBox="0 0 120 40" aria-hidden="true">
@@ -87,7 +87,7 @@
 		{/if}
 		{#if moment === 'laeuft'}<span class="spritzer"><Bohnenspritzer /></span>{/if}
 	</span>
-	<b class={{ offen: zustand === 'open' }}>{name}</b>
+	<b class={{ offen: zustand === 'offen' }}>{name}</b>
 </button>
 
 <style>

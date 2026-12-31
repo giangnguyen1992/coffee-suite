@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
-import { startDatabase } from './database';
-import { closeDatabase, setReadOnly } from './database/testSetup';
+import { datenbankStarten } from './datenbank';
+import { datenbankSchliessen, nurLesen } from './datenbank/vorbereitung';
 import { mitNachfragen, nachfrage, vorgemerkt } from './nachfrage';
 import {
 	figurWaehlen,
@@ -32,8 +32,8 @@ import { aenderungssatz } from '../rezeptsaetze';
 import { shotdetails, verlaufsstand } from './verlaufsstand';
 import { STUNDE, TAG } from '#lib/dauer.ts';
 
-beforeEach(() => startDatabase(':memory:'));
-afterEach(closeDatabase);
+beforeEach(() => datenbankStarten(':memory:'));
+afterEach(datenbankSchliessen);
 
 type Geaendertes = Pick<ReturnType<typeof mitTipps>, 'wahl' | 'packung'>;
 type Aendern = (rezept: Geaendertes, rezeptversionId: number) => ReturnType<typeof dosisAendern>;
@@ -260,7 +260,7 @@ test('kein lesender Weg schreibt, auch nicht die Frage, ob ein Shot noch Regler 
 	const danach = new Date(genau.getTime() + 1);
 	const regler = { shotId: erster, staerke: 1, geschmack: null };
 	figurWaehlen('G', 'bohne');
-	setReadOnly(true);
+	nurLesen(true);
 
 	expect(nimmtReglerAn(erster, genau)).toBe(true);
 	expect(nimmtReglerAn(erster, danach)).toBe(false);
@@ -275,7 +275,7 @@ test('kein lesender Weg schreibt, auch nicht die Frage, ob ein Shot noch Regler 
 	expect(shotdetails(erster, jetzt)?.id).toBe(erster);
 	expect(() => reglerSetzen({ ...regler, jetzt })).toThrow('readonly');
 
-	setReadOnly(false);
+	nurLesen(false);
 	expect(reglerSetzen({ ...regler, jetzt: genau })).toBe('gespeichert');
 	expect(reglerSetzen({ ...regler, jetzt: danach })).toBe('geschlossen');
 });

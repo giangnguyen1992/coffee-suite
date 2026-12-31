@@ -1,10 +1,10 @@
 import { TAG } from '#lib/dauer.ts';
 import {
-	saveReview,
-	saveTastePortrait,
-	type Position,
-	type RebuyVerdict
-} from '#lib/server/taste/index.ts';
+	steckbriefSpeichern,
+	zeugnisSpeichern,
+	type Kaufurteil,
+	type Stelle
+} from '#lib/server/geschmack/index.ts';
 import {
 	bestellen,
 	dosisAendern,
@@ -23,7 +23,7 @@ import { ausfuehren, GETRUNKEN, kaufen, NORDLICHT } from './vollesRegal';
 export type Antwort = [
 	fruchtig: number,
 	kraeftig: number,
-	kaufurteil: RebuyVerdict,
+	kaufurteil: Kaufurteil,
 	quelle?: 'claude'
 ];
 type Packung = { bohneId: number; packungId: number };
@@ -49,9 +49,9 @@ const ANTWORTEN: Record<string, Record<string, Antwort>> = {
 const KIRUNA: Antwort = [0.78, 0.6, 'gern-mal', 'claude'];
 const STECKBRIEFE = [
 	{
-		initial: 'G',
-		headline: 'Schokolade, Nuss und ordentlich Wumms.',
-		sentences: [
+		kuerzel: 'G',
+		ueberschrift: 'Schokolade, Nuss und ordentlich Wumms.',
+		saetze: [
 			'Am liebsten magst du kräftige, dunkle Bohnen, die nach Kakao und Lakritz schmecken.',
 			'Im Milchgetränk dürfen sie ruhig herb sein, dort überdeckt die Milch viel.',
 			'Mittlere Röstungen findest du nett, kaufst sie aber selten nach.',
@@ -61,9 +61,9 @@ const STECKBRIEFE = [
 		]
 	},
 	{
-		initial: 'H',
-		headline: 'Früchte und Blüten, aber bitte sanft.',
-		sentences: [
+		kuerzel: 'H',
+		ueberschrift: 'Früchte und Blüten, aber bitte sanft.',
+		saetze: [
 			'Du magst fruchtige Bohnen, die weich bleiben, etwa mit Zitrone und Jasmin.',
 			'Dunkle Röstungen sind dir auch im Milchgetränk zu bitter.'
 		]
@@ -110,15 +110,8 @@ export function packungsleben(jetzt: Date) {
 	};
 	const antworten = (packungId: number, kuerzel: string, antwort: Antwort, tage: number) => {
 		const [fruchtig, kraeftig, kaufurteil, quelle = 'app'] = antwort;
-		const stelle: Position = { fruity: fruchtig, bold: kraeftig };
-		saveReview({
-			initial: kuerzel,
-			bagId: packungId,
-			position: stelle,
-			rebuyVerdict: kaufurteil,
-			source: quelle,
-			now: vor(tage)
-		});
+		const stelle: Stelle = { fruchtig, kraeftig };
+		zeugnisSpeichern({ kuerzel, packungId, stelle, kaufurteil, quelle, jetzt: vor(tage) });
 	};
 	const austrinken = (packung: Packung, antwort: Record<string, Antwort>, tage: number) => {
 		packungOeffnen({ packungId: packung.packungId, jetzt: vor(tage) });
@@ -171,7 +164,7 @@ export function zeugnisseAnlegen(jetzt: Date): void {
 	reglerSetzen({ shotId, staerke: -1, geschmack: 0, jetzt: vor(11) });
 	trinken(nordlicht, 'G', 9.5);
 
-	for (const steckbrief of STECKBRIEFE) saveTastePortrait({ ...steckbrief, now: vor(6) });
+	for (const steckbrief of STECKBRIEFE) steckbriefSpeichern({ ...steckbrief, jetzt: vor(6) });
 	const kiruna = kirunaKaufen(vor(12));
 	packungOeffnen({ packungId: kiruna.packungId, jetzt: vor(9) });
 	for (const tage of [8.5, 7.5, 6.5, 5.5, 4.5, 3.5]) trinken(kiruna, 'G', tage);

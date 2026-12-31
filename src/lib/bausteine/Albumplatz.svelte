@@ -2,13 +2,13 @@
 	import type { Attachment } from 'svelte/attachments';
 	import type { Moment } from '#lib/albummomente.svelte.ts';
 	import { landname } from '#lib/laender.ts';
-	import type { AlbumSlot } from '#lib/server/beanCatalog/index.ts';
+	import type { Platz } from '#lib/server/bohnenkatalog/index.ts';
 	import Bohnenspritzer from './Bohnenspritzer.svelte';
 	import Tuete from './Tuete.svelte';
 	import Umriss from './Umriss.svelte';
 
 	type Props = {
-		platz: AlbumSlot;
+		platz: Platz;
 		moment: Moment | undefined;
 		beobachten: Attachment<HTMLElement>;
 		onoeffnen: (() => void) | undefined;
@@ -16,38 +16,36 @@
 
 	let { platz, moment, beobachten, onoeffnen }: Props = $props();
 
-	const name = $derived(landname(platz.country));
-	const neigung = $derived(
-		((37 * platz.country.charCodeAt(0) + platz.country.charCodeAt(1)) % 7) - 3
-	);
-	const vorderste = $derived(platz.beans[0]);
+	const name = $derived(landname(platz.land));
+	const neigung = $derived(((37 * platz.land.charCodeAt(0) + platz.land.charCodeAt(1)) % 7) - 3);
+	const vorderste = $derived(platz.bohnen[0]);
 	const ansage = $derived.by(() => {
-		const anzahl = platz.beans.length;
+		const anzahl = platz.bohnen.length;
 		return `${name}, ${anzahl} ${anzahl === 1 ? 'Bohne' : 'Bohnen'}${moment ? ', neu' : ''}`;
 	});
 </script>
 
-<li id="land-{platz.country}" class={moment} {@attach moment === 'wartet' && beobachten}>
+<li id="land-{platz.land}" class={moment} {@attach moment === 'wartet' && beobachten}>
 	{#if vorderste}
 		<button type="button" aria-label={ansage} onclick={onoeffnen}>
 			<span class="bild">
 				{#if moment === 'wartet' || moment === 'laeuft'}
-					<span class="leer"><Umriss umriss={platz.outline} art="leer" /></span>
+					<span class="leer"><Umriss umriss={platz.umriss} art="leer" /></span>
 				{/if}
 				<span class="geneigt" style:rotate="{neigung}deg">
 					<span class="umriss">
-						<Umriss umriss={platz.outline} art="sticker" offen={vorderste.state === 'open'} />
+						<Umriss umriss={platz.umriss} art="sticker" offen={vorderste.zustand === 'offen'} />
 					</span>
 				</span>
 				<span class="tuete">
 					<Tuete
 						name={vorderste.name}
-						roesterei={vorderste.roaster}
-						roestgrad={vorderste.roastLevel}
-						schlaeft={vorderste.state === 'finished'}
+						roesterei={vorderste.roesterei}
+						roestgrad={vorderste.roestgrad}
+						schlaeft={vorderste.zustand === 'getrunken'}
 					/>
 				</span>
-				{#if platz.beans.length > 1}<span class="anzahl">{platz.beans.length}</span>{/if}
+				{#if platz.bohnen.length > 1}<span class="anzahl">{platz.bohnen.length}</span>{/if}
 				{#if moment === 'laeuft' || moment === 'gefeiert'}<strong>Neu!</strong>{/if}
 				{#if moment === 'laeuft'}<span class="spritzer"><Bohnenspritzer /></span>{/if}
 			</span>
@@ -61,7 +59,7 @@
 </li>
 
 {#snippet leererPlatz()}
-	<span class="bild"><Umriss umriss={platz.outline} art="leer" /></span>
+	<span class="bild"><Umriss umriss={platz.umriss} art="leer" /></span>
 	<b>{name}<span class="versteckt">, fehlt noch</span></b>
 {/snippet}
 

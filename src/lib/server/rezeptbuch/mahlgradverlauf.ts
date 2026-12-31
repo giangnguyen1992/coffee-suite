@@ -1,12 +1,12 @@
 import { z } from 'zod';
 import { kalendertagVon, tageZwischen } from '#lib/datum.ts';
-import { database } from '../database';
-import { timestampFromText } from '../database/columns';
+import { datenbank } from '../datenbank';
+import { zeitpunktAusText } from '../datenbank/spalten';
 import { mitAbstand, zuletztGeoeffnete } from './grundwert';
 import { packungLesen } from './packung';
 import { rezeptversionLesen } from './rezeptversion';
 
-const grundwerte = z.array(z.object({ auf: z.number(), geaendertAm: timestampFromText }));
+const grundwerte = z.array(z.object({ auf: z.number(), geaendertAm: zeitpunktAusText }));
 
 interface Mahlgradstufe {
 	tag: number;
@@ -63,7 +63,7 @@ function stufenLesen(
 	ausgang: string,
 	abstand: number
 ): Packungsverlauf['stufen'] {
-	const zeilen = database()
+	const zeilen = datenbank()
 		.prepare(
 			`SELECT auf, geaendert_am AS geaendertAm FROM mahlgrad_aenderung
 			WHERE packung_id = ? ORDER BY geaendert_am, id`

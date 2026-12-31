@@ -1,6 +1,6 @@
 import { MINUTE } from '#lib/dauer.ts';
-import { createBean } from '../beanCatalog/testSetup';
-import { database } from '../database';
+import { bohneAnlegen } from '../bohnenkatalog/vorbereitung';
+import { datenbank } from '../datenbank';
 import {
 	besteWaehlen,
 	bestellen,
@@ -32,7 +32,7 @@ let vergangen = 0;
 export const spaeter = () => nach(++vergangen * MINUTE);
 
 export function offeneBohne(roestgrad?: Roestgrad) {
-	const { beanId: bohneId, bagId: packungId } = createBean(roestgrad, JETZT);
+	const { bohneId, packungId } = bohneAnlegen(roestgrad, JETZT);
 	packungOeffnen({ packungId, jetzt: JETZT });
 	return { bohneId, packungId };
 }
@@ -60,7 +60,7 @@ export function neueBeste(
 	vorgaengerId: number,
 	{ druckverlauf, ...werte }: Werte & { abstand: number } = MUTIG
 ): number {
-	const { lastInsertRowid } = database()
+	const { lastInsertRowid } = datenbank()
 		.prepare(
 			`INSERT INTO rezeptversion (rezept_id, nummer, vorgaenger_id, dosis, verhaeltnis, temperatur,
 				druckverlauf, mahlgrad_abstand, herkunft, angelegt_am)
@@ -79,7 +79,7 @@ export function neueBeste(
 }
 
 export function besteWechseln(rezeptversionId: number): void {
-	database()
+	datenbank()
 		.prepare(
 			`INSERT INTO beste_wechsel (rezeptversion_id, grund, gewechselt_am) VALUES (?, 'duell', ?)`
 		)

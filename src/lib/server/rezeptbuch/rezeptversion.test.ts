@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
-import { database, startDatabase } from '../database';
+import { datenbank, datenbankStarten } from '../datenbank';
 import { rezeptversion, rezeptversionen } from './index';
 import { besteWechseln, JETZT, leeren, neueBeste, offeneBohne, rezeptAn } from './vorbereitung';
 
-beforeEach(() => startDatabase(':memory:'));
-afterEach(() => database().close());
+beforeEach(() => datenbankStarten(':memory:'));
+afterEach(() => datenbank().close());
 
 test('jede Rezeptversion lässt sich lesen, mit Zahlen, die für sie selbst fertig sind', () => {
 	const { bohneId, packungId } = offeneBohne();

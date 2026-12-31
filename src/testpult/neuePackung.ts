@@ -1,5 +1,5 @@
 import { STUNDE, TAG } from '#lib/dauer.ts';
-import { save } from '#lib/server/beanCatalog/index.ts';
+import { speichern } from '#lib/server/bohnenkatalog/index.ts';
 import {
 	bestellen,
 	mahlgradEintragen,
@@ -10,23 +10,23 @@ import {
 	shotEintragen
 } from '#lib/server/rezeptbuch/index.ts';
 
-type Angaben = Parameters<typeof save>[0]['details'];
+type Angaben = Parameters<typeof speichern>[0]['angaben'];
 
 const NORDLICHT: Angaben = {
 	name: 'Nordlicht',
-	roaster: 'Kutterkaffee',
-	roastLevel: 'mittel',
-	origin: ['BR', 'ET'],
-	tastingNotes: ['Kakao', 'Haselnuss', 'Kirsche'],
-	pastelColor: 'himmel'
+	roesterei: 'Kutterkaffee',
+	roestgrad: 'mittel',
+	herkunft: ['BR', 'ET'],
+	geschmackswoerter: ['Kakao', 'Haselnuss', 'Kirsche'],
+	pastellfarbe: 'himmel'
 };
 const KIRUNA: Angaben = {
 	name: 'Kiruna',
-	roaster: 'Fjordlabor',
-	roastLevel: 'hell',
-	origin: ['KE'],
-	tastingNotes: ['Jasmin', 'Pfirsich', 'Honig'],
-	pastelColor: 'rosa'
+	roesterei: 'Fjordlabor',
+	roestgrad: 'hell',
+	herkunft: ['KE'],
+	geschmackswoerter: ['Jasmin', 'Pfirsich', 'Honig'],
+	pastellfarbe: 'rosa'
 };
 const JUENGSTER = 14;
 const GIANG = { kuerzel: 'G', getraenk: 'milchgetraenk' } as const;
@@ -69,11 +69,11 @@ const tagVon = (zeitpunkt: Date) => zeitpunkt.toISOString().slice(0, 10);
 
 function kaufen(angaben: Angaben, jetzt: Date) {
 	const roestdatum = tagVon(new Date(jetzt.getTime() - 5 * TAG));
-	const versuch = save({ details: angaben, roastDate: roestdatum, source: 'app', now: jetzt });
-	if (versuch.result !== 'saved' || versuch.bagId === undefined) {
+	const versuch = speichern({ angaben, roestdatum, quelle: 'app', jetzt });
+	if (versuch.ergebnis !== 'gespeichert' || versuch.packungId === undefined) {
 		throw new Error(`${angaben.name} steht schon im Regal`);
 	}
-	return { bohneId: versuch.beanId, packungId: versuch.bagId };
+	return { bohneId: versuch.bohneId, packungId: versuch.packungId };
 }
 
 function einmahlenUndMitruecken(

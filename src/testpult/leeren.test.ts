@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
-import { startDatabase } from '#lib/server/database/index.ts';
-import { closeDatabase } from '#lib/server/database/testSetup.ts';
+import { datenbankStarten } from '#lib/server/datenbank/index.ts';
+import { datenbankSchliessen } from '#lib/server/datenbank/vorbereitung.ts';
 import { figurWaehlen, ueberblick } from '#lib/server/rezeptbuch/index.ts';
 import { shotBegonnen, stand } from '#lib/server/theke/index.ts';
 import { leerenUndFuellen } from './leeren';
 
-beforeEach(() => startDatabase(':memory:'));
+beforeEach(() => datenbankStarten(':memory:'));
 afterEach(() => {
-	closeDatabase();
+	datenbankSchliessen();
 	vi.unstubAllEnvs();
 });
 

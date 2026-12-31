@@ -1,6 +1,6 @@
 import { isRedirect } from '@sveltejs/kit';
 import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
-import { unlock } from '#lib/server/access/index.ts';
+import { freischalten } from '#lib/server/zugang/index.ts';
 import { handle } from './hooks.server';
 
 type Anfrage = {
@@ -115,7 +115,7 @@ async function schicken(anfrage: Anfrage, { mitCookie = false, mitSchluessel = f
 		get: (name: string) => kekse.get(name),
 		set: (name: string, wert: string) => void kekse.set(name, wert)
 	};
-	if (mitCookie) unlock(cookies, Date.now());
+	if (mitCookie) freischalten(cookies, Date.now());
 
 	const event = {
 		url,

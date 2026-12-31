@@ -1,5 +1,5 @@
-import { reportOnce } from '../reporting';
-import { readFellowCredentials } from '../environment';
+import { einmalMelden } from '../meldung';
+import { fellowZugangLesen } from '../umgebung';
 import { fellowVerbinden, type Fellow, type Schreibwache, type Sitzungsspeicher } from './fellow';
 import { FellowFehler } from './fellowFehler';
 import { mitFrist } from './frist';
@@ -15,8 +15,7 @@ export async function mitFellow<Ergebnis>(
 	arbeit: (fellow: Fellow) => Promise<Ergebnis>,
 	schreibwache?: Schreibwache
 ): Promise<Ergebnis | Fellowproblem> {
-	const { email, password } = readFellowCredentials();
-	const zugang = { email, passwort: password };
+	const zugang = fellowZugangLesen();
 	const speicher = speicherVon(host);
 	try {
 		return await mitFrist(GEDULD, async (signal) =>
@@ -28,7 +27,7 @@ export async function mitFellow<Ergebnis>(
 			case 'login-ungueltig':
 				return { ergebnis: 'login-ungueltig' };
 			case 'unerwartet':
-				reportOnce(fehler, { location: 'maschine' }, Date.now());
+				einmalMelden(fehler, { ort: 'maschine' }, Date.now());
 				return { ergebnis: 'nicht-erreichbar' };
 			case 'stoerung':
 				return { ergebnis: 'nicht-erreichbar' };

@@ -1,4 +1,4 @@
-import { database } from '../database';
+import { datenbank } from '../datenbank';
 import { bohneVerlangen } from './packung';
 
 const PACKUNGEN = 'SELECT id FROM packung WHERE bohne_id = ?';
@@ -7,13 +7,13 @@ const REZEPTVERSIONEN = `SELECT id FROM rezeptversion WHERE rezept_id IN (${REZE
 
 export function hatShots(bohneId: number): boolean {
 	return (
-		database().prepare(`SELECT 1 FROM shot WHERE packung_id IN (${PACKUNGEN})`).get(bohneId) !==
+		datenbank().prepare(`SELECT 1 FROM shot WHERE packung_id IN (${PACKUNGEN})`).get(bohneId) !==
 		undefined
 	);
 }
 
 export function packungenLoeschen({ bohneId }: { bohneId: number }): 'geloescht' | 'hat-shots' {
-	return database()
+	return datenbank()
 		.transaction(() => {
 			bohneVerlangen(bohneId);
 			if (hatShots(bohneId)) return 'hat-shots';
@@ -27,7 +27,7 @@ export function packungenLoeschen({ bohneId }: { bohneId: number }): 'geloescht'
 				'DELETE FROM rezept WHERE bohne_id = ?',
 				'DELETE FROM packung WHERE bohne_id = ?'
 			]) {
-				database().prepare(befehl).run(bohneId);
+				datenbank().prepare(befehl).run(bohneId);
 			}
 			return 'geloescht';
 		})

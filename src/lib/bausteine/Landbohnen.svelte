@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import type { FoundBean, Postcard as Landpostkarte } from '#lib/server/beanCatalog/index.ts';
+	import type { Gefundene, Postkarte as Landpostkarte } from '#lib/server/bohnenkatalog/index.ts';
 	import Bohnenkarte from './Bohnenkarte.svelte';
 	import Knopf from './Knopf.svelte';
 	import Schliessen from './Schliessen.svelte';
@@ -8,7 +8,7 @@
 
 	type Props = {
 		name: string;
-		bohnen: FoundBean[];
+		bohnen: Gefundene[];
 		postkarte: Landpostkarte | undefined;
 		auftritt: Auftritt;
 		onclose: () => void;
@@ -59,7 +59,7 @@
 	</ul>
 </dialog>
 
-{#snippet karten(gezeigte: FoundBean[])}
+{#snippet karten(gezeigte: Gefundene[])}
 	{#each gezeigte as bohne (bohne.id)}
 		<li>
 			<Bohnenkarte

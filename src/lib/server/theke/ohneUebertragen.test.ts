@@ -9,9 +9,9 @@ import {
 	zeitStellen
 } from '../../../simulierte-fellow/vorbereitung';
 import type { Schalter } from '../../../simulierte-fellow/steuerung';
-import { rename } from '../beanCatalog/testSetup';
-import { database, startDatabase } from '../database';
-import { startReporting } from '../reporting';
+import { umbenennen } from '../bohnenkatalog/vorbereitung';
+import { datenbank, datenbankStarten } from '../datenbank';
+import { meldungenStarten } from '../meldung';
 import { bestellungBeenden, shot, ueberblick } from '../rezeptbuch';
 import { nach, neueBeste, offeneBohne, rezeptAn, rezeptLesen } from '../rezeptbuch/vorbereitung';
 import {
@@ -39,19 +39,19 @@ afterEach(async () => {
 	vi.useRealTimers();
 	vi.restoreAllMocks();
 	vi.unstubAllEnvs();
-	startReporting();
+	meldungenStarten();
 	await ausziehen();
 });
 
 async function einziehen() {
-	await startDatabase(':memory:');
+	await datenbankStarten(':memory:');
 	const uhr = () => performance.now();
 	fellow = await simulierteFellowStarten({ port: 0, tempo: 'gemessen', uhr });
 	vi.stubEnv('FELLOW_HOST', fellow.adresse);
 }
 
 async function ausziehen() {
-	database().close();
+	datenbank().close();
 	await fellow.beenden();
 }
 
@@ -194,14 +194,14 @@ test('liegt das Rezept nicht sicher im Profil, geht nur Kaffee ohne Aufzeichnung
 		},
 		'andere Bohne': async () => {
 			const { bohneId } = await mitAelterer();
-			rename(bohneId, 'Kiruna');
+			umbenennen(bohneId, 'Kiruna');
 			schalten('nicht-erreichbar');
 			const aufDerMaschine = { art: 'andere-bohne', profil: 'G Milchgetraenk', bohne: 'Kiruna' };
 			return { ...giangsBohne(), aufDerMaschine };
 		},
 		'Profil verschwunden': async () => {
 			const { bohneId } = await mitAelterer();
-			const { activeProfileId } = database()
+			const { activeProfileId } = datenbank()
 				.prepare('SELECT fellow_id AS activeProfileId FROM fellow_profil')
 				.get() as { activeProfileId: string };
 			fellow.steuern({ ereignis: 'fellow-app-loeschen', profilId: activeProfileId });
@@ -250,7 +250,7 @@ test('liegt das Rezept nicht sicher im Profil, geht nur Kaffee ohne Aufzeichnung
 }, 30_000);
 
 const rezeptversionen = () =>
-	database().prepare('SELECT id FROM rezeptversion').all() as { id: number }[];
+	datenbank().prepare('SELECT id FROM rezeptversion').all() as { id: number }[];
 
 test('nach ungültigem Login wird Fellow bis zum nächsten Tipp nichts gefragt, sonst beim ersten Tropfen', async () => {
 	const { bohneId, aeltere } = await mitAelterer();
@@ -314,7 +314,7 @@ test('solange noch ein Versuch läuft, geht nichts ohne Übertragen, und danach 
 test('sicher liegt eine Rezeptversion im Profil, sobald Fellow sie als synced zeigt', async () => {
 	const { bohneId, aeltere, neuere, neue } = await mitAelterer(um(0.5));
 	const liegende = () => stand(um(1)).dran?.aufDerMaschine;
-	const eigenesProfil = database().prepare('SELECT fellow_id FROM fellow_profil').pluck();
+	const eigenesProfil = datenbank().prepare('SELECT fellow_id FROM fellow_profil').pluck();
 	const waehlen = async (profilId: string) => {
 		fellow.amDisplayWechseln(profilId);
 		await vorspulen(4000);
@@ -378,7 +378,7 @@ test('eine Fellow, die nicht antwortet oder den Login ablehnt, geht nicht an Sen
 	vi.stubEnv('SENTRY_DSN', 'https://d8f9e1a597f811f841a68d9712a7064f@o1.ingest.de.sentry.io/2');
 	const imLog = vi.spyOn(console, 'error').mockImplementation(() => {});
 	const umschlaege: string[] = [];
-	startReporting((optionen) =>
+	meldungenStarten((optionen) =>
 		createTransport(optionen, async ({ body }) => {
 			umschlaege.push(String(body));
 			return { statusCode: 200 };

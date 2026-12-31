@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { database } from '../database';
+import { datenbank } from '../datenbank';
 import { getraenkSchema, HEUTIGES_GETRAENK, type Getraenk } from '../rezeptbuch';
 import type { OffeneBohne } from './bohnen';
 
@@ -15,7 +15,7 @@ export function letzteBohneId(kuerzel: string, offene: OffeneBohne[]): number | 
 
 function letzteLesen(spalte: string, kuerzel: string, nurVon?: OffeneBohne[]) {
 	const ids = nurVon?.map(({ id }) => id);
-	return database()
+	return datenbank()
 		.prepare(
 			`SELECT ${spalte}
 			FROM bestellung

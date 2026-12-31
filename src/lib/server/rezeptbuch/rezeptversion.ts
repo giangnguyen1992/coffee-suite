@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { database } from '../database';
-import { jsonFromText, timestampFromText, yesNo } from '../database/columns';
+import { datenbank } from '../datenbank';
+import { jaNein, jsonAusText, zeitpunktAusText } from '../datenbank/spalten';
 import { IST_VERSUCH } from './entdecker';
 import { letzteAenderung, mitAbstand, vorlageFinden } from './grundwert';
 import { ertragVon } from './mengenregel';
@@ -38,7 +38,7 @@ export const einstellungen = z.object({
 	dosis: z.number(),
 	verhaeltnis: z.number(),
 	temperatur: z.number(),
-	druckverlauf: jsonFromText(druckverlaufSchema)
+	druckverlauf: jsonAusText(druckverlaufSchema)
 });
 
 const gespeicherte = z.array(
@@ -54,11 +54,11 @@ const gespeicherte = z.array(
 		herkunft: herkunftSchema,
 		begruendung: z.string().nullable(),
 		erwarteteLaufzeit: z.number().nullable(),
-		angelegtAm: timestampFromText,
-		istVersuch: yesNo,
-		istBeste: yesNo,
-		zurBesten: jsonFromText(
-			z.object({ grund: wechselgrundSchema, gewechseltAm: timestampFromText })
+		angelegtAm: zeitpunktAusText,
+		istVersuch: jaNein,
+		istBeste: jaNein,
+		zurBesten: jsonAusText(
+			z.object({ grund: wechselgrundSchema, gewechseltAm: zeitpunktAusText })
 		).nullable()
 	})
 );
@@ -150,7 +150,7 @@ export function gespeicherteLesen(
 	...werte: (string | number | null)[]
 ): Gespeicherte[] {
 	return gespeicherte.parse(
-		database()
+		datenbank()
 			.prepare(
 				`SELECT rezeptversion.id, rezept_id AS rezeptId, kuerzel, bohne_id AS bohneId, getraenk,
 					nummer, vorgaenger_id AS vorgaengerId, dosis, verhaeltnis, temperatur, druckverlauf,

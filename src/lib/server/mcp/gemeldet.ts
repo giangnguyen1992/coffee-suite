@@ -1,4 +1,4 @@
-import { reportOnce } from '../reporting';
+import { einmalMelden } from '../meldung';
 
 export function gemeldet<Eingaben extends unknown[], Ergebnis>(
 	aufgabe: (...eingaben: Eingaben) => Ergebnis | Promise<Ergebnis>
@@ -7,7 +7,7 @@ export function gemeldet<Eingaben extends unknown[], Ergebnis>(
 		try {
 			return await aufgabe(...eingaben);
 		} catch (fehler) {
-			reportOnce(fehler, { location: '/mcp' }, Date.now());
+			einmalMelden(fehler, { ort: '/mcp' }, Date.now());
 			throw fehler;
 		}
 	};

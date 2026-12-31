@@ -17,9 +17,9 @@ import { GROSSREGIONEN, LAENDER } from '../src/lib/laender.ts';
 type Punkt = [x: number, y: number];
 type Ring = Punkt[];
 
-const ZIEL = new URL('../src/lib/server/beanCatalog/outlines.json', import.meta.url);
-const KARTENZIEL = new URL('../src/lib/server/beanCatalog/worldMap.json', import.meta.url);
-const LANDESKUNDE = new URL('../src/lib/server/beanCatalog/countryGuide/', import.meta.url);
+const ZIEL = new URL('../src/lib/server/bohnenkatalog/umrisse.json', import.meta.url);
+const KARTENZIEL = new URL('../src/lib/server/bohnenkatalog/weltkarte.json', import.meta.url);
+const LANDESKUNDE = new URL('../src/lib/server/bohnenkatalog/landeskunde/', import.meta.url);
 const BLATT = 120;
 const RAND = 8;
 const PUNKTABSTAND = 2;
@@ -81,8 +81,8 @@ const weltatlas = z.object({
 const landeskunde = z.record(
 	z.string(),
 	z.object({
-		growingRegions: z.object({
-			entries: z.array(z.object({ name: z.string(), point: punkt.optional() }))
+		anbauregionen: z.object({
+			eintraege: z.array(z.object({ name: z.string(), punkt: punkt.optional() }))
 		})
 	})
 );
@@ -142,10 +142,10 @@ const laender = LAENDER.map(({ land, name, erdteil }) => {
 		return [
 			land,
 			{
-				shape: gezeichnet,
-				...(kleine.length > 0 && { smallIslands: inselnAufDerKarte(kleine) }),
-				position: mitteFinden(ringe),
-				box: kasten
+				flaeche: gezeichnet,
+				...(kleine.length > 0 && { kleineInseln: inselnAufDerKarte(kleine) }),
+				stelle: mitteFinden(ringe),
+				kasten
 			}
 		];
 	}
@@ -155,13 +155,13 @@ const laender = LAENDER.map(({ land, name, erdteil }) => {
 		? alsStelle(weltprojektion(vonHand))
 		: mitteFinden(aussenringe(kleine ?? []).toSorted((a, b) => flaeche(b) - flaeche(a)));
 	const insel = [-INSELRADIUS, INSELRADIUS].map((r): Punkt => [stelle.x + r, stelle.y + r]);
-	return [land, { shape: null, position: stelle, box: kastenUm(insel) }];
+	return [land, { flaeche: null, stelle, kasten: kastenUm(insel) }];
 });
 
 const weltkarte = {
-	landmass: aufDerKarte(landmasse) + inselnAufDerKarte([...angebauteInseln.values()].flat()),
-	countries: Object.fromEntries(laender),
-	growingRegions: Object.fromEntries(
+	landmasse: aufDerKarte(landmasse) + inselnAufDerKarte([...angebauteInseln.values()].flat()),
+	laender: Object.fromEntries(laender),
+	anbauregionen: Object.fromEntries(
 		Array.from(anbauregionen, ([land, punkte]) => [
 			land,
 			Object.fromEntries(
@@ -190,8 +190,8 @@ function anbauregionenLesen() {
 	const jeKennung = new Map(angaben.flatMap((eine) => Object.entries(eine)));
 	return new Map(
 		LAENDER.flatMap(({ land }) => {
-			const eintraege = jeKennung.get(land)?.growingRegions.entries ?? [];
-			const punkte = eintraege.flatMap(({ name, point: punkt }) =>
+			const eintraege = jeKennung.get(land)?.anbauregionen.eintraege ?? [];
+			const punkte = eintraege.flatMap(({ name, punkt }) =>
 				punkt ? [[name, punkt] as const] : []
 			);
 			return punkte.length > 0 ? [[land, new Map(punkte)] as const] : [];
@@ -251,7 +251,7 @@ function mitteFinden([groesster]: Ring[]) {
 	const [ring] = ringeZeichnen([groesster], weltprojektion, 0);
 	const schwerpunkt = weltprojektion(geoCentroid({ type: 'Polygon', coordinates: [groesster] }));
 	if (!ring || !schwerpunkt) return alsStelle(schwerpunkt);
-	const { left: links, top: oben, right: rechts, bottom: unten } = kastenUm(ring);
+	const { links, oben, rechts, unten } = kastenUm(ring);
 	const gitter = Array.from({ length: RASTER ** 2 }, (_, i): Punkt => {
 		const [spalte, zeile] = [(i % RASTER) / RASTER, Math.floor(i / RASTER) / RASTER];
 		return [links + (rechts - links) * spalte, oben + (unten - oben) * zeile];
@@ -270,10 +270,10 @@ function kastenUm(punkte: Punkt[]) {
 	const xs = punkte.map(([x]) => x);
 	const ys = punkte.map(([, y]) => y);
 	return {
-		left: Math.floor(Math.min(...xs)),
-		top: Math.floor(Math.min(...ys)),
-		right: Math.ceil(Math.max(...xs)),
-		bottom: Math.ceil(Math.max(...ys))
+		links: Math.floor(Math.min(...xs)),
+		oben: Math.floor(Math.min(...ys)),
+		rechts: Math.ceil(Math.max(...xs)),
+		unten: Math.ceil(Math.max(...ys))
 	};
 }
 

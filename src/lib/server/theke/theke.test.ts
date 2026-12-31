@@ -10,10 +10,10 @@ import {
 	vorspulen,
 	zeitStellen
 } from '../../../simulierte-fellow/vorbereitung';
-import { remove } from '../beanCatalog';
-import { rename } from '../beanCatalog/testSetup';
-import { database, startDatabase } from '../database';
-import { startMigrated } from '../database/testSetup';
+import { loeschen } from '../bohnenkatalog';
+import { umbenennen } from '../bohnenkatalog/vorbereitung';
+import { datenbank, datenbankStarten } from '../datenbank';
+import { umgestelltStarten } from '../datenbank/vorbereitung';
 import { rezeptversionUnterschieben } from '../maschine/vorbereitung';
 import { mcpBeantworten } from '../mcp';
 import { mcpVerbinden } from '../mcp/vorbereitung';
@@ -59,7 +59,7 @@ let fellow: SimulierteFellow;
 let maschine: Awaited<ReturnType<typeof ansprechen>>;
 
 beforeEach(async () => {
-	await startDatabase(':memory:');
+	await datenbankStarten(':memory:');
 	zeitStellen();
 	const uhr = () => performance.now();
 	fellow = await simulierteFellowStarten({ port: 0, tempo: 'gemessen', uhr });
@@ -74,7 +74,7 @@ afterEach(async () => {
 	vi.useRealTimers();
 	vi.restoreAllMocks();
 	vi.unstubAllEnvs();
-	database().close();
+	datenbank().close();
 	await fellow.beenden();
 });
 
@@ -108,9 +108,9 @@ test('kein Tool von Claude erreicht die Fellow, öffnet oder leert eine Packung 
 				naechsteVersion({ kuerzel, bohneId, getraenk }, FRUEH)
 			)
 		),
-		bestellungen: database().prepare('SELECT * FROM bestellung').all(),
-		fellowProfile: database().prepare('SELECT * FROM fellow_profil').all(),
-		geoeffnete: database()
+		bestellungen: datenbank().prepare('SELECT * FROM bestellung').all(),
+		fellowProfile: datenbank().prepare('SELECT * FROM fellow_profil').all(),
+		geoeffnete: datenbank()
 			.prepare(
 				`SELECT id, geoeffnet_am, leer_am FROM packung
 				WHERE coalesce(geoeffnet_am, leer_am) IS NOT NULL`
@@ -184,9 +184,9 @@ test('kein Tool von Claude erreicht die Fellow, öffnet oder leert eine Packung 
 	expect(await fragen('rezeptVorschlagen', mutiger)).toMatchObject({ wartet: null });
 	const { rezeptversionId } = andererGiang.entdecker();
 	const ablehnen = async (name: string, eingabe: Record<string, unknown>) => {
-		const davor = database().serialize().toString('base64');
+		const davor = datenbank().serialize().toString('base64');
 		expect(await fragen(name, eingabe)).toEqual({ fehler: expect.stringContaining('„Probieren“') });
-		expect(database().serialize().toString('base64') === davor, name).toBe(true);
+		expect(datenbank().serialize().toString('base64') === davor, name).toBe(true);
 	};
 	await ablehnen('mahlgradEintragen', { ...wahl, mahlgrad: 15 });
 	await fragen('mitrueckenVorschlagen', { ...wahl, getraenk: undefined, striche: -1, begruendung });
@@ -199,8 +199,8 @@ test('kein Tool von Claude erreicht die Fellow, öffnet oder leert eine Packung 
 
 test('das beste Rezept gilt erst als aktiv, wenn Fellow es bestätigt, und höchstens 30 Minuten', async () => {
 	const ordner = mkdtempSync(join(tmpdir(), 'bohnzo-'));
-	database().close();
-	await startDatabase(join(ordner, 'bohnzo.sqlite'));
+	datenbank().close();
+	await datenbankStarten(join(ordner, 'bohnzo.sqlite'));
 	const { bohneId } = offeneBohne();
 	const giang = rezeptAn('G', bohneId, { getraenk: 'milchgetraenk' });
 	giang.stellen(20);
@@ -249,11 +249,11 @@ test('das beste Rezept gilt erst als aktiv, wenn Fellow es bestätigt, und höch
 	expect(stand(um(30)).dran).toBeNull();
 
 	vi.resetModules();
-	const neueDatenbank = await import('../database');
-	await neueDatenbank.startDatabase(database().name);
+	const neueDatenbank = await import('../datenbank');
+	await neueDatenbank.datenbankStarten(datenbank().name);
 	const neueTheke = await import('./index');
 	expect(neueTheke.stand(FRUEH).dran).toEqual({ ...dran, uebertragung: 'ungewiss' });
-	neueDatenbank.database().close();
+	neueDatenbank.datenbank().close();
 	rmSync(ordner, { recursive: true });
 });
 
@@ -263,17 +263,17 @@ async function mitAltenProfilen(): Promise<string[]> {
 	for (const title of ['G Flat White', 'G Cappuccino', 'G Latte']) {
 		ids.push(await maschine.anlegen({ title }));
 	}
-	await startMigrated(FRUEH, ({ bean, recipe, shot, insert, hoursAgo }) => {
-		bean(1);
+	await umgestelltStarten(FRUEH, ({ bohne, rezept, shot, eintragen, vor }) => {
+		bohne(1);
 		for (const [stelle, getraenk] of namen.entries()) {
 			const id = stelle + 1;
-			recipe({ id, initial: 'G', drink: getraenk });
+			rezept({ id, kuerzel: 'G', getraenk });
 			shot(getraenk, id * 10 + 1, 60 - (getraenk === 'cappuccino' ? 10 : id));
-			insert('fellow_profil', {
+			eintragen('fellow_profil', {
 				getraenk,
 				fellow_id: ids[stelle] ?? null,
 				rezeptversion_id: id * 10 + 1,
-				angetippt_am: hoursAgo(50)
+				angetippt_am: vor(50)
 			});
 		}
 	});
@@ -286,7 +286,7 @@ test('nach der Umstellung schreibt erst das Antippen auf die Maschine, und zwar 
 	const vorher = await maschine.profile();
 	const geschriebene = () => fellow.anfragen.filter(({ methode }) => methode !== 'GET').length;
 	const bisher = geschriebene();
-	await startDatabase(database().name);
+	await datenbankStarten(datenbank().name);
 	expect(stand(FRUEH).notzettel[0]?.profile).toMatchObject([{ titel: 'G Cappuccino' }]);
 	expect(geschriebene()).toBe(bisher);
 
@@ -392,7 +392,7 @@ test('ist jemand dran, übernimmt nur, wer genau diese Bestellung nennt', async 
 		stand: { dran: { id: 4 } }
 	});
 	const { bohneId: andere } = offeneBohne();
-	expect(remove({ beanId: bohneId })).toBe('deleted');
+	expect(loeschen({ bohneId })).toBe('geloescht');
 	expect(await getippt(andere, { uebernehmen: 4 })).toMatchObject({ ergebnis: 'aktiv' });
 });
 
@@ -463,7 +463,7 @@ test('scheitert das Übertragen, bleibt die Bestellung, und der nächste Tipp ge
 	const { bohneId: geloeschte } = offeneBohne();
 	const tipp = tippen(geloeschte, { kuerzel: 'H' });
 	await vorspulen(1500);
-	expect(remove({ beanId: geloeschte })).toBe('deleted');
+	expect(loeschen({ bohneId: geloeschte })).toBe('geloescht');
 	expect(await imZeitraffer(tipp)).toMatchObject({
 		ergebnis: 'keine-offene-packung',
 		stand: { dran: null }
@@ -534,12 +534,12 @@ function fertigwerden(
 async function neuGestartet() {
 	const ordner = mkdtempSync(join(tmpdir(), 'bohnzo-'));
 	const kopie = join(ordner, 'bohnzo.sqlite');
-	database().prepare('VACUUM INTO ?').run(kopie);
+	datenbank().prepare('VACUUM INTO ?').run(kopie);
 	vi.resetModules();
-	const neueDatenbank = await import('../database');
-	await neueDatenbank.startDatabase(kopie);
+	const neueDatenbank = await import('../datenbank');
+	await neueDatenbank.datenbankStarten(kopie);
 	const beenden = () => {
-		neueDatenbank.database().close();
+		neueDatenbank.datenbank().close();
 		rmSync(ordner, { recursive: true });
 	};
 	return { theke: await import('./index'), beenden };
@@ -741,7 +741,7 @@ test('was während des Shots gelöscht, geleert oder neu gestartet wird, wirft n
 	const { bohneId } = await bestelltesMilchgetraenk();
 	const geloescht = angabenVerlangen(beginnen('geloescht'));
 	await imZeitraffer(profilpruefung({ shotId: 'geloescht' }));
-	remove({ beanId: bohneId });
+	loeschen({ bohneId });
 	const verworfen = await imZeitraffer(fertigwerden('geloescht', geloescht));
 	expect(verworfen).toMatchObject({ ergebnis: 'verworfen', stand: { dran: null, shot: null } });
 
@@ -750,7 +750,7 @@ test('was während des Shots gelöscht, geleert oder neu gestartet wird, wirft n
 	await vorspulen(3500);
 	beginnen('dazwischen-geloescht');
 	await vorspulen(2000);
-	remove({ beanId: zweite.bohneId });
+	loeschen({ bohneId: zweite.bohneId });
 	expect(await imZeitraffer(profilpruefung({ shotId: 'dazwischen-geloescht' }))).toMatchObject({
 		ergebnis: 'fremd'
 	});
@@ -849,7 +849,7 @@ describe('Mühle', () => {
 
 	test('bei einer neuen Bohne steht der Vorschlag samt Grund da, und erst Eingetragenes zeichnet auf', async () => {
 		const { bohneId, giang } = zuZweit();
-		rename(bohneId, 'Yirgacheffe');
+		umbenennen(bohneId, 'Yirgacheffe');
 		const { bohneId: mittlere } = offeneBohne();
 		const { bohneId: helle } = offeneBohne('hell');
 		await dranSein('G', mittlere);

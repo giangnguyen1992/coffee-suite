@@ -1,15 +1,15 @@
 import { json, type RequestHandler } from '@sveltejs/kit';
-import { checkDatabase } from '#lib/server/database/index.ts';
-import { logError, report } from '#lib/server/reporting/index.ts';
+import { datenbankPruefen } from '#lib/server/datenbank/index.ts';
+import { loggen, melden } from '#lib/server/meldung/index.ts';
 
 let ausfallGemeldet = false;
 
 export const GET: RequestHandler = () => {
 	try {
-		checkDatabase();
+		datenbankPruefen();
 	} catch (fehler) {
-		logError(fehler);
-		if (!ausfallGemeldet) report(fehler, { location: '/healthz' });
+		loggen(fehler);
+		if (!ausfallGemeldet) melden(fehler, { ort: '/healthz' });
 		ausfallGemeldet = true;
 		return json({ status: 'gestört' }, { status: 503 });
 	}

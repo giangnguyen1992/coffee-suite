@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-import { openReviews, type OpenReview } from './taste';
+import { offeneZeugnisse, type OffenesZeugnis } from './geschmack';
 import {
 	duell,
 	kannEtwasAendern,
@@ -152,7 +152,7 @@ function nachfragenAn(
 	jetzt: Date
 ): Record<'duell' | 'regler', OffeneNachfrage | null> & {
 	hinweis: (OffeneNachfrage & Shothinweis) | null;
-	zeugnis: Pick<OpenReview, 'bagId' | 'bean' | 'isComplete'> | null;
+	zeugnis: Pick<OffenesZeugnis, 'packungId' | 'bohne' | 'istVollstaendig'> | null;
 } {
 	const gefragtes = offene.find(kannEtwasAendern);
 	const ohneDuell = reglerfragen.find(({ shotId }) => !duell(shotId, jetzt));
@@ -165,7 +165,7 @@ function nachfragenAn(
 			)
 	);
 	const mitKnopf = hinweise.find(({ hinweis }) => hatKnopf(hinweis));
-	const [offenes] = openReviews({ initial: kuerzel });
+	const [offenes] = offeneZeugnisse({ kuerzel });
 	const gezeigter = mitKnopf ?? (ohneDuell ? undefined : hinweise[0]);
 	return {
 		duell: gefragtes ? kurzfassen(gefragtes) : null,
@@ -175,9 +175,9 @@ function nachfragenAn(
 			: null,
 		zeugnis: offenes
 			? {
-					bagId: offenes.bagId,
-					bean: offenes.bean,
-					isComplete: offenes.isComplete
+					packungId: offenes.packungId,
+					bohne: offenes.bohne,
+					istVollstaendig: offenes.istVollstaendig
 				}
 			: null
 	};

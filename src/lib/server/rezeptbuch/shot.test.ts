@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { MINUTE, STUNDE } from '#lib/dauer.ts';
-import { database, startDatabase } from '../database';
+import { datenbank, datenbankStarten } from '../datenbank';
 import { bestellungBeenden, shot, shotAendern, shotEintragen, ueberblick, verlauf } from './index';
 import {
 	bestellt,
@@ -14,8 +14,8 @@ import {
 	VON_HAND
 } from './vorbereitung';
 
-beforeEach(() => startDatabase(':memory:'));
-afterEach(() => database().close());
+beforeEach(() => datenbankStarten(':memory:'));
+afterEach(() => datenbank().close());
 
 const KURVE: [number, number][] = [
 	[0, 0],

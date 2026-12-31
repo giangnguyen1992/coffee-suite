@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { database } from '../database';
-import { sourceSchema, timestampFromText, yesNo } from '../database/columns';
+import { datenbank } from '../datenbank';
+import { jaNein, quelleSchema, zeitpunktAusText } from '../datenbank/spalten';
 import { WEGGEFALLEN } from './weggefallen';
 import { gespeichertesGetraenkSchema, RECHENREST } from './werte';
 
@@ -47,30 +47,30 @@ export const shotSchema = z.object({
 	sekundenDisplay: messwert,
 	werteVon: z.enum(['waage', 'hand']),
 	kurve: kurveSchema.nullable(),
-	quelle: sourceSchema,
+	quelle: quelleSchema,
 	verunglueckt: z.literal(true).optional()
 });
 
 const eintraege = z.array(
 	shotSchema.omit({ kurve: true }).extend({
-		zeitpunkt: timestampFromText,
+		zeitpunkt: zeitpunktAusText,
 		kuerzel: z.string(),
 		bohneId: z.number(),
 		getraenk: gespeichertesGetraenkSchema,
 		gezogenAls: gespeichertesGetraenkSchema,
 		staerke: z.number().nullable(),
 		geschmack: z.number().nullable(),
-		verunglueckt: yesNo,
-		keinShot: yesNo,
-		nurVerlauf: yesNo
+		verunglueckt: jaNein,
+		keinShot: jaNein,
+		nurVerlauf: jaNein
 	})
 );
 
 export type GespeicherterShot = z.infer<typeof eintraege>[number];
 
 export function gibtShot(bedingung: string, ...werte: (string | number)[]): boolean {
-	return yesNo.parse(
-		database()
+	return jaNein.parse(
+		datenbank()
 			.prepare(`SELECT EXISTS (SELECT 1 FROM shot WHERE ${bedingung})`)
 			.pluck()
 			.get(...werte)
@@ -96,7 +96,7 @@ export function juengsteLesen(
 	...werte: (string | number)[]
 ): GespeicherterShot[] {
 	return eintraege.parse(
-		database()
+		datenbank()
 			.prepare(
 				`SELECT shot.id, shot.rezeptversion_id AS rezeptversionId, packung_id AS packungId,
 					bestellung_id AS bestellungId, zeitpunkt, mahlgrad, shot.dosis, ertrag, laufzeit,

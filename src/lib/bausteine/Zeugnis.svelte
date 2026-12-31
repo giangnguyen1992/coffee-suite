@@ -3,7 +3,7 @@
 	import { afterNavigate } from '$app/navigation';
 	import type { Stimmung } from '#lib/figuren.ts';
 	import { frischHalten } from '#lib/frischerStand.svelte.ts';
-	import { reviewSnapshot } from '#lib/taste.remote.ts';
+	import { zeugnisstand } from '#lib/geschmack.remote.ts';
 	import {
 		KAUFURTEILE,
 		ortssatz,
@@ -14,7 +14,7 @@
 	} from '#lib/geschmackssaetze.ts';
 	import { kroneMerken } from '#lib/gesehen.ts';
 	import { beiRueckkehr } from '#lib/rueckkehr.svelte.ts';
-	import type { Position } from '#lib/server/taste/index.ts';
+	import type { Stelle } from '#lib/server/geschmack/index.ts';
 	import type { Zeugnisperson, Zeugnisseite } from '#lib/server/zeugnisstand.ts';
 	import { wessen } from '#lib/wessen.ts';
 	import {
@@ -38,9 +38,7 @@
 	const KLICK_NACH_DEM_ZIEHEN = 80;
 	const ALLEIN = 9;
 
-	const frisch = untrack(() =>
-		frischHalten(reviewSnapshot(geladen.stand.packungId), geladen.stand)
-	);
+	const frisch = untrack(() => frischHalten(zeugnisstand(geladen.stand.packungId), geladen.stand));
 	const weg = untrack(() => zeugniswegErzeugen({ seite: geladen, frisch, bildschirmWechseln }));
 
 	let szene: HTMLElement;
@@ -55,7 +53,7 @@
 	const zeigtKarte = $derived(weg.schritt !== 'treppe');
 	const zeigtKaufurteile = $derived(weg.schritt !== 'karte');
 	const aufDerKarte = $derived(
-		weg.personen.flatMap(({ position, ...person }) => (position ? { ...person, position } : []))
+		weg.personen.flatMap(({ stelle, ...person }) => (stelle ? { ...person, stelle } : []))
 	);
 	const titel = $derived.by(() => {
 		switch (weg.schritt) {
@@ -76,9 +74,9 @@
 		if (weg.versuch) return `${inWorten(weg.versuch.antwort)}. Enter stellt sie ab`;
 		if (weg.meldung) return weg.meldung;
 		const anrede = weg.personen.length > 1 ? `${dran.name}: ` : '';
-		if (zeigtKarte && !dran.position)
+		if (zeigtKarte && !dran.stelle)
 			return `${anrede}Wie schmeckt sie? Zieh dich hin oder tipp hin.`;
-		if (zeigtKaufurteile && !dran.rebuyVerdict) return `${anrede}Würdest du sie wieder kaufen?`;
+		if (zeigtKaufurteile && !dran.kaufurteil) return `${anrede}Würdest du sie wieder kaufen?`;
 		if (weg.schritt !== 'nachsehen') {
 			return weg.sindAlleFertig && !weg.kannZurTreppe
 				? 'Danke!'
@@ -103,7 +101,7 @@
 		wechseln();
 		await tick();
 		if (hatteFokus && document.activeElement === document.body) {
-			szene.querySelector<HTMLElement>(`[data-platz="bank ${dran.initial}"]`)?.focus();
+			szene.querySelector<HTMLElement>(`[data-platz="bank ${dran.kuerzel}"]`)?.focus();
 		}
 	}
 
@@ -115,10 +113,7 @@
 		return antwort.stelle ? ortssatz(antwort.stelle, fruehere) : inWorten(antwort);
 	}
 
-	function istVonClaude(
-		{ source: quelle, rebuyVerdictSource: kaufurteilQuelle }: Zeugnisperson,
-		antwort: Antwort
-	): boolean {
+	function istVonClaude({ quelle, kaufurteilQuelle }: Zeugnisperson, antwort: Antwort): boolean {
 		return (antwort.stelle ? quelle : kaufurteilQuelle) === 'claude';
 	}
 
@@ -141,12 +136,12 @@
 		return x >= left && x <= right && y >= top && y <= bottom;
 	}
 
-	function stelleBei({ x, y }: Punkt): Position {
+	function stelleBei({ x, y }: Punkt): Stelle {
 		const feld = szene.querySelector('.feld');
 		if (!feld) throw new Error('Die Geschmackskarte ist nicht zu sehen');
 		const { left, bottom, width, height } = feld.getBoundingClientRect();
 		const anteil = (strecke: number, ganze: number) => Math.max(0, Math.min(1, strecke / ganze));
-		return { fruity: anteil(x - left, width), bold: anteil(bottom - y, height) };
+		return { fruchtig: anteil(x - left, width), kraeftig: anteil(bottom - y, height) };
 	}
 
 	function istNochVomZiehen(): boolean {
@@ -155,7 +150,7 @@
 
 	async function hinstellen(antwort: Antwort) {
 		if (istNochVomZiehen()) return;
-		const { initial: kuerzel } = dran;
+		const { kuerzel } = dran;
 		const platz = antwort.stelle ? 'karte' : 'treppe';
 		const vorher = (figurAuf(platz, kuerzel) ?? figurAuf('bank', kuerzel))?.getBoundingClientRect();
 		weg.antworten(kuerzel, antwort);
@@ -170,7 +165,7 @@
 
 	function kroneHolen(krone: HTMLElement) {
 		const [neue] = untrack(() => weg.neuTraeumende);
-		const werfende = neue && figurAuf('bank', neue.initial);
+		const werfende = neue && figurAuf('bank', neue.kuerzel);
 		if (!werfende) return;
 		const landen = () => {
 			kroneFliegt = false;
@@ -182,12 +177,12 @@
 		return () => flug.cancel();
 	}
 
-	function losgelassen({ initial: kuerzel }: Zeugnisperson, ziel: Antwort | undefined) {
+	function losgelassen({ kuerzel }: Zeugnisperson, ziel: Antwort | undefined) {
 		losgelassenUm = performance.now();
 		if (ziel) weg.antworten(kuerzel, ziel);
 	}
 
-	function antippen({ initial: kuerzel }: Zeugnisperson) {
+	function antippen({ kuerzel }: Zeugnisperson) {
 		if (!istNochVomZiehen()) weg.antippen(kuerzel);
 	}
 
@@ -205,10 +200,10 @@
 		}
 	};
 
-	function abstaende(kuerzel: string, { fruity: fruchtig, bold: kraeftig }: Position): string {
-		const andere = aufDerKarte.find((person) => person.initial !== kuerzel)?.position;
-		const { fruity: x, bold: y } = andere ?? { fruity: fruchtig, bold: kraeftig + ALLEIN };
-		const istErste = aufDerKarte[0]?.initial === kuerzel;
+	function abstaende(kuerzel: string, { fruchtig, kraeftig }: Stelle): string {
+		const andere = aufDerKarte.find((person) => person.kuerzel !== kuerzel)?.stelle;
+		const { fruchtig: x, kraeftig: y } = andere ?? { fruchtig, kraeftig: kraeftig + ALLEIN };
+		const istErste = aufDerKarte[0]?.kuerzel === kuerzel;
 		const stehtLinks = fruchtig < x || (fruchtig === x && istErste);
 		return Object.entries({
 			x: fruchtig,
@@ -223,20 +218,16 @@
 			.join('; ');
 	}
 
-	function seiteAufDerStufe({ initial: kuerzel, rebuyVerdict: kaufurteil }: Zeugnisperson): number {
-		const dort = weg.personen.filter((person) => person.rebuyVerdict === kaufurteil);
+	function seiteAufDerStufe({ kuerzel, kaufurteil }: Zeugnisperson): number {
+		const dort = weg.personen.filter((person) => person.kaufurteil === kaufurteil);
 		if (dort.length < 2) return 0;
-		return dort[0]?.initial === kuerzel ? -1 : 1;
+		return dort[0]?.kuerzel === kuerzel ? -1 : 1;
 	}
 
-	function stimmungAufDerBank({
-		initial: kuerzel,
-		position: stelle,
-		rebuyVerdict: kaufurteil
-	}: Zeugnisperson): Stimmung {
+	function stimmungAufDerBank({ kuerzel, stelle, kaufurteil }: Zeugnisperson): Stimmung {
 		const hatAlles = (!zeigtKarte || stelle) && (!zeigtKaufurteile || kaufurteil);
 		if (hatAlles) return 'sieg';
-		return kuerzel === dran.initial ? 'fragt' : 'wartet';
+		return kuerzel === dran.kuerzel ? 'fragt' : 'wartet';
 	}
 </script>
 
@@ -279,8 +270,8 @@
 						ueber={ueber?.stelle ?? weg.versuch?.antwort.stelle}
 						antippen={(zeiger) => void hinstellen({ stelle: stelleBei(zeiger) })}
 					>
-						{#each aufDerKarte as person (person.initial)}
-							{const { initial: kuerzel, position: stelle } = $derived(person)}
+						{#each aufDerKarte as person (person.kuerzel)}
+							{const { kuerzel, stelle } = $derived(person)}
 							<div class="ort" style={abstaende(kuerzel, stelle)}>
 								<Zeugnisfigur
 									{person}
@@ -305,8 +296,8 @@
 						ueber={ueber?.kaufurteil}
 						antippen={(kaufurteil) => void hinstellen({ kaufurteil })}
 					>
-						{#each weg.personen as person (person.initial)}
-							{const { rebuyVerdict: kaufurteil } = $derived(person)}
+						{#each weg.personen as person (person.kuerzel)}
+							{const { kaufurteil } = $derived(person)}
 							{#if kaufurteil}
 								{const seite = $derived(seiteAufDerStufe(person))}
 								<div
@@ -342,7 +333,7 @@
 					{#if dran.erinnerung}<p>{zuletztsatz(dran.erinnerung)}</p>{/if}
 				</div>
 				<div class="bank">
-					{#each weg.personen as person (person.initial)}
+					{#each weg.personen as person (person.kuerzel)}
 						<Zeugnisfigur
 							{person}
 							platz="bank"
@@ -350,7 +341,7 @@
 							name={person.name}
 							{...griffe}
 						>
-							<span class={['name', { dran: person.initial === dran.initial }]}>{person.name}</span>
+							<span class={['name', { dran: person.kuerzel === dran.kuerzel }]}>{person.name}</span>
 						</Zeugnisfigur>
 					{/each}
 				</div>
@@ -370,7 +361,7 @@
 						onclick={() => void weg.kommtSpaeter(fehlt)}
 					>
 						{fehlt.name}
-						{frisch.stand.istLeer && fehlt.wasPostponed ? 'weiß nicht mehr' : 'kommt später'}
+						{frisch.stand.istLeer && fehlt.spaeterGesagt ? 'weiß nicht mehr' : 'kommt später'}
 					</Knopf>
 				{/if}
 				{#if weg.schritt === 'treppe'}

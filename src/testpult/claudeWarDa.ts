@@ -1,6 +1,6 @@
 import { STUNDE } from '#lib/dauer.ts';
-import { save, saveStartingSuggestion } from '#lib/server/beanCatalog/index.ts';
-import { saveReview } from '#lib/server/taste/index.ts';
+import { speichern, startvorschlagSpeichern } from '#lib/server/bohnenkatalog/index.ts';
+import { zeugnisSpeichern } from '#lib/server/geschmack/index.ts';
 import {
 	bestellen,
 	mahlgradAufAnsage,
@@ -49,18 +49,18 @@ export function claudeWarDaAnlegen(jetzt: Date): void {
 }
 
 function polarlichtTrinken(vor: (stunden: number) => Date): void {
-	const { beanId: bohneId, bagId: packungId } = gespeichert(
-		save({
-			details: {
+	const { bohneId, packungId } = gespeichert(
+		speichern({
+			angaben: {
 				name: 'Polarlicht',
-				roaster: 'Fjordlabor',
-				roastLevel: 'mittel',
-				origin: ['CO'],
-				tastingNotes: ['Kakao', 'Haselnuss'],
-				pastelColor: 'himmel'
+				roesterei: 'Fjordlabor',
+				roestgrad: 'mittel',
+				herkunft: ['CO'],
+				geschmackswoerter: ['Kakao', 'Haselnuss'],
+				pastellfarbe: 'himmel'
 			},
-			source: 'claude',
-			now: vor(21 * STUNDEN_JE_TAG)
+			quelle: 'claude',
+			jetzt: vor(21 * STUNDEN_JE_TAG)
 		})
 	);
 	if (packungId === undefined) throw new Error('Polarlicht kam ohne Packung');
@@ -78,46 +78,46 @@ function polarlichtTrinken(vor: (stunden: number) => Date): void {
 		shotAufAnsage({ nachtrag: vonHelena, ...gemessen, jetzt: vor(12 * STUNDEN_JE_TAG - 0.2) })
 	);
 	packungLeer({ packungId, jetzt: vor(9 * STUNDEN_JE_TAG) });
-	saveReview({
-		initial: 'G',
-		bagId: packungId,
-		position: { fruity: 0.2, bold: 0.65 },
-		rebuyVerdict: 'gern-mal',
-		source: 'claude',
-		now: vor(9 * STUNDEN_JE_TAG - 1)
+	zeugnisSpeichern({
+		kuerzel: 'G',
+		packungId,
+		stelle: { fruchtig: 0.2, kraeftig: 0.65 },
+		kaufurteil: 'gern-mal',
+		quelle: 'claude',
+		jetzt: vor(9 * STUNDEN_JE_TAG - 1)
 	});
-	saveReview({
-		initial: 'H',
-		bagId: packungId,
-		rebuyVerdict: 'immer-wieder',
-		source: 'claude',
-		now: vor(9 * STUNDEN_JE_TAG - 2)
+	zeugnisSpeichern({
+		kuerzel: 'H',
+		packungId,
+		kaufurteil: 'immer-wieder',
+		quelle: 'claude',
+		jetzt: vor(9 * STUNDEN_JE_TAG - 2)
 	});
 }
 
 function kaimauerEintragen(vor: (stunden: number) => Date): void {
-	const { beanId: bohneId } = gespeichert(
-		save({
-			details: {
+	const { bohneId } = gespeichert(
+		speichern({
+			angaben: {
 				name: 'Kaimauer',
-				roaster: 'Kutterkaffee',
-				roastLevel: 'hell',
-				origin: ['KE'],
-				tastingNotes: ['Johannisbeere', 'Honig']
+				roesterei: 'Kutterkaffee',
+				roestgrad: 'hell',
+				herkunft: ['KE'],
+				geschmackswoerter: ['Johannisbeere', 'Honig']
 			},
-			source: 'claude',
-			now: vor(6)
+			quelle: 'claude',
+			jetzt: vor(6)
 		})
 	);
 	gespeichert(
-		saveStartingSuggestion({
-			beanId: bohneId,
+		startvorschlagSpeichern({
+			bohneId,
 			milch: {
-				ratio: 1.9,
-				reason: 'Etwas kürzer als üblich, damit die Beere durch die Milch kommt.'
+				verhaeltnis: 1.9,
+				begruendung: 'Etwas kürzer als üblich, damit die Beere durch die Milch kommt.'
 			},
-			espresso: { temperature: 93, reason: 'So empfiehlt es Kutterkaffee für diese Bohne.' },
-			now: vor(5.9)
+			espresso: { temperatur: 93, begruendung: 'So empfiehlt es Kutterkaffee für diese Bohne.' },
+			jetzt: vor(5.9)
 		})
 	);
 }
@@ -142,17 +142,15 @@ function helenasMilchgetraenkEintragen(
 	);
 }
 
-type Saved = { ergebnis: 'gespeichert' } | { result: 'saved' };
-
-function gespeichert<Ergebnis extends { ergebnis: string } | { result: string }>(
+function gespeichert<Ergebnis extends { ergebnis: string }>(
 	ergebnis: Ergebnis
-): Extract<Ergebnis, Saved> {
-	if (!istGespeichert(ergebnis)) throw new Error(`Es kam ${JSON.stringify(ergebnis)}`);
+): Extract<Ergebnis, { ergebnis: 'gespeichert' }> {
+	if (!istGespeichert(ergebnis)) throw new Error(`Es kam ${ergebnis.ergebnis}`);
 	return ergebnis;
 }
 
-function istGespeichert<Ergebnis extends { ergebnis: string } | { result: string }>(
+function istGespeichert<Ergebnis extends { ergebnis: string }>(
 	ergebnis: Ergebnis
-): ergebnis is Extract<Ergebnis, Saved> {
-	return 'result' in ergebnis ? ergebnis.result === 'saved' : ergebnis.ergebnis === 'gespeichert';
+): ergebnis is Extract<Ergebnis, { ergebnis: 'gespeichert' }> {
+	return ergebnis.ergebnis === 'gespeichert';
 }

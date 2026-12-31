@@ -1,4 +1,4 @@
 import { command } from '$app/server';
-import { browserErrorSchema, reportBrowserError } from '#lib/server/reporting/index.ts';
+import { browserfehlerMelden, browserfehlerSchema } from '#lib/server/meldung/index.ts';
 
-export const browserfehler = command(browserErrorSchema, reportBrowserError);
+export const browserfehler = command(browserfehlerSchema, browserfehlerMelden);

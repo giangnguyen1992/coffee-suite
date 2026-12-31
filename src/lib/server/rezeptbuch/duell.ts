@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { database } from '../database';
-import { sourceSchema, timestampFromText, yesNo, type Source } from '../database/columns';
+import { datenbank } from '../datenbank';
+import { jaNein, quelleSchema, zeitpunktAusText, type Quelle } from '../datenbank/spalten';
 import { bleibtAussenVor } from './auffaellig';
 import { besteWechseln } from './beste';
 import {
@@ -45,17 +45,17 @@ const gespeicherte = z.array(
 		bohneId: z.number(),
 		getraenk: gespeichertesGetraenkSchema,
 		gezogenAls: gespeichertesGetraenkSchema,
-		zeitpunkt: timestampFromText,
+		zeitpunkt: zeitpunktAusText,
 		vergleichsShotId: z.string(),
-		zaehlt: yesNo,
+		zaehlt: jaNein,
 		zaehltGrund: z.enum(ZAEHLT_GRUENDE),
-		zaehltDoch: yesNo,
+		zaehltDoch: jaNein,
 		urteil: duellurteilSchema.nullable(),
-		beantwortetAm: timestampFromText.nullable(),
+		beantwortetAm: zeitpunktAusText.nullable(),
 		folge: z.enum(FOLGEN).nullable(),
-		quelle: sourceSchema,
-		shotGueltig: yesNo,
-		ueberholt: yesNo
+		quelle: quelleSchema,
+		shotGueltig: jaNein,
+		ueberholt: jaNein
 	})
 );
 
@@ -73,13 +73,13 @@ export interface Urteilsergebnis {
 export function urteilen(eingabe: {
 	shotId: string;
 	urteil: Duellurteil;
-	quelle: Source;
+	quelle: Quelle;
 	jetzt: Date;
 }): Urteilsergebnis {
 	const { shotId, jetzt } = eingabe;
 	const urteil = duellurteilSchema.parse(eingabe.urteil);
-	const quelle = sourceSchema.parse(eingabe.quelle);
-	return database()
+	const quelle = quelleSchema.parse(eingabe.quelle);
+	return datenbank()
 		.transaction((): Urteilsergebnis => {
 			const bisheriges = duellVerlangen(shotId, jetzt);
 			const { rezeptversionId, zaehlt, zustand } = bisheriges;
@@ -94,8 +94,8 @@ export function urteilen(eingabe: {
 				ruhendeVerfallenLassen(rezeptversionId);
 			}
 			const duellId = urteilSpeichern({ shotId, urteil, folge, quelle, jetzt });
-			database().prepare('DELETE FROM beste_wechsel WHERE duell_id = ?').run(duellId);
-			database()
+			datenbank().prepare('DELETE FROM beste_wechsel WHERE duell_id = ?').run(duellId);
+			datenbank()
 				.prepare("DELETE FROM uebliche_laufzeit WHERE shot_id = ? AND grund = 'entdecker'")
 				.run(shotId);
 			if (folge === 'neue-beste') {
@@ -259,7 +259,7 @@ export function vergleichsstand(
 
 export function duellAnlegen(shotId: string, { grund, duell: neues }: Duellstand): void {
 	if (!neues) return;
-	database()
+	datenbank()
 		.prepare(
 			`INSERT INTO duell (shot_id, vergleichs_shot_id, zaehlt, zaehlt_grund, zaehlt_doch, quelle)
 			VALUES (?, ?, ?, ?, 0, 'app')`
@@ -280,11 +280,11 @@ function urteilSpeichern({
 	shotId: string;
 	urteil: Duellurteil;
 	folge: Folge;
-	quelle: Source;
+	quelle: Quelle;
 	jetzt: Date;
 }): number {
 	return z.number().parse(
-		database()
+		datenbank()
 			.prepare(
 				`UPDATE duell
 				SET urteil = @urteil, beantwortet_am = @am, folge = @folge, quelle = @quelle
@@ -312,7 +312,7 @@ function juengsteMitMarken(
 	jetzt: Date,
 	...werte: (string | number | null)[]
 ): (Duell & { shotGueltig: boolean })[] {
-	const zeilen = database()
+	const zeilen = datenbank()
 		.prepare(
 			`SELECT duell.shot_id AS shotId, shot.rezeptversion_id AS rezeptversionId, kuerzel,
 				bohne_id AS bohneId, getraenk, coalesce(gezogen_als, getraenk) AS gezogenAls,

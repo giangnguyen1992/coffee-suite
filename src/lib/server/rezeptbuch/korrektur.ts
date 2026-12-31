@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { Grenzverstoss } from '#lib/maschinengrenzen.ts';
 import { istErlaubterWert, SHOTWERTE, type Shotwert } from '#lib/shotwerte.ts';
-import { database } from '../database';
+import { datenbank } from '../datenbank';
 import { offenePackung } from './packung';
 import { shotVerlangen, type GespeicherterShot } from './shot';
 import { traegtVorschlag } from './shotAuswerten';
@@ -67,7 +67,7 @@ function werteSpeichern(
 	werteVon: GespeicherterShot['werteVon'],
 	{ id, ertrag, laufzeit, sekundenDisplay, mahlgrad }: GespeicherterShot
 ): void {
-	database()
+	datenbank()
 		.prepare(
 			`UPDATE shot SET ertrag = @ertrag, laufzeit = @laufzeit, sekunden_display = @sekundenDisplay,
 				mahlgrad = @mahlgrad, werte_von = @werteVon

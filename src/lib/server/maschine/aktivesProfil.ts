@@ -1,5 +1,5 @@
 import type { Getraenk } from '../rezeptbuch';
-import { readFellowAddress } from '../environment';
+import { fellowAdresseLesen } from '../umgebung';
 import type { Stand } from './fellow';
 import { gemerktesProfilLesen } from './gemerkt';
 import { mitFellow, type Fellowproblem } from './mitFellow';
@@ -18,7 +18,7 @@ export type AktivesProfil =
 	| Fellowproblem;
 
 export async function aktivesProfil(): Promise<AktivesProfil> {
-	const host = readFellowAddress();
+	const host = fellowAdresseLesen();
 	if (host === null) return { ergebnis: 'keine-fellow' };
 
 	return mitFellow(host, async (fellow) => einordnen(await fellow.lesen()));

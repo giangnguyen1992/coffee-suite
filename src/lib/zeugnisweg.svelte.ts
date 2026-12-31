@@ -1,24 +1,24 @@
 import type { FrischerStand } from './frischerStand.svelte.ts';
+import * as geschmack from './geschmack.remote.ts';
 import { STUFEN } from './geschmackssaetze.ts';
 import { neuLadenWennGesperrt } from './gesperrt.ts';
 import { KEINE_ANTWORT, UEBERHOLT } from './getraenkweg.svelte.ts';
 import { nachfrageweg } from './nachfrageweg.svelte.ts';
-import type { Position, RebuyVerdict } from './server/taste/index.ts';
+import type { Kaufurteil, Stelle } from './server/geschmack/index.ts';
 import type { Zeugnisperson, Zeugnisseite, Zeugnisstand } from './server/zeugnisstand.ts';
-import * as taste from './taste.remote.ts';
 
 export type Antwort =
-	| { stelle: Position; kaufurteil?: undefined }
-	| { kaufurteil: RebuyVerdict; stelle?: undefined };
+	| { stelle: Stelle; kaufurteil?: undefined }
+	| { kaufurteil: Kaufurteil; stelle?: undefined };
 export type Punkt = { x: number; y: number };
 export type Feld = 'karte' | 'treppe';
 export type Richtung = { rechts: number; hoch: number };
 export type Zeugnisweg = ReturnType<typeof zeugniswegErzeugen>;
 
-type Antworten = { stelle?: Position; kaufurteil?: RebuyVerdict };
+type Antworten = { stelle?: Stelle; kaufurteil?: Kaufurteil };
 
 const BIS_ZUM_NAECHSTEN_SCHRITT = { karte: 900, treppe: 1500 };
-const MITTE: Position = { fruity: 0.5, bold: 0.5 };
+const MITTE: Stelle = { fruchtig: 0.5, kraeftig: 0.5 };
 const SCHRITTWEITE = 0.05;
 
 export function zeugniswegErzeugen({
@@ -33,9 +33,9 @@ export function zeugniswegErzeugen({
 	const { angefragt, ansicht } = seite;
 	const { packungId } = seite.stand;
 	const fehltEineStelle = seite.stand.personen.some(
-		({ initial: kuerzel, position: stelle }) => seite.runde.includes(kuerzel) && !stelle
+		({ kuerzel, stelle }) => seite.runde.includes(kuerzel) && !stelle
 	);
-	const nochOhneKrone = seite.stand.personen.flatMap(({ initial: kuerzel, istTraumbohne }) =>
+	const nochOhneKrone = seite.stand.personen.flatMap(({ kuerzel, istTraumbohne }) =>
 		istTraumbohne ? [] : kuerzel
 	);
 	let kroneLiegt = false;
@@ -53,26 +53,24 @@ export function zeugniswegErzeugen({
 	let meldung = $state<string>();
 
 	const personen = $derived(
-		frisch.stand.personen.map((person) => mitAntwort(person, unterwegs[person.initial]))
+		frisch.stand.personen.map((person) => mitAntwort(person, unterwegs[person.kuerzel]))
 	);
 	const gezeigte = $derived(
 		personen.map((person) =>
-			versuch?.kuerzel === person.initial ? mitAntwort(person, versuch.antwort) : person
+			versuch?.kuerzel === person.kuerzel ? mitAntwort(person, versuch.antwort) : person
 		)
 	);
-	const gefragte = $derived(personen.filter(({ initial: kuerzel }) => runde.includes(kuerzel)));
+	const gefragte = $derived(personen.filter(({ kuerzel }) => runde.includes(kuerzel)));
 	const fehlende = $derived(
-		gefragte.filter(({ position: stelle, rebuyVerdict: kaufurteil }) =>
-			schritt === 'karte' ? !stelle : !kaufurteil
-		)
+		gefragte.filter(({ stelle, kaufurteil }) => (schritt === 'karte' ? !stelle : !kaufurteil))
 	);
 	const dran = $derived.by(() => {
-		const naechste = fehlende.some(({ initial: kuerzel }) => kuerzel === angefragt)
+		const naechste = fehlende.some(({ kuerzel }) => kuerzel === angefragt)
 			? angefragt
-			: fehlende[0]?.initial;
+			: fehlende[0]?.kuerzel;
 		const reihe = schritt === 'nachsehen' ? [angefragt] : [naechste, zuletzt, angefragt];
 		const [gefundene = personen[0]] = [angetippt, ...reihe].flatMap(
-			(eines) => personen.find(({ initial: kuerzel }) => kuerzel === eines) ?? []
+			(eines) => personen.find(({ kuerzel }) => kuerzel === eines) ?? []
 		);
 		if (!gefundene) throw new Error(`Zur Packung ${packungId} steht niemand auf der Seite`);
 		return gefundene;
@@ -80,7 +78,7 @@ export function zeugniswegErzeugen({
 	const unfertige = $derived(
 		ansicht === 'bleibts-dabei'
 			? gefragte
-			: gefragte.filter(({ position: stelle, rebuyVerdict: kaufurteil }) => !stelle || !kaufurteil)
+			: gefragte.filter(({ stelle, kaufurteil }) => !stelle || !kaufurteil)
 	);
 	const wirdGefragt = $derived(
 		frisch.stand.istLeer &&
@@ -89,7 +87,7 @@ export function zeugniswegErzeugen({
 	);
 	const kannFehlen = $derived.by(() => {
 		if (ansicht === 'bleibts-dabei') {
-			const andere = gefragte.find(({ initial: kuerzel }) => kuerzel !== dran.initial);
+			const andere = gefragte.find(({ kuerzel }) => kuerzel !== dran.kuerzel);
 			return gefragte.length > 1 ? andere : undefined;
 		}
 		return fehlende.length < gefragte.length ? fehlende[0] : undefined;
@@ -102,7 +100,7 @@ export function zeugniswegErzeugen({
 	});
 	const neuTraeumende = $derived(
 		personen.filter(
-			({ initial: kuerzel, istTraumbohne }) =>
+			({ kuerzel, istTraumbohne }) =>
 				traegtKrone && istTraumbohne && nochOhneKrone.includes(kuerzel)
 		)
 	);
@@ -150,16 +148,11 @@ export function zeugniswegErzeugen({
 		const antwort = unterwegs[kuerzel];
 		if (!antwort) return;
 		const ergebnis = await senden(() =>
-			taste.saveReview({
-				bagId: packungId,
-				initial: kuerzel,
-				position: antwort.stelle,
-				rebuyVerdict: antwort.kaufurteil
-			})
+			geschmack.zeugnisSpeichern({ packungId, kuerzel, ...antwort })
 		);
 		if (unterwegs[kuerzel] === antwort) {
 			unterwegs = { ...unterwegs, [kuerzel]: undefined };
-			if (ergebnis === 'closed') meldung = UEBERHOLT;
+			if (ergebnis === 'geschlossen') meldung = UEBERHOLT;
 		}
 		return speichern(kuerzel);
 	}
@@ -219,7 +212,7 @@ export function zeugniswegErzeugen({
 		},
 		get spaeterfrage() {
 			return wirdGefragt
-				? { istDieLetzte: unfertige.every(({ wasPostponed: spaeterGesagt }) => spaeterGesagt) }
+				? { istDieLetzte: unfertige.every(({ spaeterGesagt }) => spaeterGesagt) }
 				: null;
 		},
 		get versuch() {
@@ -248,19 +241,19 @@ export function zeugniswegErzeugen({
 		},
 		antworten,
 		bewegen(kuerzel: string, feld: Feld, { rechts, hoch }: Richtung): void {
-			const person = gezeigte.find((eine) => eine.initial === kuerzel);
+			const person = gezeigte.find((eine) => eine.kuerzel === kuerzel);
 			if (!person) return;
 			angetippt = kuerzel;
 			if (feld === 'karte') {
-				const { position: stelle } = person;
+				const { stelle } = person;
 				const bewegte = stelle && {
-					fruity: verschieben(stelle.fruity, rechts),
-					bold: verschieben(stelle.bold, hoch)
+					fruchtig: verschieben(stelle.fruchtig, rechts),
+					kraeftig: verschieben(stelle.kraeftig, hoch)
 				};
 				versuch = { kuerzel, antwort: { stelle: bewegte ?? MITTE } };
 				return;
 			}
-			const nummer = person.rebuyVerdict ? STUFEN.indexOf(person.rebuyVerdict) + rechts + hoch : 1;
+			const nummer = person.kaufurteil ? STUFEN.indexOf(person.kaufurteil) + rechts + hoch : 1;
 			const kaufurteil = STUFEN[Math.max(0, Math.min(STUFEN.length - 1, nummer))];
 			if (kaufurteil) versuch = { kuerzel, antwort: { kaufurteil } };
 		},
@@ -284,13 +277,10 @@ export function zeugniswegErzeugen({
 				angetippt = null;
 			});
 		},
-		async kommtSpaeter({
-			initial: kuerzel,
-			wasPostponed: spaeterGesagt
-		}: Zeugnisperson): Promise<void> {
+		async kommtSpaeter({ kuerzel, spaeterGesagt }: Zeugnisperson): Promise<void> {
 			if (frisch.stand.istLeer) {
-				const eine = { bagId: packungId, initials: [kuerzel], doesNotRemember: spaeterGesagt };
-				if (!(await knopfDruecken(() => taste.postpone(eine)))) return;
+				const eine = { packungId, kuerzel: [kuerzel], weissNichtMehr: spaeterGesagt };
+				if (!(await knopfDruecken(() => geschmack.spaeter(eine)))) return;
 			}
 			bildschirmWechseln(() => {
 				runde = runde.filter((eines) => eines !== kuerzel);
@@ -300,32 +290,28 @@ export function zeugniswegErzeugen({
 		},
 		async spaeter(weissNichtMehr: boolean): Promise<void> {
 			const warVollstaendig = ansicht === 'bleibts-dabei';
-			const alle = {
-				bagId: packungId,
-				initials: unfertige.map(({ initial: kuerzel }) => kuerzel),
-				doesNotRemember: weissNichtMehr
-			};
-			const ergebnis = await knopfDruecken(() => taste.postpone(alle));
+			const alle = { packungId, kuerzel: unfertige.map(({ kuerzel }) => kuerzel), weissNichtMehr };
+			const ergebnis = await knopfDruecken(() => geschmack.spaeter(alle));
 			switch (ergebnis) {
 				case undefined:
 					return;
-				case 'asks-again':
+				case 'fragt-nochmal':
 					return verlassen('Okay, deine Figur fragt nochmal');
-				case 'ended':
+				case 'beendet':
 					return verlassen(
 						warVollstaendig ? 'Okay, es bleibt dabei' : 'Macht nichts, dann ohne Zeugnis'
 					);
-				case 'closed':
+				case 'geschlossen':
 					return verlassen();
 				default:
 					return ergebnis satisfies never;
 			}
 		},
 		async bestaetigen(): Promise<void> {
-			const alle = { bagId: packungId, initials: runde };
-			const ergebnis = await knopfDruecken(() => taste.confirm(alle));
-			if (ergebnis === 'saved') await verlassen();
-			if (ergebnis === 'closed') meldung = UEBERHOLT;
+			const alle = { packungId, kuerzel: runde };
+			const ergebnis = await knopfDruecken(() => geschmack.bestaetigen(alle));
+			if (ergebnis === 'gespeichert') await verlassen();
+			if (ergebnis === 'geschlossen') meldung = UEBERHOLT;
 		},
 		fertig: () => verlassen()
 	};
@@ -339,9 +325,9 @@ function verschieben(anteil: number, schritte: number): number {
 function mitAntwort(person: Zeugnisperson, { stelle, kaufurteil }: Antworten = {}): Zeugnisperson {
 	return {
 		...person,
-		position: stelle ?? person.position,
-		rebuyVerdict: kaufurteil ?? person.rebuyVerdict,
-		source: stelle ? 'app' : person.source,
-		rebuyVerdictSource: kaufurteil ? 'app' : person.rebuyVerdictSource
+		stelle: stelle ?? person.stelle,
+		kaufurteil: kaufurteil ?? person.kaufurteil,
+		quelle: stelle ? 'app' : person.quelle,
+		kaufurteilQuelle: kaufurteil ? 'app' : person.kaufurteilQuelle
 	};
 }
