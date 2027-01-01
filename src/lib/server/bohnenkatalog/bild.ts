@@ -46,3 +46,17 @@ export function bildSpeichern({
 		})
 		.immediate();
 }
+
+export function bildAufAnsage({
+	bildVom,
+	...neues
+}: Parameters<typeof bildSpeichern>[0] & { bildVom: Date | null }):
+	| ReturnType<typeof bildSpeichern>
+	| 'inzwischen-anders' {
+	return datenbank()
+		.transaction(() => {
+			const jetziges = bild(neues.bohneId)?.geaendertAm.getTime();
+			return jetziges === bildVom?.getTime() ? bildSpeichern(neues) : 'inzwischen-anders';
+		})
+		.immediate();
+}

@@ -64,6 +64,9 @@ beforeEach(async () => {
 	const uhr = () => performance.now();
 	fellow = await simulierteFellowStarten({ port: 0, tempo: 'gemessen', uhr });
 	maschine = await ansprechen(fellow.adresse);
+	vi.stubEnv('HAUSHALTSPASSWORT', 'Bohnenkaffee');
+	vi.stubEnv('COOKIE_SCHLUESSEL', 'ein-erfundener-Schluessel-mit-ueber-32-Zeichen');
+	vi.stubEnv('MCP_SCHLUESSEL', 'ein-erfundener-MCP-Schluessel-mit-ueber-32-Zeichen');
 	vi.stubEnv('BOHNZO_ORT', undefined);
 	vi.stubEnv('FELLOW_HOST', fellow.adresse);
 	vi.stubEnv('FELLOW_EMAIL', 'erfunden@example.invalid');
@@ -143,6 +146,7 @@ test('kein Tool von Claude erreicht die Fellow, öffnet oder leert eine Packung 
 		mahlgradEintragen: { bohneId, getraenk: 'milchgetraenk', mahlgrad: 19 },
 		besteVersionWaehlen: { rezeptversionId: giang.alte },
 		bohneSpeichern: { bohneId, neuePackung: true, angaben: { roestgrad: 'hell' } },
+		bildHochladen: { bohneId },
 		startrezeptVorschlagen: { bohneId, espresso: { begruendung } },
 		zeugnisEintragen: {
 			packungId,

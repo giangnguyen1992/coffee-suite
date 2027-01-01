@@ -34,15 +34,25 @@ Stimmt später eine Angabe nicht, berichtigst du sie auch mit `bohneSpeichern`: 
 
 ## 3. Bild
 
-Nur wenn ein Foto da ist. Ohne Foto zeichnet die App selbst eine Tüte, erwähne das höchstens in einem Halbsatz.
+Nimm das erste, was es gibt:
 
-Mach das Bild selbst per Code aus dem Originalfoto der Vorderseite:
+1. Giangs Foto der Vorderseite, aus dem Chat oder aus den Dateien des Projekts. Liegt dort schon ein fertiges Bild der Tüte, lädst du es unverändert hoch.
+2. Das Produktbild aus dem Shop der Rösterei, sonst aus einem anderen Shop. Es muss genau diese Bohne zeigen, nicht nur eine ähnliche Tüte derselben Rösterei. Lad die Bilddatei per Code herunter.
+3. Nichts davon: Die App zeichnet selbst eine Tüte, erwähne das höchstens in einem Halbsatz.
 
-- Nur die Tüte bleibt übrig, Hände, Tisch und Hintergrund kommen weg. Schrift, Logo und Farben sind die echten Pixel vom Foto, nichts wird nachgezeichnet.
+Hat die Bohne laut `bohnenSuchen` schon ein Bild, lässt du es, wie es ist, außer Giang will ein neues.
+
+Mach aus Foto oder Produktbild per Code das Bild für die Karte:
+
+- Nur die Tüte bleibt übrig, Hände, Tisch und Hintergrund kommen weg. Schrift, Logo und Farben sind die echten Pixel der Vorlage, nichts wird nachgezeichnet.
 - Glatter Hintergrund in einer zufälligen Pastellfarbe, die zur Tüte passt und sich von ihr abhebt.
 - Hochformat 4:5, 1600 × 2000 Pixel. Tüte mittig, etwa 75 % der Höhe, um etwa 5 Grad gedreht, darunter ein weicher Schatten.
 
-Sieh dir das Ergebnis an, bevor du es zeigst: Kanten sauber, nichts abgeschnitten, keine Reste vom Hintergrund? Sonst noch einmal. Gib es als verlustfreie Bilddatei zum Herunterladen. Klappt es nicht, sag es offen, statt ein halbfertiges Bild zu schicken.
+Sieh dir das Ergebnis an, bevor du es hochlädst: Kanten sauber, nichts abgeschnitten, keine Reste vom Hintergrund? Sonst noch einmal. Klappt es nicht, sag es offen, statt ein halbfertiges Bild hochzuladen.
+
+Lad es dann ohne Rückfrage hoch: Ruf `bildHochladen` auf und führ den Befehl aus der Antwort mit dem Pfad deiner Datei aus. Zeig Giang danach das Bild und sag dazu, wenn es aus einem Shop stammt. Will er ein anderes, machst du ein neues und ersetzt es.
+
+Kommt der Befehl nicht durch, sag das und gib Giang das Bild als Datei. Er lädt es dann auf der Karte selbst hoch.
 
 ## 4. Erstes Rezept
 
@@ -58,4 +68,4 @@ Einen Mahlgrad nennst du nicht. Den schlägt die App beim Öffnen vor.
 
 ## 5. Abschluss
 
-Schick den Link zur Karte. Gibt es ein Bild, lädt Giang es dort hoch. Fehlen die Tools für den Katalog, zeig ihm stattdessen die gesammelten Angaben.
+Schick den Link zur Karte. Fehlen die Tools für den Katalog, zeig ihm stattdessen die gesammelten Angaben.

@@ -81,6 +81,7 @@ const SCHREIBENDE = [
 	'mahlgradEintragen',
 	'besteVersionWaehlen',
 	'bohneSpeichern',
+	'bildHochladen',
 	'startrezeptVorschlagen',
 	'zeugnisEintragen',
 	'steckbriefSchreiben'
@@ -1437,6 +1438,7 @@ test('/mcp antwortet bei jedem Tool nur mit dem MCP-Schlüssel, ein freigeschalt
 		mahlgradEintragen: { bohneId, getraenk: 'milchgetraenk', mahlgrad: 18 },
 		besteVersionWaehlen: { rezeptversionId: alte },
 		bohneSpeichern: { bohneId, angaben: { region: 'Guji' } },
+		bildHochladen: { bohneId },
 		startrezeptVorschlagen: { bohneId, espresso: { begruendung: 'Startwerte' } },
 		zeugnisEintragen: {
 			packungId,
