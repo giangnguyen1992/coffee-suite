@@ -47,7 +47,12 @@ const gesperrt: [string, Anfrage, string | 401, object?][] = [
 		{ pfad: '/mcp?/remote=a%2Fsenden', route: '/mcp', methode: 'POST' },
 		401
 	],
-	['Datenanfrage an /mcp', { pfad: '/mcp', route: '/mcp', art: 'daten' }, '/mcp']
+	['Datenanfrage an /mcp', { pfad: '/mcp', route: '/mcp', art: 'daten' }, '/mcp'],
+	[
+		'Remote-Form über die Bildannahme',
+		{ pfad: '/bildannahme/x?/remote=a%2Fsenden', route: '/bildannahme/[token]', methode: 'POST' },
+		401
+	]
 ];
 
 const MCP_SCHLUESSEL = 'ein-erfundener-MCP-Schluessel-mit-ueber-32-Zeichen';
@@ -55,7 +60,8 @@ const MCP_SCHLUESSEL = 'ein-erfundener-MCP-Schluessel-mit-ueber-32-Zeichen';
 const offen: [string, Anfrage][] = [
 	['/passwort', { pfad: '/passwort?ziel=%2F', route: '/passwort', ...seite }],
 	['Absenden', { pfad: '/passwort?ziel=%2F', route: '/passwort', methode: 'POST' }],
-	['/healthz', { pfad: '/healthz', route: '/healthz' }]
+	['/healthz', { pfad: '/healthz', route: '/healthz' }],
+	['Bildannahme', { pfad: '/bildannahme/x', route: '/bildannahme/[token]', methode: 'POST' }]
 ];
 
 beforeEach(() => {

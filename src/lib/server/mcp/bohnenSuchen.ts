@@ -27,7 +27,7 @@ export function bohnenSuchenAnbieten(server: McpServer, adresse: string): void {
 				'Rösterei, Herkunft, Region, Varietät, Aufbereitung oder Geschmackswörtern vorkommt. ' +
 				'Steht bei weitere etwas, ruf das Tool mit denselben Angaben und diesem ab noch einmal ' +
 				'auf. An Bohne, Packung und Rezept fehlt, was leer oder falsch ist: ohne leerAm ist die ' +
-				'Packung nicht leer, ohne geoeffnetAm noch zu. mahlgrad steht nur bei einer offenen ' +
+				'Packung nicht leer, ohne geoeffnetAm noch zu, ohne hatBild zeigt die Karte eine gezeichnete Tüte. mahlgrad steht nur bei einer offenen ' +
 				'Packung. startvorschlaege sind erste Rezepte von Claude: Sie gelten, wenn jemand zum ' +
 				'ersten Mal ein Getränk dieser Art antippt. zurBesten.grund sagt, warum die ' +
 				'Rezeptversion die beste ist. Dosis und Ertrag in g, Temperatur in °C, Druck in bar, ' +
@@ -72,6 +72,7 @@ function bohneLesen(bohne: Gefundene, { kuerzel }: Person, adresse: string) {
 		id: bohneId,
 		...bohnenangaben(bohne),
 		zustand,
+		hatBild: bohne.bildVom !== null,
 		link: bohnenlink(bohneId, adresse),
 		startvorschlaege: startvorschlaege.length > 0 ? startvorschlaege : null,
 		packungen: packungenVon(bohneId).map(({ geoeffnetAm, leerAm, ...packung }) =>

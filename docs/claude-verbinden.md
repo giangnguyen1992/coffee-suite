@@ -10,3 +10,9 @@ In der Claude-App legst du einen eigenen Connector mit der Adresse `https://bohn
 
 - Unter „API key“ wählst du „Authorization: Bearer“ und gibst nur den Schlüssel ein.
 - Unter „Request headers“ heißt der Header `Authorization`, und vor den Schlüssel gehört `Bearer `.
+
+## Bilder hochladen
+
+Damit Claude Bilder von Kaffeetüten selbst hochladen kann, muss sein Code ins Internet dürfen. Erlaub in den Einstellungen von Claude unter „Capabilities“ die Adresse `bohnzo.giangnguyen.de`. Produktbilder aus Shops holt Claude nur, wenn auch deren Adressen erlaubt sind oder gleich alle.
+
+Das Tool `bildHochladen` gibt Claude dafür eine Adresse unter `/bildannahme/`. Sie braucht kein Haushaltspasswort, gilt aber nur zehn Minuten, für eine Bohne und für ein Bild.

@@ -15,6 +15,7 @@ import {
 import { istFreigeschaltet, zielLesen } from '#lib/server/zugang/index.ts';
 
 const HOECHSTENS_BYTE = 4096;
+const PRUEFEN_SELBST = ['/mcp', '/bildannahme/[token]'];
 
 export const init: ServerInit = async () => {
 	haushaltspasswortLesen();
@@ -32,8 +33,9 @@ export const init: ServerInit = async () => {
 export const handle: Handle = ({ event, resolve }) => {
 	const { url, request, route } = event;
 	const hatRemoteForm = url.searchParams.has('/remote');
-	const istMcpAufruf = route.id === '/mcp' && !event.isRemoteRequest && !event.isDataRequest;
-	if (istMcpAufruf && !hatRemoteForm) return resolve(event);
+	const prueftSelbst =
+		PRUEFEN_SELBST.includes(route.id ?? '') && !event.isRemoteRequest && !event.isDataRequest;
+	if (prueftSelbst && !hatRemoteForm) return resolve(event);
 
 	if (istFreigeschaltet(event.cookies, Date.now())) {
 		const ruftRemoteAuf = event.isRemoteRequest || (hatRemoteForm && request.method === 'POST');

@@ -1,6 +1,6 @@
 export { album, kartenstand, type Kartenstand, type Platz } from './album';
 export { angabenSchema, pastellfarbeSchema } from './angaben';
-export { bild, bildSpeichern } from './bild';
+export { bild, bildAufAnsage, bildSpeichern } from './bild';
 export { bildVorbereiten, type VorbereitetesBild } from './bildVorbereiten';
 export { bohneAufAnsage, type Bohnenansageergebnis } from './bohneAufAnsage';
 export { bohne, bohnenVonClaude, type Bohne } from './bohne';
