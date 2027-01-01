@@ -57,6 +57,7 @@ interface Laeuft {
 	gezaehlt: Punkt[];
 	letzter: Punkt;
 	hoechster: number;
+	ruhigster?: Punkt;
 	ruheAb: number;
 	wegSeit?: number;
 }
@@ -89,6 +90,8 @@ const FERTIG_FRUEH_MS = 10_000;
 const FRUEH_UNTER_PROZENT = 80;
 const WEG_MS = 1000;
 const ERTRAG_VOR_WEG_MS = 1000;
+const EBEN_RUHIG_MS = 2000;
+const VERLOREN_UNTER_PROZENT = 50;
 const ZU_WENIG_ZEHNTEL = 80;
 const FLUSS_VON_PROZENT = 10;
 const FLUSS_BIS_PROZENT = 90;
@@ -130,7 +133,13 @@ export function verfolgen(
 				istZurueck(phase.abgehoben, verlauf, jetzt)
 			) {
 				const { shot } = phase.abgehoben;
-				phase = { ...shot, hoechster: jetzt.zehntel, ruheAb: jetzt.ms, wegSeit: undefined };
+				phase = {
+					...shot,
+					hoechster: jetzt.zehntel,
+					ruhigster: undefined,
+					ruheAb: jetzt.ms,
+					wegSeit: undefined
+				};
 				ereignisse.push({ art: 'weiter', um: jetzt.ms, beginn: shot.beginn });
 			}
 			const lief = phase.art === 'laeuft';
@@ -235,46 +244,75 @@ function pruefen(phase: Prueft, verlauf: Punkt[], jetzt: Punkt): Schritt {
 	return { phase };
 }
 
-function laufen(shot: Laeuft, verlauf: Punkt[], jetzt: Punkt, ziel: number): Schritt {
-	const { gezaehlt, letzter, hoechster, nullpunkt } = shot;
+function laufen(bisher: Laeuft, verlauf: Punkt[], jetzt: Punkt, ziel: number): Schritt {
+	const { gezaehlt, letzter, hoechster, nullpunkt } = bisher;
 	const inTasse = jetzt.zehntel - nullpunkt;
 	if (inTasse < UNTER_NULL_ZEHNTEL) {
-		const wegSeit = jetzt.abstand > LUECKE_MS ? jetzt.ms : (shot.wegSeit ?? jetzt.ms);
-		if (jetzt.ms - wegSeit < WEG_MS) return { phase: { ...shot, wegSeit } };
+		const wegSeit = jetzt.abstand > LUECKE_MS ? jetzt.ms : (bisher.wegSeit ?? jetzt.ms);
+		if (jetzt.ms - wegSeit < WEG_MS) return { phase: { ...bisher, wegSeit } };
+		const stand = standVorWeg(bisher, verlauf, wegSeit - ERTRAG_VOR_WEG_MS);
 		return {
-			phase: vonVorn(verlauf, jetzt, { shot, um: jetzt.ms }),
-			ereignis: abschliessen(
-				shot,
-				letzterBis(gezaehlt, wegSeit - ERTRAG_VOR_WEG_MS),
-				'tasseWeg',
-				jetzt.ms
-			)
+			phase: vonVorn(verlauf, jetzt, { shot: bisher, um: jetzt.ms }),
+			ereignis: abschliessen(bisher, verlauf, stand, 'tasseWeg', jetzt.ms)
 		};
 	}
 
+	const ruheMs = inTasse * 100 >= ziel * FRUEH_UNTER_PROZENT ? FERTIG_MS : FERTIG_FRUEH_MS;
 	const zugabe = (jetzt.ms - letzter.ms) / ZUGABE_MS_JE_ZEHNTEL;
-	const springt = jetzt.zehntel - letzter.zehntel > SPRUNG_ZEHNTEL + zugabe;
-	if (springt || jetzt.zehntel < hoechster - ANGESTOSSEN_ZEHNTEL) {
-		return { phase: { ...shot, wegSeit: undefined } };
+	if (jetzt.zehntel - letzter.zehntel > SPRUNG_ZEHNTEL + zugabe) {
+		return { phase: { ...bisher, wegSeit: undefined } };
+	}
+
+	const ruhigster = ruhigsterBis(bisher, verlauf, jetzt);
+	const shot = { ...bisher, ruhigster, wegSeit: undefined };
+	if (jetzt.zehntel < hoechster - ANGESTOSSEN_ZEHNTEL) {
+		if (!istRuhig(verlauf, jetzt, ruheMs, FERTIG_ZEHNTEL)) return { phase: shot };
+		const stand = standNachStoss(shot, jetzt);
+		return {
+			phase: vonVorn(verlauf, jetzt),
+			ereignis: abschliessen(shot, verlauf, stand, 'ruhe', jetzt.ms)
+		};
 	}
 
 	gezaehlt.push(jetzt);
-	const ruheMs = inTasse * 100 >= ziel * FRUEH_UNTER_PROZENT ? FERTIG_MS : FERTIG_FRUEH_MS;
 	const dazu = jetzt.zehntel - letzterBis(gezaehlt, jetzt.ms - ruheMs).zehntel;
 	if (jetzt.ms - shot.ruheAb >= ruheMs && dazu <= FERTIG_ZEHNTEL) {
 		return {
 			phase: vonVorn(verlauf, jetzt),
-			ereignis: abschliessen(shot, letzter, 'ruhe', jetzt.ms)
+			ereignis: abschliessen(shot, verlauf, letzter, 'ruhe', jetzt.ms)
 		};
 	}
-	return {
-		phase: {
-			...shot,
-			letzter: jetzt,
-			hoechster: Math.max(hoechster, jetzt.zehntel),
-			wegSeit: undefined
-		}
-	};
+	return { phase: { ...shot, letzter: jetzt, hoechster: Math.max(hoechster, jetzt.zehntel) } };
+}
+
+function ruhigsterBis({ ruhigster }: Laeuft, verlauf: Punkt[], jetzt: Punkt): Punkt | undefined {
+	const istHoechster = !ruhigster || jetzt.zehntel >= ruhigster.zehntel;
+	return istHoechster && istRuhig(verlauf, jetzt) ? jetzt : ruhigster;
+}
+
+function standVorWeg({ gezaehlt, ruhigster }: Laeuft, verlauf: Punkt[], um: number): Punkt {
+	const gezaehlter = letzterBis(gezaehlt, um);
+	if (!ruhigster || gezaehlter.ms - ruhigster.ms > EBEN_RUHIG_MS) return gezaehlter;
+	const niedrigster = Math.min(ruhigster.zehntel, letzterBis(verlauf, um).zehntel);
+	return niedrigster < gezaehlter.zehntel - ANGESTOSSEN_ZEHNTEL ? ruhigster : gezaehlter;
+}
+
+function standNachStoss({ letzter, ruhigster, nullpunkt }: Laeuft, jetzt: Punkt): Punkt {
+	const lagHoeher = ruhigster && ruhigster.zehntel > jetzt.zehntel + FERTIG_ZEHNTEL;
+	const stand = lagHoeher ? ruhigster : jetzt;
+	const anteil = ((stand.zehntel - nullpunkt) * 100) / (letzter.zehntel - nullpunkt);
+	return anteil < VERLOREN_UNTER_PROZENT ? letzter : stand;
+}
+
+function ohneStoss({ gezaehlt, ruheAb }: Laeuft, verlauf: Punkt[], stand: Punkt): Punkt[] {
+	const istStoss = ({ zehntel }: Punkt) => zehntel > stand.zehntel + FERTIG_ZEHNTEL;
+	const bisStand = gezaehlt.filter(({ ms }) => ms <= stand.ms);
+	const erster = bisStand.find((punkt) => punkt.ms >= ruheAb && istStoss(punkt));
+	if (!erster) return bisStand;
+	const davor = bisStand.filter(({ ms }) => ms < erster.ms);
+	const verlaufBisStand = verlauf.slice(0, verlauf.lastIndexOf(stand) + 1);
+	const danach = verlaufBisStand.slice(verlaufBisStand.findLastIndex(istStoss) + 1);
+	return [...davor, ...danach];
 }
 
 function vonVorn(verlauf: Punkt[], jetzt: Punkt, abgehoben?: Abgehoben): Wartet {
@@ -283,14 +321,16 @@ function vonVorn(verlauf: Punkt[], jetzt: Punkt, abgehoben?: Abgehoben): Wartet 
 }
 
 function abschliessen(
-	{ gezaehlt, nullpunkt, beginn }: Laeuft,
-	letzter: Punkt,
+	shot: Laeuft,
+	verlauf: Punkt[],
+	stand: Punkt,
 	grund: 'ruhe' | 'tasseWeg',
 	um: number
 ): Ereignis {
-	const ertrag = letzter.zehntel - nullpunkt;
+	const { nullpunkt, beginn } = shot;
+	const ertrag = stand.zehntel - nullpunkt;
 	if (ertrag < ZU_WENIG_ZEHNTEL) return { art: 'keinShot', um, grund: 'zuWenig' };
-	const ende = endeFinden(gezaehlt.slice(0, gezaehlt.lastIndexOf(letzter) + 1), letzter, nullpunkt);
+	const ende = endeFinden(ohneStoss(shot, verlauf, stand), stand, nullpunkt);
 	const laufzeit = Math.round((ende - beginn) / 100) / 10;
 	return { art: 'fertig', um, grund, beginn, ende, ertrag: ertrag / 10, laufzeit };
 }
@@ -317,14 +357,19 @@ function endeFinden(gezaehlt: Punkt[], letzter: Punkt, nullpunkt: number): numbe
 	return letzter.ms;
 }
 
-function istRuhig(verlauf: Punkt[], jetzt: Punkt): boolean {
-	const ab = jetzt.ms - RUHIG_MS;
-	const sekunde = fensterAb(verlauf, ab);
-	const gewichte = sekunde.map(({ zehntel }) => zehntel);
+function istRuhig(
+	verlauf: Punkt[],
+	jetzt: Punkt,
+	dauer = RUHIG_MS,
+	spielraum = RUHIG_ZEHNTEL
+): boolean {
+	const ab = jetzt.ms - dauer;
+	const fenster = fensterAb(verlauf, ab);
+	const gewichte = fenster.map(({ zehntel }) => zehntel);
 	return (
 		verlauf[0].ms <= ab &&
-		sekunde.every(({ ms, abstand }) => ms === ab || abstand <= LUECKE_MS) &&
-		Math.max(...gewichte) - Math.min(...gewichte) <= RUHIG_ZEHNTEL
+		fenster.every(({ ms, abstand }) => ms === ab || abstand <= LUECKE_MS) &&
+		Math.max(...gewichte) - Math.min(...gewichte) <= spielraum
 	);
 }
 
