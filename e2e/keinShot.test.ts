@@ -4,6 +4,7 @@ import {
 	AKTIV,
 	geraetFreischalten,
 	giangsMilchgetraenkAntippen,
+	kurveAbspielen,
 	neuePackungLaden,
 	zurueckkehren
 } from './geraete';
@@ -21,9 +22,7 @@ test('„Kein Shot“ verwirft den Fehlalarm auf allen Geräten, und der echte S
 	await giangsMilchgetraenkAntippen(kueche);
 	await handy.goto('/', { waitUntil: 'networkidle' });
 
-	await kueche.goto('/testpult', { waitUntil: 'networkidle' });
-	await kueche.getByLabel('Kurve').selectOption('fehlalarm-4-g-dann-shot-1');
-	await kueche.getByRole('button', { name: 'Abspielen' }).click();
+	await kurveAbspielen(kueche, 'fehlalarm-4-g-dann-shot-1');
 	const begonnen = kueche.waitForResponse(adresseVon('shotBegonnen'), { timeout: 30_000 });
 	await kueche.getByRole('link', { name: 'Zum Start' }).click();
 	const shot = kueche.getByRole('dialog');

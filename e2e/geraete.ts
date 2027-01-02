@@ -3,6 +3,9 @@ import { passwortAbsenden } from './passwort';
 
 const GERAET = '/v2/solo/devices/FS_SIMULIERT';
 
+// Der erste Tropfen fällt 23,6 s nach Beginn der Aufnahme, bis dahin steht nur die leere Tasse da.
+const ECHTER_SHOT = { kurve: 'shot-2026-12-24T09-19-27', leereTasseMs: 19_000 };
+
 export const AKTIV = { name: 'G Milchgetraenk ist aktiv' };
 
 export async function geraetFreischalten(browser: Browser): Promise<Page> {
@@ -53,6 +56,23 @@ export async function milchgetraenkFuerGiangAntippen(page: Page): Promise<void> 
 		await expect(page.getByText('Rezept hüpft auf die Maschine')).toBeVisible({ timeout: 1000 });
 	}).toPass();
 	await expect(page.getByRole('heading', AKTIV)).toBeVisible({ timeout: 15_000 });
+}
+
+export async function kurveAbspielen(page: Page, kurve: string): Promise<void> {
+	await page.goto('/testpult', { waitUntil: 'networkidle' });
+	await page.getByLabel('Kurve').selectOption(kurve);
+	await page.getByRole('button', { name: 'Abspielen' }).click();
+}
+
+export async function echtenShotAbspielen(page: Page): Promise<void> {
+	await page.clock.install();
+	await kurveAbspielen(page, ECHTER_SHOT.kurve);
+}
+
+// Ab dem ersten Tropfen läuft die Uhr der Seite wieder echt: Der Server rechnet von jetzt an zurück,
+// wann er fiel, und die Bestellung muss davor liegen.
+export async function leereTasseUeberspringen(page: Page): Promise<void> {
+	await page.clock.fastForward(ECHTER_SHOT.leereTasseMs);
 }
 
 export async function temperaturAufDerFellow(

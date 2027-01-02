@@ -1,9 +1,11 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import {
 	adresseVon,
 	AKTIV,
+	echtenShotAbspielen,
 	geraetFreischalten,
 	giangsMilchgetraenkAntippen,
+	leereTasseUeberspringen,
 	milchgetraenkFuerGiangAntippen,
 	neuePackungLaden,
 	zurueckkehren
@@ -21,8 +23,10 @@ test('lehnt der Server den Shot an der Tafel ab, zeigt kein Gerät mehr „Shot 
 	await kueche.route(adresseVon('shotFertig'), (route) =>
 		route.continue({ postData: JSON.stringify({ payload: '', refreshes: [] }) })
 	);
-	await kurveAbspielen(kueche);
+	await echtenShotAbspielen(kueche);
 	await kueche.getByRole('link', { name: 'Zum Start' }).click();
+	await expect(kueche.getByRole('link', AKTIV)).toBeVisible();
+	await leereTasseUeberspringen(kueche);
 
 	const tafel = kueche.getByRole('dialog');
 	await expect(tafel).toContainText('Ziel 32,4 g', { timeout: 40_000 });
@@ -46,12 +50,14 @@ test('endet ein Shot ohne Bestellung, verschwindet „Shot läuft“ auf demselb
 	test.setTimeout(90_000);
 	const page = await geraetFreischalten(browser);
 	await neuePackungLaden(page);
-	await kurveAbspielen(page);
+	await echtenShotAbspielen(page);
 	const direktZuGiang = page.getByRole('link', { name: 'Zum Start' });
 	await direktZuGiang.evaluate((link) => link.setAttribute('href', '/?person=G'));
 	const begonnen = page.waitForResponse(adresseVon('shotBegonnen'), { timeout: 40_000 });
 	const beendet = page.waitForResponse(adresseVon('shotAbbrechen'), { timeout: 60_000 });
 	await direktZuGiang.click();
+	await expect(page.getByRole('button', { name: 'Milchgetränk' })).toBeVisible();
+	await leereTasseUeberspringen(page);
 	await begonnen;
 	await page.getByRole('button', { name: 'Milchgetränk' }).click();
 	await expect(page.getByText('Shot läuft, danach bist du dran.')).toBeVisible();
@@ -59,9 +65,3 @@ test('endet ein Shot ohne Bestellung, verschwindet „Shot läuft“ auf demselb
 	await beendet;
 	await expect(page.getByText('Shot läuft')).toBeHidden({ timeout: 15_000 });
 });
-
-async function kurveAbspielen(page: Page): Promise<void> {
-	await page.goto('/testpult', { waitUntil: 'networkidle' });
-	await page.getByLabel('Kurve').selectOption('shot-2026-12-24T09-19-27');
-	await page.getByRole('button', { name: 'Abspielen' }).click();
-}

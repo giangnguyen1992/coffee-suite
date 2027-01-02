@@ -1,8 +1,10 @@
 import { expect, test } from '@playwright/test';
 import {
 	AKTIV,
+	echtenShotAbspielen,
 	geraetFreischalten,
 	giangsMilchgetraenkAntippen,
+	leereTasseUeberspringen,
 	neuePackungLaden
 } from './geraete';
 
@@ -11,11 +13,10 @@ test('fällt das Netz mitten im Shot aus, kommt er genau einmal an', async ({ br
 	const page = await geraetFreischalten(browser);
 	await neuePackungLaden(page);
 	await giangsMilchgetraenkAntippen(page);
-	await page.goto('/testpult', { waitUntil: 'networkidle' });
-	await page.getByLabel('Kurve').selectOption('shot-2026-12-24T09-19-27');
-	await page.getByRole('button', { name: 'Abspielen' }).click();
+	await echtenShotAbspielen(page);
 	await page.getByRole('link', { name: 'Zum Start' }).click();
 	await expect(page.getByRole('link', AKTIV)).toBeVisible();
+	await leereTasseUeberspringen(page);
 
 	const shot = page.getByRole('dialog');
 	await expect(shot).toContainText('Ziel 32,4 g', { timeout: 40_000 });

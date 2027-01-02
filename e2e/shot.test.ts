@@ -1,8 +1,10 @@
 import { expect, test } from '@playwright/test';
 import {
 	AKTIV,
+	echtenShotAbspielen,
 	geraetFreischalten,
 	giangsMilchgetraenkAntippen,
+	leereTasseUeberspringen,
 	neuePackungLaden,
 	zurueckkehren
 } from './geraete';
@@ -18,11 +20,10 @@ test('der Shot erscheint von selbst, das andere Gerät zeigt „Shot läuft“, 
 	await handy.goto('/', { waitUntil: 'networkidle' });
 	await expect(handy.getByRole('link', AKTIV)).toBeVisible();
 
-	await kueche.goto('/testpult', { waitUntil: 'networkidle' });
-	await kueche.getByLabel('Kurve').selectOption('shot-2026-12-24T09-19-27');
-	await kueche.getByRole('button', { name: 'Abspielen' }).click();
+	await echtenShotAbspielen(kueche);
 	await kueche.getByRole('link', { name: 'Zum Start' }).click();
 	await expect(kueche.getByRole('link', AKTIV)).toBeVisible();
+	await leereTasseUeberspringen(kueche);
 
 	const shot = kueche.getByRole('dialog');
 	await expect(shot).toContainText('Ziel 32,4 g', { timeout: 40_000 });

@@ -1,5 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
-import { AKTIV, beispielstandLaden, geraetFreischalten, handyInWebkit } from './geraete';
+import {
+	AKTIV,
+	beispielstandLaden,
+	echtenShotAbspielen,
+	geraetFreischalten,
+	handyInWebkit,
+	leereTasseUeberspringen
+} from './geraete';
 
 const MILCH_ERSCHLAGEN = { name: 'erschlägt die Milch', exact: true };
 
@@ -21,10 +28,10 @@ test('Giang gewinnt vor dem Kaffee ein Duell, probiert den Tipp, und der wird de
 	await expect(page.getByRole('heading', AKTIV)).toBeVisible({ timeout: 15_000 });
 	await expect(page.getByText('Neu zum Probieren: 2 g mehr in die Tasse')).toBeVisible();
 
-	await page.goto('/testpult', { waitUntil: 'networkidle' });
-	await page.getByLabel('Kurve').selectOption('shot-2026-12-24T09-19-27');
-	await page.getByRole('button', { name: 'Abspielen' }).click();
+	await echtenShotAbspielen(page);
 	await page.getByRole('link', { name: 'Zum Start' }).click();
+	await expect(page.getByRole('link', AKTIV)).toBeVisible();
+	await leereTasseUeberspringen(page);
 	await expect(page.getByText('Shot gespeichert: 35,6 g')).toBeVisible({ timeout: 80_000 });
 
 	await page.locator('a[href^="/?person=G&shot="]').click();

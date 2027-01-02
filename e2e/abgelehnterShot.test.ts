@@ -1,8 +1,10 @@
 import { expect, test } from '@playwright/test';
 import {
 	AKTIV,
+	echtenShotAbspielen,
 	geraetFreischalten,
 	giangsMilchgetraenkAntippen,
+	leereTasseUeberspringen,
 	neuePackungLaden
 } from './geraete';
 
@@ -21,11 +23,10 @@ test('ein abgelehnter Shot meldet sich, hält den nächsten nicht auf und lässt
 	const page = await geraetFreischalten(browser);
 	await neuePackungLaden(page);
 	await giangsMilchgetraenkAntippen(page);
-	await page.goto('/testpult', { waitUntil: 'networkidle' });
-	await page.getByLabel('Kurve').selectOption('shot-2026-12-24T09-19-27');
-	await page.getByRole('button', { name: 'Abspielen' }).click();
+	await echtenShotAbspielen(page);
 	await page.getByRole('link', { name: 'Zum Start' }).click();
 	await expect(page.getByRole('link', AKTIV)).toBeVisible();
+	await leereTasseUeberspringen(page);
 	const dialog = page.getByRole('dialog');
 	await expect(dialog.getByRole('heading', { name: 'Geschafft!' })).toBeVisible({
 		timeout: 65_000
